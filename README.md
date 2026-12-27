@@ -25,3 +25,13 @@ Tesseract.js (v7) のローカル同梱 WASM エンジンを Offscreen Document 
 3. コピーしたい範囲をドラッグして離すと、OCR 結果が自動でクリップボードにコピーされます。
 
 ※ 初回のみ各言語の学習データ（`4.0.0_best_int`）を CDN から取得し、以降は IndexedDB にキャッシュされます。
+
+## Tesseract.js の更新方法
+
+ツール（`node` / `pnpm`）は [mise.toml](mise.toml) で管理しています。`vendor/tesseract/` はビルド不要でそのまま読み込めるようリポジトリに同梱しており、`package.json` の `postinstall` で自動コピーされるため、更新時は標準の `pnpm` コマンドだけで完結します：
+
+```bash
+mise install
+pnpm up tesseract.js
+```
+

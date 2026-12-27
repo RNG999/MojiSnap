@@ -1,4 +1,4 @@
-const OFFSCREEN_PATH = "offscreen.html";
+const OFFSCREEN_PATH = "src/offscreen.html";
 let creatingOffscreen = null;
 
 async function ensureOffscreenDocument() {
@@ -42,11 +42,11 @@ function isInjectableUrl(url) {
 async function triggerOcrOnTab(tab) {
   if (!tab?.id || !isInjectableUrl(tab.url)) return;
   try {
-    // ocr.js は二重初期化ガード済みなので、先に注入を保証してから送ることで
+    // src/ocr.js は二重初期化ガード済みなので、先に注入を保証してから送ることで
     // 「Receiving end does not exist」エラーの発生を防ぐ
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      files: ["ocr.js"],
+      files: ["src/ocr.js"],
     });
     await chrome.tabs.sendMessage(tab.id, { type: "ocr:toggle" });
   } catch {

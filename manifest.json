@@ -18,7 +18,7 @@
     "128": "icons/icon128.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "src/background.js"
   },
   "action": {
     "default_title": "MojiSnap — 範囲選択してOCRコピー (Alt+Shift+C)",

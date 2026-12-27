@@ -11,4 +11,4 @@ console.error = (...args) => {
   originalConsoleError(...args);
 };
 
-importScripts("vendor/tesseract/worker.min.js");
+importScripts("../vendor/tesseract/worker.min.js");

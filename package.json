@@ -1,0 +1,12 @@
+{
+  "name": "mojisnap",
+  "version": "1.2.0",
+  "private": true,
+  "description": "画面上の好きな範囲をスナップしてテキストを自動コピーする OCR Chrome 拡張機能",
+  "scripts": {
+    "postinstall": "node scripts/tesseract/install.mjs"
+  },
+  "devDependencies": {
+    "tesseract.js": "^7.0.0"
+  }
+}

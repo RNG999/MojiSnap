@@ -1,4 +1,4 @@
-const WORKER_PATH = chrome.runtime.getURL("ocr-worker.js");
+const WORKER_PATH = chrome.runtime.getURL("src/ocr-worker.js");
 const CORE_PATH = chrome.runtime.getURL(
   "vendor/tesseract/tesseract-core-simd-lstm.wasm.js"
 );
