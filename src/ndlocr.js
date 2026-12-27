@@ -62,32 +62,14 @@
     classNames: null,
     charset: null,
     sessions: new Map(),
-    providers: null,
   };
 
   function configureOrt() {
     ort.env.wasm.wasmPaths = chrome.runtime.getURL("vendor/ort/");
-    // Chrome 拡張の Offscreen Document では COOP/COEP がないため WASM 側は単一スレッド SIMD を使用
+    // Chrome 拡張の Offscreen Document では COOP/COEP がないため単一スレッド SIMD WASM を使用
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.simd = true;
     ort.env.logLevel = "error";
-  }
-
-  async function resolveExecutionProviders() {
-    if (state.providers) return state.providers;
-    if (typeof navigator !== "undefined" && navigator.gpu) {
-      try {
-        const adapter = await navigator.gpu.requestAdapter();
-        if (adapter) {
-          state.providers = ["webgpu", "wasm"];
-          return state.providers;
-        }
-      } catch {
-        // WebGPU 非対応環境は WASM へフォールバック
-      }
-    }
-    state.providers = ["wasm"];
-    return state.providers;
   }
 
   function parseNdlYaml(yamlText) {
@@ -198,22 +180,10 @@
     );
     if (onProgress) onProgress(`${label}を初期化中...`, 0);
 
-    const providers = await resolveExecutionProviders();
-    const modelBytes = new Uint8Array(bytes);
-    let session;
-    try {
-      session = await ort.InferenceSession.create(modelBytes, {
-        executionProviders: providers,
-        graphOptimizationLevel: "all",
-      });
-    } catch {
-      // WebGPU で初期化失敗した場合は即座に WASM へフォールバック
-      state.providers = ["wasm"];
-      session = await ort.InferenceSession.create(modelBytes, {
-        executionProviders: ["wasm"],
-        graphOptimizationLevel: "all",
-      });
-    }
+    const session = await ort.InferenceSession.create(new Uint8Array(bytes), {
+      executionProviders: ["wasm"],
+      graphOptimizationLevel: "all",
+    });
     state.sessions.set(key, session);
     return session;
   }
