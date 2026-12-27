@@ -1,19 +1,30 @@
 let currentTabId = null;
 let lastProgressSentAt = 0;
+let lastProgressStatus = "";
 let jobQueue = Promise.resolve();
 
 function reportProgress(status, progress) {
   if (currentTabId == null) return;
+  const nextStatus = status || "OCR処理中...";
   const now = Date.now();
-  if (progress > 0 && progress < 1 && now - lastProgressSentAt < 100) return;
+  // 同じステータスの途中進捗だけ間引く（フェーズ切り替わりは必ず即時通知）
+  if (
+    nextStatus === lastProgressStatus &&
+    progress > 0 &&
+    progress < 1 &&
+    now - lastProgressSentAt < 100
+  ) {
+    return;
+  }
   lastProgressSentAt = now;
+  lastProgressStatus = nextStatus;
 
   chrome.runtime
     .sendMessage({
       target: "background",
       type: "ocr:progress",
       tabId: currentTabId,
-      status: status || "OCR処理中...",
+      status: nextStatus,
       progress: typeof progress === "number" ? progress : 0,
     })
     .catch(() => {});
@@ -53,6 +64,7 @@ async function cropImage(dataUrl, rect, dpr) {
 async function runOcrJob({ dataUrl, rect, dpr, dir, tabId }) {
   currentTabId = tabId;
   lastProgressSentAt = 0;
+  lastProgressStatus = "";
   try {
     const canvas = await cropImage(dataUrl, rect, dpr);
     const text = await MojiSnapNdlOcr.recognize(

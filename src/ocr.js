@@ -85,7 +85,8 @@
     shadow.innerHTML = `
       <style>
         @keyframes ringSpin {
-          to { transform: rotate(360deg); }
+          from { transform: rotate(-90deg); }
+          to { transform: rotate(270deg); }
         }
         @keyframes checkDraw {
           from { stroke-dashoffset: 14; }
@@ -1003,12 +1004,15 @@
       restoreReaderOverlays();
       sendResponse({ ok: true });
     } else if (msg?.type === "ocr:progress") {
-      showToast(
-        msg.status || "OCR認識中...",
-        "info",
-        0,
-        typeof msg.progress === "number" ? msg.progress : 0
-      );
+      // OCR 完了後に遅延到着した進捗で「コピーしました」トーストを上書きしない
+      if (running) {
+        showToast(
+          msg.status || "OCR認識中...",
+          "info",
+          0,
+          typeof msg.progress === "number" ? msg.progress : 0
+        );
+      }
       sendResponse({ ok: true });
     }
     return false;

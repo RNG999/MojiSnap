@@ -62,6 +62,7 @@
     classNames: null,
     charset: null,
     sessions: new Map(),
+    pendingSessions: new Map(),
   };
 
   function configureOrt() {
@@ -171,21 +172,32 @@
     if (state.sessions.has(key)) {
       return state.sessions.get(key);
     }
-    configureOrt();
-    const asset = ASSETS[key];
-    const bytes = await MojiSnapOpfs.getBytes(
-      asset.file,
-      asset.urls,
-      (p) => onProgress && onProgress(`${label}を取得中...`, p)
-    );
-    if (onProgress) onProgress(`${label}を初期化中...`, 0);
+    if (state.pendingSessions.has(key)) {
+      return await state.pendingSessions.get(key);
+    }
 
-    const session = await ort.InferenceSession.create(new Uint8Array(bytes), {
-      executionProviders: ["wasm"],
-      graphOptimizationLevel: "all",
+    const promise = (async () => {
+      configureOrt();
+      const asset = ASSETS[key];
+      const bytes = await MojiSnapOpfs.getBytes(
+        asset.file,
+        asset.urls,
+        (p) => onProgress && onProgress(`${label}を取得中...`, p)
+      );
+      if (onProgress) onProgress(`${label}を初期化中...`, 0);
+
+      const session = await ort.InferenceSession.create(new Uint8Array(bytes), {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "all",
+      });
+      state.sessions.set(key, session);
+      return session;
+    })().finally(() => {
+      state.pendingSessions.delete(key);
     });
-    state.sessions.set(key, session);
-    return session;
+
+    state.pendingSessions.set(key, promise);
+    return await promise;
   }
 
   // 縮小サムネイルから高速にダークモード（黒背景＋白文字）かを判定する
@@ -658,7 +670,9 @@
     const invertDark = detectDarkBackground(canvas);
     await ensureConfigs();
 
-    if (onProgress) onProgress("レイアウト解析中...", 0.08);
+    if (onProgress) onProgress("レイアウト解析中...", 0);
+    // 同期的な WASM 推論に入る前に進捗メッセージの送信をフラッシュする
+    await new Promise((r) => setTimeout(r, 0));
     let lines = await detectLines(canvas, invertDark, onProgress);
 
     // 1行だけの極小切り抜きなどで検出ゼロの場合は画像全体を1行として認識
@@ -705,8 +719,6 @@
       );
       if (text) results.push(text);
     }
-
-    if (onProgress) onProgress("OCR認識中...", 1);
 
     // 日本語文字・約物の間にまれに入る不要スペースだけ除去（英単語間は維持）
     const jpChar =
