@@ -19,7 +19,7 @@ async function ensureOffscreenDocument() {
       url: OFFSCREEN_PATH,
       reasons: ["WORKERS"],
       justification:
-        "Run Tesseract.js Web Worker for OCR on captured screen regions.",
+        "Run NDLOCR-Lite ONNX Runtime Web inference on captured screen regions.",
     })
     .catch((err) => {
       if (!String(err?.message || err).includes("single offscreen document")) {
@@ -79,7 +79,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         chrome.runtime.sendMessage({
           target: "offscreen",
           type: "ocr:warm",
-          lang: msg.lang,
         })
       )
       .catch(() => {});
@@ -121,7 +120,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         dataUrl,
         rect: msg.rect,
         dpr: msg.dpr,
-        lang: msg.lang,
+        dir: msg.dir,
         tabId,
       });
     })()

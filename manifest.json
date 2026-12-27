@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MojiSnap",
-  "version": "1.2.0",
-  "description": "画面上の好きな範囲をスナップしてテキストを自動コピーする OCR 拡張機能（縦書き・横書き・日本語/英語対応）。",
+  "version": "2.0.0",
+  "description": "画面上の好きな範囲をスナップして NDLOCR-Lite (ONNX) で高精度 OCR コピーする Chrome 拡張機能。",
   "minimum_chrome_version": "116",
   "permissions": [
     "clipboardWrite",

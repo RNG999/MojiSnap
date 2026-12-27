@@ -1,6 +1,6 @@
 [tools]
 node = "26"
 
-[tools."npm:tesseract.js"]
-version = "7"
-postinstall = { run = 'node "$MISE_CONFIG_ROOT/scripts/tesseract/install.mjs"', when = "always" }
+[tools."npm:onnxruntime-web"]
+version = "1"
+postinstall = { run = 'node "$MISE_CONFIG_ROOT/scripts/ort/install.mjs"', when = "always" }

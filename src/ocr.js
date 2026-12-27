@@ -5,46 +5,28 @@
 
   const STORAGE_KEY = "mojisnap_settings";
 
-  const LANG_MODES = [
-    { id: "jpn", label: "日本語" },
-    { id: "eng", label: "英語" },
-    { id: "jpn+eng", label: "日+英" },
-  ];
-
   const DIR_MODES = [
+    { id: "auto", label: "自動" },
     { id: "h", label: "横書き" },
     { id: "v", label: "縦書き" },
   ];
 
-  let settings = { lang: "jpn", dir: "h" };
+  let settings = { dir: "auto" };
   let overlayHost = null;
   let running = false;
 
-  const toTesseractLang = (s = settings) => {
-    if (s.lang === "jpn" && s.dir === "v") return "jpn_vert";
-    return s.lang;
-  };
-
   const formatSummary = (s = settings) => {
-    const langLabel =
-      LANG_MODES.find((m) => m.id === s.lang)?.label || "日本語";
-    const dirLabel = s.dir === "v" ? "縦" : "横";
-    return s.lang === "jpn" ? `${langLabel} · ${dirLabel}` : langLabel;
+    const dirLabel =
+      DIR_MODES.find((m) => m.id === s.dir)?.label || "自動";
+    return `方向 · ${dirLabel}`;
   };
 
   const loadSettings = async () => {
     try {
       const res = await chrome.storage.local.get(STORAGE_KEY);
       const saved = res[STORAGE_KEY];
-      if (
-        saved &&
-        LANG_MODES.some((m) => m.id === saved.lang) &&
-        DIR_MODES.some((m) => m.id === saved.dir)
-      ) {
-        settings = {
-          lang: saved.lang,
-          dir: saved.lang === "jpn" ? saved.dir : "h",
-        };
+      if (saved && DIR_MODES.some((m) => m.id === saved.dir)) {
+        settings = { dir: saved.dir };
       }
     } catch {
       // storage が利用できない場合はデフォルトを使う
@@ -52,10 +34,7 @@
   };
 
   const saveSettings = (next) => {
-    settings = {
-      lang: next.lang,
-      dir: next.lang === "jpn" ? next.dir : "h",
-    };
+    settings = { dir: next.dir };
     try {
       chrome.storage.local.set({ [STORAGE_KEY]: settings });
     } catch {
@@ -429,7 +408,7 @@
         type: "ocr:capture",
         rect,
         dpr: window.devicePixelRatio || 1,
-        lang: toTesseractLang(),
+        dir: settings.dir,
       });
 
       if (!response?.ok) {
@@ -478,9 +457,7 @@
     }
 
     await loadSettings();
-    chrome.runtime
-      .sendMessage({ type: "ocr:warm", lang: toTesseractLang() })
-      .catch(() => {});
+    chrome.runtime.sendMessage({ type: "ocr:warm" }).catch(() => {});
 
     const host = document.createElement("div");
     host.id = "mojisnap-overlay-host";
@@ -803,12 +780,6 @@
       </div>
       <div class="dock">
         <div class="panel">
-          <div class="row">
-            <span class="row-label">言語</span>
-            <div class="seg lang-seg">
-              <div class="seg-thumb"></div>
-            </div>
-          </div>
           <div class="row dir-row">
             <span class="row-label">方向</span>
             <div class="seg dir-seg">
@@ -816,7 +787,7 @@
             </div>
           </div>
           <div class="panel-foot">
-            <span>V: 縦/横切替</span>
+            <span>V: 方向切替</span>
             <span>Esc: 終了</span>
           </div>
         </div>
@@ -852,42 +823,20 @@
     const modeBtn = shadow.querySelector(".mode-btn");
     const dirIcon = shadow.querySelector(".dir-icon");
     const summaryEl = shadow.querySelector(".summary");
-    const langSeg = shadow.querySelector(".lang-seg");
-    const langThumb = langSeg.querySelector(".seg-thumb");
-    const dirRow = shadow.querySelector(".dir-row");
     const dirSeg = shadow.querySelector(".dir-seg");
     const dirThumb = dirSeg.querySelector(".seg-thumb");
     const cancelBtn = shadow.querySelector(".cancel-btn");
 
     // ボタンは一度だけ生成し、選択時はスライディングサムだけを滑らかに動かす
-    const langBtns = new Map();
-    for (const opt of LANG_MODES) {
+    const dirBtns = new Map();
+    for (const opt of DIR_MODES) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "seg-btn";
       btn.textContent = opt.label;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        applySettings({ lang: opt.id, dir: settings.dir });
-      });
-      langSeg.append(btn);
-      langBtns.set(opt.id, btn);
-    }
-
-    const dirBtns = new Map();
-    for (const opt of DIR_MODES) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "seg-btn";
-      const iconPath =
-        opt.id === "h"
-          ? "M2 3.5h8M2 6.5h8M2 9.5h5.5"
-          : "M8.5 2v8M5.5 2v8M2.5 2v5.5";
-      btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="${iconPath}" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>${opt.label}</span>`;
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (btn.disabled) return;
-        applySettings({ lang: settings.lang, dir: opt.id });
+        applySettings({ dir: opt.id });
       });
       dirSeg.append(btn);
       dirBtns.set(opt.id, btn);
@@ -914,30 +863,17 @@
         summaryEl.classList.add("pop");
       }
       summaryEl.textContent = nextText;
-      dirIcon.classList.toggle("vert", settings.lang === "jpn" && settings.dir === "v");
+      dirIcon.classList.toggle("vert", settings.dir === "v");
 
-      for (const [id, btn] of langBtns) {
-        btn.classList.toggle("active", id === settings.lang);
-      }
-
-      const dirLocked = settings.lang !== "jpn";
-      dirRow.classList.toggle("dir-locked", dirLocked);
       for (const [id, btn] of dirBtns) {
-        const disabled = id === "v" && dirLocked;
-        btn.disabled = disabled;
-        btn.title = disabled ? "縦書きは日本語のみ対応" : "";
         btn.classList.toggle("active", id === settings.dir);
       }
 
-      moveThumb(langThumb, langBtns.get(settings.lang));
       moveThumb(dirThumb, dirBtns.get(settings.dir));
     };
 
     const applySettings = (next) => {
       saveSettings(next);
-      chrome.runtime
-        .sendMessage({ type: "ocr:warm", lang: toTesseractLang() })
-        .catch(() => {});
       syncControls(true);
     };
 
@@ -1049,8 +985,9 @@
         if (e.key === "v" || e.key === "V") {
           e.preventDefault();
           e.stopPropagation();
-          const nextDir = settings.dir === "v" ? "h" : "v";
-          applySettings({ lang: "jpn", dir: nextDir });
+          const idx = DIR_MODES.findIndex((m) => m.id === settings.dir);
+          const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length].id;
+          applySettings({ dir: nextDir });
         }
       }
     };
@@ -1060,7 +997,6 @@
     // DOM 追加直後に初期位置を反映し、次フレームからスライド遷移を有効化する
     syncControls(false);
     requestAnimationFrame(() => {
-      langSeg.classList.add("ready");
       dirSeg.classList.add("ready");
     });
     window.addEventListener("keydown", activeKeyHandler, true);
