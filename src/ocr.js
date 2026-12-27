@@ -666,21 +666,14 @@
           cursor: pointer;
           transition: color 0.2s ease, opacity 0.2s ease, transform 0.1s ease;
         }
-        .seg-btn:hover:not(:disabled):not(.active) {
+        .seg-btn:hover:not(.active) {
           color: #ffffff;
         }
-        .seg-btn:active:not(:disabled) {
+        .seg-btn:active {
           transform: scale(0.96);
         }
         .seg-btn.active {
           color: #111827;
-        }
-        .seg-btn:disabled {
-          opacity: 0.32;
-          cursor: not-allowed;
-        }
-        .row.dir-locked .row-label {
-          opacity: 0.55;
         }
         .panel-foot {
           display: flex;
@@ -780,7 +773,7 @@
       </div>
       <div class="dock">
         <div class="panel">
-          <div class="row dir-row">
+          <div class="row">
             <span class="row-label">方向</span>
             <div class="seg dir-seg">
               <div class="seg-thumb"></div>

@@ -62,7 +62,7 @@ const distEntries = fs.readdirSync(distDir);
 const copied = [];
 
 for (const name of distEntries) {
-  const isMainBundle = name === "ort.min.js" || name === "ort.wasm.min.js";
+  const isMainBundle = name === "ort.min.js";
   const isWasmAsset =
     /^ort-wasm-simd-threaded(\.jsep)?\.(wasm|mjs)$/.test(name);
   if (isMainBundle || isWasmAsset) {
