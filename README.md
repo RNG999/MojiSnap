@@ -28,10 +28,10 @@ Tesseract.js (v7) のローカル同梱 WASM エンジンを Offscreen Document 
 
 ## Tesseract.js の更新方法
 
-ツール（`node` / `pnpm`）は [mise.toml](mise.toml) で管理しています。`vendor/tesseract/` はビルド不要でそのまま読み込めるようリポジトリに同梱しており、`package.json` の `postinstall` で自動コピーされるため、更新時は標準の `pnpm` コマンドだけで完結します：
+`tesseract.js` は [mise.toml](mise.toml) の `npm:tesseract.js` と `postinstall` で管理しています（`package.json` / `node_modules` 不要）。`vendor/tesseract/` はビルド不要でそのまま読み込めるようリポジトリに同梱しており、更新や再同期は `mise` だけで完結します：
 
 ```bash
-mise install
-pnpm up tesseract.js
+mise install   # vendor/tesseract へ同期
+mise up        # tesseract.js を最新化して自動同期
 ```
 
