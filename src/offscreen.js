@@ -1,13 +1,13 @@
 let currentTabId = null;
 let currentJobId = null;
-let cancelledJobId = 0;
+const cancelledJobIds = new Set();
 let lastProgressSentAt = 0;
 let lastProgressStatus = "";
 let jobQueue = Promise.resolve();
 
 function reportProgress(status, progress) {
   if (currentTabId == null) return;
-  if (currentJobId != null && currentJobId <= cancelledJobId) return;
+  if (currentJobId != null && cancelledJobIds.has(currentJobId)) return;
   const nextStatus = status || "OCR処理中...";
   const now = Date.now();
   // 同じステータスの途中進捗だけ間引く（フェーズ切り替わりは必ず即時通知）
@@ -86,7 +86,7 @@ async function runOcrJob({ jobId, dataUrl, rect, dpr, dir, tabId }) {
   currentJobId = jobId;
   lastProgressSentAt = 0;
   lastProgressStatus = "";
-  const isCancelled = () => jobId != null && jobId <= cancelledJobId;
+  const isCancelled = () => jobId != null && cancelledJobIds.has(jobId);
   try {
     if (isCancelled()) return { ok: false, cancelled: true };
     const canvas = await cropImage(dataUrl, rect, dpr);
@@ -107,6 +107,7 @@ async function runOcrJob({ jobId, dataUrl, rect, dpr, dir, tabId }) {
     }
     return { ok: false, error: err?.message || String(err) };
   } finally {
+    if (jobId != null) cancelledJobIds.delete(jobId);
     currentTabId = null;
     currentJobId = null;
   }
@@ -118,8 +119,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
 
   if (msg.type === "ocr:cancel") {
-    if (typeof msg.jobId === "number" && msg.jobId > cancelledJobId) {
-      cancelledJobId = msg.jobId;
+    if (msg.jobId != null) {
+      cancelledJobIds.add(msg.jobId);
     }
     sendResponse({ ok: true });
     return false;

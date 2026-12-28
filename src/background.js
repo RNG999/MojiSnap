@@ -8,10 +8,16 @@ const DEFAULT_ICONS = {
 
 let creatingOffscreen = null;
 let ocrInProgress = false;
-let currentJobId = 0;
-let cancelledJobId = 0;
+let currentJobId = null;
+let cancelledJobId = null;
 let activeOverlayTabId = null;
 let iconResetTimer = null;
+
+function createJobId() {
+  return typeof crypto?.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -239,7 +245,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     ocrInProgress = true;
     activeOverlayTabId = null;
-    const jobId = ++currentJobId;
+    const jobId = createJobId();
+    currentJobId = jobId;
+    cancelledJobId = null;
     setActionStatus("progress", 0);
 
     (async () => {
