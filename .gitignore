@@ -3,5 +3,9 @@ dist/
 vendor/
 promo/out/
 promo/.generated/
+reports/
+test-results/
+playwright-report/
+.stryker-tmp/
 *.zip
 .DS_Store

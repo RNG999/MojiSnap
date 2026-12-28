@@ -1,23 +1,23 @@
 import { createRoot } from "react-dom/client";
-import { isJoinSepId, type HistoryItem } from "../../entities/clip";
-import type { RunningJob } from "../../entities/ocr";
+import { isJoinSepId, type HistoryItem } from "../../../entities/clip";
+import type { RunningJob } from "../../../entities/ocr";
 import {
   isOwnExtensionSender,
   startProgram,
   subscribeStorageChanges,
   type RunningProgram,
-} from "../../shared/api";
+} from "../../../shared/api";
 import {
   HISTORY_STORAGE_KEY,
   JOIN_SEP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
-} from "../../shared/config";
-import { toSafeImageDataUrl } from "../../shared/model";
-import { createContentInterpreter } from "../api/content-interpreter";
-import type { ContentMsg } from "../model/content-msg";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "../model/content-state";
-import { updateContent } from "../model/content-update";
-import type { RuntimeMessage } from "../model/runtime-messages";
+} from "../../../shared/config";
+import { toSafeImageDataUrl } from "../../../shared/model";
+import { createContentInterpreter } from "../../api/content/interpreter";
+import type { ContentMsg } from "../../model/content/msg";
+import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
+import { updateContent } from "../../model/content/update";
+import type { RuntimeMessage } from "../../model/messages";
 import { App } from "./ContentApp";
 
 // scripts/build.mjs の inlineContentCssPlugin が vanilla-extract 出力 CSS へ置換する

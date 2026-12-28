@@ -2,10 +2,10 @@ import {
   HISTORY_STORAGE_KEY,
   JOIN_SEP_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
-} from "../../shared/config";
-import { matchKind, noCmd, withCmds, type Transition } from "../../shared/model";
-import type { ContentCmd } from "./content-cmd";
-import type { ContentMsg } from "./content-msg";
+} from "../../../shared/config";
+import { matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import type { ContentCmd } from "./cmd";
+import type { ContentMsg } from "./msg";
 import {
   handleCancelJob,
   handleCancelLatestActiveJob,
@@ -16,9 +16,9 @@ import {
   handleOcrRequestFailed,
   handleOcrResponse,
   handleSelectRect,
-} from "./content-ocr";
-import type { ContentModel } from "./content-state";
-import { clickOkToast, fadeToast, removeToast } from "./content-toast";
+} from "./ocr";
+import type { ContentModel } from "./state";
+import { clickOkToast, fadeToast, removeToast } from "./toast";
 
 export function updateContent(
   model: ContentModel,

@@ -1,4 +1,4 @@
-import type { RuntimeMessage } from "../model/runtime-messages";
+import type { RuntimeMessage } from "../../model/messages";
 
 let activeOverlayTabId: number | null = null;
 

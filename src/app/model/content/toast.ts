@@ -1,7 +1,7 @@
-import { clampRatio, withCmds, type Transition } from "../../shared/model";
-import type { ToastItem } from "../../widgets/toast";
-import type { ContentCmd } from "./content-cmd";
-import type { ContentModel } from "./content-state";
+import { clampRatio, withCmds, type Transition } from "../../../shared/model";
+import type { ToastItem } from "../../../widgets/toast";
+import type { ContentCmd } from "./cmd";
+import type { ContentModel } from "./state";
 
 function upsertToast(
   model: ContentModel,

@@ -1,4 +1,4 @@
-import type { OcrResultResponse } from "../../entities/ocr";
+import type { OcrResultResponse } from "../../../entities/ocr";
 import {
   matchKind,
   noCmd,
@@ -6,10 +6,10 @@ import {
   withCmds,
   type Rect,
   type Transition,
-} from "../../shared/model";
-import type { ContentCmd } from "./content-cmd";
-import type { ActiveJobState, ContentModel } from "./content-state";
-import { showCancelToast, showErrorToast, showOkToast, showProgressToast } from "./content-toast";
+} from "../../../shared/model";
+import type { ContentCmd } from "./cmd";
+import type { ActiveJobState, ContentModel } from "./state";
+import { showCancelToast, showErrorToast, showOkToast, showProgressToast } from "./toast";
 
 function omitJob(
   activeJobs: Readonly<Record<string, ActiveJobState>>,

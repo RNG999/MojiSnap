@@ -13,9 +13,17 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "lint:fsd": "steiger ./src && steiger ./promo/src",
+    "lint:structure": "node scripts/lint/structure.mjs",
     "format": "oxfmt --write .",
     "check:format": "oxfmt --check .",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run lint:fsd && pnpm run check:docs && pnpm run check:format"
+    "test": "vitest run src/ --exclude '**/*.fuzz.ts'",
+    "test:unit": "vitest run src/ --exclude '**/*.pbt.ts' --exclude '**/*.fuzz.ts'",
+    "test:pbt": "vitest run src/ --exclude '**/*.test.ts' --exclude '**/*.fuzz.ts'",
+    "test:fuzz": "vitest run src/ --exclude '**/*.test.ts' --exclude '**/*.pbt.ts'",
+    "test:mutation": "node scripts/test/mutation.mjs",
+    "test:mutation:all": "stryker run",
+    "test:e2e": "playwright test",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run lint:fsd && pnpm run lint:structure && pnpm run check:docs && pnpm run check:format && pnpm run test"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
@@ -25,6 +33,9 @@
   },
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "^0.10.0",
+    "@playwright/test": "^1.66.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -32,11 +43,13 @@
     "@vanilla-extract/css": "^1.21.3",
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "@vitejs/plugin-react": "^6.4.0",
+    "fast-check": "^5.0.1",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "steiger": "^0.11.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.5.0"
 }

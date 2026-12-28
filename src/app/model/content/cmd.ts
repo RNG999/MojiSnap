@@ -1,6 +1,6 @@
-import type { DirMode } from "../../entities/ocr";
-import type { Rect } from "../../shared/model";
-import type { RuntimeMessage } from "./runtime-messages";
+import type { DirMode } from "../../../entities/ocr";
+import type { Rect } from "../../../shared/model";
+import type { RuntimeMessage } from "../messages";
 
 export type ContentCmd =
   | { readonly kind: "HydrateStorage" }

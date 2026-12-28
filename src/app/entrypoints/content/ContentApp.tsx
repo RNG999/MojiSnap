@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
-import type { RunningProgram } from "../../shared/api";
-import type { Rect } from "../../shared/model";
-import { themeClass } from "../../shared/ui";
-import { ClipboardPanel } from "../../widgets/clipboard";
-import { SelectionOverlay } from "../../widgets/overlay";
-import { ToastStack } from "../../widgets/toast";
-import type { ContentMsg } from "../model/content-msg";
-import type { ContentModel } from "../model/content-state";
+import type { RunningProgram } from "../../../shared/api";
+import type { Rect } from "../../../shared/model";
+import { themeClass } from "../../../shared/ui";
+import { ClipboardPanel } from "../../../widgets/clipboard";
+import { SelectionOverlay } from "../../../widgets/overlay";
+import { ToastStack } from "../../../widgets/toast";
+import type { ContentMsg } from "../../model/content/msg";
+import type { ContentModel } from "../../model/content/state";
 
 interface AppProps {
   readonly program: RunningProgram<ContentModel, ContentMsg>;

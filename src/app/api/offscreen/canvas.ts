@@ -1,4 +1,4 @@
-import type { Rect } from "../../shared/model";
+import type { Rect } from "../../../shared/model";
 
 const MAX_CROP_EDGE = 4096;
 const MAX_CROP_PIXELS = 4096 * 4096;

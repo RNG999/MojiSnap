@@ -1,6 +1,6 @@
-import type { HistoryItem, JoinSepId } from "../../entities/clip";
-import type { DirMode, RunningJob } from "../../entities/ocr";
-import type { ToastItem } from "../../widgets/toast";
+import type { HistoryItem, JoinSepId } from "../../../entities/clip";
+import type { DirMode, RunningJob } from "../../../entities/ocr";
+import type { ToastItem } from "../../../widgets/toast";
 
 type PanelMode = "closed" | "overlay" | "clipboard";
 

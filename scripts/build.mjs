@@ -27,7 +27,7 @@ function copyStaticAssets() {
   if (fs.existsSync(iconsSrc)) {
     fs.mkdirSync(iconsDst, { recursive: true });
     for (const file of fs.readdirSync(iconsSrc)) {
-      if (file.endsWith(".png") || file.endsWith(".svg")) {
+      if (file.endsWith(".png")) {
         fs.copyFileSync(path.join(iconsSrc, file), path.join(iconsDst, file));
       }
     }
@@ -89,21 +89,21 @@ function inlineContentCssPlugin() {
 const entries = [
   {
     name: "content",
-    entry: path.join(rootDir, "src/app/content/index.tsx"),
+    entry: path.join(rootDir, "src/app/entrypoints/content/index.tsx"),
     fileName: "content.js",
     format: "iife",
     plugins: [vanillaExtractPlugin(), react(), inlineContentCssPlugin()],
   },
   {
     name: "background",
-    entry: path.join(rootDir, "src/app/background/index.ts"),
+    entry: path.join(rootDir, "src/app/entrypoints/background/index.ts"),
     fileName: "background.js",
     format: "es",
     plugins: [],
   },
   {
     name: "offscreen",
-    entry: path.join(rootDir, "src/app/offscreen/index.ts"),
+    entry: path.join(rootDir, "src/app/entrypoints/offscreen/index.ts"),
     fileName: "offscreen.js",
     format: "es",
     plugins: [],

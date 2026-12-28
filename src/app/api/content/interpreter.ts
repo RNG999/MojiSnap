@@ -1,25 +1,25 @@
-import { isJoinSepId, type HistoryItem } from "../../entities/clip";
-import { isDirMode, type OcrResultResponse, type RunningJob } from "../../entities/ocr";
+import { isJoinSepId, type HistoryItem } from "../../../entities/clip";
+import { isDirMode, type OcrResultResponse, type RunningJob } from "../../../entities/ocr";
 import {
   isContextInvalidatedError,
   safeSendRuntimeMessage,
   safeStorageLocalGet,
   safeStorageLocalSet,
   safeStorageSessionGet,
-} from "../../shared/api";
+} from "../../../shared/api";
 import {
   HISTORY_STORAGE_KEY,
   JOIN_SEP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
-} from "../../shared/config";
-import { copyText } from "../../shared/lib/clipboard";
-import { createId } from "../../shared/lib/id";
-import { toSafeImageDataUrl, type CmdInterpreter } from "../../shared/model";
-import type { ContentCmd } from "../model/content-cmd";
-import type { ContentMsg } from "../model/content-msg";
-import type { RuntimeMessage } from "../model/runtime-messages";
-import { hideReaderOverlays, restoreReaderOverlays } from "./reader-chrome";
+} from "../../../shared/config";
+import { copyText } from "../../../shared/lib/clipboard";
+import { createId } from "../../../shared/lib/id";
+import { toSafeImageDataUrl, type CmdInterpreter } from "../../../shared/model";
+import type { ContentCmd } from "../../model/content/cmd";
+import type { ContentMsg } from "../../model/content/msg";
+import type { RuntimeMessage } from "../../model/messages";
+import { hideReaderOverlays, restoreReaderOverlays } from "./reader";
 
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;

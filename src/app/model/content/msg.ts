@@ -1,6 +1,6 @@
-import type { HistoryItem, JoinSepId } from "../../entities/clip";
-import type { DirMode, OcrResultResponse, RunningJob } from "../../entities/ocr";
-import type { Rect } from "../../shared/model";
+import type { HistoryItem, JoinSepId } from "../../../entities/clip";
+import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { Rect } from "../../../shared/model";
 
 export type ContentMsg =
   | {

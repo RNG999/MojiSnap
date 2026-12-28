@@ -1,12 +1,12 @@
-import type { HistoryItem } from "../../entities/clip";
-import type { RunningJob } from "../../entities/ocr";
+import type { HistoryItem } from "../../../entities/clip";
+import type { RunningJob } from "../../../entities/ocr";
 import {
   HISTORY_MAX_ITEMS,
   HISTORY_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
-} from "../../shared/config";
-import { createId } from "../../shared/lib/id";
-import { asClipId, toSafeImageDataUrl } from "../../shared/model";
+} from "../../../shared/config";
+import { createId } from "../../../shared/lib/id";
+import { asClipId, toSafeImageDataUrl } from "../../../shared/model";
 
 let historyWriteQueue: Promise<void> = Promise.resolve();
 

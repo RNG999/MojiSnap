@@ -3,12 +3,12 @@ import {
   warmNdlOcr,
   type DirMode,
   type OcrResultResponse,
-} from "../../entities/ocr";
-import { isOwnExtensionSender } from "../../shared/api";
-import { isValidRect, toNonEmptyText, type Rect } from "../../shared/model";
-import { createThumbnailDataUrl, cropImage } from "../api/offscreen-canvas";
-import { copyInOffscreen } from "../api/offscreen-clipboard";
-import type { RuntimeMessage } from "../model/runtime-messages";
+} from "../../../entities/ocr";
+import { isOwnExtensionSender } from "../../../shared/api";
+import { isValidRect, toNonEmptyText, type Rect } from "../../../shared/model";
+import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
+import { copyInOffscreen } from "../../api/offscreen/clipboard";
+import type { RuntimeMessage } from "../../model/messages";
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 

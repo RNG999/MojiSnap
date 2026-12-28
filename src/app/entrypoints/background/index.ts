@@ -1,6 +1,6 @@
-import type { OcrResultResponse, RunningJob } from "../../entities/ocr";
-import { isOffscreenSender, isOwnExtensionSender } from "../../shared/api";
-import { createId } from "../../shared/lib/id";
+import type { OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import { isOffscreenSender, isOwnExtensionSender } from "../../../shared/api";
+import { createId } from "../../../shared/lib/id";
 import {
   asJobId,
   clampRatio,
@@ -10,15 +10,19 @@ import {
   ZERO_RATIO,
   type JobId,
   type Ratio,
-} from "../../shared/model";
+} from "../../../shared/model";
 import {
   appendHistory,
   initBackgroundSessionAccess,
   saveRunningJobs,
-} from "../api/background-store";
-import { ensureOffscreenDocument } from "../api/offscreen-manager";
-import { clearActiveOverlayTab, toggleClipboardOnTab, triggerOcrOnTab } from "../api/tab-bridge";
-import type { RuntimeMessage } from "../model/runtime-messages";
+} from "../../api/background/store";
+import { ensureOffscreenDocument } from "../../api/background/offscreen";
+import {
+  clearActiveOverlayTab,
+  toggleClipboardOnTab,
+  triggerOcrOnTab,
+} from "../../api/background/tab";
+import type { RuntimeMessage } from "../../model/messages";
 
 interface ActiveJob {
   readonly id: JobId;
