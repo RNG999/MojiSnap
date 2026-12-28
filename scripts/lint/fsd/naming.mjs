@@ -1,5 +1,5 @@
 import path from "node:path";
-import { ROOT_DIR } from "./files.mjs";
+import { ROOT_DIR } from "../shared/files.mjs";
 
 const VAGUE_NAME_RE = /(?:^|[-./])(helper|helpers|util|utils|common)(?:[-./]|$)/iu;
 

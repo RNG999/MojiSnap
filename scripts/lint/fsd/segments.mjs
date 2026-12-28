@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { SRC_DIR } from "./files.mjs";
+import { SRC_DIR } from "../shared/files.mjs";
 
 const ALLOWED_APP_SEGMENTS = new Set([
   "api",

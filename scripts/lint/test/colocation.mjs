@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT_DIR } from "./files.mjs";
+import { ROOT_DIR } from "../shared/files.mjs";
 
 const CO_LOCATED_TEST_RE = /\.(test|pbt|fuzz)\.(ts|tsx)$/u;
 

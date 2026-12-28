@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseSync } from "oxc-parser";
-import { ANY_TEST_RE, ROOT_DIR } from "../fs/files.mjs";
+import { ANY_TEST_RE, ROOT_DIR } from "./files.mjs";
 
 export function parseSourceFiles(allFiles) {
   const parsed = [];
@@ -12,7 +12,7 @@ export function parseSourceFiles(allFiles) {
     }
     const code = fs.readFileSync(full, "utf8");
     const result = parseSync(rel, code, { sourceType: "module" });
-    parsed.push({ rel, code, program: result.program });
+    parsed.push({ rel, program: result.program });
   }
   return parsed;
 }
