@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MojiSnap",
   "version": "2.1.0",
-  "description": "画面の好きな範囲をスナップし、外部送信なしのローカルAI OCR（NDLOCR-Lite）で高精度にテキスト抽出・コピー＆連結。",
+  "description": "画面の好きな範囲をドラッグして文字をそのままコピー（縦書き・2段組み対応）",
   "minimum_chrome_version": "116",
   "permissions": ["clipboardWrite", "activeTab", "offscreen", "scripting", "storage"],
   "icons": {
