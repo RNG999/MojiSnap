@@ -22,43 +22,64 @@ interface ResolvedDeimOutputs {
   readonly scoresTensor: OrtTensor;
 }
 
-function resolveDeimOutputs(
-  session: OrtSession,
-  outputs: Record<string, OrtTensor>,
-): ResolvedDeimOutputs | null {
-  let labelsTensor: OrtTensor | null = null;
-  let boxesTensor: OrtTensor | null = null;
-  let scoresTensor: OrtTensor | null = null;
+interface PartialDeimOutputs {
+  labelsTensor?: OrtTensor;
+  boxesTensor?: OrtTensor;
+  scoresTensor?: OrtTensor;
+}
 
-  for (const name of session.outputNames) {
+function matchOutputsByName(
+  names: readonly string[],
+  outputs: Record<string, OrtTensor>,
+): PartialDeimOutputs {
+  const found: PartialDeimOutputs = {};
+  for (const name of names) {
     const t = outputs[name];
     const lname = name.toLowerCase();
     if (lname.includes("label") || lname.includes("class")) {
-      labelsTensor = t;
+      found.labelsTensor = t;
     } else if (lname.includes("box")) {
-      boxesTensor = t;
+      found.boxesTensor = t;
     } else if (lname.includes("score") || lname.includes("conf")) {
-      scoresTensor = t;
+      found.scoresTensor = t;
     }
   }
+  return found;
+}
 
-  if (!labelsTensor || !boxesTensor || !scoresTensor) {
-    for (const name of session.outputNames) {
-      const t = outputs[name];
-      if (!boxesTensor && t.dims[t.dims.length - 1] === 4) {
-        boxesTensor = t;
-      } else if (!labelsTensor && (t.type === "int64" || t.type === "int32")) {
-        labelsTensor = t;
-      } else if (!scoresTensor && t.type === "float32") {
-        scoresTensor = t;
-      }
+function fillOutputsByShape(
+  names: readonly string[],
+  outputs: Record<string, OrtTensor>,
+  found: PartialDeimOutputs,
+): void {
+  for (const name of names) {
+    const t = outputs[name];
+    if (!found.boxesTensor && t.dims[t.dims.length - 1] === 4) {
+      found.boxesTensor = t;
+    } else if (!found.labelsTensor && (t.type === "int64" || t.type === "int32")) {
+      found.labelsTensor = t;
+    } else if (!found.scoresTensor && t.type === "float32") {
+      found.scoresTensor = t;
     }
   }
+}
 
-  if (!labelsTensor || !boxesTensor || !scoresTensor) {
-    return null;
+function resolveDeimOutputs(
+  session: OrtSession,
+  outputs: Record<string, OrtTensor>,
+): ResolvedDeimOutputs | undefined {
+  const found = matchOutputsByName(session.outputNames, outputs);
+  if (!found.labelsTensor || !found.boxesTensor || !found.scoresTensor) {
+    fillOutputsByShape(session.outputNames, outputs, found);
   }
-  return { labelsTensor, boxesTensor, scoresTensor };
+  if (!found.labelsTensor || !found.boxesTensor || !found.scoresTensor) {
+    return undefined;
+  }
+  return {
+    labelsTensor: found.labelsTensor,
+    boxesTensor: found.boxesTensor,
+    scoresTensor: found.scoresTensor,
+  };
 }
 
 function buildDeimTensor(

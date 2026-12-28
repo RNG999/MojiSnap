@@ -5,8 +5,8 @@ const MIN_LINE_THICKNESS_PX = 6;
 const MIN_VISIBLE_CONTRAST = 18;
 const SAMPLE_SIZE = 32;
 
-let sampleCanvas: HTMLCanvasElement | null = null;
-let sampleCtx: CanvasRenderingContext2D | null = null;
+let sampleCanvas: HTMLCanvasElement | undefined;
+let sampleCtx: CanvasRenderingContext2D | undefined;
 
 function getSampleCtx(): CanvasRenderingContext2D {
   if (!sampleCanvas || !sampleCtx) {

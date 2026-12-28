@@ -52,13 +52,13 @@ async function getCacheDir(): Promise<FileSystemDirectoryHandle> {
 async function readVerifiedCache(
   dir: FileSystemDirectoryHandle,
   asset: OcrAssetSpec,
-): Promise<ArrayBuffer | null> {
+): Promise<ArrayBuffer | undefined> {
   try {
     const handle = await dir.getFileHandle(asset.file);
     const file = await handle.getFile();
     if (file.size <= 0 || file.size > MAX_ASSET_BYTES) {
       await dir.removeEntry(asset.file).catch(() => {});
-      return null;
+      return undefined;
     }
     const buf = await file.arrayBuffer();
     if (await verifyIntegrity(buf, asset.sha256)) {
@@ -69,7 +69,7 @@ async function readVerifiedCache(
   } catch {
     // 未キャッシュ
   }
-  return null;
+  return undefined;
 }
 
 function buildFetchSignal(env?: FetchResourceEnv): AbortSignal {
@@ -138,7 +138,7 @@ async function downloadAndVerify(
   onProgress?: (ratio: number) => void,
   env?: FetchResourceEnv,
 ): Promise<ArrayBuffer> {
-  let lastError: unknown = null;
+  let lastError: unknown;
 
   for (const url of asset.urls) {
     if (env?.signal?.aborted) {

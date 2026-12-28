@@ -20,7 +20,7 @@ function findHistogramPercentile(hist: Uint32Array, targetCount: number): number
 function computeLuminanceStretch(
   rgba: Uint8ClampedArray,
   pixelCount: number,
-): LuminanceStretch | null {
+): LuminanceStretch | undefined {
   const hist = new Uint32Array(256);
   for (let i = 0; i < pixelCount; i++) {
     const p = i * 4;
@@ -33,7 +33,7 @@ function computeLuminanceStretch(
   const p98 = findHistogramPercentile(hist, Math.max(1, Math.floor(pixelCount * 0.98)));
   const range = p98 - p2;
   if (range < MIN_CONTRAST_RANGE) {
-    return null;
+    return undefined;
   }
 
   return {
@@ -50,7 +50,7 @@ export function buildParseqTensorData(
   normalizeContrast: boolean,
 ): Float32Array {
   const tensorData = new Float32Array(3 * planeSize);
-  const stretch = normalizeContrast ? computeLuminanceStretch(rgba, planeSize) : null;
+  const stretch = normalizeContrast ? computeLuminanceStretch(rgba, planeSize) : undefined;
 
   if (stretch) {
     for (let i = 0; i < planeSize; i++) {

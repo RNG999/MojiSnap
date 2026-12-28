@@ -74,6 +74,29 @@ function computeBlockMetrics(blockLines: readonly RecognizedLine[]): BlockMetric
   };
 }
 
+function hasShortTrailingLineBreak(
+  prev: RecognizedLine,
+  curr: RecognizedLine,
+  metrics: BlockMetrics,
+): boolean {
+  const { charSize, blockEnd, blockSpan } = metrics;
+  if (blockSpan < charSize * 6) {
+    return false;
+  }
+  const prevEnd = prev.isVertical ? prev.box.y2 : prev.box.x2;
+  const trailingMargin = blockEnd - prevEnd;
+  if (trailingMargin >= charSize * 1.8) {
+    return true;
+  }
+  if (SENTENCE_END_RE.test(prev.text) && trailingMargin >= charSize * 0.85) {
+    return true;
+  }
+  return (
+    DIALOGUE_START_RE.test(curr.text) &&
+    (SENTENCE_END_RE.test(prev.text) || trailingMargin >= charSize * 0.8)
+  );
+}
+
 function shouldKeepLineBreak(
   prev: RecognizedLine,
   curr: RecognizedLine,
@@ -89,13 +112,12 @@ function shouldKeepLineBreak(
     return true;
   }
 
-  const { charSize, blockStart, blockEnd, blockSpan, medianGap } = metrics;
+  const { charSize, blockStart, medianGap } = metrics;
   const gap = prev.isVertical ? prev.box.x1 - curr.box.x2 : curr.box.y1 - prev.box.y2;
 
   if (gap > Math.max(charSize * 0.9, medianGap * 1.45) || gap < -charSize * 0.5) {
     return true;
   }
-
   if (BULLET_START_RE.test(curr.text)) {
     return true;
   }
@@ -104,24 +126,7 @@ function shouldKeepLineBreak(
     return true;
   }
 
-  const prevEnd = prev.isVertical ? prev.box.y2 : prev.box.x2;
-  const trailingMargin = blockEnd - prevEnd;
-  if (blockSpan >= charSize * 6) {
-    if (trailingMargin >= charSize * 1.8) {
-      return true;
-    }
-    if (SENTENCE_END_RE.test(prev.text) && trailingMargin >= charSize * 0.85) {
-      return true;
-    }
-    if (
-      DIALOGUE_START_RE.test(curr.text) &&
-      (SENTENCE_END_RE.test(prev.text) || trailingMargin >= charSize * 0.8)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+  return hasShortTrailingLineBreak(prev, curr, metrics);
 }
 
 function joinWrappedLine(acc: string, next: string): string {

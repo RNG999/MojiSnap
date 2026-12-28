@@ -1,6 +1,6 @@
 import type { RuntimeMessage } from "../../model/messages";
 
-let activeOverlayTabId: number | null = null;
+let activeOverlayTabId: number | undefined;
 
 function isInjectableUrl(url?: string): boolean {
   if (!url) {
@@ -29,7 +29,7 @@ async function ensureContentScript(tab?: chrome.tabs.Tab): Promise<boolean> {
 
 export function clearActiveOverlayTab(tabId?: number): void {
   if (tabId !== undefined && activeOverlayTabId === tabId) {
-    activeOverlayTabId = null;
+    activeOverlayTabId = undefined;
   }
 }
 
@@ -38,9 +38,9 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
     return;
   }
 
-  if (activeOverlayTabId !== null && activeOverlayTabId !== tab.id) {
+  if (activeOverlayTabId !== undefined && activeOverlayTabId !== tab.id) {
     void chrome.tabs.sendMessage(activeOverlayTabId, { type: "ocr:close" }).catch(() => {});
-    activeOverlayTabId = null;
+    activeOverlayTabId = undefined;
   }
 
   try {
@@ -48,7 +48,7 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
       tab.id,
       { type: "ocr:toggle" },
     );
-    activeOverlayTabId = res?.open ? tab.id : null;
+    activeOverlayTabId = res?.open ? tab.id : undefined;
   } catch {
     // 保護ページ等ではスキップ
   }

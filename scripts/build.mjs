@@ -131,7 +131,7 @@ async function run() {
         sourcemap: false,
         minify: true,
         cssCodeSplit: false,
-        watch: isWatch ? {} : null,
+        watch: isWatch ? {} : undefined,
         lib: {
           entry: target.entry,
           name: `MojiSnap_${target.name}`,

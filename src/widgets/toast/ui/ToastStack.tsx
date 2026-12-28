@@ -89,7 +89,7 @@ function resolveMetaText(item: ToastItem): string {
 
 export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackProps) {
   if (items.length === 0) {
-    return null;
+    return undefined;
   }
 
   return (

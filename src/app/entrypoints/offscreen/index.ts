@@ -12,15 +12,19 @@ import type { RuntimeMessage } from "../../model/messages";
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 
-let currentTabId: number | null = null;
-let currentJobId: string | null = null;
+let currentTabId: number | undefined;
+let currentJobId: string | undefined;
 const cancelledJobIds = new Set<string>();
 let lastProgressSentAt = 0;
 let lastProgressStatus = "";
 let jobQueue: Promise<unknown> = Promise.resolve();
 
 function reportProgress(status: string, progress: number): void {
-  if (currentTabId === null || currentJobId === null || cancelledJobIds.has(currentJobId)) {
+  if (
+    currentTabId === undefined ||
+    currentJobId === undefined ||
+    cancelledJobIds.has(currentJobId)
+  ) {
     return;
   }
   const nextStatus = status || "OCR処理中...";
@@ -99,8 +103,8 @@ async function runOcrJob(params: {
     return { kind: "error", error: err instanceof Error ? err.message : String(err) };
   } finally {
     cancelledJobIds.delete(jobId);
-    currentTabId = null;
-    currentJobId = null;
+    currentTabId = undefined;
+    currentJobId = undefined;
   }
 }
 

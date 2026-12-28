@@ -19,6 +19,23 @@ function containsMainMedia(el: Element): boolean {
   return false;
 }
 
+function isEdgeControl(r: DOMRect, vw: number, vh: number): boolean {
+  const valid = r.width > 0 && r.height > 0;
+  const nearEdge = r.top < 84 || r.bottom > vh - 104 || r.left < 96 || r.right > vw - 96;
+  return valid && nearEdge && r.width < vw * 0.5 && r.height < vh * 0.3;
+}
+
+function isEdgeStripText(el: Element, r: DOMRect, vh: number): boolean {
+  const inStrip = (r.top >= -4 && r.bottom <= 64) || (r.top >= vh - 64 && r.bottom <= vh + 4);
+  return (
+    r.width > 0 &&
+    r.height > 0 &&
+    r.height <= 64 &&
+    inStrip &&
+    (el.textContent ?? "").trim().length > 0
+  );
+}
+
 function collectCandidates(
   root: Document | ShadowRoot,
   chromeSelectors: string,
@@ -32,25 +49,14 @@ function collectCandidates(
   for (const el of root.querySelectorAll(
     "button, [role='button'], [role='slider'], input[type='range']",
   )) {
-    const r = el.getBoundingClientRect();
-    const valid = r.width > 0 && r.height > 0;
-    const nearEdge = r.top < 84 || r.bottom > vh - 104 || r.left < 96 || r.right > vw - 96;
-    if (valid && nearEdge && r.width < vw * 0.5 && r.height < vh * 0.3) {
+    if (isEdgeControl(el.getBoundingClientRect(), vw, vh)) {
       out.add(el);
     }
   }
   for (const el of root.querySelectorAll(
     "div, span, p, h1, h2, h3, ion-title, ion-text, ion-label",
   )) {
-    const r = el.getBoundingClientRect();
-    const inStrip = (r.top >= -4 && r.bottom <= 64) || (r.top >= vh - 64 && r.bottom <= vh + 4);
-    if (
-      r.width > 0 &&
-      r.height > 0 &&
-      r.height <= 64 &&
-      inStrip &&
-      (el.textContent ?? "").trim().length > 0
-    ) {
+    if (isEdgeStripText(el, el.getBoundingClientRect(), vh)) {
       out.add(el);
     }
   }

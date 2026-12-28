@@ -14,6 +14,16 @@ export {
   type SyncHandler,
 } from "./effect";
 export { matchBy, matchKind } from "./match";
+export {
+  flatMapMaybe,
+  fromOptional,
+  getOrElse,
+  just,
+  mapMaybe,
+  NOTHING,
+  nothing,
+  type Maybe,
+} from "./maybe";
 export type { Rect } from "./rect";
 export {
   clampRatio,

@@ -22,5 +22,5 @@ export default {
     "!src/**/index.{ts,tsx}",
   ],
   reporters: ["progress", "clear-text"],
-  thresholds: { high: 80, low: 60, break: null },
+  thresholds: { high: 80, low: 60 },
 };

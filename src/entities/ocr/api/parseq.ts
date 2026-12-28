@@ -13,8 +13,8 @@ const PARSEQ_FALLBACK_WIDTH: Record<ParseqModelKey, number> = {
   parseq100: 768,
 };
 
-let scratchCanvas: HTMLCanvasElement | null = null;
-let scratchCtx: CanvasRenderingContext2D | null = null;
+let scratchCanvas: HTMLCanvasElement | undefined;
+let scratchCtx: CanvasRenderingContext2D | undefined;
 
 function getScratchCtx(inW: number, inH: number): CanvasRenderingContext2D {
   if (!scratchCanvas || !scratchCtx) {

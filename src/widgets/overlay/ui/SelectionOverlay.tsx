@@ -12,7 +12,7 @@ interface SelectionOverlayProps {
   readonly onOpenClipboard: () => void;
   readonly onClose: () => void;
   readonly initialPanelOpen?: boolean;
-  readonly previewRect?: Rect | null;
+  readonly previewRect?: Rect;
 }
 
 function computeRect(x1: number, y1: number, x2: number, y2: number): Rect {
@@ -24,6 +24,63 @@ function computeRect(x1: number, y1: number, x2: number, y2: number): Rect {
   };
 }
 
+function nextDirMode(current: DirMode): DirMode {
+  const idx = DIR_MODES.findIndex((m) => m.id === current);
+  return DIR_MODES[(idx + 1) % DIR_MODES.length].id;
+}
+
+function isNearBottom(activeRect: Rect | undefined): boolean {
+  return (
+    activeRect !== undefined &&
+    activeRect.y + activeRect.height + 34 > window.innerHeight &&
+    activeRect.height > 36
+  );
+}
+
+function formatHistoryBadge(count: number): string | undefined {
+  if (count <= 0) {
+    return undefined;
+  }
+  return count > 9 ? "9+" : String(count);
+}
+
+function cx(base: string, active: boolean, extra: string): string {
+  return active ? `${base} ${extra}` : base;
+}
+
+function DirectionIcon({ dir }: { readonly dir: DirMode }) {
+  return (
+    <span
+      className={styles.dirIcon}
+      style={{ transform: dir === "v" ? "rotate(90deg)" : "rotate(0deg)" }}
+    >
+      {dir === "auto" ? (
+        <Compass size={18} strokeWidth={1.9} />
+      ) : (
+        <AlignLeft size={18} strokeWidth={1.9} />
+      )}
+    </span>
+  );
+}
+
+function SelectionBox({ rect }: { readonly rect: Rect }) {
+  const nearBottom = isNearBottom(rect);
+  return (
+    <div
+      className={styles.selection}
+      style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+    >
+      <span className={styles.cornerTl} />
+      <span className={styles.cornerTr} />
+      <span className={styles.cornerBl} />
+      <span className={styles.cornerBr} />
+      <span className={cx(styles.sizeBadge, nearBottom, styles.sizeBadgeInside)}>
+        {Math.round(rect.width)} × {Math.round(rect.height)}
+      </span>
+    </div>
+  );
+}
+
 export function SelectionOverlay({
   dir,
   historyCount,
@@ -32,18 +89,18 @@ export function SelectionOverlay({
   onOpenClipboard,
   onClose,
   initialPanelOpen = false,
-  previewRect = null,
+  previewRect,
 }: SelectionOverlayProps) {
   const [panelOpen, setPanelOpen] = useState(initialPanelOpen);
   const [dragging, setDragging] = useState(false);
   const [guide, setGuide] = useState({ x: 0, y: 0, visible: false });
-  const [rect, setRect] = useState<Rect | null>(previewRect);
+  const [rect, setRect] = useState<Rect | undefined>(previewRect);
   const [thumbReady, setThumbReady] = useState(false);
   const [thumbStyle, setThumbStyle] = useState({ width: 0, x: 0 });
 
   const startRef = useRef({ x: 0, y: 0 });
   const draggingRef = useRef(false);
-  const segBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const segBtnRefs = useRef<Record<string, HTMLButtonElement | undefined>>({});
 
   const dirLabel = DIR_MODES.find((m) => m.id === dir)?.label ?? "自動";
 
@@ -74,18 +131,18 @@ export function SelectionOverlay({
         }
         return;
       }
-      if (!draggingRef.current && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        if (e.key === "v" || e.key === "V") {
-          e.preventDefault();
-          e.stopPropagation();
-          const idx = DIR_MODES.findIndex((m) => m.id === dir);
-          const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length].id;
-          onChangeDir(nextDir);
-        } else if (e.key === "c" || e.key === "C") {
-          e.preventDefault();
-          e.stopPropagation();
-          onOpenClipboard();
-        }
+      if (draggingRef.current || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      const lower = e.key.toLowerCase();
+      if (lower === "v") {
+        e.preventDefault();
+        e.stopPropagation();
+        onChangeDir(nextDirMode(dir));
+      } else if (lower === "c") {
+        e.preventDefault();
+        e.stopPropagation();
+        onOpenClipboard();
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
@@ -124,7 +181,7 @@ export function SelectionOverlay({
     setDragging(false);
     const finalRect = computeRect(startRef.current.x, startRef.current.y, e.clientX, e.clientY);
     if (finalRect.width < 10 || finalRect.height < 10) {
-      setRect(null);
+      setRect(undefined);
       return;
     }
     onSelectRect(finalRect);
@@ -133,16 +190,13 @@ export function SelectionOverlay({
   const handlePointerCancel = (): void => {
     draggingRef.current = false;
     setDragging(false);
-    setRect(null);
+    setRect(undefined);
   };
 
   const activeRect = previewRect ?? rect;
-  const isBackdropClear = dragging || previewRect !== null;
-
-  const nearBottom =
-    activeRect !== null &&
-    activeRect.y + activeRect.height + 34 > window.innerHeight &&
-    activeRect.height > 36;
+  const isBackdropClear = dragging || previewRect !== undefined;
+  const badgeText = formatHistoryBadge(historyCount);
+  const showGuide = guide.visible && !dragging;
 
   return (
     <div className={styles.root}>
@@ -156,79 +210,44 @@ export function SelectionOverlay({
             setGuide((g) => ({ ...g, visible: false }));
           }
         }}
-        className={
-          isBackdropClear ? `${styles.backdrop} ${styles.backdropDragging}` : styles.backdrop
-        }
+        className={cx(styles.backdrop, isBackdropClear, styles.backdropDragging)}
       />
 
-      <div
-        className={styles.guideX}
-        style={{ top: guide.y, opacity: guide.visible && !dragging ? 1 : 0 }}
-      />
-      <div
-        className={styles.guideY}
-        style={{ left: guide.x, opacity: guide.visible && !dragging ? 1 : 0 }}
-      />
+      <div className={styles.guideX} style={{ top: guide.y, opacity: showGuide ? 1 : 0 }} />
+      <div className={styles.guideY} style={{ left: guide.x, opacity: showGuide ? 1 : 0 }} />
 
-      {activeRect && (
-        <div
-          className={styles.selection}
-          style={{
-            left: activeRect.x,
-            top: activeRect.y,
-            width: activeRect.width,
-            height: activeRect.height,
-          }}
-        >
-          <span className={styles.cornerTl} />
-          <span className={styles.cornerTr} />
-          <span className={styles.cornerBl} />
-          <span className={styles.cornerBr} />
-          <span
-            className={
-              nearBottom ? `${styles.sizeBadge} ${styles.sizeBadgeInside}` : styles.sizeBadge
-            }
-          >
-            {Math.round(activeRect.width)} × {Math.round(activeRect.height)}
-          </span>
-        </div>
-      )}
+      {activeRect && <SelectionBox rect={activeRect} />}
 
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onPointerEnter={() => setGuide((g) => ({ ...g, visible: false }))}
-        className={dragging ? `${styles.dock} ${styles.dockHidden}` : styles.dock}
+        className={cx(styles.dock, dragging, styles.dockHidden)}
       >
-        <div className={panelOpen ? `${styles.panel} ${styles.panelOpen}` : styles.panel}>
+        <div className={cx(styles.panel, panelOpen, styles.panelOpen)}>
           <div className={styles.seg}>
             <div
-              className={
-                thumbReady ? `${styles.segThumb} ${styles.segThumbReady}` : styles.segThumb
-              }
+              className={cx(styles.segThumb, thumbReady, styles.segThumbReady)}
               style={{
                 width: thumbStyle.width,
                 transform: `translateX(${thumbStyle.x}px)`,
               }}
             />
-            {DIR_MODES.map((opt) => {
-              const active = opt.id === dir;
-              return (
-                <button
-                  key={opt.id}
-                  ref={(el) => {
-                    segBtnRefs.current[opt.id] = el;
-                  }}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onChangeDir(opt.id);
-                  }}
-                  className={active ? `${styles.segBtn} ${styles.segBtnActive}` : styles.segBtn}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+            {DIR_MODES.map((opt) => (
+              <button
+                key={opt.id}
+                ref={(el) => {
+                  segBtnRefs.current[opt.id] = el ?? undefined;
+                }}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChangeDir(opt.id);
+                }}
+                className={cx(styles.segBtn, opt.id === dir, styles.segBtnActive)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
           <div className={styles.panelFoot}>
@@ -238,7 +257,7 @@ export function SelectionOverlay({
           </div>
         </div>
 
-        <div className={panelOpen ? `${styles.pill} ${styles.pillOpen}` : styles.pill}>
+        <div className={cx(styles.pill, panelOpen, styles.pillOpen)}>
           <button
             type="button"
             title="読み取りモードを切替 (V)"
@@ -248,18 +267,7 @@ export function SelectionOverlay({
             }}
             className={styles.modeBtn}
           >
-            <span
-              className={styles.dirIcon}
-              style={{
-                transform: dir === "v" ? "rotate(90deg)" : "rotate(0deg)",
-              }}
-            >
-              {dir === "auto" ? (
-                <Compass size={18} strokeWidth={1.9} />
-              ) : (
-                <AlignLeft size={18} strokeWidth={1.9} />
-              )}
-            </span>
+            <DirectionIcon dir={dir} />
             <span className={styles.summary}>{dirLabel}</span>
             <span
               className={styles.chevron}
@@ -282,9 +290,7 @@ export function SelectionOverlay({
             className={styles.pillIconBtn}
           >
             <ClipboardList size={18} strokeWidth={1.8} />
-            {historyCount > 0 && (
-              <span className={styles.countDot}>{historyCount > 9 ? "9+" : historyCount}</span>
-            )}
+            {badgeText && <span className={styles.countDot}>{badgeText}</span>}
           </button>
 
           <button

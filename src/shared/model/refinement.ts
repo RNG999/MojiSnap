@@ -26,9 +26,9 @@ export function clampRatio(value: number): Ratio {
   return value as Ratio;
 }
 
-export function toNonEmptyText(raw: string): NonEmptyText | null {
+export function toNonEmptyText(raw: string): NonEmptyText | undefined {
   const trimmed = raw.trim();
-  return trimmed.length > 0 ? (trimmed as NonEmptyText) : null;
+  return trimmed.length > 0 ? (trimmed as NonEmptyText) : undefined;
 }
 
 export function toSafeImageDataUrl(raw: unknown): SafeImageDataUrl | "" {

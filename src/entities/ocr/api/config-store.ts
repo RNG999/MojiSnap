@@ -2,10 +2,10 @@ import { NDLOCR_ASSETS, type OcrAssetSpec } from "../config/assets";
 import { parseMojiYaml, parseNdlYaml } from "../lib/yaml-parser";
 import { getOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./model-cache";
 
-let classNames: Map<number, string> | null = null;
-let charset: string[] | null = null;
+let classNames: Map<number, string> | undefined;
+let charset: string[] | undefined;
 
-export function getClassNames(): Map<number, string> | null {
+export function getClassNames(): Map<number, string> | undefined {
   return classNames;
 }
 

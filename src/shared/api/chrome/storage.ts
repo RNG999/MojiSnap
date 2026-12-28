@@ -7,14 +7,14 @@ type StorageChangeListener = (
 
 export async function safeStorageLocalGet(
   keys: string | readonly string[],
-): Promise<Record<string, unknown> | null> {
+): Promise<Record<string, unknown> | undefined> {
   if (!isExtensionContextValid()) {
-    return null;
+    return undefined;
   }
   try {
     return await chrome.storage.local.get(keys);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -31,14 +31,14 @@ export function safeStorageLocalSet(items: Record<string, unknown>): void {
 
 export async function safeStorageSessionGet(
   keys: string | readonly string[],
-): Promise<Record<string, unknown> | null> {
+): Promise<Record<string, unknown> | undefined> {
   if (!isExtensionContextValid()) {
-    return null;
+    return undefined;
   }
   try {
     return await chrome.storage.session.get(keys);
   } catch {
-    return null;
+    return undefined;
   }
 }
 

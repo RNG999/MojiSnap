@@ -1,6 +1,6 @@
 const OFFSCREEN_PATH = "offscreen.html";
 
-let creatingOffscreen: Promise<void> | null = null;
+let creatingOffscreen: Promise<void> | undefined;
 
 export async function ensureOffscreenDocument(): Promise<void> {
   const url = chrome.runtime.getURL(OFFSCREEN_PATH);
@@ -33,6 +33,6 @@ export async function ensureOffscreenDocument(): Promise<void> {
   try {
     await creatingOffscreen;
   } finally {
-    creatingOffscreen = null;
+    creatingOffscreen = undefined;
   }
 }

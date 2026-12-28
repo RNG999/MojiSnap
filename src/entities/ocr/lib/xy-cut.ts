@@ -15,16 +15,16 @@ function median(values: readonly number[], fallback: number): number {
   return sorted[Math.floor(sorted.length / 2)] || fallback;
 }
 
-function findLargestGap(boxes: readonly DetectedBox[], axis: "x" | "y"): GapCut | null {
+function findLargestGap(boxes: readonly DetectedBox[], axis: "x" | "y"): GapCut | undefined {
   if (boxes.length < 2) {
-    return null;
+    return undefined;
   }
   const intervals = boxes
     .map((b) => (axis === "x" ? { s: b.x1, e: b.x2 } : { s: b.y1, e: b.y2 }))
     .toSorted((a, b) => a.s - b.s);
 
   let mergedEnd = intervals[0].e;
-  let bestGap: GapCut | null = null;
+  let bestGap: GapCut | undefined;
 
   for (let i = 1; i < intervals.length; i++) {
     const cur = intervals[i];
@@ -42,18 +42,19 @@ function findLargestGap(boxes: readonly DetectedBox[], axis: "x" | "y"): GapCut 
 }
 
 function chooseSplitAxis(
-  xGap: GapCut | null,
-  yGap: GapCut | null,
+  xGap: GapCut | undefined,
+  yGap: GapCut | undefined,
   charSize: number,
   isVerticalBlock: boolean,
-): { readonly axis: "x" | "y"; readonly pos: number } | null {
+): { readonly axis: "x" | "y"; readonly pos: number } | undefined {
   const primaryGap = isVerticalBlock ? yGap : xGap;
   const secondaryGap = isVerticalBlock ? xGap : yGap;
   const primaryAxis = isVerticalBlock ? "y" : "x";
   const secondaryAxis = isVerticalBlock ? "x" : "y";
 
-  const primaryValid = primaryGap && primaryGap.size >= charSize * 1.1 ? primaryGap : null;
-  const secondaryValid = secondaryGap && secondaryGap.size >= charSize * 1.55 ? secondaryGap : null;
+  const primaryValid = primaryGap && primaryGap.size >= charSize * 1.1 ? primaryGap : undefined;
+  const secondaryValid =
+    secondaryGap && secondaryGap.size >= charSize * 1.55 ? secondaryGap : undefined;
 
   if (primaryValid && secondaryValid) {
     return secondaryValid.size > primaryValid.size * 1.6
@@ -66,7 +67,7 @@ function chooseSplitAxis(
   if (secondaryValid) {
     return { axis: secondaryAxis, pos: secondaryValid.pos };
   }
-  return null;
+  return undefined;
 }
 
 function sortVerticalLeaf(lines: readonly DetectedBox[]): DetectedBox[] {

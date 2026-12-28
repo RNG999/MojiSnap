@@ -71,8 +71,8 @@ export function PromoVideo() {
         joinSepId="blank"
         initialVisible
         demoSelectedIds={demoSelectedIds}
-        initialPreviewId={state.showPreview ? SAMPLE_CLIPS[2].id : null}
-        demoJoinCopiedChars={state.copiedJoined}
+        initialPreviewId={state.showPreview ? SAMPLE_CLIPS[2].id : undefined}
+        demoJoinCopiedChars={state.copiedJoined ?? undefined}
         onChangeJoinSep={NOOP}
         onCancelJob={NOOP}
         onDeleteItem={NOOP}

@@ -17,7 +17,7 @@ describe("refinement types", () => {
   });
 
   it("validates non-empty text, safe image data URLs, and rects", () => {
-    expect(toNonEmptyText("   ")).toBeNull();
+    expect(toNonEmptyText("   ")).toBeUndefined();
     expect(toNonEmptyText("  hi  ")).toBe("hi");
 
     expect(toSafeImageDataUrl("data:image/png;base64,AAAA")).toBe("data:image/png;base64,AAAA");
@@ -26,6 +26,6 @@ describe("refinement types", () => {
 
     expect(isValidRect({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);
     expect(isValidRect({ x: 0, y: 0, width: 0, height: 20 })).toBe(false);
-    expect(isValidRect(null)).toBe(false);
+    expect(isValidRect(undefined)).toBe(false);
   });
 });

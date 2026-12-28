@@ -103,7 +103,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       (globalThis as unknown as { mojisnapSend: (m: unknown) => unknown }).mojisnapSend = (
         msg: unknown,
       ) => {
-        let reply: unknown = null;
+        let reply: unknown;
         for (const fn of listeners) {
           fn(msg, { id: "test-ext" }, (res) => {
             reply = res;
@@ -114,7 +114,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       (globalThis as unknown as { chrome: unknown }).chrome = {
         runtime: {
           id: "test-ext",
-          lastError: null,
+          lastError: undefined,
           onMessage: { addListener: (fn: Listener) => listeners.push(fn) },
           sendMessage: () => Promise.resolve({ ok: true }),
         },

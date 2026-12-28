@@ -6,7 +6,7 @@ import * as styles from "./ClipboardPanel.css";
 interface JoinFooterProps {
   readonly joinSepId: JoinSepId;
   readonly selectedCount: number;
-  readonly joinCopiedChars: number | null;
+  readonly joinCopiedChars: number | undefined;
   readonly onChangeJoinSep: (id: JoinSepId) => void;
   readonly onClearSelection: () => void;
   readonly onJoinCopy: () => void;
@@ -22,7 +22,7 @@ export function JoinFooter({
 }: JoinFooterProps) {
   const [thumbReady, setThumbReady] = useState(false);
   const [thumbStyle, setThumbStyle] = useState({ width: 0, x: 0 });
-  const sepBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const sepBtnRefs = useRef<Record<string, HTMLButtonElement | undefined>>({});
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
@@ -56,7 +56,7 @@ export function JoinFooter({
               <button
                 key={sep.id}
                 ref={(el) => {
-                  sepBtnRefs.current[sep.id] = el;
+                  sepBtnRefs.current[sep.id] = el ?? undefined;
                 }}
                 type="button"
                 onClick={() => onChangeJoinSep(sep.id)}
@@ -84,7 +84,7 @@ export function JoinFooter({
           onClick={onJoinCopy}
           className={styles.joinBtn}
         >
-          {joinCopiedChars !== null ? (
+          {joinCopiedChars !== undefined ? (
             <>
               <Check size={16} strokeWidth={2.2} />
               <span>コピーしました · {joinCopiedChars}文字</span>

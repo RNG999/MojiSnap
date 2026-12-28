@@ -17,14 +17,14 @@ function lineAspectRatio(box: DetectedBox, isVertical: boolean): number {
   return length / Math.max(1, thickness);
 }
 
-function nextFallbackModel(modelKey: ParseqModelKey, aspect: number): ParseqModelKey | null {
+function nextFallbackModel(modelKey: ParseqModelKey, aspect: number): ParseqModelKey | undefined {
   if (modelKey === "parseq30" && aspect >= 5) {
     return "parseq50";
   }
   if (modelKey === "parseq50" && aspect >= 18) {
     return "parseq100";
   }
-  return null;
+  return undefined;
 }
 
 function runParseqStep(params: {
@@ -105,15 +105,18 @@ function runPrimaryCascadeProgram(
   });
 }
 
-function runWiderFallbackProgram(
-  box: DetectedBox,
-  isVertical: boolean,
-  aspect: number,
-  invertDark: boolean,
-  modelKey: ParseqModelKey,
-  best: ParseqPrediction,
-  useNormalized: boolean,
-): OcrEffect<string> {
+interface WiderFallbackParams {
+  readonly box: DetectedBox;
+  readonly isVertical: boolean;
+  readonly aspect: number;
+  readonly invertDark: boolean;
+  readonly modelKey: ParseqModelKey;
+  readonly best: ParseqPrediction;
+  readonly useNormalized: boolean;
+}
+
+function runWiderFallbackProgram(params: WiderFallbackParams): OcrEffect<string> {
+  const { box, isVertical, aspect, invertDark, modelKey, best, useNormalized } = params;
   const nextModel = nextFallbackModel(modelKey, aspect);
   if (!nextModel) {
     return pure(best.text);
@@ -179,15 +182,15 @@ function runSelectiveTtaProgram(
           }
 
           // 選択的 TTA 3: 隣接上位幅モデルへフォールバック（オフライン取得失敗時は graceful degradation）
-          return runWiderFallbackProgram(
+          return runWiderFallbackProgram({
             box,
             isVertical,
             aspect,
             invertDark,
-            primary.modelKey,
-            afterPad,
+            modelKey: primary.modelKey,
+            best: afterPad,
             useNormalized,
-          );
+          });
         },
       );
     },

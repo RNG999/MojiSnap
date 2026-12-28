@@ -158,6 +158,62 @@ chrome.commands.onCommand.addListener((command, tab) => {
   })();
 });
 
+function handleCaptureMessage(
+  msg: Extract<RuntimeMessage, { readonly type: "ocr:capture" }>,
+  sender: chrome.runtime.MessageSender,
+  sendResponse: (response: OcrResultResponse) => void,
+): boolean {
+  if (!isValidRect(msg.rect)) {
+    sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
+    return false;
+  }
+  const tabId = sender.tab?.id;
+  const windowId = sender.tab?.windowId;
+  const jobId = asJobId(msg.jobId || createId());
+  const hasExisting = Array.from(activeJobs.values()).some((j) => !j.cancelled);
+
+  activeJobs.set(jobId, {
+    id: jobId,
+    tabId,
+    status: hasExisting ? "待機中..." : "OCRを準備中...",
+    progress: ZERO_RATIO,
+    thumb: "",
+    cancelled: false,
+  });
+  syncRunningJobs();
+  clearActiveOverlayTab(tabId);
+
+  void runCaptureFlow(msg, jobId, tabId, windowId)
+    .then(async (res) => {
+      const job = activeJobs.get(jobId);
+      const wasCancelled = Boolean(res.kind === "cancelled" || job?.cancelled);
+      activeJobs.delete(jobId);
+      syncRunningJobs();
+
+      if (wasCancelled) {
+        sendResponse({ kind: "cancelled" } satisfies OcrResultResponse);
+        return;
+      }
+      if (res.kind === "ok") {
+        const text = toNonEmptyText(res.text);
+        if (text) {
+          await appendHistory(text, res.thumb);
+        }
+      }
+      sendResponse(res);
+    })
+    .catch((err: unknown) => {
+      activeJobs.delete(jobId);
+      syncRunningJobs();
+      sendResponse({
+        kind: "error",
+        error: err instanceof Error ? err.message : String(err),
+      } satisfies OcrResultResponse);
+    });
+
+  return true;
+}
+
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
     return false;
@@ -203,55 +259,7 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
   }
 
   if (msg.type === "ocr:capture") {
-    if (!isValidRect(msg.rect)) {
-      sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
-      return false;
-    }
-    const tabId = sender.tab?.id;
-    const windowId = sender.tab?.windowId;
-    const jobId = asJobId(msg.jobId || createId());
-    const hasExisting = Array.from(activeJobs.values()).some((j) => !j.cancelled);
-
-    activeJobs.set(jobId, {
-      id: jobId,
-      tabId,
-      status: hasExisting ? "待機中..." : "OCRを準備中...",
-      progress: ZERO_RATIO,
-      thumb: "",
-      cancelled: false,
-    });
-    syncRunningJobs();
-    clearActiveOverlayTab(tabId);
-
-    void runCaptureFlow(msg, jobId, tabId, windowId)
-      .then(async (res) => {
-        const job = activeJobs.get(jobId);
-        const wasCancelled = Boolean(res.kind === "cancelled" || job?.cancelled);
-        activeJobs.delete(jobId);
-        syncRunningJobs();
-
-        if (wasCancelled) {
-          sendResponse({ kind: "cancelled" } satisfies OcrResultResponse);
-          return;
-        }
-        if (res.kind === "ok") {
-          const text = toNonEmptyText(res.text);
-          if (text) {
-            await appendHistory(text, res.thumb);
-          }
-        }
-        sendResponse(res);
-      })
-      .catch((err: unknown) => {
-        activeJobs.delete(jobId);
-        syncRunningJobs();
-        sendResponse({
-          kind: "error",
-          error: err instanceof Error ? err.message : String(err),
-        } satisfies OcrResultResponse);
-      });
-
-    return true;
+    return handleCaptureMessage(msg, sender, sendResponse);
   }
 
   return false;

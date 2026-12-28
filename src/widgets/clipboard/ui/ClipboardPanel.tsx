@@ -24,8 +24,8 @@ interface ClipboardPanelProps {
   readonly initialVisible?: boolean;
   readonly initialSelectedIds?: readonly ClipId[];
   readonly demoSelectedIds?: readonly ClipId[];
-  readonly initialPreviewId?: ClipId | null;
-  readonly demoJoinCopiedChars?: number | null;
+  readonly initialPreviewId?: ClipId;
+  readonly demoJoinCopiedChars?: number;
 }
 
 export function ClipboardPanel({
@@ -41,8 +41,8 @@ export function ClipboardPanel({
   initialVisible = false,
   initialSelectedIds = [],
   demoSelectedIds,
-  initialPreviewId = null,
-  demoJoinCopiedChars = null,
+  initialPreviewId,
+  demoJoinCopiedChars,
 }: ClipboardPanelProps) {
   const orderedItems = useMemo(() => items.toSorted((a, b) => a.createdAt - b.createdAt), [items]);
 
@@ -53,22 +53,22 @@ export function ClipboardPanel({
     const valid = new Set(orderedItems.map((it) => it.id));
     return source.filter((id) => valid.has(id));
   }, [demoSelectedIds, orderedItems, rawSelectedIds]);
-  const [previewId, setPreviewId] = useState<ClipId | null>(initialPreviewId);
+  const [previewId, setPreviewId] = useState<ClipId | undefined>(initialPreviewId);
   const [removingIds, setRemovingIds] = useState<Set<ClipId>>(() => new Set());
-  const [copiedId, setCopiedId] = useState<ClipId | null>(null);
-  const [joinCopiedChars, setJoinCopiedChars] = useState<number | null>(demoJoinCopiedChars);
-  const [zoomedImg, setZoomedImg] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<ClipId | undefined>(undefined);
+  const [joinCopiedChars, setJoinCopiedChars] = useState<number | undefined>(demoJoinCopiedChars);
+  const [zoomedImg, setZoomedImg] = useState<string | undefined>(undefined);
 
   const effectivePreviewId = initialPreviewId ?? previewId;
   const effectiveJoinCopiedChars = demoJoinCopiedChars ?? joinCopiedChars;
 
   const previewItem = useMemo(
     () =>
-      effectivePreviewId ? (orderedItems.find((it) => it.id === effectivePreviewId) ?? null) : null,
+      effectivePreviewId ? orderedItems.find((it) => it.id === effectivePreviewId) : undefined,
     [orderedItems, effectivePreviewId],
   );
 
-  const listRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | undefined>(undefined);
   const prevCountRef = useRef(0);
   const closingRef = useRef(false);
 
@@ -109,17 +109,17 @@ export function ClipboardPanel({
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        if (zoomedImg !== null) {
-          setZoomedImg(null);
-        } else if (previewItem !== null) {
-          setPreviewId(null);
+        if (zoomedImg !== undefined) {
+          setZoomedImg(undefined);
+        } else if (previewItem !== undefined) {
+          setPreviewId(undefined);
         } else {
           requestClose();
         }
         return;
       }
       if (
-        zoomedImg === null &&
+        zoomedImg === undefined &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
@@ -145,7 +145,7 @@ export function ClipboardPanel({
   };
 
   const togglePreview = (id: ClipId): void => {
-    setPreviewId((cur) => (cur === id ? null : id));
+    setPreviewId((cur) => (cur === id ? undefined : id));
   };
 
   const handleCopyOne = async (item: HistoryItem): Promise<void> => {
@@ -153,7 +153,7 @@ export function ClipboardPanel({
     if (ok) {
       setCopiedId(item.id);
       setTimeout(() => {
-        setCopiedId((cur) => (cur === item.id ? null : cur));
+        setCopiedId((cur) => (cur === item.id ? undefined : cur));
       }, 1100);
     }
   };
@@ -186,19 +186,19 @@ export function ClipboardPanel({
     const ok = await copyText(joined);
     if (ok) {
       setJoinCopiedChars(joined.length);
-      setTimeout(() => setJoinCopiedChars(null), 1400);
+      setTimeout(() => setJoinCopiedChars(undefined), 1400);
     }
   };
 
   return (
     <div className={styles.anchor}>
-      {previewItem !== null && (
+      {previewItem !== undefined && (
         <PreviewPane
           item={previewItem}
           isCopied={copiedId === previewItem.id}
           onCopy={(item) => void handleCopyOne(item)}
           onZoom={setZoomedImg}
-          onClose={() => setPreviewId(null)}
+          onClose={() => setPreviewId(undefined)}
         />
       )}
 
@@ -246,7 +246,12 @@ export function ClipboardPanel({
           </div>
         </div>
 
-        <div ref={listRef} className={styles.list}>
+        <div
+          ref={(el) => {
+            listRef.current = el ?? undefined;
+          }}
+          className={styles.list}
+        >
           {orderedItems.length === 0 && runningJobs.length === 0 ? (
             <div className={styles.empty}>
               <div className={styles.emptyTitle}>履歴はありません</div>
@@ -291,7 +296,9 @@ export function ClipboardPanel({
         />
       </div>
 
-      {zoomedImg !== null && <ImageLightbox src={zoomedImg} onClose={() => setZoomedImg(null)} />}
+      {zoomedImg !== undefined && (
+        <ImageLightbox src={zoomedImg} onClose={() => setZoomedImg(undefined)} />
+      )}
     </div>
   );
 }

@@ -108,6 +108,18 @@ function checkModelIoPurity(rel, code) {
   }
 }
 
+function checkFileImports(rel, code, isPure) {
+  for (const m of code.matchAll(IMPORT_SPEC_RE)) {
+    const spec = m[1];
+    if (/\.(test|pbt|fuzz|e2e)(?:\.tsx?)?$/u.test(spec)) {
+      errors.push(`${rel}: 本番コードからテストモジュール "${spec}" を import できません`);
+    }
+    if (isPure && spec.startsWith(".") && /(?:^|\/)api(?:\/|$)/u.test(spec)) {
+      errors.push(`${rel}: 純粋層（model/lib）から Handler 層 "${spec}" を import できません`);
+    }
+  }
+}
+
 function checkEffectPurityAndBoundaries(allFiles) {
   for (const full of allFiles) {
     const rel = path.relative(rootDir, full);
@@ -116,32 +128,28 @@ function checkEffectPurityAndBoundaries(allFiles) {
     }
     const code = fs.readFileSync(full, "utf8");
     const isModel = /\/model\//u.test(rel);
-    const isLib = /\/lib\//u.test(rel);
+    const isPure = isModel || /\/lib\//u.test(rel);
 
-    // 1. 本番コードからテストファイルを import 禁止
-    for (const m of code.matchAll(IMPORT_SPEC_RE)) {
-      const spec = m[1];
-      if (/\.(test|pbt|fuzz|e2e)(?:\.tsx?)?$/u.test(spec)) {
-        errors.push(`${rel}: 本番コードからテストモジュール "${spec}" を import できません`);
-      }
-      // 2. model/ および lib/ から api/（Handler 層）への逆流 import を禁止
-      if ((isModel || isLib) && spec.startsWith(".") && /(?:^|\/)api(?:\/|$)/u.test(spec)) {
-        errors.push(`${rel}: 純粋層（model/lib）から Handler 層 "${spec}" を import できません`);
-      }
-    }
-
-    // 3. model/ での I/O 直接呼び出し禁止（Freer / Cmd をバイパスさせない）
+    checkFileImports(rel, code, isPure);
     if (isModel) {
       checkModelIoPurity(rel, code);
     }
-
-    // 4. model/・lib/ 内でのインタプリタ実行禁止（解釈は api/・entrypoints/ のみ）
-    if ((isModel || isLib) && rel !== "src/shared/model/effect.ts") {
-      if (/\b(?:interpretAsync|interpretSync|startProgram)\s*\(/u.test(code)) {
-        errors.push(
-          `${rel}: model/・lib/ 内でインタプリタを実行できません（解釈は api/・entrypoints/ で行ってください）`,
-        );
-      }
+    if (
+      isPure &&
+      rel !== "src/shared/model/effect.ts" &&
+      /\b(?:interpretAsync|interpretSync|startProgram)\s*\(/u.test(code)
+    ) {
+      errors.push(
+        `${rel}: model/・lib/ 内でインタプリタを実行できません（解釈は api/・entrypoints/ で行ってください）`,
+      );
+    }
+    if (/\bswitch\s*\(/u.test(code)) {
+      errors.push(`${rel}: switch 文は禁止です（matchKind / matchBy を使用してください）`);
+    }
+    if (/\|\s*null\b|\bnull\s*\|/u.test(code)) {
+      errors.push(
+        `${rel}: null 型ユニオンは禁止です（Maybe<T> または undefined を使用してください）`,
+      );
     }
   }
 }
