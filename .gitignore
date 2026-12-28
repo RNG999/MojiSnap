@@ -3,4 +3,5 @@ dist/
 vendor/
 promo/out/
 promo/.generated/
+*.zip
 .DS_Store

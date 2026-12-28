@@ -17,6 +17,7 @@ const SLIDES = [
   ["Capture", "out/capture.png"],
   ["Clipboard", "out/clipboard.png"],
   ["Columns", "out/columns.png"],
+  ["Tile", "out/tile.png"],
 ];
 
 async function buildExtensionUi() {

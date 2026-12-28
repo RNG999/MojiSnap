@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch",
+    "docs:sync": "node scripts/docs/sync.mjs",
+    "check:docs": "node scripts/docs/sync.mjs --check",
     "promo:render": "node scripts/promo/render.mjs",
     "promo:shots": "node scripts/promo/render.mjs --shots-only",
     "typecheck": "tsc --noEmit",
@@ -13,7 +15,7 @@
     "lint:fsd": "steiger ./src && steiger ./promo/src",
     "format": "oxfmt --write .",
     "check:format": "oxfmt --check .",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run lint:fsd && pnpm run check:format"
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run lint:fsd && pnpm run check:docs && pnpm run check:format"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
@@ -31,9 +33,9 @@
     "@vanilla-extract/vite-plugin": "^5.2.6",
     "@vitejs/plugin-react": "^6.4.0",
     "oxfmt": "^0.84.0",
-    "oxlint": "^1.0.0",
+    "oxlint": "^1.99.0",
     "steiger": "^0.11.1",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6"
   },
   "packageManager": "pnpm@11.5.0"

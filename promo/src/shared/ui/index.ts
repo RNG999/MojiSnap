@@ -4,5 +4,5 @@ export { Cursor } from "./Cursor";
 export { Keycap } from "./Keycap";
 export { SamplePassage } from "./Passage";
 export { ExtensionUiScope } from "./Scope";
-export { SlideLayout } from "./Slide";
+export { SLIDE_VIEWPORT, SlideLayout } from "./Slide";
 export { StudioCanvas } from "./Studio";
