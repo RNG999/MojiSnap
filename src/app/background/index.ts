@@ -3,13 +3,13 @@ import { isOffscreenSender, isOwnExtensionSender } from "../../shared/api";
 import { createId } from "../../shared/lib/id";
 import {
   asJobId,
-  clampUnitInterval,
+  clampRatio,
   isValidRect,
   toNonEmptyText,
   toSafeImageDataUrl,
-  ZERO_UNIT,
+  ZERO_RATIO,
   type JobId,
-  type UnitInterval,
+  type Ratio,
 } from "../../shared/model";
 import {
   appendHistory,
@@ -24,7 +24,7 @@ interface ActiveJob {
   readonly id: JobId;
   readonly tabId?: number;
   status: string;
-  progress: UnitInterval;
+  progress: Ratio;
   thumb: string;
   cancelled: boolean;
 }
@@ -56,7 +56,7 @@ function handleProgressMessage(
     return;
   }
   job.status = msg.status || "OCR認識中...";
-  job.progress = clampUnitInterval(typeof msg.progress === "number" ? msg.progress : 0);
+  job.progress = clampRatio(typeof msg.progress === "number" ? msg.progress : 0);
   if (msg.thumb) {
     const safeThumb = toSafeImageDataUrl(msg.thumb);
     if (safeThumb) {
@@ -212,7 +212,7 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
       id: jobId,
       tabId,
       status: hasExisting ? "待機中..." : "OCRを準備中...",
-      progress: ZERO_UNIT,
+      progress: ZERO_RATIO,
       thumb: "",
       cancelled: false,
     });

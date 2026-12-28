@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "studio": "remotion studio src/index.ts",
-    "render:video": "remotion render src/index.ts MojiSnapPromo out/mojisnap-promo.mp4",
-    "render:shots": "remotion still src/index.ts Shot1Hero out/shot-1-hero.png && remotion still src/index.ts Shot2Clipboard out/shot-2-clipboard.png && remotion still src/index.ts Shot3Security out/shot-3-security.png && remotion still src/index.ts Shot4Usage out/shot-4-usage.png"
+    "studio": "node ../scripts/promo/render.mjs --bundle-only && remotion studio src/app/index.tsx",
+    "render:video": "node ../scripts/promo/render.mjs --bundle-only && remotion render src/app/index.tsx Promo out/promo.mp4",
+    "render:shots": "node ../scripts/promo/render.mjs --shots-only"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.250",

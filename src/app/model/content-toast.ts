@@ -1,4 +1,4 @@
-import { clampUnitInterval, withCmds, type Transition } from "../../shared/model";
+import { clampRatio, withCmds, type Transition } from "../../shared/model";
 import type { ToastItem } from "../../widgets/toast";
 import type { ContentCmd } from "./content-cmd";
 import type { ContentModel } from "./content-state";
@@ -38,7 +38,7 @@ export function showProgressToast(
       kind: "progress",
       id: params.id,
       message: params.message,
-      progress: clampUnitInterval(params.progress),
+      progress: clampRatio(params.progress),
       meta: params.meta ?? "",
       cancellable: Boolean(job && !job.cancelled),
       leaving: false,

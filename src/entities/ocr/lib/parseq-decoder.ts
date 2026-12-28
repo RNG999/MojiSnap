@@ -1,4 +1,4 @@
-import { clampUnitInterval, ZERO_UNIT } from "../../../shared/model";
+import { clampRatio, ZERO_RATIO } from "../../../shared/model";
 import type { ParseqPrediction } from "../model/types";
 
 const LOW_CONF_GEO_MEAN = 0.86;
@@ -69,12 +69,12 @@ export function decodeParseqLogits(
   const text = chars.join("").trim();
   const charCount = chars.length;
   if (charCount === 0 || !text) {
-    return { text: "", geoMeanProb: ZERO_UNIT, minProb: ZERO_UNIT, charCount: 0 };
+    return { text: "", geoMeanProb: ZERO_RATIO, minProb: ZERO_RATIO, charCount: 0 };
   }
   return {
     text,
-    geoMeanProb: clampUnitInterval(Math.exp(logProbSum / charCount)),
-    minProb: clampUnitInterval(minProb),
+    geoMeanProb: clampRatio(Math.exp(logProbSum / charCount)),
+    minProb: clampRatio(minProb),
     charCount,
   };
 }

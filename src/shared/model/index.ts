@@ -16,15 +16,15 @@ export {
 export { matchBy, matchKind } from "./match";
 export type { Rect } from "./rect";
 export {
-  clampUnitInterval,
+  clampRatio,
   isValidRect,
-  ONE_UNIT,
+  ONE_RATIO,
   toNonEmptyText,
   toSafeImageDataUrl,
-  ZERO_UNIT,
+  ZERO_RATIO,
   type NonEmptyText,
+  type Ratio,
   type SafeImageDataUrl,
-  type UnitInterval,
 } from "./refinement";
 export { err, ok, type Result } from "./result";
 export { noCmd, withCmds, type CmdInterpreter, type Transition } from "./tea";

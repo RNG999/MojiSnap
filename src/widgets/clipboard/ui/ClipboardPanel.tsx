@@ -21,6 +21,10 @@ interface ClipboardPanelProps {
   readonly onClearAll: () => void;
   readonly onStartOcr: () => void;
   readonly onClose: () => void;
+  readonly initialVisible?: boolean;
+  readonly initialSelectedIds?: readonly ClipId[];
+  readonly initialPreviewId?: ClipId | null;
+  readonly demoJoinCopiedChars?: number | null;
 }
 
 export function ClipboardPanel({
@@ -33,24 +37,32 @@ export function ClipboardPanel({
   onClearAll,
   onStartOcr,
   onClose,
+  initialVisible = false,
+  initialSelectedIds = [],
+  initialPreviewId = null,
+  demoJoinCopiedChars = null,
 }: ClipboardPanelProps) {
   const orderedItems = useMemo(() => items.toSorted((a, b) => a.createdAt - b.createdAt), [items]);
 
-  const [visible, setVisible] = useState(false);
-  const [rawSelectedIds, setRawSelectedIds] = useState<ClipId[]>([]);
+  const [visible, setVisible] = useState(initialVisible);
+  const [rawSelectedIds, setRawSelectedIds] = useState<ClipId[]>(() => [...initialSelectedIds]);
   const selectedIds = useMemo(() => {
     const valid = new Set(orderedItems.map((it) => it.id));
     return rawSelectedIds.filter((id) => valid.has(id));
   }, [orderedItems, rawSelectedIds]);
-  const [previewId, setPreviewId] = useState<ClipId | null>(null);
+  const [previewId, setPreviewId] = useState<ClipId | null>(initialPreviewId);
   const [removingIds, setRemovingIds] = useState<Set<ClipId>>(() => new Set());
   const [copiedId, setCopiedId] = useState<ClipId | null>(null);
-  const [joinCopiedChars, setJoinCopiedChars] = useState<number | null>(null);
+  const [joinCopiedChars, setJoinCopiedChars] = useState<number | null>(demoJoinCopiedChars);
   const [zoomedImg, setZoomedImg] = useState<string | null>(null);
 
+  const effectivePreviewId = initialPreviewId ?? previewId;
+  const effectiveJoinCopiedChars = demoJoinCopiedChars ?? joinCopiedChars;
+
   const previewItem = useMemo(
-    () => (previewId ? (orderedItems.find((it) => it.id === previewId) ?? null) : null),
-    [orderedItems, previewId],
+    () =>
+      effectivePreviewId ? (orderedItems.find((it) => it.id === effectivePreviewId) ?? null) : null,
+    [orderedItems, effectivePreviewId],
   );
 
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -269,7 +281,7 @@ export function ClipboardPanel({
         <JoinFooter
           joinSepId={joinSepId}
           selectedCount={selectedIds.length}
-          joinCopiedChars={joinCopiedChars}
+          joinCopiedChars={effectiveJoinCopiedChars}
           onChangeJoinSep={onChangeJoinSep}
           onClearSelection={() => setRawSelectedIds([])}
           onJoinCopy={() => void handleJoinCopy()}

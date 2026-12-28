@@ -1,4 +1,4 @@
-import type { JobId, UnitInterval } from "../../../shared/model";
+import type { JobId, Ratio } from "../../../shared/model";
 
 export type DirMode = "auto" | "h" | "v";
 
@@ -28,7 +28,7 @@ export function isDirMode(value: unknown): value is DirMode {
 export interface RunningJob {
   readonly id: JobId;
   readonly status: string;
-  readonly progress: UnitInterval;
+  readonly progress: Ratio;
   readonly thumb: string;
 }
 
@@ -64,7 +64,7 @@ export interface RecognizedLine {
 
 export interface ParseqPrediction {
   readonly text: string;
-  readonly geoMeanProb: UnitInterval;
-  readonly minProb: UnitInterval;
+  readonly geoMeanProb: Ratio;
+  readonly minProb: Ratio;
   readonly charCount: number;
 }

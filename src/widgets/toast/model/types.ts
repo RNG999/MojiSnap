@@ -1,4 +1,4 @@
-import type { UnitInterval } from "../../../shared/model";
+import type { Ratio } from "../../../shared/model";
 
 interface ToastBase {
   readonly id: string;
@@ -9,7 +9,7 @@ interface ToastBase {
 export type ToastItem =
   | (ToastBase & {
       readonly kind: "progress";
-      readonly progress: UnitInterval;
+      readonly progress: Ratio;
       readonly meta: string;
       readonly cancellable: boolean;
     })

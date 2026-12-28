@@ -6,9 +6,11 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs --watch",
+    "promo:render": "node scripts/promo/render.mjs",
+    "promo:shots": "node scripts/promo/render.mjs --shots-only",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
-    "lint:fsd": "steiger ./src",
+    "lint:fsd": "steiger ./src && steiger ./promo/src",
     "format": "oxfmt --write .",
     "check:format": "oxfmt --check .",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run lint:fsd && pnpm run check:format"

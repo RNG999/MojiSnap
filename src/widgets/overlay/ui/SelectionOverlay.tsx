@@ -11,6 +11,8 @@ interface SelectionOverlayProps {
   readonly onSelectRect: (rect: Rect) => void;
   readonly onOpenClipboard: () => void;
   readonly onClose: () => void;
+  readonly initialPanelOpen?: boolean;
+  readonly previewRect?: Rect | null;
 }
 
 function computeRect(x1: number, y1: number, x2: number, y2: number): Rect {
@@ -29,11 +31,13 @@ export function SelectionOverlay({
   onSelectRect,
   onOpenClipboard,
   onClose,
+  initialPanelOpen = false,
+  previewRect = null,
 }: SelectionOverlayProps) {
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(initialPanelOpen);
   const [dragging, setDragging] = useState(false);
   const [guide, setGuide] = useState({ x: 0, y: 0, visible: false });
-  const [rect, setRect] = useState<Rect | null>(null);
+  const [rect, setRect] = useState<Rect | null>(previewRect);
   const [thumbReady, setThumbReady] = useState(false);
   const [thumbStyle, setThumbStyle] = useState({ width: 0, x: 0 });
 
@@ -132,8 +136,13 @@ export function SelectionOverlay({
     setRect(null);
   };
 
+  const activeRect = previewRect ?? rect;
+  const isBackdropClear = dragging || previewRect !== null;
+
   const nearBottom =
-    rect !== null && rect.y + rect.height + 34 > window.innerHeight && rect.height > 36;
+    activeRect !== null &&
+    activeRect.y + activeRect.height + 34 > window.innerHeight &&
+    activeRect.height > 36;
 
   return (
     <div className={styles.root}>
@@ -147,7 +156,9 @@ export function SelectionOverlay({
             setGuide((g) => ({ ...g, visible: false }));
           }
         }}
-        className={dragging ? `${styles.backdrop} ${styles.backdropDragging}` : styles.backdrop}
+        className={
+          isBackdropClear ? `${styles.backdrop} ${styles.backdropDragging}` : styles.backdrop
+        }
       />
 
       <div
@@ -159,14 +170,14 @@ export function SelectionOverlay({
         style={{ left: guide.x, opacity: guide.visible && !dragging ? 1 : 0 }}
       />
 
-      {rect && (
+      {activeRect && (
         <div
           className={styles.selection}
           style={{
-            left: rect.x,
-            top: rect.y,
-            width: rect.width,
-            height: rect.height,
+            left: activeRect.x,
+            top: activeRect.y,
+            width: activeRect.width,
+            height: activeRect.height,
           }}
         >
           <span className={styles.cornerTl} />
@@ -178,7 +189,7 @@ export function SelectionOverlay({
               nearBottom ? `${styles.sizeBadge} ${styles.sizeBadgeInside}` : styles.sizeBadge
             }
           >
-            {Math.round(rect.width)} × {Math.round(rect.height)}
+            {Math.round(activeRect.width)} × {Math.round(activeRect.height)}
           </span>
         </div>
       )}

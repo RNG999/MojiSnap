@@ -2,7 +2,7 @@ import type { Brand } from "./brand";
 import type { Rect } from "./rect";
 
 /** 0 以上 1 以下の実数（進捗率・確率・確信度など）を表す篩型 */
-export type UnitInterval = Brand<number, "UnitInterval">;
+export type Ratio = Brand<number, "Ratio">;
 
 /** 前後空白を除去した非空文字列を表す篩型 */
 export type NonEmptyText = Brand<string, "NonEmptyText">;
@@ -13,17 +13,17 @@ export type SafeImageDataUrl = Brand<string, "SafeImageDataUrl">;
 const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/u;
 const MAX_THUMB_DATA_URL_LENGTH = 2 * 1024 * 1024;
 
-export const ZERO_UNIT: UnitInterval = 0 as UnitInterval;
-export const ONE_UNIT: UnitInterval = 1 as UnitInterval;
+export const ZERO_RATIO: Ratio = 0 as Ratio;
+export const ONE_RATIO: Ratio = 1 as Ratio;
 
-export function clampUnitInterval(value: number): UnitInterval {
+export function clampRatio(value: number): Ratio {
   if (!Number.isFinite(value) || value <= 0) {
-    return ZERO_UNIT;
+    return ZERO_RATIO;
   }
   if (value >= 1) {
-    return ONE_UNIT;
+    return ONE_RATIO;
   }
-  return value as UnitInterval;
+  return value as Ratio;
 }
 
 export function toNonEmptyText(raw: string): NonEmptyText | null {
