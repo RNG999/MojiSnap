@@ -1,5 +1,6 @@
 import { err, needing, ok, type AsyncHandler, type Result } from "../../../shared/model";
 import { detectDarkBackground } from "../lib/line-image";
+import { hasVisibleCanvasContrast } from "../lib/visibility";
 import type { OcrAnswers, OcrOp } from "../model/ops";
 import type { ProgressCb } from "../model/types";
 import { ensureConfigs } from "./config-store";
@@ -10,12 +11,17 @@ import { runParseqInference } from "./parseq";
 export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
   readonly fetchTimeoutMs: number;
+  readonly jobTimeoutMs: number;
   readonly onProgress?: ProgressCb;
   readonly isCancelled?: () => boolean;
 }
 
 const fetchCoeffect = needing<OcrRuntimeEnv>()(["fetchTimeoutMs"], ({ fetchTimeoutMs }) => ({
   timeoutMs: fetchTimeoutMs,
+}));
+
+const deadlineCoeffect = needing<OcrRuntimeEnv>()(["jobTimeoutMs"], ({ jobTimeoutMs }) => ({
+  deadlineAt: Date.now() + jobTimeoutMs,
 }));
 
 function isAbortError(error: unknown): boolean {
@@ -36,9 +42,11 @@ async function catchAsResult<T>(task: () => Promise<T>): Promise<Result<T, strin
 export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp, OcrAnswers> {
   const { canvas, onProgress, isCancelled } = env;
   const fetchEnv: FetchResourceEnv = fetchCoeffect.project(env);
+  const { deadlineAt } = deadlineCoeffect.project(env);
 
   return {
     DetectDarkBackground: () => Promise.resolve(detectDarkBackground(canvas)),
+    HasVisibleContent: () => Promise.resolve(hasVisibleCanvasContrast(canvas)),
     EnsureConfigs: () =>
       catchAsResult(async () => {
         await ensureConfigs(fetchEnv);
@@ -73,6 +81,11 @@ export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp,
         const abortErr = new Error("cancelled");
         abortErr.name = "AbortError";
         return Promise.reject(abortErr);
+      }
+      if (Date.now() > deadlineAt) {
+        return Promise.reject(
+          new Error("OCR処理がタイムアウトしました。範囲を絞って再度お試しください"),
+        );
       }
       return Promise.resolve(undefined);
     },

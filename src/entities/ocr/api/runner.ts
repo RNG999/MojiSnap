@@ -6,6 +6,7 @@ import { createOrtOcrInterpreter } from "./interpreter";
 import { getSession } from "./ort-session";
 
 const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
+const DEFAULT_JOB_TIMEOUT_MS = 90_000;
 
 export async function warmNdlOcr(onProgress?: ProgressCb): Promise<void> {
   const fetchEnv = { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
@@ -23,6 +24,7 @@ export async function recognizeNdlOcr(
   const interpreter = createOrtOcrInterpreter({
     canvas,
     fetchTimeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
+    jobTimeoutMs: DEFAULT_JOB_TIMEOUT_MS,
     onProgress,
     isCancelled,
   });

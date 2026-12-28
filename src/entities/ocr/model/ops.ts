@@ -3,6 +3,7 @@ import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
 export type OcrOp =
   | { readonly kind: "DetectDarkBackground" }
+  | { readonly kind: "HasVisibleContent" }
   | { readonly kind: "EnsureConfigs" }
   | { readonly kind: "DetectLines"; readonly invertDark: boolean }
   | {
@@ -20,6 +21,7 @@ export type OcrOp =
 
 export interface OcrAnswers {
   readonly DetectDarkBackground: boolean;
+  readonly HasVisibleContent: boolean;
   readonly EnsureConfigs: Result<undefined, string>;
   readonly DetectLines: Result<readonly DetectedBox[], string>;
   readonly RunParseq: Result<ParseqPrediction, string>;

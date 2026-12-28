@@ -1,6 +1,7 @@
 import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../config/assets";
 import { getCtx2d } from "../lib/line-image";
 import { nms } from "../lib/nms";
+import { hasVisibleContrast, isVisibleBoxSize } from "../lib/visibility";
 import type { DetectedBox, ProgressCb } from "../model/types";
 import { getClassNames } from "./config-store";
 import type { FetchResourceEnv } from "./model-cache";
@@ -12,6 +13,8 @@ import {
   type OrtSession,
   type OrtTensor,
 } from "./ort-session";
+
+const MAX_DETECTED_LINES = 200;
 
 interface ResolvedDeimOutputs {
   readonly labelsTensor: OrtTensor;
@@ -132,7 +135,7 @@ function extractDetectedBoxes(
     const y2 = Math.max(0, Math.min(srcH, Number(boxes[i * 4 + 3])));
     const w = x2 - x1;
     const h = y2 - y1;
-    if (w < 4 || h < 4) {
+    if (!isVisibleBoxSize(w, h)) {
       continue;
     }
 
@@ -193,5 +196,6 @@ export async function detectLines(
     sourceCanvas.width,
     sourceCanvas.height,
   );
-  return nms(detected, 0.35, 0.7);
+  const visible = nms(detected, 0.35, 0.7).filter((box) => hasVisibleContrast(sourceCanvas, box));
+  return visible.slice(0, MAX_DETECTED_LINES);
 }

@@ -1,0 +1,33 @@
+function isDisallowedCodePoint(cp: number): boolean {
+  // C0 制御文字（タブ 0x09・LF 0x0A は許可）
+  if (cp <= 0x08 || cp === 0x0b || cp === 0x0c || (cp >= 0x0e && cp <= 0x1f)) {
+    return true;
+  }
+  // DEL・C1 制御文字
+  if (cp >= 0x7f && cp <= 0x9f) {
+    return true;
+  }
+  // BiDi 制御文字（Trojan Source 対策）・ゼロ幅不可視文字・BOM
+  if (
+    cp === 0x061c ||
+    (cp >= 0x200b && cp <= 0x200f) ||
+    (cp >= 0x202a && cp <= 0x202e) ||
+    (cp >= 0x2060 && cp <= 0x2069) ||
+    cp === 0xfeff
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function sanitizeOcrText(raw: string): string {
+  const normalized = raw.replace(/\r\n?/gu, "\n");
+  let out = "";
+  for (const ch of normalized) {
+    const cp = ch.codePointAt(0);
+    if (cp !== undefined && !isDisallowedCodePoint(cp)) {
+      out += ch;
+    }
+  }
+  return out;
+}

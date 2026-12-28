@@ -10,6 +10,8 @@ import { createThumbnailDataUrl, cropImage } from "../api/offscreen-canvas";
 import { copyInOffscreen } from "../api/offscreen-clipboard";
 import type { RuntimeMessage } from "../model/runtime-messages";
 
+const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
+
 let currentTabId: number | null = null;
 let currentJobId: string | null = null;
 const cancelledJobIds = new Set<string>();
@@ -132,7 +134,11 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
   if (msg.type !== "ocr:run") {
     return false;
   }
-  if (!msg.dataUrl.startsWith("data:image/png;base64,") || !isValidRect(msg.rect)) {
+  if (
+    !msg.dataUrl.startsWith("data:image/png;base64,") ||
+    msg.dataUrl.length > MAX_DATA_URL_LENGTH ||
+    !isValidRect(msg.rect)
+  ) {
     sendResponse({
       kind: "error",
       error: "OCR 入力データが不正です",

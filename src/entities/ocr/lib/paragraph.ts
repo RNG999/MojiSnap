@@ -1,4 +1,5 @@
 import type { RecognizedLine } from "../model/types";
+import { sanitizeOcrText } from "./sanitize";
 
 interface BlockMetrics {
   readonly charSize: number;
@@ -156,7 +157,7 @@ function buildMetricsByBlock(lines: readonly RecognizedLine[]): Map<number, Bloc
 export function formatRecognizedLines(rawLines: readonly RecognizedLine[]): string {
   const cleaned: RecognizedLine[] = [];
   for (const line of rawLines) {
-    const text = line.text.replace(JP_SPACE_RE, "$1").trim();
+    const text = sanitizeOcrText(line.text).replace(JP_SPACE_RE, "$1").trim();
     if (text) {
       cleaned.push({ ...line, text });
     }

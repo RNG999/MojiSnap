@@ -1,5 +1,8 @@
 import type { Rect } from "../../shared/model";
 
+const MAX_CROP_EDGE = 4096;
+const MAX_CROP_PIXELS = 4096 * 4096;
+
 function loadImage(dataUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -30,14 +33,22 @@ export async function cropImage(
     throw new Error("選択範囲が画像領域外です");
   }
 
+  const edgeScale = Math.min(1, MAX_CROP_EDGE / Math.max(sw, sh));
+  const areaScale = Math.min(1, Math.sqrt(MAX_CROP_PIXELS / (sw * sh)));
+  const fitScale = Math.min(edgeScale, areaScale);
+  const dw = Math.max(1, Math.round(sw * fitScale));
+  const dh = Math.max(1, Math.round(sh * fitScale));
+
   const canvas = document.createElement("canvas");
-  canvas.width = sw;
-  canvas.height = sh;
+  canvas.width = dw;
+  canvas.height = dh;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("2D Canvas コンテキストを取得できませんでした");
   }
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
   return canvas;
 }
 

@@ -73,18 +73,32 @@ export function recognizeOcrProgram(
                     return pure(err(detectRes.error));
                   }
                   return flatMap(ocrPerform({ kind: "CheckAbort" }), () => {
-                    const lines =
-                      detectRes.value.length > 0
-                        ? detectRes.value
-                        : [createFullImageBox(imageWidth, imageHeight)];
-                    const { lines: ordered } = orderLinesXyCut(lines, dirMode);
-                    return flatMap(
-                      recognizeLinesSequentially(ordered, 0, invertDark, []),
-                      (linesRes) =>
-                        linesRes.ok
-                          ? pure(ok(formatRecognizedLines(linesRes.value)))
-                          : pure(err(linesRes.error)),
-                    );
+                    if (detectRes.value.length > 0) {
+                      const { lines: ordered } = orderLinesXyCut(detectRes.value, dirMode);
+                      return flatMap(
+                        recognizeLinesSequentially(ordered, 0, invertDark, []),
+                        (linesRes) =>
+                          linesRes.ok
+                            ? pure(ok(formatRecognizedLines(linesRes.value)))
+                            : pure(err(linesRes.error)),
+                      );
+                    }
+                    return flatMap(ocrPerform({ kind: "HasVisibleContent" }), (visible) => {
+                      if (!visible) {
+                        return pure(ok(""));
+                      }
+                      const { lines: ordered } = orderLinesXyCut(
+                        [createFullImageBox(imageWidth, imageHeight)],
+                        dirMode,
+                      );
+                      return flatMap(
+                        recognizeLinesSequentially(ordered, 0, invertDark, []),
+                        (linesRes) =>
+                          linesRes.ok
+                            ? pure(ok(formatRecognizedLines(linesRes.value)))
+                            : pure(err(linesRes.error)),
+                      );
+                    });
                   });
                 }),
               ),
