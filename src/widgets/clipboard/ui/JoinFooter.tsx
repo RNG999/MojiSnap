@@ -24,12 +24,12 @@ export function JoinFooter({
     0,
     JOIN_SEPS.findIndex((sep) => sep.id === joinSepId),
   );
-  const joinLabel = selectedCount > 0 ? `連結コピー (${selectedCount}件)` : "選択して連結コピー";
+  const joinLabel = selectedCount > 0 ? `まとめてコピー (${selectedCount}件)` : "まとめてコピー";
 
   return (
     <div className={styles.foot}>
       <div className={styles.sepRow}>
-        <span className={styles.sepLabel}>連結の区切り</span>
+        <span className={styles.sepLabel}>区切り</span>
         <div className={styles.sepGroup}>
           <div
             className={`${styles.sepThumb} ${styles.sepThumbReady}`}

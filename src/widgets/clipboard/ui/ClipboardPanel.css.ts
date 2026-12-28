@@ -168,7 +168,13 @@ export const listInner = style({
 });
 
 export const empty = style({
-  padding: "40px 16px",
+  flex: 1,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "6px",
+  padding: "24px 20px 40px",
   textAlign: "center",
 });
 
@@ -176,7 +182,6 @@ export const emptyTitle = style({
   fontSize: "13px",
   fontWeight: 500,
   color: vars.color.textMuted,
-  marginBottom: "4px",
 });
 
 export const emptySub = style({

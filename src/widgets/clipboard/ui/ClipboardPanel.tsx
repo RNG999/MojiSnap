@@ -1,6 +1,7 @@
 import { ClipboardList, ScanText, X } from "lucide-react";
 import type { HistoryItem, JoinSepId } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
+import { HISTORY_MAX_ITEMS } from "../../../shared/config";
 import {
   fromUndefined,
   maybe,
@@ -107,7 +108,12 @@ export function ClipboardPanel({
               <ClipboardList size={16} strokeWidth={1.8} />
             </span>
             <span className={styles.headTitle}>クリップボード</span>
-            <span className={styles.count}>{orderedItems.length}</span>
+            <span
+              className={styles.count}
+              title={`最新${HISTORY_MAX_ITEMS}件まで保存（古いものから自動で削除されます）`}
+            >
+              {orderedItems.length} / {HISTORY_MAX_ITEMS}
+            </span>
           </div>
 
           <div className={styles.headRight}>
@@ -138,42 +144,38 @@ export function ClipboardPanel({
         </div>
 
         <div className={styles.list}>
-          <div className={styles.listInner}>
-            {orderedItems.length === 0 && runningJobs.length === 0 ? (
-              <div className={styles.empty}>
-                <div className={styles.emptyTitle}>履歴はありません</div>
-                <div className={styles.emptySub}>
-                  Alt+Shift+C で範囲選択するとここに追加されます
-                </div>
-              </div>
-            ) : (
-              <>
-                {orderedItems.map((item) => (
-                  <HistoryCard
-                    key={item.id}
-                    item={item}
-                    order={orderMap.get(item.id) ?? 0}
-                    isPreviewing={previewItemId === item.id}
-                    isRemoving={removingSet.has(item.id)}
-                    isCopied={copiedIdValue === item.id}
-                    onToggleSelect={(id) => onToggleSelect?.(id)}
-                    onTogglePreview={(id) => onTogglePreview?.(id)}
-                    onCopy={(it) => onCopyOne?.(it)}
-                    onDelete={onDeleteItem}
-                    onZoom={(src) => onZoom?.(src)}
-                  />
-                ))}
-                {runningJobs.map((job) => (
-                  <RunningJobRow
-                    key={job.id}
-                    job={job}
-                    onCancel={onCancelJob}
-                    onZoom={(src) => onZoom?.(src)}
-                  />
-                ))}
-              </>
-            )}
-          </div>
+          {orderedItems.length === 0 && runningJobs.length === 0 ? (
+            <div className={styles.empty}>
+              <div className={styles.emptyTitle}>まだ読み取った文字がありません</div>
+              <div className={styles.emptySub}>画面から文字を読み取ると、ここに保存されます</div>
+            </div>
+          ) : (
+            <div className={styles.listInner}>
+              {orderedItems.map((item) => (
+                <HistoryCard
+                  key={item.id}
+                  item={item}
+                  order={orderMap.get(item.id) ?? 0}
+                  isPreviewing={previewItemId === item.id}
+                  isRemoving={removingSet.has(item.id)}
+                  isCopied={copiedIdValue === item.id}
+                  onToggleSelect={(id) => onToggleSelect?.(id)}
+                  onTogglePreview={(id) => onTogglePreview?.(id)}
+                  onCopy={(it) => onCopyOne?.(it)}
+                  onDelete={onDeleteItem}
+                  onZoom={(src) => onZoom?.(src)}
+                />
+              ))}
+              {runningJobs.map((job) => (
+                <RunningJobRow
+                  key={job.id}
+                  job={job}
+                  onCancel={onCancelJob}
+                  onZoom={(src) => onZoom?.(src)}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         <JoinFooter
