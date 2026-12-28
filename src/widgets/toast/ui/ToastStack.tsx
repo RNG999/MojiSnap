@@ -4,12 +4,21 @@ import { matchKind } from "../../../shared/model";
 import type { ToastItem } from "../model/types";
 import * as styles from "./ToastStack.css";
 
+export type ToastOffset = "none" | "pill" | "panel";
+
 interface ToastStackProps {
   readonly items: readonly ToastItem[];
   readonly hidden: boolean;
+  readonly offset?: ToastOffset;
   readonly onCancel: (id: string) => void;
   readonly onClickOk: (id: string) => void;
 }
+
+const OFFSET_CLASS: Readonly<Record<ToastOffset, string>> = {
+  none: "",
+  pill: styles.stackAbovePill,
+  panel: styles.stackAbovePanel,
+};
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 5.5;
 
@@ -87,13 +96,23 @@ function resolveMetaText(item: ToastItem): string {
   });
 }
 
-export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackProps) {
+export function ToastStack({
+  items,
+  hidden,
+  offset = "none",
+  onCancel,
+  onClickOk,
+}: ToastStackProps) {
   if (items.length === 0) {
     return undefined;
   }
 
+  const stackClass = [styles.stack, OFFSET_CLASS[offset], hidden ? styles.stackHidden : ""]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className={hidden ? `${styles.stack} ${styles.stackHidden}` : styles.stack}>
+    <div className={stackClass}>
       {items.map((item) => {
         const isClickable = item.kind === "ok";
         const metaText = resolveMetaText(item);
@@ -113,7 +132,7 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
                 onClickOk(item.id);
               }
             }}
-            title={isClickable ? "クリックしてクリップボード履歴を開く" : ""}
+            title={isClickable ? "クリックしてクリップボードを開く" : ""}
             className={classes}
           >
             <span className={styles.iconSlot}>{renderToastIcon(item)}</span>

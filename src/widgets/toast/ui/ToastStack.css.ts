@@ -11,6 +11,15 @@ export const stack = style({
   alignItems: "flex-end",
   gap: "6px",
   pointerEvents: "none",
+  transition: `bottom 0.2s ${vars.motion.easeOut}`,
+});
+
+export const stackAbovePill = style({
+  bottom: "80px",
+});
+
+export const stackAbovePanel = style({
+  bottom: "148px",
 });
 
 export const stackHidden = style({

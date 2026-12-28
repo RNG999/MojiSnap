@@ -160,12 +160,6 @@ export function SelectionOverlay({
               </button>
             ))}
           </div>
-
-          <div className={styles.panelFoot}>
-            <span>V: 切替</span>
-            <span>C: 履歴</span>
-            <span>Esc: 終了</span>
-          </div>
         </div>
 
         <div className={cx(styles.pill, panelOpen, styles.pillOpen)}>
@@ -190,8 +184,8 @@ export function SelectionOverlay({
 
           <button
             type="button"
-            title="クリップボード履歴・連結 (C / Alt+Shift+V)"
-            aria-label="クリップボード履歴"
+            title="クリップボード (C / Alt+Shift+V)"
+            aria-label="クリップボード"
             onClick={(e) => {
               e.stopPropagation();
               onOpenClipboard();

@@ -153,12 +153,18 @@ export const list = style({
   flex: 1,
   overflowY: "auto",
   scrollbarGutter: "stable",
-  padding: "8px",
+  display: "flex",
+  flexDirection: "column-reverse",
+  scrollbarWidth: "thin",
+  scrollbarColor: "rgba(255, 255, 255, 0.18) transparent",
+});
+
+export const listInner = style({
   display: "flex",
   flexDirection: "column",
   gap: "4px",
-  scrollbarWidth: "thin",
-  scrollbarColor: "rgba(255, 255, 255, 0.18) transparent",
+  padding: "8px",
+  marginBottom: "auto",
 });
 
 export const empty = style({

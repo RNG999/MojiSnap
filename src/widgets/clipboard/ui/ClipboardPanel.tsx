@@ -138,38 +138,42 @@ export function ClipboardPanel({
         </div>
 
         <div className={styles.list}>
-          {orderedItems.length === 0 && runningJobs.length === 0 ? (
-            <div className={styles.empty}>
-              <div className={styles.emptyTitle}>履歴はありません</div>
-              <div className={styles.emptySub}>Alt+Shift+C で範囲選択するとここに追加されます</div>
-            </div>
-          ) : (
-            <>
-              {orderedItems.map((item) => (
-                <HistoryCard
-                  key={item.id}
-                  item={item}
-                  order={orderMap.get(item.id) ?? 0}
-                  isPreviewing={previewItemId === item.id}
-                  isRemoving={removingSet.has(item.id)}
-                  isCopied={copiedIdValue === item.id}
-                  onToggleSelect={(id) => onToggleSelect?.(id)}
-                  onTogglePreview={(id) => onTogglePreview?.(id)}
-                  onCopy={(it) => onCopyOne?.(it)}
-                  onDelete={onDeleteItem}
-                  onZoom={(src) => onZoom?.(src)}
-                />
-              ))}
-              {runningJobs.map((job) => (
-                <RunningJobRow
-                  key={job.id}
-                  job={job}
-                  onCancel={onCancelJob}
-                  onZoom={(src) => onZoom?.(src)}
-                />
-              ))}
-            </>
-          )}
+          <div className={styles.listInner}>
+            {orderedItems.length === 0 && runningJobs.length === 0 ? (
+              <div className={styles.empty}>
+                <div className={styles.emptyTitle}>履歴はありません</div>
+                <div className={styles.emptySub}>
+                  Alt+Shift+C で範囲選択するとここに追加されます
+                </div>
+              </div>
+            ) : (
+              <>
+                {orderedItems.map((item) => (
+                  <HistoryCard
+                    key={item.id}
+                    item={item}
+                    order={orderMap.get(item.id) ?? 0}
+                    isPreviewing={previewItemId === item.id}
+                    isRemoving={removingSet.has(item.id)}
+                    isCopied={copiedIdValue === item.id}
+                    onToggleSelect={(id) => onToggleSelect?.(id)}
+                    onTogglePreview={(id) => onTogglePreview?.(id)}
+                    onCopy={(it) => onCopyOne?.(it)}
+                    onDelete={onDeleteItem}
+                    onZoom={(src) => onZoom?.(src)}
+                  />
+                ))}
+                {runningJobs.map((job) => (
+                  <RunningJobRow
+                    key={job.id}
+                    job={job}
+                    onCancel={onCancelJob}
+                    onZoom={(src) => onZoom?.(src)}
+                  />
+                ))}
+              </>
+            )}
+          </div>
         </div>
 
         <JoinFooter

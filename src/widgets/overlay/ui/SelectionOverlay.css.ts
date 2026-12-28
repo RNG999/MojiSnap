@@ -121,9 +121,8 @@ export const dockHidden = style({
 export const panel = style({
   display: "flex",
   flexDirection: "column",
-  gap: "12px",
-  width: "300px",
-  padding: "14px",
+  width: "260px",
+  padding: "8px",
   borderRadius: vars.radius.lg,
   background: vars.color.surface,
   border: `1px solid ${vars.color.border}`,
@@ -187,15 +186,6 @@ export const segBtnActive = style({
   ":hover": {
     color: vars.color.accentSolidText,
   },
-});
-
-export const panelFoot = style({
-  display: "flex",
-  justifyContent: "space-between",
-  paddingTop: "10px",
-  borderTop: `1px solid ${vars.color.borderSubtle}`,
-  color: vars.color.textMuted,
-  fontSize: "12px",
 });
 
 export const pill = style({

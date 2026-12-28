@@ -1,13 +1,20 @@
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
-import { ToastStack } from "../../../widgets/toast";
+import { ToastStack, type ToastOffset } from "../../../widgets/toast";
 import type { ContentMsg } from "../../model/content/msg";
 import type { ContentModel } from "../../model/content/state";
 
 interface AppProps {
   readonly model: ContentModel;
   readonly dispatch: (msg: ContentMsg) => void;
+}
+
+function resolveToastOffset(model: ContentModel): ToastOffset {
+  if (model.panel !== "overlay") {
+    return "none";
+  }
+  return model.overlay.panelOpen ? "panel" : "pill";
 }
 
 export function App({ model, dispatch }: AppProps) {
@@ -44,6 +51,7 @@ export function App({ model, dispatch }: AppProps) {
       <ToastStack
         items={model.toasts}
         hidden={model.toastHiddenForCapture || model.panel === "clipboard"}
+        offset={resolveToastOffset(model)}
         onCancel={(jobId) => dispatch({ kind: "CancelJob", jobId })}
         onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
       />
