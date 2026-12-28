@@ -195,9 +195,9 @@ export const runningRow = style({
 });
 
 export const runningIconSlot = style({
-  width: "20px",
-  height: "20px",
-  flex: "0 0 20px",
+  width: "22px",
+  height: "22px",
+  flex: "0 0 22px",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -269,27 +269,27 @@ export const itemRow = style({
 });
 
 export const orderBadge = style({
-  width: "20px",
-  height: "20px",
-  flex: "0 0 20px",
+  width: "22px",
+  height: "22px",
+  flex: "0 0 22px",
   borderRadius: vars.radius.full,
-  border: "1.5px solid rgba(255, 255, 255, 0.22)",
+  border: "1px solid rgba(255, 255, 255, 0.24)",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   fontSize: "11px",
   fontWeight: 700,
+  lineHeight: 1,
+  letterSpacing: "-0.02em",
   fontVariantNumeric: "tabular-nums",
   color: "transparent",
-  transform: "scale(0.92)",
-  transition: `background-color 0.15s ease, border-color 0.15s ease, transform 0.16s ${vars.motion.easeOut}`,
+  transition: "background-color 0.14s ease, border-color 0.14s ease",
 });
 
 export const orderBadgeSelected = style({
   background: vars.color.accentSolid,
   borderColor: vars.color.accentSolid,
   color: vars.color.accentSolidText,
-  transform: "scale(1)",
 });
 
 export const thumb = style({
