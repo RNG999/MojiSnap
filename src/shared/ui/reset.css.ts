@@ -21,6 +21,15 @@ globalStyle("button", {
   color: "inherit",
 });
 
+globalStyle("button:focus", {
+  outline: "none",
+});
+
+globalStyle("button:focus-visible", {
+  outline: "2px solid rgba(96, 165, 250, 0.85)",
+  outlineOffset: "2px",
+});
+
 export const backdropIn = keyframes({
   from: { opacity: 0 },
   to: { opacity: 1 },

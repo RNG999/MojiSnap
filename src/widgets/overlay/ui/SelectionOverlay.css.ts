@@ -12,7 +12,7 @@ export const backdrop = style({
   position: "fixed",
   inset: 0,
   background: vars.color.backdrop,
-  cursor: "crosshair",
+  cursor: "none",
   userSelect: "none",
   animation: `${backdropIn} 0.16s ease-out`,
   transition: "background-color 0.14s ease",
@@ -42,6 +42,15 @@ export const guideY = style({
   pointerEvents: "none",
   zIndex: 1,
   transition: "opacity 0.1s ease",
+});
+
+export const reticle = style({
+  position: "fixed",
+  width: "19px",
+  height: "19px",
+  pointerEvents: "none",
+  zIndex: 3,
+  transition: "opacity 0.08s ease",
 });
 
 export const selection = style({
@@ -104,7 +113,8 @@ export const dock = style({
   position: "fixed",
   right: "20px",
   bottom: "20px",
-  zIndex: 3,
+  zIndex: 4,
+  cursor: "default",
   display: "flex",
   flexDirection: "column",
   alignItems: "flex-end",
@@ -121,7 +131,7 @@ export const dockHidden = style({
 export const panel = style({
   display: "flex",
   flexDirection: "column",
-  width: "260px",
+  width: "258px",
   padding: "8px",
   borderRadius: vars.radius.lg,
   background: vars.color.surface,
@@ -154,7 +164,7 @@ export const segThumb = style({
   position: "absolute",
   top: "3px",
   bottom: "3px",
-  left: 0,
+  left: "3px",
   borderRadius: vars.radius.sm,
   background: vars.color.accentSolid,
   pointerEvents: "none",
@@ -179,6 +189,9 @@ export const segBtn = style({
   ":hover": {
     color: vars.color.textPrimary,
   },
+  ":focus-visible": {
+    outlineOffset: "-2px",
+  },
 });
 
 export const segBtnActive = style({
@@ -191,8 +204,8 @@ export const segBtnActive = style({
 export const pill = style({
   display: "flex",
   alignItems: "center",
-  gap: "8px",
-  padding: "6px 8px 6px 16px",
+  gap: "6px",
+  padding: "6px 8px",
   borderRadius: vars.radius.full,
   background: vars.color.surface,
   border: `1px solid ${vars.color.border}`,
@@ -208,7 +221,7 @@ export const modeBtn = style({
   display: "flex",
   alignItems: "center",
   gap: "9px",
-  padding: "5px 8px 5px 2px",
+  padding: "5px 10px",
   borderRadius: vars.radius.full,
   fontSize: "14px",
   fontWeight: 500,

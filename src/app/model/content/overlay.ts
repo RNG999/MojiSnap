@@ -42,7 +42,7 @@ export function overlayPointerDown(
       dragging: true,
       startX: x,
       startY: y,
-      guide: { ...model.overlay.guide, visible: false },
+      guide: { x, y, visible: true },
       rect: just({ x, y, width: 0, height: 0 }),
     },
   });
@@ -63,6 +63,7 @@ export function overlayPointerMove(
     ...model,
     overlay: {
       ...model.overlay,
+      guide: { x, y, visible: true },
       rect: just(computeRect(model.overlay.startX, model.overlay.startY, x, y)),
     },
   });

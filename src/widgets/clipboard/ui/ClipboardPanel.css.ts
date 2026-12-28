@@ -516,7 +516,7 @@ export const sepThumb = style({
   position: "absolute",
   top: "2px",
   bottom: "2px",
-  left: 0,
+  left: "2px",
   borderRadius: vars.radius.sm,
   background: vars.color.accentSolid,
   pointerEvents: "none",
@@ -530,15 +530,20 @@ export const sepThumbReady = style({
 export const sepBtn = style({
   position: "relative",
   zIndex: 1,
+  flex: 1,
   padding: "4px 12px",
   borderRadius: vars.radius.sm,
   fontSize: "11.5px",
   fontWeight: 600,
+  whiteSpace: "nowrap",
   color: vars.color.textMuted,
   cursor: "pointer",
   transition: "color 0.15s ease",
   ":hover": {
     color: vars.color.textPrimary,
+  },
+  ":focus-visible": {
+    outlineOffset: "-2px",
   },
 });
 

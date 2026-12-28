@@ -59,6 +59,26 @@ function DirectionIcon({ dir }: { readonly dir: DirMode }) {
   );
 }
 
+const RETICLE_HALF = 9;
+
+function Reticle({ x, y, visible }: GuideState) {
+  return (
+    <svg
+      className={styles.reticle}
+      width="19"
+      height="19"
+      viewBox="0 0 19 19"
+      fill="none"
+      style={{ left: x - RETICLE_HALF, top: y - RETICLE_HALF, opacity: visible ? 1 : 0 }}
+    >
+      <rect x="8" y="0" width="3" height="19" rx="1" fill="rgba(0, 0, 0, 0.62)" />
+      <rect x="0" y="8" width="19" height="3" rx="1" fill="rgba(0, 0, 0, 0.62)" />
+      <rect x="9" y="1" width="1" height="17" fill="rgba(255, 255, 255, 0.96)" />
+      <rect x="1" y="9" width="17" height="1" fill="rgba(255, 255, 255, 0.96)" />
+    </svg>
+  );
+}
+
 function SelectionBox({ rect }: { readonly rect: Rect }) {
   const nearBottom = isNearBottom(rect);
   return (
@@ -132,6 +152,8 @@ export function SelectionOverlay({
         rect,
       )}
 
+      <Reticle x={guide.x} y={guide.y} visible={guide.visible} />
+
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onPointerEnter={() => onHideGuide?.()}
@@ -142,7 +164,7 @@ export function SelectionOverlay({
             <div
               className={`${styles.segThumb} ${styles.segThumbReady}`}
               style={{
-                width: `calc((100% - 8px) / ${DIR_MODES.length})`,
+                width: `calc((100% - 6px) / ${DIR_MODES.length})`,
                 transform: `translateX(${activeIdx * 100}%)`,
               }}
             />
