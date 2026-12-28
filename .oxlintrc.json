@@ -9,9 +9,15 @@
   "rules": {
     "eqeqeq": "error",
     "curly": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-console": "error",
     "no-else-return": "error",
+    "no-nested-ternary": "error",
     "no-param-reassign": "error",
+    "no-shadow": "error",
     "max-depth": ["error", 3],
+    "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
     "require-unicode-regexp": "error",
     "unicorn/prefer-node-protocol": "error",
     "typescript/no-explicit-any": "error",
@@ -20,5 +26,19 @@
     "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["**/*.css.ts"],
+      "rules": {
+        "max-lines": "off"
+      }
+    }
+  ]
 }

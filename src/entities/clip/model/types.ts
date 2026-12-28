@@ -1,7 +1,9 @@
+import type { ClipId } from "../../../shared/model";
+
 export type JoinSepId = "blank" | "newline" | "none";
 
 export interface HistoryItem {
-  readonly id: string;
+  readonly id: ClipId;
   readonly text: string;
   readonly thumb: string;
   readonly createdAt: number;
@@ -16,3 +18,7 @@ export const JOIN_SEPS: ReadonlyArray<{
   { id: "newline", label: "改行", value: "\n" },
   { id: "none", label: "なし", value: "" },
 ];
+
+export function isJoinSepId(value: unknown): value is JoinSepId {
+  return JOIN_SEPS.some((s) => s.id === value);
+}

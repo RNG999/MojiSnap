@@ -1,2 +1,12 @@
-export type { DirMode, OcrResultResponse, Rect, RuntimeMessage } from "./messages";
-export { getOpfsBytes, getOpfsText } from "./opfs-cache";
+export {
+  isContextInvalidatedError,
+  isExtensionContextValid,
+  safeSendRuntimeMessage,
+} from "./chrome/runtime";
+export {
+  safeStorageLocalGet,
+  safeStorageLocalSet,
+  safeStorageSessionGet,
+  subscribeStorageChanges,
+} from "./chrome/storage";
+export { startProgram, type RunningProgram } from "./tea";

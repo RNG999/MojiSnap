@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
-import { DIR_MODES } from "../../../entities/ocr";
-import type { DirMode, Rect } from "../../../shared/api";
+import { DIR_MODES, type DirMode } from "../../../entities/ocr";
+import type { Rect } from "../../../shared/model";
 import * as styles from "./SelectionOverlay.css";
 
 interface SelectionOverlayProps {

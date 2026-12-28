@@ -1,0 +1,14 @@
+declare const brandSymbol: unique symbol;
+
+export type Brand<T, Tag extends string> = T & { readonly [brandSymbol]: Tag };
+
+export type JobId = Brand<string, "JobId">;
+export type ClipId = Brand<string, "ClipId">;
+
+export function asJobId(raw: string): JobId {
+  return raw as JobId;
+}
+
+export function asClipId(raw: string): ClipId {
+  return raw as ClipId;
+}

@@ -1,0 +1,61 @@
+import { isExtensionContextValid } from "./runtime";
+
+type StorageChangeListener = (
+  changes: Record<string, chrome.storage.StorageChange>,
+  areaName: string,
+) => void;
+
+export async function safeStorageLocalGet(
+  keys: string | readonly string[],
+): Promise<Record<string, unknown> | null> {
+  if (!isExtensionContextValid()) {
+    return null;
+  }
+  try {
+    return await chrome.storage.local.get(keys);
+  } catch {
+    return null;
+  }
+}
+
+export function safeStorageLocalSet(items: Record<string, unknown>): void {
+  if (!isExtensionContextValid()) {
+    return;
+  }
+  try {
+    void chrome.storage.local.set(items).catch(() => {});
+  } catch {
+    // 拡張機能の更新・リロードでコンテキストが無効化された場合は無視
+  }
+}
+
+export async function safeStorageSessionGet(
+  keys: string | readonly string[],
+): Promise<Record<string, unknown> | null> {
+  if (!isExtensionContextValid()) {
+    return null;
+  }
+  try {
+    return await chrome.storage.session.get(keys);
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeStorageChanges(listener: StorageChangeListener): () => void {
+  if (!isExtensionContextValid()) {
+    return () => {};
+  }
+  try {
+    chrome.storage.onChanged.addListener(listener);
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      chrome.storage.onChanged.removeListener(listener);
+    } catch {
+      // コンテキスト無効化済み
+    }
+  };
+}

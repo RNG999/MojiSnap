@@ -1,0 +1,197 @@
+import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../config/assets";
+import { getCtx2d } from "../lib/line-image";
+import { nms } from "../lib/nms";
+import type { DetectedBox, ProgressCb } from "../model/types";
+import { getClassNames } from "./config-store";
+import type { FetchResourceEnv } from "./model-cache";
+import {
+  createOrtTensor,
+  extractInputHW,
+  getInputMeta,
+  getSession,
+  type OrtSession,
+  type OrtTensor,
+} from "./ort-session";
+
+interface ResolvedDeimOutputs {
+  readonly labelsTensor: OrtTensor;
+  readonly boxesTensor: OrtTensor;
+  readonly scoresTensor: OrtTensor;
+}
+
+function resolveDeimOutputs(
+  session: OrtSession,
+  outputs: Record<string, OrtTensor>,
+): ResolvedDeimOutputs | null {
+  let labelsTensor: OrtTensor | null = null;
+  let boxesTensor: OrtTensor | null = null;
+  let scoresTensor: OrtTensor | null = null;
+
+  for (const name of session.outputNames) {
+    const t = outputs[name];
+    const lname = name.toLowerCase();
+    if (lname.includes("label") || lname.includes("class")) {
+      labelsTensor = t;
+    } else if (lname.includes("box")) {
+      boxesTensor = t;
+    } else if (lname.includes("score") || lname.includes("conf")) {
+      scoresTensor = t;
+    }
+  }
+
+  if (!labelsTensor || !boxesTensor || !scoresTensor) {
+    for (const name of session.outputNames) {
+      const t = outputs[name];
+      if (!boxesTensor && t.dims[t.dims.length - 1] === 4) {
+        boxesTensor = t;
+      } else if (!labelsTensor && (t.type === "int64" || t.type === "int32")) {
+        labelsTensor = t;
+      } else if (!scoresTensor && t.type === "float32") {
+        scoresTensor = t;
+      }
+    }
+  }
+
+  if (!labelsTensor || !boxesTensor || !scoresTensor) {
+    return null;
+  }
+  return { labelsTensor, boxesTensor, scoresTensor };
+}
+
+function buildDeimTensor(
+  sourceCanvas: HTMLCanvasElement,
+  inW: number,
+  inH: number,
+  paddedSize: number,
+  invertDark: boolean,
+): Float32Array {
+  const inCanvas = document.createElement("canvas");
+  inCanvas.width = inW;
+  inCanvas.height = inH;
+  const inCtx = getCtx2d(inCanvas, true);
+  inCtx.fillStyle = invertDark ? "#000000" : "#ffffff";
+  inCtx.fillRect(0, 0, inW, inH);
+  inCtx.imageSmoothingEnabled = true;
+  inCtx.imageSmoothingQuality = "high";
+  const drawW = Math.max(1, Math.round((sourceCanvas.width * inW) / paddedSize));
+  const drawH = Math.max(1, Math.round((sourceCanvas.height * inH) / paddedSize));
+  inCtx.drawImage(sourceCanvas, 0, 0, sourceCanvas.width, sourceCanvas.height, 0, 0, drawW, drawH);
+
+  const rgba = inCtx.getImageData(0, 0, inW, inH).data;
+  const planeSize = inW * inH;
+  const tensorData = new Float32Array(3 * planeSize);
+  for (let i = 0; i < planeSize; i++) {
+    const p = i * 4;
+    const r = invertDark ? 255 - rgba[p] : rgba[p];
+    const g = invertDark ? 255 - rgba[p + 1] : rgba[p + 1];
+    const b = invertDark ? 255 - rgba[p + 2] : rgba[p + 2];
+    tensorData[i] = (r / 255 - IMAGENET_MEAN[0]) / IMAGENET_STD[0];
+    tensorData[planeSize + i] = (g / 255 - IMAGENET_MEAN[1]) / IMAGENET_STD[1];
+    tensorData[2 * planeSize + i] = (b / 255 - IMAGENET_MEAN[2]) / IMAGENET_STD[2];
+  }
+  return tensorData;
+}
+
+function collectLineClassIds(classNames: Map<number, string>): Set<number> {
+  const lineClassIds = new Set<number>();
+  for (const [id, name] of classNames.entries()) {
+    const isLine = LINE_CLASS_NAMES.has(name) || name.startsWith("line_");
+    if (isLine && !name.includes("ruby")) {
+      lineClassIds.add(id);
+    }
+  }
+  return lineClassIds;
+}
+
+function extractDetectedBoxes(
+  resolved: ResolvedDeimOutputs,
+  classNames: Map<number, string>,
+  srcW: number,
+  srcH: number,
+): DetectedBox[] {
+  const labels = resolved.labelsTensor.data;
+  const boxes = resolved.boxesTensor.data;
+  const scores = resolved.scoresTensor.data;
+  const lineClassIds = collectLineClassIds(classNames);
+  const detected: DetectedBox[] = [];
+
+  for (let i = 0; i < scores.length; i++) {
+    const score = Number(scores[i]);
+    if (score < 0.35) {
+      continue;
+    }
+
+    const classId = Number(labels[i]) - 1;
+    if (lineClassIds.size > 0 && !lineClassIds.has(classId)) {
+      continue;
+    }
+
+    const x1 = Math.max(0, Math.min(srcW, Number(boxes[i * 4])));
+    const y1 = Math.max(0, Math.min(srcH, Number(boxes[i * 4 + 1])));
+    const x2 = Math.max(0, Math.min(srcW, Number(boxes[i * 4 + 2])));
+    const y2 = Math.max(0, Math.min(srcH, Number(boxes[i * 4 + 3])));
+    const w = x2 - x1;
+    const h = y2 - y1;
+    if (w < 4 || h < 4) {
+      continue;
+    }
+
+    detected.push({
+      x1,
+      y1,
+      x2,
+      y2,
+      w,
+      h,
+      cx: (x1 + x2) * 0.5,
+      cy: (y1 + y2) * 0.5,
+      score,
+      className: classNames.get(classId) ?? "",
+    });
+  }
+  return detected;
+}
+
+export async function detectLines(
+  sourceCanvas: HTMLCanvasElement,
+  invertDark: boolean,
+  onProgress?: ProgressCb,
+  fetchEnv?: FetchResourceEnv,
+): Promise<DetectedBox[]> {
+  const session = await getSession("deim", "レイアウトモデル", onProgress, fetchEnv);
+  const { h: inH, w: inW } = extractInputHW(session, 800, 800);
+  const paddedSize = Math.max(sourceCanvas.width, sourceCanvas.height);
+
+  const tensorData = buildDeimTensor(sourceCanvas, inW, inH, paddedSize, invertDark);
+  const feeds: Record<string, OrtTensor> = {
+    [session.inputNames[0]]: createOrtTensor("float32", tensorData, [1, 3, inH, inW]),
+  };
+
+  if (session.inputNames.length > 1) {
+    const sizeName = session.inputNames[1];
+    const meta = getInputMeta(session, sizeName);
+    feeds[sizeName] =
+      meta?.type === "int32"
+        ? createOrtTensor("int32", new Int32Array([paddedSize, paddedSize]), [1, 2])
+        : createOrtTensor(
+            "int64",
+            new BigInt64Array([BigInt(paddedSize), BigInt(paddedSize)]),
+            [1, 2],
+          );
+  }
+
+  const outputs = await session.run(feeds);
+  const resolved = resolveDeimOutputs(session, outputs);
+  const classNames = getClassNames();
+  if (!resolved || !classNames) {
+    return [];
+  }
+
+  const detected = extractDetectedBoxes(
+    resolved,
+    classNames,
+    sourceCanvas.width,
+    sourceCanvas.height,
+  );
+  return nms(detected, 0.35, 0.7);
+}

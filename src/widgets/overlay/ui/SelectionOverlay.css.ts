@@ -142,20 +142,6 @@ export const panelOpen = style({
   transform: "translateY(0)",
 });
 
-export const row = style({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "10px",
-});
-
-export const rowLabel = style({
-  color: vars.color.textMuted,
-  fontSize: "12.5px",
-  fontWeight: 600,
-  flex: "0 0 36px",
-});
-
 export const seg = style({
   position: "relative",
   flex: 1,

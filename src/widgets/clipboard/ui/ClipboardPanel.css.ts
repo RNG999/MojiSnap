@@ -133,6 +133,26 @@ export const textBtn = style({
   },
 });
 
+export const ocrBtn = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "5px",
+  height: "28px",
+  padding: "0 9px",
+  borderRadius: vars.radius.sm,
+  backgroundColor: "rgba(255, 255, 255, 0.08)",
+  border: `1px solid ${vars.color.borderSubtle}`,
+  fontSize: "12px",
+  fontWeight: 600,
+  color: vars.color.textPrimary,
+  cursor: "pointer",
+  transition: "background-color 0.12s ease, border-color 0.12s ease",
+  ":hover": {
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    borderColor: vars.color.border,
+  },
+});
+
 export const closeBtn = style({
   width: "28px",
   height: "28px",

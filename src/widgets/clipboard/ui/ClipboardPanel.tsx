@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ClipboardList, Copy, Eye, Layers, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ClipboardList, ScanText, X } from "lucide-react";
 import { JOIN_SEPS, type HistoryItem, type JoinSepId } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
-import { copyText, formatRelativeTime, formatSnippetParts } from "../../../shared/lib";
+import { copyText } from "../../../shared/lib/clipboard";
+import type { ClipId, JobId } from "../../../shared/model";
 import * as styles from "./ClipboardPanel.css";
-
-const RING_CIRCUMFERENCE = 2 * Math.PI * 5.5;
+import { HistoryCard } from "./HistoryCard";
+import { ImageLightbox } from "./ImageLightbox";
+import { JoinFooter } from "./JoinFooter";
+import { PreviewPane } from "./PreviewPane";
+import { RunningJobRow } from "./RunningJobRow";
 
 interface ClipboardPanelProps {
   readonly items: readonly HistoryItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly joinSepId: JoinSepId;
   readonly onChangeJoinSep: (id: JoinSepId) => void;
-  readonly onCancelJob: (jobId: string) => void;
-  readonly onDeleteItem: (id: string) => void;
+  readonly onCancelJob: (jobId: JobId) => void;
+  readonly onDeleteItem: (id: ClipId) => void;
   readonly onClearAll: () => void;
+  readonly onStartOcr: () => void;
   readonly onClose: () => void;
 }
 
@@ -26,20 +31,20 @@ export function ClipboardPanel({
   onCancelJob,
   onDeleteItem,
   onClearAll,
+  onStartOcr,
   onClose,
 }: ClipboardPanelProps) {
-  // 下に積む（古い→新しいの時系列順）で統一
   const orderedItems = useMemo(() => items.toSorted((a, b) => a.createdAt - b.createdAt), [items]);
 
   const [visible, setVisible] = useState(false);
-  const [rawSelectedIds, setRawSelectedIds] = useState<string[]>([]);
+  const [rawSelectedIds, setRawSelectedIds] = useState<ClipId[]>([]);
   const selectedIds = useMemo(() => {
     const valid = new Set(orderedItems.map((it) => it.id));
     return rawSelectedIds.filter((id) => valid.has(id));
   }, [orderedItems, rawSelectedIds]);
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<ClipId | null>(null);
+  const [removingIds, setRemovingIds] = useState<Set<ClipId>>(() => new Set());
+  const [copiedId, setCopiedId] = useState<ClipId | null>(null);
   const [joinCopiedChars, setJoinCopiedChars] = useState<number | null>(null);
   const [zoomedImg, setZoomedImg] = useState<string | null>(null);
 
@@ -48,9 +53,6 @@ export function ClipboardPanel({
     [orderedItems, previewId],
   );
 
-  const [thumbReady, setThumbReady] = useState(false);
-  const [thumbStyle, setThumbStyle] = useState({ width: 0, x: 0 });
-  const sepBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement | null>(null);
   const prevCountRef = useRef(0);
   const closingRef = useRef(false);
@@ -70,7 +72,6 @@ export function ClipboardPanel({
       if (listRef.current) {
         listRef.current.scrollTop = listRef.current.scrollHeight;
       }
-      requestAnimationFrame(() => setThumbReady(true));
     });
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -88,16 +89,6 @@ export function ClipboardPanel({
     }
   }, [totalListCount]);
 
-  useLayoutEffect(() => {
-    const activeBtn = sepBtnRefs.current[joinSepId];
-    if (activeBtn) {
-      setThumbStyle({
-        width: activeBtn.offsetWidth,
-        x: activeBtn.offsetLeft,
-      });
-    }
-  }, [joinSepId]);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key === "Escape") {
@@ -110,23 +101,35 @@ export function ClipboardPanel({
         } else {
           requestClose();
         }
+        return;
+      }
+      if (
+        zoomedImg === null &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        (e.key === "s" || e.key === "S")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        onStartOcr();
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [previewItem, requestClose, zoomedImg]);
+  }, [onStartOcr, previewItem, requestClose, zoomedImg]);
 
   const orderMap = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<ClipId, number>();
     selectedIds.forEach((id, idx) => map.set(id, idx + 1));
     return map;
   }, [selectedIds]);
 
-  const toggleSelect = (id: string): void => {
+  const toggleSelect = (id: ClipId): void => {
     setRawSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const togglePreview = (id: string): void => {
+  const togglePreview = (id: ClipId): void => {
     setPreviewId((cur) => (cur === id ? null : id));
   };
 
@@ -140,7 +143,7 @@ export function ClipboardPanel({
     }
   };
 
-  const handleDeleteOne = (id: string): void => {
+  const handleDeleteOne = (id: ClipId): void => {
     setRemovingIds((prev) => new Set(prev).add(id));
     setTimeout(() => {
       onDeleteItem(id);
@@ -175,52 +178,13 @@ export function ClipboardPanel({
   return (
     <div className={styles.anchor}>
       {previewItem !== null && (
-        <div className={styles.previewPane}>
-          <div className={styles.head}>
-            <div className={styles.headLeft}>
-              <span className={styles.headTitle}>プレビュー</span>
-              <span className={styles.count}>{previewItem.text.length}文字</span>
-            </div>
-            <div className={styles.headRight}>
-              <button
-                type="button"
-                title="このテキストをコピー"
-                aria-label="コピー"
-                onClick={() => void handleCopyOne(previewItem)}
-                className={styles.closeBtn}
-              >
-                {copiedId === previewItem.id ? (
-                  <Check size={16} strokeWidth={2.2} />
-                ) : (
-                  <Copy size={15} strokeWidth={1.9} />
-                )}
-              </button>
-              <button
-                type="button"
-                title="プレビューを閉じる (Esc)"
-                aria-label="プレビューを閉じる"
-                onClick={() => setPreviewId(null)}
-                className={styles.closeBtn}
-              >
-                <X size={16} strokeWidth={2} />
-              </button>
-            </div>
-          </div>
-
-          <div className={styles.previewBody}>
-            {previewItem.thumb && (
-              <img
-                src={previewItem.thumb}
-                alt=""
-                title="クリックして拡大"
-                draggable={false}
-                onClick={() => setZoomedImg(previewItem.thumb)}
-                className={styles.previewImg}
-              />
-            )}
-            <div className={styles.fullText}>{previewItem.text}</div>
-          </div>
-        </div>
+        <PreviewPane
+          item={previewItem}
+          isCopied={copiedId === previewItem.id}
+          onCopy={(item) => void handleCopyOne(item)}
+          onZoom={setZoomedImg}
+          onClose={() => setPreviewId(null)}
+        />
       )}
 
       <div className={visible ? `${styles.panel} ${styles.panelVisible}` : styles.panel}>
@@ -234,6 +198,16 @@ export function ClipboardPanel({
           </div>
 
           <div className={styles.headRight}>
+            <button
+              type="button"
+              title="範囲選択OCRを開始 (S / Alt+Shift+C)"
+              aria-label="範囲選択OCRを開始"
+              onClick={onStartOcr}
+              className={styles.ocrBtn}
+            >
+              <ScanText size={14} strokeWidth={2} />
+              <span>OCR</span>
+            </button>
             {orderedItems.length > 0 && (
               <button
                 type="button"
@@ -266,281 +240,44 @@ export function ClipboardPanel({
             </div>
           ) : (
             <>
-              {orderedItems.map((item) => {
-                const order = orderMap.get(item.id) ?? 0;
-                const isSelected = order > 0;
-                const isPreviewing = previewItem?.id === item.id;
-                const isRemoving = removingIds.has(item.id);
-                const isCopied = copiedId === item.id;
-                const { head, tail, truncated } = formatSnippetParts(item.text);
-
-                const cardClass = [
-                  styles.item,
-                  isSelected ? styles.itemSelected : "",
-                  isRemoving ? styles.itemRemoving : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ");
-
-                return (
-                  <div key={item.id} className={cardClass}>
-                    <div onClick={() => toggleSelect(item.id)} className={styles.itemRow}>
-                      <span
-                        className={
-                          isSelected
-                            ? `${styles.orderBadge} ${styles.orderBadgeSelected}`
-                            : styles.orderBadge
-                        }
-                      >
-                        {isSelected ? order : ""}
-                      </span>
-
-                      {item.thumb && (
-                        <img
-                          src={item.thumb}
-                          alt=""
-                          title="クリックして拡大"
-                          draggable={false}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setZoomedImg(item.thumb);
-                          }}
-                          className={styles.thumb}
-                        />
-                      )}
-
-                      <div className={styles.itemBody}>
-                        <div
-                          className={
-                            isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip
-                          }
-                        >
-                          {truncated ? (
-                            <>
-                              <span className={styles.snipHead}>{head}</span>
-                              <span className={styles.snipDots}>…</span>
-                              <span className={styles.snipTail}>{tail}</span>
-                            </>
-                          ) : (
-                            <span className={styles.snipHead}>{head}</span>
-                          )}
-                        </div>
-                        <div className={styles.itemMeta}>
-                          {item.text.length}文字 · {formatRelativeTime(item.createdAt)}
-                        </div>
-                      </div>
-
-                      <div
-                        className={
-                          isSelected || isPreviewing || isCopied
-                            ? `${styles.itemActions} ${styles.itemActionsVisible}`
-                            : styles.itemActions
-                        }
-                      >
-                        <button
-                          type="button"
-                          title="プレビュー・全文を表示"
-                          aria-label="プレビュー"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            togglePreview(item.id);
-                          }}
-                          className={isPreviewing ? styles.iconBtnActive : styles.iconBtn}
-                        >
-                          <Eye size={15} strokeWidth={1.9} />
-                        </button>
-
-                        <button
-                          type="button"
-                          title="このテキストをコピー"
-                          aria-label="コピー"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleCopyOne(item);
-                          }}
-                          className={styles.iconBtn}
-                        >
-                          {isCopied ? (
-                            <Check size={16} strokeWidth={2.2} />
-                          ) : (
-                            <Copy size={15} strokeWidth={1.9} />
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          title="削除"
-                          aria-label="削除"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteOne(item.id);
-                          }}
-                          className={styles.delBtn}
-                        >
-                          <Trash2 size={15} strokeWidth={1.9} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-              {runningJobs.map((job) => {
-                const clamped = Math.max(0, Math.min(1, job.progress));
-                const pct = Math.round(clamped * 100);
-                return (
-                  <div key={job.id} className={styles.runningRow}>
-                    <span className={styles.runningIconSlot}>
-                      <svg
-                        className={
-                          clamped > 0
-                            ? styles.runningRing
-                            : `${styles.runningRing} ${styles.runningRingIndeterminate}`
-                        }
-                        width="16"
-                        height="16"
-                        viewBox="0 0 14 14"
-                        fill="none"
-                      >
-                        <circle
-                          cx="7"
-                          cy="7"
-                          r="5.5"
-                          stroke="rgba(255,255,255,0.18)"
-                          strokeWidth="1.6"
-                        />
-                        <circle
-                          className={styles.runningRingFill}
-                          cx="7"
-                          cy="7"
-                          r="5.5"
-                          stroke="#e4e4e7"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeDasharray={RING_CIRCUMFERENCE.toFixed(2)}
-                          strokeDashoffset={(
-                            RING_CIRCUMFERENCE * (clamped > 0 ? 1 - clamped : 0.72)
-                          ).toFixed(2)}
-                        />
-                      </svg>
-                    </span>
-                    {job.thumb && (
-                      <img
-                        src={job.thumb}
-                        alt=""
-                        title="クリックして拡大"
-                        draggable={false}
-                        onClick={() => setZoomedImg(job.thumb)}
-                        className={styles.thumb}
-                      />
-                    )}
-                    <span className={styles.runningStatus}>{job.status}</span>
-                    {pct > 0 && <span className={styles.runningPct}>{pct}%</span>}
-                    <button
-                      type="button"
-                      title="このOCRをキャンセル"
-                      aria-label="キャンセル"
-                      onClick={() => onCancelJob(job.id)}
-                      className={styles.iconBtn}
-                    >
-                      <X size={15} strokeWidth={2} />
-                    </button>
-                  </div>
-                );
-              })}
+              {orderedItems.map((item) => (
+                <HistoryCard
+                  key={item.id}
+                  item={item}
+                  order={orderMap.get(item.id) ?? 0}
+                  isPreviewing={previewItem?.id === item.id}
+                  isRemoving={removingIds.has(item.id)}
+                  isCopied={copiedId === item.id}
+                  onToggleSelect={toggleSelect}
+                  onTogglePreview={togglePreview}
+                  onCopy={(it) => void handleCopyOne(it)}
+                  onDelete={handleDeleteOne}
+                  onZoom={setZoomedImg}
+                />
+              ))}
+              {runningJobs.map((job) => (
+                <RunningJobRow
+                  key={job.id}
+                  job={job}
+                  onCancel={onCancelJob}
+                  onZoom={setZoomedImg}
+                />
+              ))}
             </>
           )}
         </div>
 
-        <div className={styles.foot}>
-          <div className={styles.sepRow}>
-            <span className={styles.sepLabel}>連結の区切り</span>
-            <div className={styles.sepGroup}>
-              <div
-                className={
-                  thumbReady ? `${styles.sepThumb} ${styles.sepThumbReady}` : styles.sepThumb
-                }
-                style={{
-                  width: thumbStyle.width,
-                  transform: `translateX(${thumbStyle.x}px)`,
-                }}
-              />
-              {JOIN_SEPS.map((sep) => {
-                const active = sep.id === joinSepId;
-                return (
-                  <button
-                    key={sep.id}
-                    ref={(el) => {
-                      sepBtnRefs.current[sep.id] = el;
-                    }}
-                    type="button"
-                    onClick={() => onChangeJoinSep(sep.id)}
-                    className={active ? `${styles.sepBtn} ${styles.sepBtnActive}` : styles.sepBtn}
-                  >
-                    {sep.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className={styles.footActions}>
-            <button
-              type="button"
-              disabled={selectedIds.length === 0}
-              onClick={() => setRawSelectedIds([])}
-              className={styles.textBtn}
-            >
-              選択解除
-            </button>
-            <button
-              type="button"
-              disabled={selectedIds.length === 0}
-              onClick={() => void handleJoinCopy()}
-              className={styles.joinBtn}
-            >
-              {joinCopiedChars !== null ? (
-                <>
-                  <Check size={16} strokeWidth={2.2} />
-                  <span>コピーしました · {joinCopiedChars}文字</span>
-                </>
-              ) : (
-                <>
-                  <Layers size={16} strokeWidth={2} />
-                  <span>
-                    {selectedIds.length > 0
-                      ? `連結コピー (${selectedIds.length}件)`
-                      : "選択して連結コピー"}
-                  </span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+        <JoinFooter
+          joinSepId={joinSepId}
+          selectedCount={selectedIds.length}
+          joinCopiedChars={joinCopiedChars}
+          onChangeJoinSep={onChangeJoinSep}
+          onClearSelection={() => setRawSelectedIds([])}
+          onJoinCopy={() => void handleJoinCopy()}
+        />
       </div>
 
-      {zoomedImg !== null && (
-        <div onClick={() => setZoomedImg(null)} className={styles.lightboxBackdrop}>
-          <button
-            type="button"
-            title="閉じる (Esc)"
-            aria-label="閉じる"
-            onClick={(e) => {
-              e.stopPropagation();
-              setZoomedImg(null);
-            }}
-            className={styles.lightboxClose}
-          >
-            <X size={18} strokeWidth={2} />
-          </button>
-          <img
-            src={zoomedImg}
-            alt=""
-            draggable={false}
-            onClick={(e) => e.stopPropagation()}
-            className={styles.lightboxImg}
-          />
-        </div>
-      )}
+      {zoomedImg !== null && <ImageLightbox src={zoomedImg} onClose={() => setZoomedImg(null)} />}
     </div>
   );
 }

@@ -1,0 +1,34 @@
+import { interpretAsync } from "../../../shared/model";
+import { recognizeOcrProgram } from "../model/pipeline";
+import type { DirMode, ProgressCb } from "../model/types";
+import { ensureConfigs } from "./config-store";
+import { createOrtOcrInterpreter } from "./interpreter";
+import { getSession } from "./ort-session";
+
+const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
+
+export async function warmNdlOcr(onProgress?: ProgressCb): Promise<void> {
+  const fetchEnv = { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
+  await ensureConfigs(fetchEnv);
+  await getSession("deim", "レイアウトモデル", onProgress, fetchEnv);
+}
+
+export async function recognizeNdlOcr(
+  canvas: HTMLCanvasElement,
+  dirMode: DirMode = "auto",
+  onProgress?: ProgressCb,
+  isCancelled?: () => boolean,
+): Promise<string> {
+  const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
+  const interpreter = createOrtOcrInterpreter({
+    canvas,
+    fetchTimeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
+    onProgress,
+    isCancelled,
+  });
+  const result = await interpretAsync(program, interpreter);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
+  return result.value;
+}

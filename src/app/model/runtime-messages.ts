@@ -1,20 +1,5 @@
-export type DirMode = "auto" | "h" | "v";
-
-export interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface OcrResultResponse {
-  readonly ok: boolean;
-  readonly text?: string;
-  readonly copied?: boolean;
-  readonly thumb?: string;
-  readonly cancelled?: boolean;
-  readonly error?: string;
-}
+import type { DirMode } from "../../entities/ocr";
+import type { Rect } from "../../shared/model";
 
 export type RuntimeMessage =
   | { readonly type: "ocr:toggle" }
