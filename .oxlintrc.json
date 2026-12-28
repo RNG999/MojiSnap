@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn", "oxc"],
-  "ignorePatterns": ["dist/**", "node_modules/**", "vendor/**"],
+  "ignorePatterns": ["dist/**", "node_modules/**", "vendor/**", "promo/**"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"

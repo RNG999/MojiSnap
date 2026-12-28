@@ -1,0 +1,21 @@
+{
+  "name": "mojisnap-promo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:video": "remotion render src/index.ts MojiSnapPromo out/mojisnap-promo.mp4",
+    "render:shots": "remotion still src/index.ts Shot1Hero out/shot-1-hero.png && remotion still src/index.ts Shot2Clipboard out/shot-2-clipboard.png && remotion still src/index.ts Shot3Security out/shot-3-security.png && remotion still src/index.ts Shot4Usage out/shot-4-usage.png"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.250",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.250"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

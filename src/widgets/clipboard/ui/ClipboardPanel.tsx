@@ -198,16 +198,6 @@ export function ClipboardPanel({
           </div>
 
           <div className={styles.headRight}>
-            <button
-              type="button"
-              title="範囲選択OCRを開始 (S / Alt+Shift+C)"
-              aria-label="範囲選択OCRを開始"
-              onClick={onStartOcr}
-              className={styles.ocrBtn}
-            >
-              <ScanText size={14} strokeWidth={2} />
-              <span>OCR</span>
-            </button>
             {orderedItems.length > 0 && (
               <button
                 type="button"
@@ -220,6 +210,15 @@ export function ClipboardPanel({
                 すべて削除
               </button>
             )}
+            <button
+              type="button"
+              title="範囲選択OCRを開始 (S / Alt+Shift+C)"
+              aria-label="範囲選択OCRを開始"
+              onClick={onStartOcr}
+              className={styles.closeBtn}
+            >
+              <ScanText size={16} strokeWidth={1.9} />
+            </button>
             <button
               type="button"
               title="閉じる (Esc)"

@@ -35,4 +35,9 @@
 
 ## クレジット・ライセンス
 
-- OCR モデルおよび文字セット定義は国立国会図書館（National Diet Library）による [NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite)（**CC BY 4.0**）を使用しています。
+- **NDLOCR-Lite v2**（国立国会図書館 / NDL Lab）: [ndl-lab/ndlocr-lite](https://github.com/ndl-lab/ndlocr-lite)（**CC BY 4.0**）
+  - レイアウト検出モデル（DEIMv2）: Apache License 2.0 / バックボーン蒸留元: **Built with DINOv3**（Meta DINOv3 License）
+  - 文字認識モデル（PARSeq）: Apache License 2.0
+- **ONNX Runtime Web** (`onnxruntime-web`): MIT License
+- **React / React DOM**: MIT License
+- **Lucide React**: ISC License
