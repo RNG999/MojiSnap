@@ -23,6 +23,7 @@ interface ClipboardPanelProps {
   readonly onClose: () => void;
   readonly initialVisible?: boolean;
   readonly initialSelectedIds?: readonly ClipId[];
+  readonly demoSelectedIds?: readonly ClipId[];
   readonly initialPreviewId?: ClipId | null;
   readonly demoJoinCopiedChars?: number | null;
 }
@@ -39,6 +40,7 @@ export function ClipboardPanel({
   onClose,
   initialVisible = false,
   initialSelectedIds = [],
+  demoSelectedIds,
   initialPreviewId = null,
   demoJoinCopiedChars = null,
 }: ClipboardPanelProps) {
@@ -47,9 +49,10 @@ export function ClipboardPanel({
   const [visible, setVisible] = useState(initialVisible);
   const [rawSelectedIds, setRawSelectedIds] = useState<ClipId[]>(() => [...initialSelectedIds]);
   const selectedIds = useMemo(() => {
+    const source = demoSelectedIds ?? rawSelectedIds;
     const valid = new Set(orderedItems.map((it) => it.id));
-    return rawSelectedIds.filter((id) => valid.has(id));
-  }, [orderedItems, rawSelectedIds]);
+    return source.filter((id) => valid.has(id));
+  }, [demoSelectedIds, orderedItems, rawSelectedIds]);
   const [previewId, setPreviewId] = useState<ClipId | null>(initialPreviewId);
   const [removingIds, setRemovingIds] = useState<Set<ClipId>>(() => new Set());
   const [copiedId, setCopiedId] = useState<ClipId | null>(null);

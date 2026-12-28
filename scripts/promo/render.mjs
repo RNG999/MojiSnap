@@ -61,10 +61,8 @@ async function buildExtensionUi() {
     rawCss
       .replaceAll(":host", ".mojisnap-real-ui")
       .replace(/\ball\s*:\s*initial\s*;?/gu, "")
-      .replace(
-        /\bheight\s*:\s*min\(560px\s*,\s*76vh\)/gu,
-        "height: min(440px, calc(100% - 40px))",
-      ) + "\n.mojisnap-real-ui, .mojisnap-real-ui * { animation-delay: -1s !important; }\n";
+      .replace(/\bheight\s*:\s*min\(560px\s*,\s*76vh\)/gu, "height: 460px") +
+    "\n.mojisnap-real-ui, .mojisnap-real-ui * { animation-delay: -1s !important; }\n";
 
   const mjsPath = path.join(generatedDir, "ui.mjs");
   fs.appendFileSync(mjsPath, `\nexport const EXTENSION_UI_CSS = ${JSON.stringify(scopedCss)};\n`);

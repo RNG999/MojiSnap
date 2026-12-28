@@ -1,9 +1,11 @@
 import type { ClipId, HistoryItem } from "../model";
 
+export const SAMPLE_BOOK_TITLE = "第二章　道具の輪郭";
+
 export const SAMPLE_PARAGRAPHS = [
-  "活字の組み版では、行末の折り返しは紙面の幅によって決まる。文章の論理的な切れ目ではない。",
-  "だからこそ、画面上の文字列を写し取るときは、単なる文字認識だけでなく段組みや字下げの構造まで読み解く必要がある。",
-  "手元のブラウザだけで完結する推論なら、引用したい一節を外部へ送ることなく静かに記録できる。",
+  "良い道具には、使っていることを忘れさせる静けさがある。思考の速度を邪魔せず、ただ手の延長としてそこにある。",
+  "本を読んでいて心に残った一節を書き留めるときも、その余韻が消えないうちに、そっと手元へ移せたらそれでいい。",
+  "ページをまたいで続く言葉であっても、途切れることなく自分のノートに収まったとき、読書ははじめて自分の思索へと変わる。",
 ] as const;
 
 const NOW = Date.now();
@@ -16,4 +18,4 @@ export const SAMPLE_CLIPS: readonly HistoryItem[] = SAMPLE_PARAGRAPHS.map((text,
   createdAt: NOW - (OFFSETS_MS[idx] ?? 5_000),
 }));
 
-export const JOINED_SAMPLE_CHARS = `${SAMPLE_PARAGRAPHS[0]}\n\n${SAMPLE_PARAGRAPHS[1]}`.length;
+export const JOINED_SAMPLE_CHARS = `${SAMPLE_PARAGRAPHS[1]}\n\n${SAMPLE_PARAGRAPHS[2]}`.length;

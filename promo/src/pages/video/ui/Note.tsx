@@ -1,17 +1,34 @@
 import { STYLE_TOKENS } from "../../../shared/config";
 
+function Caret({ visible }: { readonly visible: boolean }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        width: 2,
+        height: "1.15em",
+        background: STYLE_TOKENS.ink,
+        verticalAlign: "-0.18em",
+        marginLeft: 1,
+        opacity: visible ? 1 : 0,
+      }}
+    />
+  );
+}
+
+// 装飾的な自動レンダリングを行わず、素のプレーンテキストがそのまま貼り付くリアルなメモ帳表現
 export function NoteScene({
   firstText,
   secondText,
-  joinedChars,
-  opacity,
-  translateY,
+  pasted,
+  pasteFlash,
+  caretVisible,
 }: {
   readonly firstText: string;
   readonly secondText: string;
-  readonly joinedChars: number;
-  readonly opacity: number;
-  readonly translateY: number;
+  readonly pasted: boolean;
+  readonly pasteFlash: number;
+  readonly caretVisible: boolean;
 }) {
   return (
     <div
@@ -19,82 +36,33 @@ export function NoteScene({
         width: "100%",
         height: "100%",
         background: "#ffffff",
-        color: "#0f172a",
-        padding: "64px 160px",
+        color: STYLE_TOKENS.ink,
+        padding: "54px 128px",
         boxSizing: "border-box",
-        display: "flex",
-        flexDirection: "column",
-        gap: 24,
+        fontFamily: STYLE_TOKENS.fontSans,
+        fontSize: 20,
+        lineHeight: 2,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderBottom: "1px solid #e2e8f0",
-          paddingBottom: 18,
-        }}
-      >
-        <div>
-          <div
+      <div style={{ color: STYLE_TOKENS.inkSubtle, fontSize: 15, marginBottom: 14 }}>
+        読書メモ（p.42–43）
+      </div>
+
+      <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+        {!pasted ? (
+          <Caret visible={caretVisible} />
+        ) : (
+          <span
             style={{
-              fontSize: 13,
-              fontFamily: STYLE_TOKENS.fontMono,
-              color: "#64748b",
-              marginBottom: 6,
+              background: `rgba(96, 165, 250, ${(pasteFlash * 0.24).toFixed(3)})`,
+              borderRadius: 3,
+              padding: "2px 0",
             }}
           >
-            reading-log.md
-          </div>
-          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em" }}>
-            読書メモ — 組版と構造
-          </div>
-        </div>
-        <div
-          style={{
-            padding: "6px 12px",
-            borderRadius: 8,
-            background: "#f1f5f9",
-            fontFamily: STYLE_TOKENS.fontMono,
-            fontSize: 13,
-            fontWeight: 600,
-            color: "#334155",
-          }}
-        >
-          Ctrl + V — 1回で貼り付け
-        </div>
-      </div>
-
-      <div
-        style={{
-          opacity,
-          transform: `translateY(${translateY}px)`,
-          borderLeft: `4px solid ${STYLE_TOKENS.brandBlue}`,
-          background: "#f8fafc",
-          borderRadius: "0 12px 12px 0",
-          padding: "28px 34px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 18,
-          fontSize: 22,
-          lineHeight: 1.85,
-          color: "#1e293b",
-        }}
-      >
-        <p style={{ margin: 0 }}>{firstText}</p>
-        <p style={{ margin: 0 }}>{secondText}</p>
-      </div>
-
-      <div
-        style={{
-          opacity,
-          fontSize: 14,
-          fontFamily: STYLE_TOKENS.fontMono,
-          color: "#64748b",
-        }}
-      >
-        p.4 + p.5 を連結済み（計 {joinedChars} 文字）
+            {`${firstText}\n\n${secondText}`}
+            <Caret visible={caretVisible} />
+          </span>
+        )}
       </div>
     </div>
   );

@@ -1,257 +1,140 @@
 import { STYLE_TOKENS } from "../../../shared/config";
 import { NOOP } from "../../../shared/lib";
-import type { ToastItem } from "../../../shared/model";
-import { ExtensionUiScope, ToastStack } from "../../../shared/ui";
+import type { ClipId, HistoryItem } from "../../../shared/model";
+import { ClipboardPanel, SlideLayout } from "../../../shared/ui";
 
-const DEMO_TOASTS: readonly ToastItem[] = [
+const PAPER_CLIP_TEXT =
+  "紙の本では、読むことと書き留めることが途切れず行き来する。しかし画面上の文書では、段組みや折り返し改行が引用の妨げになる。こうした細かな摩擦が重なると、読者は思索の流れを断ち切られてしまう。\n\nWhen readers copy across multi-column layouts, broken line wraps force tedious manual cleanup before notes can be saved. 行の幾何情報から構造を復元することで、自然な文章のまま手元に残せる。";
+
+const PAPER_ITEMS: readonly HistoryItem[] = [
   {
-    id: "ok-1",
-    kind: "ok",
-    message: "コピーしました",
-    meta: "184文字",
-    leaving: false,
+    id: "paper-1" as ClipId,
+    text: PAPER_CLIP_TEXT,
+    thumb: "",
+    createdAt: Date.now() - 8_000,
   },
 ];
 
 export function ColumnsSlide() {
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        background: "linear-gradient(135deg, #f2f5f9 0%, #e2e8f0 100%)",
-        color: "#0f172a",
-        fontFamily: STYLE_TOKENS.fontSans,
-        padding: "46px 56px 50px",
-        boxSizing: "border-box",
-        display: "flex",
-        flexDirection: "column",
-        gap: 28,
-      }}
-    >
-      <div>
+    <SlideLayout
+      title="崩れやすい段組みも、自然な文章のまま"
+      subtitle="2段組みの論文や資料から、折り返し改行を整えて読みやすい段落へ"
+      right={
         <div
           style={{
-            fontSize: 13,
+            padding: "5px 12px",
+            borderRadius: 7,
+            background: "#ffffff",
+            border: "1px solid rgba(28, 25, 23, 0.12)",
             fontFamily: STYLE_TOKENS.fontMono,
+            fontSize: 12.5,
             fontWeight: 600,
-            color: "#64748b",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            marginBottom: 8,
+            color: STYLE_TOKENS.inkMuted,
           }}
         >
-          Reading Order & Paragraph Merge
+          2段組み・日英混在対応
         </div>
-        <h1
-          style={{
-            fontSize: 42,
-            fontWeight: 800,
-            letterSpacing: "-0.03em",
-            lineHeight: 1.18,
-            margin: 0,
-          }}
-        >
-          2段組みも折り返し改行も、
-          <span style={{ color: STYLE_TOKENS.brandBlue }}>自然な段落に復元</span>
-        </h1>
-      </div>
-
+      }
+      overlay={
+        <ClipboardPanel
+          items={PAPER_ITEMS}
+          runningJobs={[]}
+          joinSepId="blank"
+          initialVisible
+          initialPreviewId={PAPER_ITEMS[0].id}
+          onChangeJoinSep={NOOP}
+          onCancelJob={NOOP}
+          onDeleteItem={NOOP}
+          onClearAll={NOOP}
+          onStartOcr={NOOP}
+          onClose={NOOP}
+        />
+      }
+    >
       <div
         style={{
-          flex: 1,
-          display: "grid",
-          gridTemplateColumns: "1fr 56px 1fr",
-          alignItems: "stretch",
-          gap: 12,
+          width: "100%",
+          height: "100%",
+          background: "#fcfbf8",
+          color: "#292524",
+          padding: "36px 84px",
+          boxSizing: "border-box",
+          display: "flex",
+          flexDirection: "column",
+          gap: 22,
         }}
       >
-        <div
-          style={{
-            borderRadius: 16,
-            background: "#ffffff",
-            border: "1px solid rgba(15, 23, 42, 0.12)",
-            boxShadow: "0 18px 44px rgba(15, 23, 42, 0.08)",
-            padding: "24px 26px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 16,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span
-              style={{
-                fontSize: 12,
-                fontFamily: STYLE_TOKENS.fontMono,
-                fontWeight: 700,
-                color: "#64748b",
-                background: "#f1f5f9",
-                padding: "4px 10px",
-                borderRadius: 6,
-              }}
-            >
-              BEFORE — 2段組み PDF
-            </span>
-            <span style={{ fontSize: 12, fontFamily: STYLE_TOKENS.fontMono, color: "#94a3b8" }}>
-              arxiv.org/pdf
-            </span>
-          </div>
-
+        <div style={{ textAlign: "center", borderBottom: "1px solid #e7e5e4", paddingBottom: 14 }}>
           <div
             style={{
-              flex: 1,
-              border: "2px solid #60a5fa",
-              borderRadius: 6,
-              padding: "18px 18px",
-              background: "rgba(96, 165, 250, 0.04)",
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 20,
               fontFamily: STYLE_TOKENS.fontSerif,
-              fontSize: 13.5,
-              lineHeight: 1.85,
-              color: "#334155",
+              fontSize: 23,
+              fontWeight: 700,
+              color: STYLE_TOKENS.ink,
+              letterSpacing: "-0.01em",
             }}
           >
-            <div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontFamily: STYLE_TOKENS.fontMono,
-                  color: STYLE_TOKENS.brandBlue,
-                  fontWeight: 700,
-                  marginBottom: 6,
-                }}
-              >
-                Column 1
-              </div>
-              <p style={{ margin: "0 0 12px" }}>
-                日本語と英語が混在する2段組み文書でも、左カラムを上から下まで読み切ったあとに右カラムへ移ります。
-              </p>
-              <p style={{ margin: 0 }}>
-                紙面幅による折り返し改行と段落区切りを幾何情報から判別します。
-              </p>
-            </div>
-            <div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontFamily: STYLE_TOKENS.fontMono,
-                  color: STYLE_TOKENS.brandBlue,
-                  fontWeight: 700,
-                  marginBottom: 6,
-                }}
-              >
-                Column 2
-              </div>
-              <p style={{ margin: "0 0 12px" }}>
-                By combining line-spacing stats with inden-
-                <br />
-                tation cues, wrapped lines merge cleanly.
-              </p>
-              <p style={{ margin: 0 }}>確信度が低い行だけ自動で補正して再推論します。</p>
-            </div>
+            Active Reading and Minimal Friction in Digital Margins
           </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 9999,
-              background: "#0f172a",
-              color: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 10px 24px rgba(15, 23, 42, 0.2)",
-            }}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 12h14" />
-              <path d="m12 5 7 7-7 7" />
-            </svg>
+          <div style={{ fontSize: 13, color: STYLE_TOKENS.inkSubtle, marginTop: 5 }}>
+            K. Sato, M. Takahashi — Proceedings of Document Interaction, 2026
           </div>
         </div>
 
         <div
           style={{
-            borderRadius: 16,
-            background: "#0f172a",
-            color: "#f8fafc",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            boxShadow: "0 22px 54px rgba(15, 23, 42, 0.24)",
-            padding: "24px 28px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 16,
-            position: "relative",
-            overflow: "hidden",
-            transform: "translateZ(0)",
+            display: "grid",
+            gridTemplateColumns: "548px 1fr",
+            gap: 76,
+            fontFamily: STYLE_TOKENS.fontSerif,
+            fontSize: 15,
+            lineHeight: 1.88,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span
-              style={{
-                fontSize: 12,
-                fontFamily: STYLE_TOKENS.fontMono,
-                fontWeight: 700,
-                color: "#93c5fd",
-                background: "rgba(96, 165, 250, 0.16)",
-                padding: "4px 10px",
-                borderRadius: 6,
-              }}
-            >
-              AFTER — クリップボード出力
-            </span>
-            <span style={{ fontSize: 12, fontFamily: STYLE_TOKENS.fontMono, color: "#94a3b8" }}>
-              XY-Cut + 段落結合
-            </span>
+          {/* 左カラム: ページ下端まで自然な論文密度で埋める */}
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 6 }}>1. Introduction</div>
+            <p style={{ margin: "0 0 12px" }}>
+              紙の本では、読むことと書き留めることが途切れず行き来する。しかし画面上の文書では、段組みや折り返し改行が引用の妨げになる。
+            </p>
+            <p style={{ margin: "0 0 20px" }}>
+              こうした細かな摩擦が重なると、読者は思索の流れを断ち切られてしまう。
+            </p>
+
+            <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 6, opacity: 0.55 }}>
+              3. Layout Analysis
+            </div>
+            <p style={{ margin: "0 0 12px", opacity: 0.55 }}>
+              行間と字下げの統計量から論理的な段落境界を推定し、紙面幅による折り返しのみを結合する。これにより複数段組みの学術文書でも読み順が保たれる。
+            </p>
+            <p style={{ margin: "0 0 20px", opacity: 0.45 }}>
+              Recursive XY-Cut partitions columns before intra-column lines are ordered top to
+              bottom.
+            </p>
+
+            <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 6, opacity: 0.4 }}>
+              4. Discussion
+            </div>
+            <p style={{ margin: 0, opacity: 0.4 }}>
+              行末ハイフンの再結合と句読点判定を組み合わせることで、日英混在の抜粋でも手直しの手間を最小限に抑えられる。
+            </p>
           </div>
 
-          <div
-            style={{
-              fontSize: 15,
-              lineHeight: 1.85,
-              color: "#e2e8f0",
-              display: "flex",
-              flexDirection: "column",
-              gap: 14,
-            }}
-          >
+          {/* 右カラム: 上部にハイフン折り返し段落をくっきり見せる */}
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 6 }}>2. Observation</div>
+            <p style={{ margin: "0 0 12px" }}>
+              When readers copy across multi-col-
+              <br />
+              umn layouts, broken line wraps force tedious manual cleanup before notes can be saved.
+            </p>
             <p style={{ margin: 0 }}>
-              日本語と英語が混在する2段組み文書でも、左カラムを上から下まで読み切ったあとに右カラムへ移ります。紙面幅による折り返し改行と段落区切りを幾何情報から判別します。
-            </p>
-            <p style={{ margin: 0, color: "#cbd5e1" }}>
-              By combining line-spacing stats with{" "}
-              <span
-                style={{
-                  color: "#ffffff",
-                  borderBottom: "1.5px solid #60a5fa",
-                  paddingBottom: 1,
-                }}
-              >
-                indentation
-              </span>{" "}
-              cues, wrapped lines merge cleanly. 確信度が低い行だけ自動で補正して再推論します。
+              行の幾何情報から構造を復元することで、自然な文章のまま手元に残せる。
             </p>
           </div>
-
-          <ExtensionUiScope>
-            <ToastStack items={DEMO_TOASTS} hidden={false} onCancel={NOOP} onClickOk={NOOP} />
-          </ExtensionUiScope>
         </div>
       </div>
-    </div>
+    </SlideLayout>
   );
 }
