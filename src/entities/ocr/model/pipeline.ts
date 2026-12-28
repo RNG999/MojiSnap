@@ -1,6 +1,6 @@
 import { err, flatMap, ok, pure, type Result } from "../../../shared/model";
-import { formatRecognizedLines } from "../lib/paragraph";
-import { orderLinesXyCut } from "../lib/xy-cut";
+import { formatRecognizedLines } from "../lib/reading/paragraph";
+import { orderLinesXyCut } from "../lib/reading/xycut";
 import { recognizeLineProgram } from "./cascade";
 import { ocrPerform, type OcrEffect } from "./ops";
 import type { DetectedBox, DirMode, OrderedLine, RecognizedLine } from "./types";
@@ -25,10 +25,11 @@ function recognizeLinesSequentially(
   invertDark: boolean,
   acc: readonly RecognizedLine[],
 ): OcrEffect<Result<readonly RecognizedLine[], string>> {
-  if (index >= ordered.length) {
+  const line = ordered[index];
+  if (!line) {
     return pure(ok(acc));
   }
-  const { box, blockId, isVertical } = ordered[index];
+  const { box, blockId, isVertical } = line;
   const progress = 0.15 + (0.85 * index) / ordered.length;
 
   return flatMap(ocrPerform({ kind: "CheckAbort" }), () =>

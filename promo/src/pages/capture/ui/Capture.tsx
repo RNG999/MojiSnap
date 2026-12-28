@@ -1,5 +1,5 @@
 import { SAMPLE_PARAGRAPHS } from "../../../shared/config";
-import { NOOP } from "../../../shared/lib";
+import { just, NOOP } from "../../../shared/lib";
 import { Cursor, Keycap, SamplePassage, SelectionOverlay, SlideLayout } from "../../../shared/ui";
 
 // 1440x730 ビューポート内で 2〜3 段落目を綺麗に囲む座標
@@ -24,10 +24,9 @@ export function CaptureSlide() {
           <SelectionOverlay
             dir="auto"
             historyCount={3}
-            initialPanelOpen
-            previewRect={CAPTURE_RECT}
+            panelOpen
+            rect={just(CAPTURE_RECT)}
             onChangeDir={NOOP}
-            onSelectRect={NOOP}
             onOpenClipboard={NOOP}
             onClose={NOOP}
           />

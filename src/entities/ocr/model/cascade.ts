@@ -1,5 +1,15 @@
-import { err, flatMap, ok, pure, type Result } from "../../../shared/model";
-import { isBetterPrediction, isLowConfidence } from "../lib/parseq-decoder";
+import {
+  err,
+  flatMap,
+  just,
+  maybe,
+  nothing,
+  ok,
+  pure,
+  type Maybe,
+  type Result,
+} from "../../../shared/model";
+import { isBetterPrediction, isLowConfidence } from "../lib/parseq/decoder";
 import { ocrPerform, type OcrEffect } from "./ops";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
@@ -17,14 +27,14 @@ function lineAspectRatio(box: DetectedBox, isVertical: boolean): number {
   return length / Math.max(1, thickness);
 }
 
-function nextFallbackModel(modelKey: ParseqModelKey, aspect: number): ParseqModelKey | undefined {
+function nextFallbackModel(modelKey: ParseqModelKey, aspect: number): Maybe<ParseqModelKey> {
   if (modelKey === "parseq30" && aspect >= 5) {
-    return "parseq50";
+    return just("parseq50");
   }
   if (modelKey === "parseq50" && aspect >= 18) {
-    return "parseq100";
+    return just("parseq100");
   }
-  return undefined;
+  return nothing();
 }
 
 function runParseqStep(params: {
@@ -117,23 +127,26 @@ interface WiderFallbackParams {
 
 function runWiderFallbackProgram(params: WiderFallbackParams): OcrEffect<string> {
   const { box, isVertical, aspect, invertDark, modelKey, best, useNormalized } = params;
-  const nextModel = nextFallbackModel(modelKey, aspect);
-  if (!nextModel) {
-    return pure(best.text);
-  }
-  return flatMap(
-    runParseqStep({
-      modelKey: nextModel,
-      box,
-      isVertical,
-      pad: DEFAULT_PAD,
-      invertDark,
-      normalizeContrast: useNormalized,
-    }),
-    (widerRes) =>
-      pure(
-        widerRes.ok && isBetterPrediction(widerRes.value, best) ? widerRes.value.text : best.text,
+  return maybe(
+    pure(best.text),
+    (nextModel) =>
+      flatMap(
+        runParseqStep({
+          modelKey: nextModel,
+          box,
+          isVertical,
+          pad: DEFAULT_PAD,
+          invertDark,
+          normalizeContrast: useNormalized,
+        }),
+        (widerRes) =>
+          pure(
+            widerRes.ok && isBetterPrediction(widerRes.value, best)
+              ? widerRes.value.text
+              : best.text,
+          ),
       ),
+    nextFallbackModel(modelKey, aspect),
   );
 }
 

@@ -3,7 +3,23 @@ import {
   JOIN_SEP_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
-import { matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import {
+  clearClipboardCopiedOne,
+  clearClipboardJoinedCopied,
+  clearClipboardSelection,
+  closeClipboardPreview,
+  closeClipboardZoom,
+  commitDeleteHistoryItem,
+  copyClipboardOne,
+  joinCopyClipboard,
+  markClipboardCopiedOne,
+  markClipboardJoinedCopied,
+  startDeleteHistoryItem,
+  toggleClipboardPreview,
+  toggleClipboardSelect,
+  zoomClipboardImage,
+} from "./clipboard";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
 import {
@@ -17,7 +33,15 @@ import {
   handleOcrResponse,
   handleSelectRect,
 } from "./ocr";
-import type { ContentModel } from "./state";
+import {
+  overlayHideGuide,
+  overlayPointerCancel,
+  overlayPointerDown,
+  overlayPointerMove,
+  overlayPointerUp,
+  toggleOverlayPanel,
+} from "./overlay";
+import { INITIAL_CLIPBOARD_UI, INITIAL_OVERLAY_UI, type ContentModel } from "./state";
 import { clickOkToast, fadeToast, removeToast } from "./toast";
 
 export function updateContent(
@@ -28,10 +52,10 @@ export function updateContent(
     StorageHydrated: ({ dir, joinSepId, historyItems, runningJobs }) =>
       noCmd({
         ...model,
-        dir: dir ?? model.dir,
-        joinSepId: joinSepId ?? model.joinSepId,
-        historyItems: historyItems ?? model.historyItems,
-        runningJobs: runningJobs ?? model.runningJobs,
+        dir: fromMaybe(model.dir, dir),
+        joinSepId: fromMaybe(model.joinSepId, joinSepId),
+        historyItems: fromMaybe(model.historyItems, historyItems),
+        runningJobs: fromMaybe(model.runningJobs, runningJobs),
       }),
 
     HistoryChanged: ({ items }) => noCmd({ ...model, historyItems: items }),
@@ -43,25 +67,42 @@ export function updateContent(
     ToggleOverlay: () => {
       const willOpen = model.panel !== "overlay";
       return withCmds(
-        { ...model, panel: willOpen ? "overlay" : "closed" },
+        {
+          ...model,
+          panel: willOpen ? "overlay" : "closed",
+          overlay: INITIAL_OVERLAY_UI,
+        },
         willOpen ? [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }] : [],
       );
     },
 
     OpenOverlay: () =>
-      withCmds({ ...model, panel: "overlay" }, [
+      withCmds({ ...model, panel: "overlay", overlay: INITIAL_OVERLAY_UI }, [
         { kind: "SendRuntimeMessage", message: { type: "ocr:warm" } },
       ]),
 
-    CloseOverlay: () => noCmd(model.panel === "overlay" ? { ...model, panel: "closed" } : model),
+    CloseOverlay: () =>
+      noCmd(
+        model.panel === "overlay"
+          ? { ...model, panel: "closed", overlay: INITIAL_OVERLAY_UI }
+          : model,
+      ),
 
     ToggleClipboard: () =>
-      noCmd({ ...model, panel: model.panel === "clipboard" ? "closed" : "clipboard" }),
+      noCmd({
+        ...model,
+        panel: model.panel === "clipboard" ? "closed" : "clipboard",
+        clipboard: INITIAL_CLIPBOARD_UI,
+      }),
 
-    OpenClipboard: () => noCmd({ ...model, panel: "clipboard" }),
+    OpenClipboard: () => noCmd({ ...model, panel: "clipboard", clipboard: INITIAL_CLIPBOARD_UI }),
 
     CloseClipboard: () =>
-      noCmd(model.panel === "clipboard" ? { ...model, panel: "closed" } : model),
+      noCmd(
+        model.panel === "clipboard"
+          ? { ...model, panel: "closed", clipboard: INITIAL_CLIPBOARD_UI }
+          : model,
+      ),
 
     ChangeDir: ({ dir }) =>
       withCmds({ ...model, dir }, [
@@ -73,17 +114,35 @@ export function updateContent(
         { kind: "WriteLocalStorage", items: { [JOIN_SEP_STORAGE_KEY]: joinSepId } },
       ]),
 
-    DeleteHistoryItem: ({ id }) => {
-      const nextItems = model.historyItems.filter((item) => item.id !== id);
-      return withCmds({ ...model, historyItems: nextItems }, [
-        { kind: "WriteLocalStorage", items: { [HISTORY_STORAGE_KEY]: nextItems } },
-      ]);
-    },
+    DeleteHistoryItem: ({ id }) => startDeleteHistoryItem(model, id),
+
+    DeleteHistoryItemCommitted: ({ id }) => commitDeleteHistoryItem(model, id),
 
     ClearHistory: () =>
-      withCmds({ ...model, historyItems: [] }, [
+      withCmds({ ...model, historyItems: [], clipboard: INITIAL_CLIPBOARD_UI }, [
         { kind: "WriteLocalStorage", items: { [HISTORY_STORAGE_KEY]: [] } },
       ]),
+
+    OverlayTogglePanel: () => toggleOverlayPanel(model),
+    OverlayPointerDown: ({ x, y }) => overlayPointerDown(model, x, y),
+    OverlayPointerMove: ({ x, y }) => overlayPointerMove(model, x, y),
+    OverlayPointerUp: ({ x, y, viewportWidth, viewportHeight }) =>
+      overlayPointerUp(model, x, y, viewportWidth, viewportHeight),
+    OverlayPointerCancel: () => overlayPointerCancel(model),
+    OverlayHideGuide: () => overlayHideGuide(model),
+
+    ClipboardToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
+    ClipboardClearSelection: () => clearClipboardSelection(model),
+    ClipboardTogglePreview: ({ id }) => toggleClipboardPreview(model, id),
+    ClipboardClosePreview: () => closeClipboardPreview(model),
+    ClipboardCopyOne: ({ item }) => copyClipboardOne(model, item),
+    ClipboardCopiedOne: ({ id }) => markClipboardCopiedOne(model, id),
+    ClipboardClearCopiedOne: ({ id }) => clearClipboardCopiedOne(model, id),
+    ClipboardJoinCopy: () => joinCopyClipboard(model),
+    ClipboardJoinedCopied: ({ charCount }) => markClipboardJoinedCopied(model, charCount),
+    ClipboardClearJoinedCopied: () => clearClipboardJoinedCopied(model),
+    ClipboardZoom: ({ src }) => zoomClipboardImage(model, src),
+    ClipboardCloseZoom: () => closeClipboardZoom(model),
 
     SelectRect: ({ rect, overlapsToast }) => handleSelectRect(model, rect, overlapsToast),
 

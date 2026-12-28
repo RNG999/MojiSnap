@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { flatMapMaybe, fromOptional, getOrElse, just, mapMaybe, nothing } from "./maybe";
+import { bind, fmap, fromMaybe, fromUndefined, just, maybe, nothing } from "./maybe";
 
-describe("Maybe", () => {
-  it("constructs and transforms just and nothing values", () => {
-    expect(fromOptional(undefined)).toEqual({ kind: "nothing" });
-    expect(fromOptional(42)).toEqual({ kind: "just", value: 42 });
-    expect(mapMaybe(just(3), (n) => n * 2)).toEqual(just(6));
-    expect(mapMaybe(nothing<number>(), (n) => n * 2)).toEqual(nothing());
-    expect(flatMapMaybe(just(3), (n) => (n > 0 ? just(n + 1) : nothing()))).toEqual(just(4));
-    expect(getOrElse(just("ok"), "fallback")).toBe("ok");
-    expect(getOrElse(nothing<string>(), "fallback")).toBe("fallback");
+describe("Maybe (Haskell Data.Maybe)", () => {
+  it("supports just, nothing, maybe, fromMaybe, fmap, and bind", () => {
+    expect(fromUndefined(undefined)).toEqual(nothing());
+    expect(fromUndefined(42)).toEqual(just(42));
+    expect(fmap((n: number) => n * 2, just(3))).toEqual(just(6));
+    expect(fmap((n: number) => n * 2, nothing<number>())).toEqual(nothing());
+    expect(bind(just(3), (n) => (n > 0 ? just(n + 1) : nothing()))).toEqual(just(4));
+    expect(maybe("none", (n: number) => `v=${n}`, just(7))).toBe("v=7");
+    expect(maybe("none", (n: number) => `v=${n}`, nothing<number>())).toBe("none");
+    expect(fromMaybe("fallback", just("ok"))).toBe("ok");
+    expect(fromMaybe("fallback", nothing<string>())).toBe("fallback");
   });
 });

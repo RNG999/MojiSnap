@@ -1,4 +1,5 @@
 import type { Brand } from "./brand";
+import { just, nothing, type Maybe } from "./maybe";
 import type { Rect } from "./rect";
 
 /** 0 以上 1 以下の実数（進捗率・確率・確信度など）を表す篩型 */
@@ -26,9 +27,9 @@ export function clampRatio(value: number): Ratio {
   return value as Ratio;
 }
 
-export function toNonEmptyText(raw: string): NonEmptyText | undefined {
+export function toNonEmptyText(raw: string): Maybe<NonEmptyText> {
   const trimmed = raw.trim();
-  return trimmed.length > 0 ? (trimmed as NonEmptyText) : undefined;
+  return trimmed.length > 0 ? just(trimmed as NonEmptyText) : nothing();
 }
 
 export function toSafeImageDataUrl(raw: unknown): SafeImageDataUrl | "" {

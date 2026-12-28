@@ -1,5 +1,5 @@
 import { SAMPLE_PARAGRAPHS, STYLE_TOKENS } from "../../../shared/config";
-import { NOOP } from "../../../shared/lib";
+import { just, NOOP } from "../../../shared/lib";
 import {
   BrowserFrame,
   Cursor,
@@ -84,10 +84,9 @@ export function TileSlide() {
                 <SelectionOverlay
                   dir="auto"
                   historyCount={3}
-                  initialPanelOpen
-                  previewRect={TILE_CAPTURE_RECT}
+                  panelOpen
+                  rect={just(TILE_CAPTURE_RECT)}
                   onChangeDir={NOOP}
-                  onSelectRect={NOOP}
                   onOpenClipboard={NOOP}
                   onClose={NOOP}
                 />

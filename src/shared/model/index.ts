@@ -15,11 +15,12 @@ export {
 } from "./effect";
 export { matchBy, matchKind } from "./match";
 export {
-  flatMapMaybe,
-  fromOptional,
-  getOrElse,
+  bind,
+  fmap,
+  fromMaybe,
+  fromUndefined,
   just,
-  mapMaybe,
+  maybe,
   NOTHING,
   nothing,
   type Maybe,

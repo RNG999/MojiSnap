@@ -5,7 +5,7 @@ import {
   type OcrResultResponse,
 } from "../../../entities/ocr";
 import { isOwnExtensionSender } from "../../../shared/api";
-import { isValidRect, toNonEmptyText, type Rect } from "../../../shared/model";
+import { isValidRect, maybe, toNonEmptyText, type Rect } from "../../../shared/model";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
 import type { RuntimeMessage } from "../../model/messages";
@@ -93,9 +93,16 @@ async function runOcrJob(params: {
     if (isCancelled()) {
       return { kind: "cancelled" };
     }
-    const nonEmpty = toNonEmptyText(text);
-    const copied = nonEmpty ? copyInOffscreen(nonEmpty) : false;
-    return { kind: "ok", text: nonEmpty ?? "", copied, thumb: nonEmpty ? thumb : "" };
+    return maybe<string, OcrResultResponse>(
+      { kind: "ok", text: "", copied: false, thumb: "" },
+      (nonEmpty) => ({
+        kind: "ok",
+        text: nonEmpty,
+        copied: copyInOffscreen(nonEmpty),
+        thumb,
+      }),
+      toNonEmptyText(text),
+    );
   } catch (err: unknown) {
     if ((err instanceof Error && err.name === "AbortError") || isCancelled()) {
       return { kind: "cancelled" };

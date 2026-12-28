@@ -26,7 +26,7 @@ import type { RuntimeMessage } from "../../model/messages";
 
 interface ActiveJob {
   readonly id: JobId;
-  readonly tabId?: number;
+  readonly tabId?: number | undefined;
   status: string;
   progress: Ratio;
   thumb: string;
@@ -196,8 +196,8 @@ function handleCaptureMessage(
       }
       if (res.kind === "ok") {
         const text = toNonEmptyText(res.text);
-        if (text) {
-          await appendHistory(text, res.thumb);
+        if (text.kind === "just") {
+          await appendHistory(text.value, res.thumb);
         }
       }
       sendResponse(res);

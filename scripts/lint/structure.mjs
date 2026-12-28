@@ -120,6 +120,36 @@ function checkFileImports(rel, code, isPure) {
   }
 }
 
+const REACT_HOOK_CALL_RE =
+  /\buse(?:State|Effect|LayoutEffect|Ref|Memo|Callback|Reducer|Context|Transition|DeferredValue|SyncExternalStore|Id|ImperativeHandle)\s*\(/u;
+
+function checkAlgebraicTypeDiscipline(rel, code, isModel) {
+  if (/\bswitch\s*\(/u.test(code)) {
+    errors.push(`${rel}: switch 文は禁止です（matchKind / matchBy を使用してください）`);
+  }
+  if (/\|\s*null\b|\bnull\s*\|/u.test(code)) {
+    errors.push(`${rel}: null 型ユニオンは禁止です（Maybe<T> を使用してください）`);
+  }
+  if (/\):\s*(?:Promise<)?[^;\n{]*\|\s*undefined\b/u.test(code)) {
+    errors.push(`${rel}: 戻り値型に '| undefined' は禁止です（Maybe<T> を返してください）`);
+  }
+  if (
+    isModel &&
+    rel !== "src/shared/model/maybe.ts" &&
+    /\|\s*undefined\b|\bundefined\s*\|/u.test(code)
+  ) {
+    errors.push(`${rel}: model/ 内で '| undefined' は禁止です（Maybe<T> を使用してください）`);
+  }
+  if (isModel && /\bthrow\b/u.test(code)) {
+    errors.push(`${rel}: model/ 内で throw は禁止です（Result<T, E> を返してください）`);
+  }
+  if (REACT_HOOK_CALL_RE.test(code)) {
+    errors.push(
+      `${rel}: React Hook は全面禁止です（状態・副作用は TEA model/cmd に集約してください）`,
+    );
+  }
+}
+
 function checkEffectPurityAndBoundaries(allFiles) {
   for (const full of allFiles) {
     const rel = path.relative(rootDir, full);
@@ -143,14 +173,7 @@ function checkEffectPurityAndBoundaries(allFiles) {
         `${rel}: model/・lib/ 内でインタプリタを実行できません（解釈は api/・entrypoints/ で行ってください）`,
       );
     }
-    if (/\bswitch\s*\(/u.test(code)) {
-      errors.push(`${rel}: switch 文は禁止です（matchKind / matchBy を使用してください）`);
-    }
-    if (/\|\s*null\b|\bnull\s*\|/u.test(code)) {
-      errors.push(
-        `${rel}: null 型ユニオンは禁止です（Maybe<T> または undefined を使用してください）`,
-      );
-    }
+    checkAlgebraicTypeDiscipline(rel, code, isModel);
   }
 }
 

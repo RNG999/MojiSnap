@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { just } from "../../../shared/model";
 import {
   handleCancelJob,
   handleCleanPaintReady,
@@ -23,12 +24,16 @@ describe("content OCR TEA transitions", () => {
     const [m3] = handleOcrProgress(m2, "job-1", "認識中", 0.5);
     expect(m3.toasts[0]?.kind).toBe("progress");
 
-    const [m4] = handleOcrResponse(m3, "job-1", {
-      kind: "ok",
-      text: "抽出テキスト",
-      copied: true,
-      thumb: "",
-    });
+    const [m4] = handleOcrResponse(
+      m3,
+      "job-1",
+      just({
+        kind: "ok",
+        text: "抽出テキスト",
+        copied: true,
+        thumb: "",
+      }),
+    );
     expect(m4.activeJobs["job-1"]).toBeUndefined();
     expect(m4.toasts[0]?.kind).toBe("ok");
   });

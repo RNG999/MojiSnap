@@ -10,18 +10,26 @@ export function nothing<T = never>(): Maybe<T> {
   return NOTHING;
 }
 
-export function fromOptional<T>(value: T | undefined): Maybe<T> {
+export function fromUndefined<T>(value: T | undefined): Maybe<T> {
   return value === undefined ? NOTHING : just(value);
 }
 
-export function mapMaybe<A, B>(ma: Maybe<A>, f: (a: A) => B): Maybe<B> {
+/** Haskell `Data.Maybe.maybe :: b -> (a -> b) -> Maybe a -> b` (catamorphism) */
+export function maybe<A, B>(fallback: B, f: (a: A) => B, ma: Maybe<A>): B {
+  return ma.kind === "just" ? f(ma.value) : fallback;
+}
+
+/** Haskell `Data.Maybe.fromMaybe :: a -> Maybe a -> a` */
+export function fromMaybe<T>(fallback: T, ma: Maybe<T>): T {
+  return ma.kind === "just" ? ma.value : fallback;
+}
+
+/** Haskell `Functor.fmap :: (a -> b) -> Maybe a -> Maybe b` */
+export function fmap<A, B>(f: (a: A) => B, ma: Maybe<A>): Maybe<B> {
   return ma.kind === "just" ? just(f(ma.value)) : NOTHING;
 }
 
-export function flatMapMaybe<A, B>(ma: Maybe<A>, f: (a: A) => Maybe<B>): Maybe<B> {
+/** Haskell `Monad.(>>=) :: Maybe a -> (a -> Maybe b) -> Maybe b` */
+export function bind<A, B>(ma: Maybe<A>, f: (a: A) => Maybe<B>): Maybe<B> {
   return ma.kind === "just" ? f(ma.value) : NOTHING;
-}
-
-export function getOrElse<T>(ma: Maybe<T>, fallback: T): T {
-  return ma.kind === "just" ? ma.value : fallback;
 }

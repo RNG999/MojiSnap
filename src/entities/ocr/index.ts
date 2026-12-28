@@ -1,4 +1,4 @@
-export { recognizeNdlOcr, warmNdlOcr } from "./api/runner";
+export { recognizeNdlOcr, warmNdlOcr } from "./api/engine/runner";
 export {
   DIR_MODES,
   isDirMode,

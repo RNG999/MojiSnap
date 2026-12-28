@@ -1,3 +1,4 @@
+import { just, nothing, type Maybe } from "../../model";
 import { isExtensionContextValid } from "./runtime";
 
 type StorageChangeListener = (
@@ -7,14 +8,15 @@ type StorageChangeListener = (
 
 export async function safeStorageLocalGet(
   keys: string | readonly string[],
-): Promise<Record<string, unknown> | undefined> {
+): Promise<Maybe<Record<string, unknown>>> {
   if (!isExtensionContextValid()) {
-    return undefined;
+    return nothing();
   }
   try {
-    return await chrome.storage.local.get(keys);
+    const items = await chrome.storage.local.get(typeof keys === "string" ? keys : [...keys]);
+    return just(items);
   } catch {
-    return undefined;
+    return nothing();
   }
 }
 
@@ -31,14 +33,15 @@ export function safeStorageLocalSet(items: Record<string, unknown>): void {
 
 export async function safeStorageSessionGet(
   keys: string | readonly string[],
-): Promise<Record<string, unknown> | undefined> {
+): Promise<Maybe<Record<string, unknown>>> {
   if (!isExtensionContextValid()) {
-    return undefined;
+    return nothing();
   }
   try {
-    return await chrome.storage.session.get(keys);
+    const items = await chrome.storage.session.get(typeof keys === "string" ? keys : [...keys]);
+    return just(items);
   } catch {
-    return undefined;
+    return nothing();
   }
 }
 

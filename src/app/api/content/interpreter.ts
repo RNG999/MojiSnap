@@ -15,7 +15,14 @@ import {
 } from "../../../shared/config";
 import { copyText } from "../../../shared/lib/clipboard";
 import { createId } from "../../../shared/lib/id";
-import { toSafeImageDataUrl, type CmdInterpreter } from "../../../shared/model";
+import {
+  fromMaybe,
+  fromUndefined,
+  just,
+  nothing,
+  toSafeImageDataUrl,
+  type CmdInterpreter,
+} from "../../../shared/model";
 import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import type { RuntimeMessage } from "../../model/messages";
@@ -61,26 +68,32 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
       void Promise.all([
         safeStorageLocalGet([SETTINGS_STORAGE_KEY, HISTORY_STORAGE_KEY, JOIN_SEP_STORAGE_KEY]),
         safeStorageSessionGet(RUNNING_JOBS_STORAGE_KEY),
-      ]).then(([localRes, sessionRes]) => {
-        const savedSettings = localRes?.[SETTINGS_STORAGE_KEY] as { dir?: unknown } | undefined;
+      ]).then(([localMaybe, sessionMaybe]) => {
+        const localRes = fromMaybe<Record<string, unknown>>({}, localMaybe);
+        const sessionRes = fromMaybe<Record<string, unknown>>({}, sessionMaybe);
+        const savedSettings = localRes[SETTINGS_STORAGE_KEY] as { dir?: unknown } | undefined;
         dispatch({
           kind: "StorageHydrated",
-          dir: isDirMode(savedSettings?.dir) ? savedSettings.dir : undefined,
-          joinSepId: isJoinSepId(localRes?.[JOIN_SEP_STORAGE_KEY])
-            ? localRes[JOIN_SEP_STORAGE_KEY]
-            : undefined,
-          historyItems: Array.isArray(localRes?.[HISTORY_STORAGE_KEY])
-            ? (localRes[HISTORY_STORAGE_KEY] as HistoryItem[]).map((item) => ({
-                ...item,
-                thumb: toSafeImageDataUrl(item.thumb),
-              }))
-            : undefined,
-          runningJobs: Array.isArray(sessionRes?.[RUNNING_JOBS_STORAGE_KEY])
-            ? (sessionRes[RUNNING_JOBS_STORAGE_KEY] as RunningJob[]).map((job) => ({
-                ...job,
-                thumb: toSafeImageDataUrl(job.thumb),
-              }))
-            : undefined,
+          dir: isDirMode(savedSettings?.dir) ? just(savedSettings.dir) : nothing(),
+          joinSepId: isJoinSepId(localRes[JOIN_SEP_STORAGE_KEY])
+            ? just(localRes[JOIN_SEP_STORAGE_KEY])
+            : nothing(),
+          historyItems: Array.isArray(localRes[HISTORY_STORAGE_KEY])
+            ? just(
+                (localRes[HISTORY_STORAGE_KEY] as HistoryItem[]).map((item) => ({
+                  ...item,
+                  thumb: toSafeImageDataUrl(item.thumb),
+                })),
+              )
+            : nothing(),
+          runningJobs: Array.isArray(sessionRes[RUNNING_JOBS_STORAGE_KEY])
+            ? just(
+                (sessionRes[RUNNING_JOBS_STORAGE_KEY] as RunningJob[]).map((job) => ({
+                  ...job,
+                  thumb: toSafeImageDataUrl(job.thumb),
+                })),
+              )
+            : nothing(),
         });
       });
     },
@@ -124,7 +137,11 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
             dpr: window.devicePixelRatio || 1,
             dir,
           });
-          dispatch({ kind: "OcrResponseReceived", jobId, response });
+          dispatch({
+            kind: "OcrResponseReceived",
+            jobId,
+            response: fromUndefined(response),
+          });
         } catch (err: unknown) {
           const rawMsg = err instanceof Error ? err.message : String(err);
           const message = isContextInvalidatedError(err)
@@ -139,6 +156,28 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
       void copyText(text).then((ok) => {
         dispatch({ kind: "CopyFallbackFinished", jobId, ok, charCount: text.length });
       });
+    },
+
+    CopyClipItem: ({ id, text }, dispatch) => {
+      void copyText(text).then((ok) => {
+        if (ok) {
+          dispatch({ kind: "ClipboardCopiedOne", id });
+          setTimeout(() => dispatch({ kind: "ClipboardClearCopiedOne", id }), 1100);
+        }
+      });
+    },
+
+    CopyJoinedClips: ({ text }, dispatch) => {
+      void copyText(text).then((ok) => {
+        if (ok) {
+          dispatch({ kind: "ClipboardJoinedCopied", charCount: text.length });
+          setTimeout(() => dispatch({ kind: "ClipboardClearJoinedCopied" }), 1400);
+        }
+      });
+    },
+
+    ScheduleDeleteClip: ({ id, delayMs }, dispatch) => {
+      setTimeout(() => dispatch({ kind: "DeleteHistoryItemCommitted", id }), delayMs);
     },
 
     ScheduleToastFade: ({ id, delayMs }, dispatch) => {

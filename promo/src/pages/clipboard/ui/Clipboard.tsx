@@ -1,5 +1,5 @@
 import { SAMPLE_CLIPS, SAMPLE_PARAGRAPHS } from "../../../shared/config";
-import { NOOP } from "../../../shared/lib";
+import { just, NOOP } from "../../../shared/lib";
 import { ClipboardPanel, Keycap, SamplePassage, SlideLayout } from "../../../shared/ui";
 
 export function ClipboardSlide() {
@@ -21,9 +21,9 @@ export function ClipboardSlide() {
           items={SAMPLE_CLIPS}
           runningJobs={[]}
           joinSepId="blank"
-          initialVisible
-          initialSelectedIds={[SAMPLE_CLIPS[1].id, SAMPLE_CLIPS[2].id]}
-          initialPreviewId={SAMPLE_CLIPS[2].id}
+          visible
+          selectedIds={[SAMPLE_CLIPS[1].id, SAMPLE_CLIPS[2].id]}
+          previewId={just(SAMPLE_CLIPS[2].id)}
           onChangeJoinSep={NOOP}
           onCancelJob={NOOP}
           onDeleteItem={NOOP}

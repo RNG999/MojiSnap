@@ -1,5 +1,5 @@
 import type { DirMode } from "../../../entities/ocr";
-import type { Rect } from "../../../shared/model";
+import type { ClipId, Rect } from "../../../shared/model";
 import type { RuntimeMessage } from "../messages";
 
 export type ContentCmd =
@@ -16,6 +16,9 @@ export type ContentCmd =
       readonly dir: DirMode;
     }
   | { readonly kind: "CopyTextFallback"; readonly jobId: string; readonly text: string }
+  | { readonly kind: "CopyClipItem"; readonly id: ClipId; readonly text: string }
+  | { readonly kind: "CopyJoinedClips"; readonly text: string }
+  | { readonly kind: "ScheduleDeleteClip"; readonly id: ClipId; readonly delayMs: number }
   | { readonly kind: "ScheduleToastFade"; readonly id: string; readonly delayMs: number }
   | { readonly kind: "ScheduleToastRemove"; readonly id: string; readonly delayMs: number }
   | { readonly kind: "CancelToastTimers"; readonly id: string };

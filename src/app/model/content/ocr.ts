@@ -1,9 +1,11 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import {
   matchKind,
+  maybe,
   noCmd,
   toNonEmptyText,
   withCmds,
+  type Maybe,
   type Rect,
   type Transition,
 } from "../../../shared/model";
@@ -97,7 +99,7 @@ export function handleOcrProgress(
 export function handleOcrResponse(
   model: ContentModel,
   jobId: string,
-  response: OcrResultResponse | undefined,
+  response: Maybe<OcrResultResponse>,
 ): Transition<ContentModel, ContentCmd> {
   const job = model.activeJobs[jobId];
   const cleanedModel: ContentModel = {
@@ -110,46 +112,48 @@ export function handleOcrResponse(
   if (job?.cancelled) {
     return showCancelToast(cleanedModel, jobId, [restoreCmd]);
   }
-  if (!response) {
-    return showErrorToast(cleanedModel, {
+  return maybe(
+    showErrorToast(cleanedModel, {
       id: jobId,
       message: "OCR失敗: 不明なエラー",
       extraCmds: [restoreCmd],
-    });
-  }
-
-  return matchKind(response, {
-    cancelled: () => showCancelToast(cleanedModel, jobId, [restoreCmd]),
-    error: ({ error }) =>
-      showErrorToast(cleanedModel, {
-        id: jobId,
-        message: `OCR失敗: ${error}`,
-        extraCmds: [restoreCmd],
+    }),
+    (res) =>
+      matchKind(res, {
+        cancelled: () => showCancelToast(cleanedModel, jobId, [restoreCmd]),
+        error: ({ error }) =>
+          showErrorToast(cleanedModel, {
+            id: jobId,
+            message: `OCR失敗: ${error}`,
+            extraCmds: [restoreCmd],
+          }),
+        ok: ({ text, copied }) =>
+          maybe(
+            showErrorToast(cleanedModel, {
+              id: jobId,
+              message: "テキストを認識できませんでした",
+              durationMs: 3000,
+              extraCmds: [restoreCmd],
+            }),
+            (nonEmpty) => {
+              if (copied) {
+                return showOkToast(cleanedModel, {
+                  id: jobId,
+                  message: "コピーしました",
+                  meta: `${nonEmpty.length}文字`,
+                  extraCmds: [restoreCmd],
+                });
+              }
+              return withCmds(cleanedModel, [
+                restoreCmd,
+                { kind: "CopyTextFallback", jobId, text: nonEmpty },
+              ]);
+            },
+            toNonEmptyText(text),
+          ),
       }),
-    ok: ({ text, copied }) => {
-      const nonEmpty = toNonEmptyText(text);
-      if (!nonEmpty) {
-        return showErrorToast(cleanedModel, {
-          id: jobId,
-          message: "テキストを認識できませんでした",
-          durationMs: 3000,
-          extraCmds: [restoreCmd],
-        });
-      }
-      if (copied) {
-        return showOkToast(cleanedModel, {
-          id: jobId,
-          message: "コピーしました",
-          meta: `${nonEmpty.length}文字`,
-          extraCmds: [restoreCmd],
-        });
-      }
-      return withCmds(cleanedModel, [
-        restoreCmd,
-        { kind: "CopyTextFallback", jobId, text: nonEmpty },
-      ]);
-    },
-  });
+    response,
+  );
 }
 
 export function handleOcrRequestFailed(

@@ -1,6 +1,3 @@
-import { useSyncExternalStore } from "react";
-import type { RunningProgram } from "../../../shared/api";
-import type { Rect } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
@@ -9,33 +6,36 @@ import type { ContentMsg } from "../../model/content/msg";
 import type { ContentModel } from "../../model/content/state";
 
 interface AppProps {
-  readonly program: RunningProgram<ContentModel, ContentMsg>;
+  readonly model: ContentModel;
+  readonly dispatch: (msg: ContentMsg) => void;
 }
 
-function overlapsToastArea(rect: Rect, toastCount: number): boolean {
-  const toastLeft = window.innerWidth - 280;
-  const toastTop = window.innerHeight - Math.max(84, toastCount * 44 + 44);
-  return rect.x + rect.width > toastLeft && rect.y + rect.height > toastTop;
-}
-
-export function App({ program }: AppProps) {
-  const model = useSyncExternalStore(program.subscribe, program.getState);
-  const { dispatch } = program;
-
+export function App({ model, dispatch }: AppProps) {
   return (
     <div className={themeClass}>
       {model.panel === "overlay" && (
         <SelectionOverlay
           dir={model.dir}
           historyCount={model.historyItems.length}
+          panelOpen={model.overlay.panelOpen}
+          dragging={model.overlay.dragging}
+          guide={model.overlay.guide}
+          rect={model.overlay.rect}
           onChangeDir={(dir) => dispatch({ kind: "ChangeDir", dir })}
-          onSelectRect={(rect) =>
+          onTogglePanel={() => dispatch({ kind: "OverlayTogglePanel" })}
+          onPointerDown={(x, y) => dispatch({ kind: "OverlayPointerDown", x, y })}
+          onPointerMove={(x, y) => dispatch({ kind: "OverlayPointerMove", x, y })}
+          onPointerUp={(x, y) =>
             dispatch({
-              kind: "SelectRect",
-              rect,
-              overlapsToast: overlapsToastArea(rect, model.toasts.length),
+              kind: "OverlayPointerUp",
+              x,
+              y,
+              viewportWidth: window.innerWidth,
+              viewportHeight: window.innerHeight,
             })
           }
+          onPointerCancel={() => dispatch({ kind: "OverlayPointerCancel" })}
+          onHideGuide={() => dispatch({ kind: "OverlayHideGuide" })}
           onOpenClipboard={() => dispatch({ kind: "OpenClipboard" })}
           onClose={() => dispatch({ kind: "CloseOverlay" })}
         />
@@ -53,12 +53,27 @@ export function App({ program }: AppProps) {
           items={model.historyItems}
           runningJobs={model.runningJobs}
           joinSepId={model.joinSepId}
+          visible
+          selectedIds={model.clipboard.selectedIds}
+          previewId={model.clipboard.previewId}
+          removingIds={model.clipboard.removingIds}
+          copiedId={model.clipboard.copiedId}
+          joinCopiedChars={model.clipboard.joinCopiedChars}
+          zoomedImg={model.clipboard.zoomedImg}
           onChangeJoinSep={(joinSepId) => dispatch({ kind: "ChangeJoinSep", joinSepId })}
           onCancelJob={(jobId) => dispatch({ kind: "CancelJob", jobId })}
           onDeleteItem={(id) => dispatch({ kind: "DeleteHistoryItem", id })}
           onClearAll={() => dispatch({ kind: "ClearHistory" })}
           onStartOcr={() => dispatch({ kind: "OpenOverlay" })}
           onClose={() => dispatch({ kind: "CloseClipboard" })}
+          onToggleSelect={(id) => dispatch({ kind: "ClipboardToggleSelect", id })}
+          onClearSelection={() => dispatch({ kind: "ClipboardClearSelection" })}
+          onTogglePreview={(id) => dispatch({ kind: "ClipboardTogglePreview", id })}
+          onClosePreview={() => dispatch({ kind: "ClipboardClosePreview" })}
+          onCopyOne={(item) => dispatch({ kind: "ClipboardCopyOne", item })}
+          onJoinCopy={() => dispatch({ kind: "ClipboardJoinCopy" })}
+          onZoom={(src) => dispatch({ kind: "ClipboardZoom", src })}
+          onCloseZoom={() => dispatch({ kind: "ClipboardCloseZoom" })}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { STYLE_TOKENS } from "../../../shared/config";
-import { NOOP } from "../../../shared/lib";
+import { just, NOOP } from "../../../shared/lib";
 import type { ClipId, HistoryItem } from "../../../shared/model";
 import { ClipboardPanel, SlideLayout } from "../../../shared/ui";
 
@@ -41,8 +41,8 @@ export function ColumnsSlide() {
           items={PAPER_ITEMS}
           runningJobs={[]}
           joinSepId="blank"
-          initialVisible
-          initialPreviewId={PAPER_ITEMS[0].id}
+          visible
+          previewId={just(PAPER_ITEMS[0].id)}
           onChangeJoinSep={NOOP}
           onCancelJob={NOOP}
           onDeleteItem={NOOP}

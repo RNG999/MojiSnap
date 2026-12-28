@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Layers } from "lucide-react";
 import { JOIN_SEPS, type JoinSepId } from "../../../entities/clip";
+import { maybe, type Maybe } from "../../../shared/model";
 import * as styles from "./ClipboardPanel.css";
 
 interface JoinFooterProps {
   readonly joinSepId: JoinSepId;
   readonly selectedCount: number;
-  readonly joinCopiedChars: number | undefined;
+  readonly joinCopiedChars: Maybe<number>;
   readonly onChangeJoinSep: (id: JoinSepId) => void;
   readonly onClearSelection: () => void;
   readonly onJoinCopy: () => void;
@@ -20,23 +20,11 @@ export function JoinFooter({
   onClearSelection,
   onJoinCopy,
 }: JoinFooterProps) {
-  const [thumbReady, setThumbReady] = useState(false);
-  const [thumbStyle, setThumbStyle] = useState({ width: 0, x: 0 });
-  const sepBtnRefs = useRef<Record<string, HTMLButtonElement | undefined>>({});
-
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => {
-      requestAnimationFrame(() => setThumbReady(true));
-    });
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  useLayoutEffect(() => {
-    const activeBtn = sepBtnRefs.current[joinSepId];
-    if (activeBtn) {
-      setThumbStyle({ width: activeBtn.offsetWidth, x: activeBtn.offsetLeft });
-    }
-  }, [joinSepId]);
+  const activeIdx = Math.max(
+    0,
+    JOIN_SEPS.findIndex((sep) => sep.id === joinSepId),
+  );
+  const joinLabel = selectedCount > 0 ? `連結コピー (${selectedCount}件)` : "選択して連結コピー";
 
   return (
     <div className={styles.foot}>
@@ -44,10 +32,10 @@ export function JoinFooter({
         <span className={styles.sepLabel}>連結の区切り</span>
         <div className={styles.sepGroup}>
           <div
-            className={thumbReady ? `${styles.sepThumb} ${styles.sepThumbReady}` : styles.sepThumb}
+            className={`${styles.sepThumb} ${styles.sepThumbReady}`}
             style={{
-              width: thumbStyle.width,
-              transform: `translateX(${thumbStyle.x}px)`,
+              width: `calc((100% - 4px) / ${JOIN_SEPS.length})`,
+              transform: `translateX(${activeIdx * 100}%)`,
             }}
           />
           {JOIN_SEPS.map((sep) => {
@@ -55,9 +43,6 @@ export function JoinFooter({
             return (
               <button
                 key={sep.id}
-                ref={(el) => {
-                  sepBtnRefs.current[sep.id] = el ?? undefined;
-                }}
                 type="button"
                 onClick={() => onChangeJoinSep(sep.id)}
                 className={active ? `${styles.sepBtn} ${styles.sepBtnActive}` : styles.sepBtn}
@@ -84,18 +69,18 @@ export function JoinFooter({
           onClick={onJoinCopy}
           className={styles.joinBtn}
         >
-          {joinCopiedChars !== undefined ? (
-            <>
-              <Check size={16} strokeWidth={2.2} />
-              <span>コピーしました · {joinCopiedChars}文字</span>
-            </>
-          ) : (
+          {maybe(
             <>
               <Layers size={16} strokeWidth={2} />
-              <span>
-                {selectedCount > 0 ? `連結コピー (${selectedCount}件)` : "選択して連結コピー"}
-              </span>
-            </>
+              <span>{joinLabel}</span>
+            </>,
+            (chars) => (
+              <>
+                <Check size={16} strokeWidth={2.2} />
+                <span>コピーしました · {chars}文字</span>
+              </>
+            ),
+            joinCopiedChars,
           )}
         </button>
       </div>

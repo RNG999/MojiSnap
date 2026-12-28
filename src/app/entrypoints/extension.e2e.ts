@@ -40,7 +40,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
   fs.mkdirSync(xdgCache, { recursive: true });
 
   const context = await chromium.launchPersistentContext(userDataDir, {
-    executablePath: CHROMIUM_PATH,
+    ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
     headless: false,
     args: [
       "--headless=new",

@@ -7,7 +7,7 @@ import {
   SAMPLE_PARAGRAPHS,
   STYLE_TOKENS,
 } from "../../../shared/config";
-import { NOOP } from "../../../shared/lib";
+import { fromUndefined, just, NOOP, nothing } from "../../../shared/lib";
 import {
   BrowserFrame,
   ClipboardPanel,
@@ -45,9 +45,8 @@ export function PromoVideo() {
       <SelectionOverlay
         dir="auto"
         historyCount={state.overlayHistoryCount}
-        previewRect={state.overlayRect}
+        rect={just(state.overlayRect)}
         onChangeDir={NOOP}
-        onSelectRect={NOOP}
         onOpenClipboard={NOOP}
         onClose={NOOP}
       />
@@ -69,10 +68,10 @@ export function PromoVideo() {
         items={SAMPLE_CLIPS.slice(1, 3)}
         runningJobs={[]}
         joinSepId="blank"
-        initialVisible
-        demoSelectedIds={demoSelectedIds}
-        initialPreviewId={state.showPreview ? SAMPLE_CLIPS[2].id : undefined}
-        demoJoinCopiedChars={state.copiedJoined ?? undefined}
+        visible
+        selectedIds={demoSelectedIds}
+        previewId={state.showPreview ? just(SAMPLE_CLIPS[2].id) : nothing()}
+        joinCopiedChars={fromUndefined(state.copiedJoined ?? undefined)}
         onChangeJoinSep={NOOP}
         onCancelJob={NOOP}
         onDeleteItem={NOOP}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { just, nothing } from "./maybe";
 import {
   clampRatio,
   isValidRect,
@@ -17,8 +18,8 @@ describe("refinement types", () => {
   });
 
   it("validates non-empty text, safe image data URLs, and rects", () => {
-    expect(toNonEmptyText("   ")).toBeUndefined();
-    expect(toNonEmptyText("  hi  ")).toBe("hi");
+    expect(toNonEmptyText("   ")).toEqual(nothing());
+    expect(toNonEmptyText("  hi  ")).toEqual(just("hi"));
 
     expect(toSafeImageDataUrl("data:image/png;base64,AAAA")).toBe("data:image/png;base64,AAAA");
     expect(toSafeImageDataUrl("data:text/html;base64,AAAA")).toBe("");

@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { isJoinSepId, type HistoryItem } from "../../../entities/clip";
-import type { RunningJob } from "../../../entities/ocr";
+import { DIR_MODES, type RunningJob } from "../../../entities/ocr";
 import {
   isOwnExtensionSender,
   startProgram,
@@ -115,18 +115,81 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
     }
   });
 
+  bindGlobalKeydown(program);
+}
+
+function handleOverlayKeydown(
+  e: KeyboardEvent,
+  state: ContentModel,
+  dispatch: (msg: ContentMsg) => void,
+): void {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    dispatch(state.overlay.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
+    return;
+  }
+  if (state.overlay.dragging || e.metaKey || e.ctrlKey || e.altKey) {
+    return;
+  }
+  const lower = e.key.toLowerCase();
+  if (lower === "v") {
+    e.preventDefault();
+    e.stopPropagation();
+    const idx = DIR_MODES.findIndex((m) => m.id === state.dir);
+    const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length]?.id ?? "auto";
+    dispatch({ kind: "ChangeDir", dir: nextDir });
+  } else if (lower === "c") {
+    e.preventDefault();
+    e.stopPropagation();
+    dispatch({ kind: "OpenClipboard" });
+  }
+}
+
+function handleClipboardKeydown(
+  e: KeyboardEvent,
+  state: ContentModel,
+  dispatch: (msg: ContentMsg) => void,
+): void {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    if (state.clipboard.zoomedImg.kind === "just") {
+      dispatch({ kind: "ClipboardCloseZoom" });
+    } else if (state.clipboard.previewId.kind === "just") {
+      dispatch({ kind: "ClipboardClosePreview" });
+    } else {
+      dispatch({ kind: "CloseClipboard" });
+    }
+    return;
+  }
+  if (
+    state.clipboard.zoomedImg.kind === "nothing" &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    e.key.toLowerCase() === "s"
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    dispatch({ kind: "OpenOverlay" });
+  }
+}
+
+function bindGlobalKeydown(program: RunningProgram<ContentModel, ContentMsg>): void {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key !== "Escape") {
-        return;
-      }
       const state = program.getState();
-      if (state.panel !== "closed") {
+      if (state.panel === "overlay") {
+        handleOverlayKeydown(e, state, program.dispatch);
         return;
       }
-      const hasActive = Object.values(state.activeJobs).some((j) => !j.cancelled);
-      if (hasActive) {
+      if (state.panel === "clipboard") {
+        handleClipboardKeydown(e, state, program.dispatch);
+        return;
+      }
+      if (e.key === "Escape" && Object.values(state.activeJobs).some((j) => !j.cancelled)) {
         e.preventDefault();
         e.stopPropagation();
         program.dispatch({ kind: "CancelLatestActiveJob" });
@@ -164,5 +227,10 @@ if (!window.mojisnapMounted) {
 
   document.documentElement.append(host);
 
-  createRoot(mountEl).render(<App program={program} />);
+  const root = createRoot(mountEl);
+  const render = (): void => {
+    root.render(<App model={program.getState()} dispatch={program.dispatch} />);
+  };
+  render();
+  program.subscribe(render);
 }
