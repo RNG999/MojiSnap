@@ -15,8 +15,23 @@ const ALLOWED_APP_SEGMENTS = new Set([
   "styles",
 ]);
 const CO_LOCATED_TEST_RE = /\.(test|pbt|fuzz)\.(ts|tsx)$/u;
+const ANY_TEST_RE = /\.(test|pbt|fuzz|e2e)\.(ts|tsx)$/u;
+const IMPORT_SPEC_RE = /(?:from|import)\s+["']([^"']+)["']/gu;
+const VAGUE_NAME_RE = /(?:^|[-./])(helper|helpers|util|utils|common)(?:[-./]|$)/iu;
 
 const errors = [];
+
+function walkFiles(dir, acc = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkFiles(full, acc);
+    } else {
+      acc.push(full);
+    }
+  }
+  return acc;
+}
 
 function checkAppSegments() {
   const appDir = path.join(srcDir, "app");
@@ -38,27 +53,22 @@ function checkAppSegments() {
   }
 }
 
-function walkFiles(dir, acc = []) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walkFiles(full, acc);
-    } else {
-      acc.push(full);
-    }
-  }
-  return acc;
-}
-
-function checkTestColocation() {
+function checkNamingAndTests(allFiles) {
   if (fs.existsSync(path.join(rootDir, "tests"))) {
     errors.push(
       "tests/: トップレベル tests/ は禁止です。対象ファイルの隣に 1対N で配置してください",
     );
   }
 
-  for (const full of walkFiles(srcDir)) {
+  for (const full of allFiles) {
     const rel = path.relative(rootDir, full);
+
+    if (rel.includes("_")) {
+      errors.push(`${rel}: パスにアンダースコア '_' は使用できません`);
+    }
+    if (VAGUE_NAME_RE.test(rel)) {
+      errors.push(`${rel}: 曖昧なファイル・ディレクトリ名（helper/util/common）は禁止です`);
+    }
 
     if (rel.endsWith(".e2e.ts")) {
       if (!rel.startsWith("src/app/entrypoints/")) {
@@ -81,8 +91,109 @@ function checkTestColocation() {
   }
 }
 
+const FORBIDDEN_MODEL_IO = [
+  ["chrome.*", /\bchrome\./u],
+  ["fetch()", /\bfetch\s*\(/u],
+  ["navigator.storage", /\bnavigator\.storage\b/u],
+  ["ort.*", /\bort\./u],
+];
+
+function checkModelIoPurity(rel, code) {
+  for (const [label, re] of FORBIDDEN_MODEL_IO) {
+    if (re.test(code)) {
+      errors.push(
+        `${rel}: model/ 内で ${label} を直接呼べません（Effect / Cmd 経由にしてください）`,
+      );
+    }
+  }
+}
+
+function checkEffectPurityAndBoundaries(allFiles) {
+  for (const full of allFiles) {
+    const rel = path.relative(rootDir, full);
+    if (!/\.(ts|tsx)$/u.test(rel) || ANY_TEST_RE.test(rel)) {
+      continue;
+    }
+    const code = fs.readFileSync(full, "utf8");
+    const isModel = /\/model\//u.test(rel);
+    const isLib = /\/lib\//u.test(rel);
+
+    // 1. 本番コードからテストファイルを import 禁止
+    for (const m of code.matchAll(IMPORT_SPEC_RE)) {
+      const spec = m[1];
+      if (/\.(test|pbt|fuzz|e2e)(?:\.tsx?)?$/u.test(spec)) {
+        errors.push(`${rel}: 本番コードからテストモジュール "${spec}" を import できません`);
+      }
+      // 2. model/ および lib/ から api/（Handler 層）への逆流 import を禁止
+      if ((isModel || isLib) && spec.startsWith(".") && /(?:^|\/)api(?:\/|$)/u.test(spec)) {
+        errors.push(`${rel}: 純粋層（model/lib）から Handler 層 "${spec}" を import できません`);
+      }
+    }
+
+    // 3. model/ での I/O 直接呼び出し禁止（Freer / Cmd をバイパスさせない）
+    if (isModel) {
+      checkModelIoPurity(rel, code);
+    }
+
+    // 4. model/・lib/ 内でのインタプリタ実行禁止（解釈は api/・entrypoints/ のみ）
+    if ((isModel || isLib) && rel !== "src/shared/model/effect.ts") {
+      if (/\b(?:interpretAsync|interpretSync|startProgram)\s*\(/u.test(code)) {
+        errors.push(
+          `${rel}: model/・lib/ 内でインタプリタを実行できません（解釈は api/・entrypoints/ で行ってください）`,
+        );
+      }
+    }
+  }
+}
+
+function checkUnusedEffects(allFiles) {
+  const effectSpecs = [
+    {
+      file: "src/entities/ocr/model/ops.ts",
+      scopeDirs: ["src/entities/ocr/model/"],
+      label: "OcrOp",
+    },
+    {
+      file: "src/app/model/content/cmd.ts",
+      scopeDirs: ["src/app/model/content/", "src/app/entrypoints/content/"],
+      label: "ContentCmd",
+    },
+  ];
+
+  const prodContents = new Map();
+  for (const full of allFiles) {
+    const rel = path.relative(rootDir, full);
+    if (/\.(ts|tsx)$/u.test(rel) && !ANY_TEST_RE.test(rel)) {
+      prodContents.set(rel, fs.readFileSync(full, "utf8"));
+    }
+  }
+
+  for (const spec of effectSpecs) {
+    const src = prodContents.get(spec.file);
+    if (!src) {
+      continue;
+    }
+    const kinds = Array.from(src.matchAll(/readonly\s+kind\s*:\s*"([^"]+)"/gu), (m) => m[1]);
+    const consumerFiles = [...prodContents.entries()].filter(
+      ([rel]) => spec.scopeDirs.some((dir) => rel.startsWith(dir)) && rel !== spec.file,
+    );
+    for (const kind of kinds) {
+      const needle = `"${kind}"`;
+      const used = consumerFiles.some(([, code]) => code.includes(needle));
+      if (!used) {
+        errors.push(
+          `${spec.file}: ${spec.label} のエフェクト "${kind}" が未使用です（UnusedEffect）`,
+        );
+      }
+    }
+  }
+}
+
+const allFiles = walkFiles(srcDir);
 checkAppSegments();
-checkTestColocation();
+checkNamingAndTests(allFiles);
+checkEffectPurityAndBoundaries(allFiles);
+checkUnusedEffects(allFiles);
 
 if (errors.length > 0) {
   console.error("[lint:structure] Structure lint failed:");
@@ -92,4 +203,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log("[lint:structure] OK (app segments & 1:N test colocation verified)");
+console.log(
+  "[lint:structure] OK (app segments, 1:N test colocation, effect purity & wiring verified)",
+);
