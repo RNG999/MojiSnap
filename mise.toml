@@ -1,6 +1,15 @@
 [tools]
 node = "26"
+"npm:pnpm" = "11.5.0"
 
-[tools."npm:onnxruntime-web"]
-version = "1"
-postinstall = { run = 'node "$MISE_CONFIG_ROOT/scripts/ort/install.mjs"', when = "always" }
+[tasks.build]
+description = "Build Chrome extension into dist/"
+run = "pnpm run build"
+
+[tasks.dev]
+description = "Watch and rebuild Chrome extension into dist/"
+run = "pnpm run dev"
+
+[tasks.check]
+description = "Run typecheck, oxlint, Steiger FSD check, and oxfmt check"
+run = "pnpm run check"

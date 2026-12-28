@@ -1,12 +1,38 @@
 {
   "name": "mojisnap",
-  "version": "1.2.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "画面上の好きな範囲をスナップしてテキストを自動コピーする OCR Chrome 拡張機能",
+  "type": "module",
   "scripts": {
-    "postinstall": "node scripts/tesseract/install.mjs"
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "lint:fsd": "steiger ./src",
+    "format": "oxfmt --write .",
+    "check:format": "oxfmt --check .",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run lint:fsd && pnpm run check:format"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "tesseract.js": "^7.0.0"
-  }
+    "@feature-sliced/steiger-plugin": "^0.10.0",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vanilla-extract/css": "^1.21.3",
+    "@vanilla-extract/vite-plugin": "^5.2.6",
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.0.0",
+    "steiger": "^0.11.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6"
+  },
+  "packageManager": "pnpm@11.5.0"
 }
