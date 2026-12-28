@@ -4,7 +4,8 @@ import {
   type DirMode,
   type OcrResultResponse,
 } from "../../entities/ocr";
-import { toNonEmptyText, type Rect } from "../../shared/model";
+import { isOwnExtensionSender } from "../../shared/api";
+import { isValidRect, toNonEmptyText, type Rect } from "../../shared/model";
 import { createThumbnailDataUrl, cropImage } from "../api/offscreen-canvas";
 import { copyInOffscreen } from "../api/offscreen-clipboard";
 import type { RuntimeMessage } from "../model/runtime-messages";
@@ -101,7 +102,10 @@ async function runOcrJob(params: {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: RuntimeMessage, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
+  if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
+    return false;
+  }
   if (!("target" in msg) || msg.target !== "offscreen") {
     return false;
   }
@@ -126,6 +130,13 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, _sender, sendResponse
   }
 
   if (msg.type !== "ocr:run") {
+    return false;
+  }
+  if (!msg.dataUrl.startsWith("data:image/png;base64,") || !isValidRect(msg.rect)) {
+    sendResponse({
+      kind: "error",
+      error: "OCR 入力データが不正です",
+    } satisfies OcrResultResponse);
     return false;
   }
 

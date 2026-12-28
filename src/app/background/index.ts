@@ -1,9 +1,12 @@
 import type { OcrResultResponse, RunningJob } from "../../entities/ocr";
+import { isOffscreenSender, isOwnExtensionSender } from "../../shared/api";
 import { createId } from "../../shared/lib/id";
 import {
   asJobId,
   clampUnitInterval,
+  isValidRect,
   toNonEmptyText,
+  toSafeImageDataUrl,
   ZERO_UNIT,
   type JobId,
   type UnitInterval,
@@ -55,7 +58,10 @@ function handleProgressMessage(
   job.status = msg.status || "OCR認識中...";
   job.progress = clampUnitInterval(typeof msg.progress === "number" ? msg.progress : 0);
   if (msg.thumb) {
-    job.thumb = msg.thumb;
+    const safeThumb = toSafeImageDataUrl(msg.thumb);
+    if (safeThumb) {
+      job.thumb = safeThumb;
+    }
   }
   syncRunningJobs();
   if (msg.tabId !== undefined) {
@@ -149,7 +155,14 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
+  if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
+    return false;
+  }
+
   if (msg.type === "ocr:progress" && msg.target === "background") {
+    if (!isOffscreenSender(sender)) {
+      return false;
+    }
     handleProgressMessage(msg);
     sendResponse({ ok: true });
     return false;
@@ -186,6 +199,10 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
   }
 
   if (msg.type === "ocr:capture") {
+    if (!isValidRect(msg.rect)) {
+      sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
+      return false;
+    }
     const tabId = sender.tab?.id;
     const windowId = sender.tab?.windowId;
     const jobId = asJobId(msg.jobId || createId());

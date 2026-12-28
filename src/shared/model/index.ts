@@ -17,10 +17,13 @@ export { matchBy, matchKind } from "./match";
 export type { Rect } from "./rect";
 export {
   clampUnitInterval,
+  isValidRect,
   ONE_UNIT,
   toNonEmptyText,
+  toSafeImageDataUrl,
   ZERO_UNIT,
   type NonEmptyText,
+  type SafeImageDataUrl,
   type UnitInterval,
 } from "./refinement";
 export { err, ok, type Result } from "./result";

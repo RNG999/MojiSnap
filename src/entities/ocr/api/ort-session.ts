@@ -1,4 +1,4 @@
-import { NDLOCR_ASSETS } from "../config/assets";
+import { NDLOCR_ASSETS, type OcrAssetSpec } from "../config/assets";
 import type { ModelKey, ProgressCb } from "../model/types";
 import { getOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "./model-cache";
 
@@ -109,16 +109,14 @@ export function extractInputHW(
 }
 
 async function createSessionWithSelfHeal(
-  file: string,
-  urls: readonly string[],
+  asset: OcrAssetSpec,
   label: string,
   onProgress?: ProgressCb,
   env?: FetchResourceEnv,
 ): Promise<OrtSession> {
   const loadBytes = (): Promise<ArrayBuffer> =>
     getOpfsBytes(
-      file,
-      urls,
+      asset,
       (p) => {
         onProgress?.(`${label}を取得中...`, p);
       },
@@ -133,8 +131,7 @@ async function createSessionWithSelfHeal(
       graphOptimizationLevel: "all",
     });
   } catch {
-    // 破損した OPFS キャッシュを破棄して 1 回だけ再取得・再初期化を試みる
-    await removeOpfsEntry(file);
+    await removeOpfsEntry(asset.file);
     const freshBytes = await loadBytes();
     onProgress?.(`${label}を再初期化中...`, 0);
     return await ort.InferenceSession.create(new Uint8Array(freshBytes), {
@@ -161,8 +158,7 @@ export async function getSession(
 
   const promise = (async (): Promise<OrtSession> => {
     configureOrt();
-    const asset = NDLOCR_ASSETS[key];
-    const session = await createSessionWithSelfHeal(asset.file, asset.urls, label, onProgress, env);
+    const session = await createSessionWithSelfHeal(NDLOCR_ASSETS[key], label, onProgress, env);
     sessions.set(key, session);
     return session;
   })().finally(() => {

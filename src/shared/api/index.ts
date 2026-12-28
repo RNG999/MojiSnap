@@ -1,6 +1,8 @@
 export {
   isContextInvalidatedError,
   isExtensionContextValid,
+  isOffscreenSender,
+  isOwnExtensionSender,
   safeSendRuntimeMessage,
 } from "./chrome/runtime";
 export {

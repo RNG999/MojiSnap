@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MojiSnap",
   "version": "2.1.0",
-  "description": "画面上の好きな範囲をスナップして NDLOCR-Lite (ONNX) で高精度 OCR コピー＆連結する Chrome 拡張機能。",
+  "description": "画面の好きな範囲をスナップし、外部送信なしのローカルAI OCR（NDLOCR-Lite）で高精度にテキスト抽出・コピー＆連結。",
   "minimum_chrome_version": "116",
   "permissions": ["clipboardWrite", "activeTab", "offscreen", "scripting", "storage"],
   "icons": {
@@ -39,7 +39,7 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+    "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://lab.ndl.go.jp; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';"
   },
   "cross_origin_opener_policy": {
     "value": "same-origin"

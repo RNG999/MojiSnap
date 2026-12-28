@@ -11,6 +11,14 @@ export function isContextInvalidatedError(err: unknown): boolean {
   return message.includes("Extension context invalidated");
 }
 
+export function isOwnExtensionSender(sender: chrome.runtime.MessageSender): boolean {
+  return Boolean(chrome.runtime?.id) && sender.id === chrome.runtime.id;
+}
+
+export function isOffscreenSender(sender: chrome.runtime.MessageSender): boolean {
+  return isOwnExtensionSender(sender) && sender.url === chrome.runtime.getURL("offscreen.html");
+}
+
 export function safeSendRuntimeMessage<Msg>(msg: Msg): void {
   if (!isExtensionContextValid()) {
     return;

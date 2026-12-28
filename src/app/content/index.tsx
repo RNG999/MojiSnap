@@ -1,12 +1,18 @@
 import { createRoot } from "react-dom/client";
 import { isJoinSepId, type HistoryItem } from "../../entities/clip";
 import type { RunningJob } from "../../entities/ocr";
-import { startProgram, subscribeStorageChanges, type RunningProgram } from "../../shared/api";
+import {
+  isOwnExtensionSender,
+  startProgram,
+  subscribeStorageChanges,
+  type RunningProgram,
+} from "../../shared/api";
 import {
   HISTORY_STORAGE_KEY,
   JOIN_SEP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../shared/config";
+import { toSafeImageDataUrl } from "../../shared/model";
 import { createContentInterpreter } from "../api/content-interpreter";
 import type { ContentMsg } from "../model/content-msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../model/content-state";
@@ -55,18 +61,40 @@ function handleRuntimeMessage(
   return { ok: true };
 }
 
+function sanitizeHistoryList(raw: unknown): HistoryItem[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return (raw as HistoryItem[]).map((item) => ({
+    ...item,
+    thumb: toSafeImageDataUrl(item.thumb),
+  }));
+}
+
+function sanitizeRunningJobs(raw: unknown): RunningJob[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return (raw as RunningJob[]).map((job) => ({
+    ...job,
+    thumb: toSafeImageDataUrl(job.thumb),
+  }));
+}
+
 function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): void {
-  chrome.runtime.onMessage.addListener((msg: RuntimeMessage, _sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
+    if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
+      return false;
+    }
     sendResponse(handleRuntimeMessage(program, msg));
     return false;
   });
 
   subscribeStorageChanges((changes, areaName) => {
     if (areaName === "session" && changes[RUNNING_JOBS_STORAGE_KEY]) {
-      const next: unknown = changes[RUNNING_JOBS_STORAGE_KEY].newValue;
       program.dispatch({
         kind: "RunningJobsChanged",
-        jobs: Array.isArray(next) ? (next as RunningJob[]) : [],
+        jobs: sanitizeRunningJobs(changes[RUNNING_JOBS_STORAGE_KEY].newValue),
       });
       return;
     }
@@ -74,10 +102,9 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
       return;
     }
     if (changes[HISTORY_STORAGE_KEY]) {
-      const next: unknown = changes[HISTORY_STORAGE_KEY].newValue;
       program.dispatch({
         kind: "HistoryChanged",
-        items: Array.isArray(next) ? (next as HistoryItem[]) : [],
+        items: sanitizeHistoryList(changes[HISTORY_STORAGE_KEY].newValue),
       });
     }
     if (changes[JOIN_SEP_STORAGE_KEY] && isJoinSepId(changes[JOIN_SEP_STORAGE_KEY].newValue)) {

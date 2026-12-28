@@ -15,7 +15,7 @@ import {
 } from "../../shared/config";
 import { copyText } from "../../shared/lib/clipboard";
 import { createId } from "../../shared/lib/id";
-import type { CmdInterpreter } from "../../shared/model";
+import { toSafeImageDataUrl, type CmdInterpreter } from "../../shared/model";
 import type { ContentCmd } from "../model/content-cmd";
 import type { ContentMsg } from "../model/content-msg";
 import type { RuntimeMessage } from "../model/runtime-messages";
@@ -70,10 +70,16 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
             ? localRes[JOIN_SEP_STORAGE_KEY]
             : undefined,
           historyItems: Array.isArray(localRes?.[HISTORY_STORAGE_KEY])
-            ? (localRes[HISTORY_STORAGE_KEY] as HistoryItem[])
+            ? (localRes[HISTORY_STORAGE_KEY] as HistoryItem[]).map((item) => ({
+                ...item,
+                thumb: toSafeImageDataUrl(item.thumb),
+              }))
             : undefined,
           runningJobs: Array.isArray(sessionRes?.[RUNNING_JOBS_STORAGE_KEY])
-            ? (sessionRes[RUNNING_JOBS_STORAGE_KEY] as RunningJob[])
+            ? (sessionRes[RUNNING_JOBS_STORAGE_KEY] as RunningJob[]).map((job) => ({
+                ...job,
+                thumb: toSafeImageDataUrl(job.thumb),
+              }))
             : undefined,
         });
       });

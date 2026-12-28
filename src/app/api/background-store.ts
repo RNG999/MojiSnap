@@ -6,7 +6,7 @@ import {
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../shared/config";
 import { createId } from "../../shared/lib/id";
-import { asClipId } from "../../shared/model";
+import { asClipId, toSafeImageDataUrl } from "../../shared/model";
 
 let historyWriteQueue: Promise<void> = Promise.resolve();
 
@@ -24,7 +24,7 @@ export function appendHistory(text: string, thumb = ""): Promise<void> {
   const entry: HistoryItem = {
     id: asClipId(createId()),
     text,
-    thumb,
+    thumb: toSafeImageDataUrl(thumb),
     createdAt: Date.now(),
   };
   historyWriteQueue = historyWriteQueue
