@@ -1,10 +1,13 @@
 let currentTabId = null;
+let currentJobId = null;
+let cancelledJobId = 0;
 let lastProgressSentAt = 0;
 let lastProgressStatus = "";
 let jobQueue = Promise.resolve();
 
 function reportProgress(status, progress) {
   if (currentTabId == null) return;
+  if (currentJobId != null && currentJobId <= cancelledJobId) return;
   const nextStatus = status || "OCR処理中...";
   const now = Date.now();
   // 同じステータスの途中進捗だけ間引く（フェーズ切り替わりは必ず即時通知）
@@ -23,6 +26,7 @@ function reportProgress(status, progress) {
     .sendMessage({
       target: "background",
       type: "ocr:progress",
+      jobId: currentJobId,
       tabId: currentTabId,
       status: nextStatus,
       progress: typeof progress === "number" ? progress : 0,
@@ -61,27 +65,63 @@ async function cropImage(dataUrl, rect, dpr) {
   return canvas;
 }
 
-async function runOcrJob({ dataUrl, rect, dpr, dir, tabId }) {
+function copyInOffscreen(text) {
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.cssText = "position: fixed; left: -9999px; top: 0;";
+  document.body.append(textarea);
+  textarea.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+  }
+}
+
+async function runOcrJob({ jobId, dataUrl, rect, dpr, dir, tabId }) {
   currentTabId = tabId;
+  currentJobId = jobId;
   lastProgressSentAt = 0;
   lastProgressStatus = "";
+  const isCancelled = () => jobId != null && jobId <= cancelledJobId;
   try {
+    if (isCancelled()) return { ok: false, cancelled: true };
     const canvas = await cropImage(dataUrl, rect, dpr);
+    if (isCancelled()) return { ok: false, cancelled: true };
     const text = await MojiSnapNdlOcr.recognize(
       canvas,
       dir || "auto",
-      reportProgress
+      reportProgress,
+      isCancelled
     );
-    return { ok: true, text };
+    if (isCancelled()) return { ok: false, cancelled: true };
+    const trimmed = (text || "").trim();
+    const copied = trimmed ? copyInOffscreen(trimmed) : false;
+    return { ok: true, text: trimmed, copied };
   } catch (err) {
+    if (err?.name === "AbortError" || isCancelled()) {
+      return { ok: false, cancelled: true };
+    }
     return { ok: false, error: err?.message || String(err) };
   } finally {
     currentTabId = null;
+    currentJobId = null;
   }
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.target !== "offscreen") {
+    return false;
+  }
+
+  if (msg.type === "ocr:cancel") {
+    if (typeof msg.jobId === "number" && msg.jobId > cancelledJobId) {
+      cancelledJobId = msg.jobId;
+    }
+    sendResponse({ ok: true });
     return false;
   }
 

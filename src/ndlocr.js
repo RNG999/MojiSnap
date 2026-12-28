@@ -666,14 +666,25 @@
     ]);
   }
 
-  async function recognize(canvas, dirMode = "auto", onProgress) {
+  async function recognize(canvas, dirMode = "auto", onProgress, isCancelled) {
+    const checkAbort = () => {
+      if (isCancelled && isCancelled()) {
+        const err = new Error("cancelled");
+        err.name = "AbortError";
+        throw err;
+      }
+    };
+
     const invertDark = detectDarkBackground(canvas);
     await ensureConfigs();
+    checkAbort();
 
     if (onProgress) onProgress("レイアウト解析中...", 0);
     // 同期的な WASM 推論に入る前に進捗メッセージの送信をフラッシュする
     await new Promise((r) => setTimeout(r, 0));
+    checkAbort();
     let lines = await detectLines(canvas, invertDark, onProgress);
+    checkAbort();
 
     // 1行だけの極小切り抜きなどで検出ゼロの場合は画像全体を1行として認識
     if (lines.length === 0) {
@@ -696,6 +707,7 @@
     const results = [];
 
     for (let i = 0; i < ordered.length; i++) {
+      checkAbort();
       const box = ordered[i];
       const lineIsVertical =
         dirMode === "v"
@@ -712,11 +724,16 @@
         onProgress("OCR認識中...", ratio);
       }
 
+      // 行ごとにイベントループへ譲ることでキャンセル通知を即座に拾えるようにする
+      await new Promise((r) => setTimeout(r, 0));
+      checkAbort();
+
       const text = await recognizeLineCascade(
         lineCanvas,
         invertDark,
         onProgress
       );
+      checkAbort();
       if (text) results.push(text);
     }
 

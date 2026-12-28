@@ -143,6 +143,9 @@
         .err-path {
           stroke: #f87171;
         }
+        .cancel-path {
+          stroke: #a1a1aa;
+        }
         .msg {
           flex: 1;
           min-width: 0;
@@ -161,14 +164,47 @@
         .meta:empty {
           display: none;
         }
+        .cancel {
+          display: none;
+          align-items: center;
+          justify-content: center;
+          width: 18px;
+          height: 18px;
+          margin-right: -3px;
+          border: none;
+          border-radius: 4px;
+          background: transparent;
+          color: #a1a1aa;
+          cursor: pointer;
+          pointer-events: auto;
+          flex-shrink: 0;
+          transition: background 0.12s ease, color 0.12s ease;
+        }
+        .cancel:hover {
+          background: rgba(255, 255, 255, 0.12);
+          color: #f4f4f5;
+        }
+        .toast.cancellable .cancel {
+          display: inline-flex;
+        }
       </style>
       <div class="toast">
         <span class="icon"></span>
         <span class="msg"></span>
         <span class="meta"></span>
+        <button type="button" class="cancel" title="キャンセル (Esc)" aria-label="キャンセル">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+            <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
     `;
     toastHost = host;
+    const cancelBtn = shadow.querySelector(".cancel");
+    cancelBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      cancelRunningOcr();
+    });
     toastRefs = {
       box: shadow.querySelector(".toast"),
       icon: shadow.querySelector(".icon"),
@@ -188,6 +224,8 @@
 
     if (tone === "ok") {
       refs.icon.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path class="check-path" d="M2.8 7.3l2.7 2.7 5.7-5.8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    } else if (tone === "cancel") {
+      refs.icon.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect class="cancel-path" x="3.75" y="3.75" width="6.5" height="6.5" rx="1.6" stroke-width="1.5"/></svg>`;
     } else if (tone === "error") {
       refs.icon.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path class="err-path" d="M3.8 3.8l6.4 6.4M10.2 3.8l-6.4 6.4" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     } else {
@@ -211,6 +249,7 @@
 
     // 同じ tone のときはアイコン DOM を作り直さず、リングの進捗だけ更新する（ちらつき防止）
     setToastIcon(refs, tone);
+    refs.box.classList.toggle("cancellable", tone === "info" && running);
     refs.msg.textContent = message;
 
     if (tone === "info" && typeof progress === "number") {
@@ -247,6 +286,13 @@
         }, 170);
       }, durationMs);
     }
+  };
+
+  const hideToastImmediate = () => {
+    clearTimeout(toastTimer);
+    clearTimeout(toastHideTimer);
+    toastHost?.remove();
+    toastTone = null;
   };
 
   let activeKeyHandler = null;
@@ -401,9 +447,38 @@
       )
     );
 
+  let cancelRequested = false;
+
+  const cancelRunningOcr = () => {
+    if (!running || cancelRequested) return;
+    cancelRequested = true;
+    chrome.runtime.sendMessage({ type: "ocr:cancel" }).catch(() => {});
+    showToast("キャンセル中...", "info", 0, 0);
+  };
+
+  const onRunningKeyDown = (e) => {
+    if (e.key === "Escape" && running) {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelRunningOcr();
+    }
+  };
+
+  const overlapsToastArea = (rect) => {
+    const toastLeft = window.innerWidth - 272;
+    const toastTop = window.innerHeight - 80;
+    return rect.x + rect.width > toastLeft && rect.y + rect.height > toastTop;
+  };
+
   const runOcr = async (rect) => {
     if (running) return;
     running = true;
+    cancelRequested = false;
+    window.addEventListener("keydown", onRunningKeyDown, true);
+    // 選択範囲が右下のトースト位置と被らなければ、撮影待ちせずに即座に表示する
+    if (!overlapsToastArea(rect)) {
+      showToast("OCRを準備中...", "info", 0, 0);
+    }
     try {
       const response = await chrome.runtime.sendMessage({
         type: "ocr:capture",
@@ -411,6 +486,11 @@
         dpr: window.devicePixelRatio || 1,
         dir: settings.dir,
       });
+
+      if (response?.cancelled || cancelRequested) {
+        showToast("キャンセルしました", "cancel", 1400);
+        return;
+      }
 
       if (!response?.ok) {
         showToast(
@@ -427,7 +507,7 @@
         return;
       }
 
-      const ok = await copyText(text);
+      const ok = response.copied ? true : await copyText(text);
       showToast(
         ok ? "コピーしました" : "クリップボードへのコピーに失敗しました",
         ok ? "ok" : "error",
@@ -442,16 +522,16 @@
         4000
       );
     } finally {
+      window.removeEventListener("keydown", onRunningKeyDown, true);
       restoreReaderOverlays();
+      cancelRequested = false;
       running = false;
     }
   };
 
   const openOverlay = async () => {
-    if (running) {
-      showToast("OCR処理中です...", "info", 1500);
-      return;
-    }
+    // 処理中に再起動された場合は既存の進捗トーストを壊さないようそのまま無視する
+    if (running) return;
     if (overlayHost) {
       removeOverlay();
       return;
@@ -954,6 +1034,9 @@
       }
       removeOverlay();
       hideReaderOverlays();
+      if (overlapsToastArea(rect)) {
+        hideToastImmediate();
+      }
       await waitUntilCleanPaint();
       await runOcr(rect);
     };
@@ -998,14 +1081,21 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type === "ocr:toggle") {
+      const willOpen = !overlayHost && !running;
       openOverlay();
+      sendResponse({ ok: true, open: willOpen });
+    } else if (msg?.type === "ocr:close") {
+      removeOverlay();
       sendResponse({ ok: true });
     } else if (msg?.type === "ocr:captured") {
       restoreReaderOverlays();
+      if (running && !cancelRequested && !toastHost?.isConnected) {
+        showToast("OCRを準備中...", "info", 0, 0);
+      }
       sendResponse({ ok: true });
     } else if (msg?.type === "ocr:progress") {
-      // OCR 完了後に遅延到着した進捗で「コピーしました」トーストを上書きしない
-      if (running) {
+      // OCR 完了後・キャンセル要求後に遅延到着した進捗でトーストを上書きしない
+      if (running && !cancelRequested) {
         showToast(
           msg.status || "OCR認識中...",
           "info",
