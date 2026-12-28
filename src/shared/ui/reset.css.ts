@@ -35,6 +35,11 @@ export const backdropIn = keyframes({
   to: { opacity: 1 },
 });
 
+export const panelIn = keyframes({
+  from: { opacity: 0, transform: "translateY(8px) scale(0.985)" },
+  to: { opacity: 1, transform: "translateY(0) scale(1)" },
+});
+
 export const toastIn = keyframes({
   from: { opacity: 0, transform: "translateY(6px)" },
   to: { opacity: 1, transform: "translateY(0)" },

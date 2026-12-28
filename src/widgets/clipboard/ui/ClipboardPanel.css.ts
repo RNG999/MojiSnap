@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { backdropIn, ringSpin, vars } from "../../../shared/ui";
+import { backdropIn, panelIn, ringSpin, vars } from "../../../shared/ui";
 
 export const anchor = style({
   position: "fixed",
@@ -61,6 +61,7 @@ export const panel = style({
 export const panelVisible = style({
   opacity: 1,
   transform: "translateY(0) scale(1)",
+  animation: `${panelIn} 0.17s ${vars.motion.easeOut}`,
 });
 
 export const head = style({
