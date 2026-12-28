@@ -1,0 +1,18 @@
+import path from "node:path";
+import { ROOT_DIR } from "./files.mjs";
+
+const VAGUE_NAME_RE = /(?:^|[-./])(helper|helpers|util|utils|common)(?:[-./]|$)/iu;
+
+export function checkNaming(allFiles) {
+  const errors = [];
+  for (const full of allFiles) {
+    const rel = path.relative(ROOT_DIR, full);
+    if (rel.includes("_")) {
+      errors.push(`${rel}: パスにアンダースコア '_' は使用できません`);
+    }
+    if (VAGUE_NAME_RE.test(rel)) {
+      errors.push(`${rel}: 曖昧なファイル・ディレクトリ名（helper/util/common）は禁止です`);
+    }
+  }
+  return errors;
+}

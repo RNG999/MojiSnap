@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "lint:fsd": "steiger ./src && steiger ./promo/src",
-    "lint:structure": "node scripts/lint/structure.mjs",
+    "lint:structure": "node scripts/lint/index.mjs",
     "format": "oxfmt --write .",
     "check:format": "oxfmt --check .",
     "test": "vitest run src/ --exclude '**/*.fuzz.ts'",
