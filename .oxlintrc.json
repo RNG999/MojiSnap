@@ -19,6 +19,32 @@
     "no-eval": "error",
     "no-new-func": "error",
     "no-lonely-if": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": [
+              "useState",
+              "useEffect",
+              "useLayoutEffect",
+              "useRef",
+              "useMemo",
+              "useCallback",
+              "useReducer",
+              "useContext",
+              "useTransition",
+              "useDeferredValue",
+              "useSyncExternalStore",
+              "useId",
+              "useImperativeHandle"
+            ],
+            "message": "React Hook は禁止です。状態・副作用は TEA model/cmd に集約してください。"
+          }
+        ]
+      }
+    ],
     "default-param-last": "error",
     "guard-for-in": "error",
     "complexity": ["error", 15],
