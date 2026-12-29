@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { scaleCssRectToDevice, type Rect } from "./rect";
+import { asDevicePx } from "./brand";
+import { scaleCssRectToDevice, scaleDeviceToModel, type Rect } from "./rect";
 
 const arbRect: fc.Arbitrary<Rect> = fc.record({
   x: fc.double({ min: -100, max: 2000, noNaN: true }),
@@ -54,6 +55,23 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
             expect(res.value.width).toBe(width * k);
             expect(res.value.height).toBe(height * k);
           }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it("scaleDeviceToModel always produces positive ModelPx <= modelSize for px <= paddedSize", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 2000 }),
+        fc.integer({ min: 1, max: 2000 }),
+        fc.constantFrom(384, 640),
+        (rawPx, extra, modelSize) => {
+          const paddedSize = rawPx + extra;
+          const out = scaleDeviceToModel(asDevicePx(rawPx), modelSize, paddedSize);
+          expect(out).toBeGreaterThanOrEqual(1);
+          expect(out).toBeLessThanOrEqual(modelSize);
         },
       ),
       { numRuns: 100 },

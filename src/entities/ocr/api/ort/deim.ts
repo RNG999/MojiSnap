@@ -1,4 +1,11 @@
-import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
+import {
+  asDevicePx,
+  just,
+  maybe,
+  nothing,
+  scaleDeviceToModel,
+  type Maybe,
+} from "../../../../shared/model";
 import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../../config/assets";
 import { nms } from "../../lib/deim/nms";
 import { getCtx2d } from "../../lib/image/canvas";
@@ -105,8 +112,8 @@ function buildDeimTensor(
   inCtx.fillRect(0, 0, inW, inH);
   inCtx.imageSmoothingEnabled = true;
   inCtx.imageSmoothingQuality = "high";
-  const drawW = Math.max(1, Math.round((sourceCanvas.width * inW) / paddedSize));
-  const drawH = Math.max(1, Math.round((sourceCanvas.height * inH) / paddedSize));
+  const drawW = scaleDeviceToModel(asDevicePx(sourceCanvas.width), inW, paddedSize);
+  const drawH = scaleDeviceToModel(asDevicePx(sourceCanvas.height), inH, paddedSize);
   inCtx.drawImage(sourceCanvas, 0, 0, sourceCanvas.width, sourceCanvas.height, 0, 0, drawW, drawH);
 
   const rgba = inCtx.getImageData(0, 0, inW, inH).data;

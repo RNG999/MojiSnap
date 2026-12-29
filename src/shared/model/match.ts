@@ -1,6 +1,6 @@
 import type { Kinded } from "./effect";
 
-export function matchBy<Tag extends string, U extends { readonly [P in Tag]: string }, R>(
+function matchBy<Tag extends string, U extends { readonly [P in Tag]: string }, R>(
   tag: Tag,
   value: U,
   handlers: {

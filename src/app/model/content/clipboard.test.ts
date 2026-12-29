@@ -3,20 +3,30 @@ import type { ClipItem } from "../../../entities/clip";
 import { asClipId, just, nothing } from "../../../shared/model";
 import {
   batchCopyClipboard,
+  clearClipboardBatchCopied,
+  clearClipboardCopiedOne,
   clearClipboardSelection,
+  closeClipboardPreview,
+  closeClipboardZoom,
   commitDeleteClip,
+  copyClipboardOne,
+  markClipboardBatchCopied,
+  markClipboardCopiedOne,
   startDeleteClip,
   toggleClipboardPreview,
   toggleClipboardSelect,
+  zoomClipboardImage,
 } from "./clipboard";
 import { INITIAL_CLIPBOARD_PANEL, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 
 const c1 = asClipId("clip-1");
 const c2 = asClipId("clip-2");
+const c3 = asClipId("clip-3");
 
 const items: readonly ClipItem[] = [
   { id: c1, text: "最初のテキスト", thumb: "", createdAt: 100 },
   { id: c2, text: "次のテキスト", thumb: "", createdAt: 200 },
+  { id: c3, text: "", thumb: "", createdAt: 300 },
 ];
 
 const openClipboardModel: ContentModel = {
@@ -26,7 +36,7 @@ const openClipboardModel: ContentModel = {
 };
 
 describe("content clipboard transitions", () => {
-  it("preserves selection order and joins batch copy with configured separator", () => {
+  it("preserves selection order, toggles deselection, and joins batch copy with configured separator", () => {
     const [m1] = toggleClipboardSelect(openClipboardModel, c2);
     const [m2] = toggleClipboardSelect(m1, c1);
     const [, cmdsBlank] = batchCopyClipboard(m2);
@@ -35,23 +45,108 @@ describe("content clipboard transitions", () => {
     const [, cmdsNewline] = batchCopyClipboard({ ...m2, copySepId: "newline" });
     expect(cmdsNewline).toEqual([{ kind: "CopyBatchClips", text: "次のテキスト\n最初のテキスト" }]);
 
+    // Deselecting c2 leaves only c1
+    const [mDeselected] = toggleClipboardSelect(m2, c2);
+    expect(mDeselected.panel.kind === "clipboard" && mDeselected.panel.selectedIds).toEqual([c1]);
+
+    // Stale or empty-text selections emit no command
+    const [mEmptyText] = toggleClipboardSelect(openClipboardModel, c3);
+    expect(batchCopyClipboard(mEmptyText)[1]).toEqual([]);
+
     const [mCleared] = clearClipboardSelection(m2);
-    const [, cmdsEmpty] = batchCopyClipboard(mCleared);
-    expect(cmdsEmpty).toEqual([]);
+    expect(mCleared.panel.kind === "clipboard" && mCleared.panel.selectedIds).toEqual([]);
+    expect(batchCopyClipboard(mCleared)[1]).toEqual([]);
   });
 
-  it("toggles preview and commits delete with clips:delete runtime message", () => {
+  it("handles preview, copy-one, batch-copied, and image zoom states", () => {
     const [m1] = toggleClipboardPreview(openClipboardModel, c1);
     expect(m1.panel.kind === "clipboard" && m1.panel.previewId).toEqual(just(c1));
+    // Toggling same id closes preview
+    const [m1Closed] = toggleClipboardPreview(m1, c1);
+    expect(m1Closed.panel.kind === "clipboard" && m1Closed.panel.previewId).toEqual(nothing());
+    // Explicit close clears preview
+    const [m1ExplicitClose] = closeClipboardPreview(m1);
+    expect(m1ExplicitClose.panel.kind === "clipboard" && m1ExplicitClose.panel.previewId).toEqual(
+      nothing(),
+    );
 
-    const [m2, delCmds] = startDeleteClip(m1, c1);
+    const [, copyCmds] = copyClipboardOne(openClipboardModel, items[0] as ClipItem);
+    expect(copyCmds).toEqual([{ kind: "CopyClipItem", id: c1, text: "最初のテキスト" }]);
+
+    const [mCopied] = markClipboardCopiedOne(openClipboardModel, c1);
+    expect(mCopied.panel.kind === "clipboard" && mCopied.panel.copiedId).toEqual(just(c1));
+    // Mismatched id does not clear copiedId
+    const [mStillCopied] = clearClipboardCopiedOne(mCopied, c2);
+    expect(mStillCopied.panel.kind === "clipboard" && mStillCopied.panel.copiedId).toEqual(
+      just(c1),
+    );
+    const [mClearedCopy] = clearClipboardCopiedOne(mCopied, c1);
+    expect(mClearedCopy.panel.kind === "clipboard" && mClearedCopy.panel.copiedId).toEqual(
+      nothing(),
+    );
+
+    const [mBatch] = markClipboardBatchCopied(openClipboardModel, 42);
+    expect(mBatch.panel.kind === "clipboard" && mBatch.panel.batchCopiedChars).toEqual(just(42));
+    const [mBatchCleared] = clearClipboardBatchCopied(mBatch);
+    expect(
+      mBatchCleared.panel.kind === "clipboard" && mBatchCleared.panel.batchCopiedChars,
+    ).toEqual(nothing());
+
+    const [mZoom] = zoomClipboardImage(openClipboardModel, "data:image/png;base64,AA==");
+    expect(mZoom.panel.kind === "clipboard" && mZoom.panel.zoomedImg).toEqual(
+      just("data:image/png;base64,AA=="),
+    );
+    const [mZoomClosed] = closeClipboardZoom(mZoom);
+    expect(mZoomClosed.panel.kind === "clipboard" && mZoomClosed.panel.zoomedImg).toEqual(
+      nothing(),
+    );
+  });
+
+  it("deduplicates removingIds and commits delete cleanly for open and closed panels", () => {
+    const [mSel] = toggleClipboardSelect(openClipboardModel, c1);
+    const [mPrev] = toggleClipboardPreview(mSel, c1);
+    const [m2, delCmds] = startDeleteClip(mPrev, c1);
     expect(delCmds).toEqual([{ kind: "ScheduleDeleteClip", id: c1, delayMs: 140 }]);
+    const [m2Dup] = startDeleteClip(m2, c1);
+    expect(m2Dup.panel.kind === "clipboard" && m2Dup.panel.removingIds).toEqual([c1]);
 
     const [m3, commitCmds] = commitDeleteClip(m2, c1);
-    expect(m3.clips.map((c) => c.id)).toEqual([c2]);
+    expect(m3.clips.map((c) => c.id)).toEqual([c2, c3]);
+    expect(m3.panel.kind === "clipboard" && m3.panel.removingIds).toEqual([]);
+    expect(m3.panel.kind === "clipboard" && m3.panel.selectedIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.previewId).toEqual(nothing());
     expect(commitCmds).toEqual([
       { kind: "SendRuntimeMessage", message: { type: "clips:delete", id: c1 } },
     ]);
+
+    // Preserves unrelated previewId on commitDeleteClip
+    const [mOtherPrev] = toggleClipboardPreview(openClipboardModel, c2);
+    const [mAfterC1] = commitDeleteClip(mOtherPrev, c1);
+    expect(mAfterC1.panel.kind === "clipboard" && mAfterC1.panel.previewId).toEqual(just(c2));
+
+    // Commit delete when panel is closed still deletes clip and sends message
+    const closedWithClips: ContentModel = { ...INITIAL_CONTENT_MODEL, clips: items };
+    const [mClosedDel, closedCmds] = commitDeleteClip(closedWithClips, c1);
+    expect(mClosedDel.clips.map((c) => c.id)).toEqual([c2, c3]);
+    expect(mClosedDel.panel.kind).toBe("closed");
+    expect(closedCmds).toEqual([
+      { kind: "SendRuntimeMessage", message: { type: "clips:delete", id: c1 } },
+    ]);
+  });
+
+  it("returns unchanged model with no commands when clipboard panel is closed", () => {
+    const closed = INITIAL_CONTENT_MODEL;
+    expect(toggleClipboardSelect(closed, c1)).toEqual([closed, []]);
+    expect(clearClipboardSelection(closed)).toEqual([closed, []]);
+    expect(toggleClipboardPreview(closed, c1)).toEqual([closed, []]);
+    expect(closeClipboardPreview(closed)).toEqual([closed, []]);
+    expect(markClipboardCopiedOne(closed, c1)).toEqual([closed, []]);
+    expect(clearClipboardCopiedOne(closed, c1)).toEqual([closed, []]);
+    expect(batchCopyClipboard(closed)).toEqual([closed, []]);
+    expect(markClipboardBatchCopied(closed, 5)).toEqual([closed, []]);
+    expect(clearClipboardBatchCopied(closed)).toEqual([closed, []]);
+    expect(startDeleteClip(closed, c1)).toEqual([closed, []]);
+    expect(zoomClipboardImage(closed, "x")).toEqual([closed, []]);
+    expect(closeClipboardZoom(closed)).toEqual([closed, []]);
   });
 });

@@ -38,6 +38,12 @@ describe("orderLinesXyCut (PBT)", () => {
           for (const box of outputSet) {
             expect(inputSet.has(box)).toBe(true);
           }
+          // Canonical reading order is idempotent on already-ordered boxes
+          const reordered = orderLinesXyCut(
+            lines.map((l) => l.box),
+            dirMode,
+          ).lines;
+          expect(reordered.map((l) => l.box)).toEqual(lines.map((l) => l.box));
         },
       ),
     );

@@ -181,12 +181,23 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
     expect(checkDirectoryDirection([a, b]).length).toBeGreaterThan(0);
   });
 
-  it("deadcode: detects modules unreachable from entrypoints", () => {
-    const entry = parseFixture("src/app/entrypoints/main.ts", "export const main = 1;");
-    const orphan = parseFixture("src/shared/lib/orphan.ts", "export const unused = 2;");
-    const errs = checkReachableModules([entry, orphan]);
-    expect(errs).toHaveLength(1);
-    expect(errs[0]).toContain("orphan.ts");
+  it("deadcode: detects unreachable modules (even through barrels) and unused exported values", () => {
+    const entry = parseFixture(
+      "src/app/entrypoints/main.ts",
+      'import { used } from "../../shared/lib"; export const main = used;',
+    );
+    const barrel = parseFixture(
+      "src/shared/lib/index.ts",
+      'export { used } from "./used"; export { dead } from "./orphan";',
+    );
+    const usedMod = parseFixture(
+      "src/shared/lib/used.ts",
+      "export const used = 1; export const unusedConst = 2;",
+    );
+    const orphan = parseFixture("src/shared/lib/orphan.ts", "export const dead = 3;");
+    const errs = checkReachableModules([entry, barrel, usedMod, orphan]);
+    expect(errs.some((e) => e.includes("orphan.ts"))).toBe(true);
+    expect(errs.some((e) => e.includes('unused exported value "unusedConst"'))).toBe(true);
   });
 
   it("wiretest: requires co-located test file for modules defining Wire", () => {

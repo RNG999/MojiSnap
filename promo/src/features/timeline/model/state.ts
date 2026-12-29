@@ -78,7 +78,7 @@ export function computeTimeline(
     easing: Easing.inOut(Easing.cubic),
   });
 
-  // クリップボード内のポインター移動（1件目 -> 2件目 -> 連結コピーボタン）
+  // クリップボード内のポインター移動（1件目 -> 2件目 -> まとめてコピーボタン）
   const moveToItem1 = interpolate(frame, [282, 300], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -207,7 +207,7 @@ export function computeTimeline(
       : frame < 270
         ? "次のページも続けてコピー"
         : frame < 418
-          ? "履歴から選んで連結"
+          ? "選んでまとめてコピー"
           : "そのまま貼り付け";
 
   return {

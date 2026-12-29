@@ -23,15 +23,15 @@ export function parseRunningJobs(raw: unknown): readonly RunningJob[] {
   }
   return raw.flatMap((entry): readonly RunningJob[] =>
     isRecord(entry) &&
-    typeof entry.id === "string" &&
-    typeof entry.status === "string" &&
-    typeof entry.progress === "number"
+    typeof entry["id"] === "string" &&
+    typeof entry["status"] === "string" &&
+    typeof entry["progress"] === "number"
       ? [
           {
-            id: asJobId(entry.id),
-            status: entry.status,
-            progress: clampRatio(entry.progress),
-            thumb: typeof entry.thumb === "string" ? toSafeImageDataUrl(entry.thumb) : "",
+            id: asJobId(entry["id"]),
+            status: entry["status"],
+            progress: clampRatio(entry["progress"]),
+            thumb: typeof entry["thumb"] === "string" ? toSafeImageDataUrl(entry["thumb"]) : "",
           },
         ]
       : [],

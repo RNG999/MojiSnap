@@ -1,20 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { just, nothing } from "./maybe";
 import { isValidRect } from "./rect";
-import {
-  clampRatio,
-  ONE_RATIO,
-  toNonEmptyText,
-  toSafeImageDataUrl,
-  ZERO_RATIO,
-} from "./refinement";
+import { clampRatio, toNonEmptyText, toSafeImageDataUrl, ZERO_RATIO } from "./refinement";
 
 describe("refinement types", () => {
   it("clamps ratios safely", () => {
     expect(clampRatio(-1)).toBe(ZERO_RATIO);
     expect(clampRatio(Number.NaN)).toBe(ZERO_RATIO);
     expect(clampRatio(0.42)).toBe(0.42);
-    expect(clampRatio(2)).toBe(ONE_RATIO);
+    expect(clampRatio(2)).toBe(1);
   });
 
   it("validates non-empty text, safe image data URLs, and rects", () => {

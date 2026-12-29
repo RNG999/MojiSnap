@@ -17,5 +17,5 @@ export {
   progressRingIndeterminate,
   thinScrollbar,
 } from "./primitives.css";
-export { backdropIn, checkDraw, ringSpin, summaryPop, toastIn } from "./reset.css";
+export { backdropIn, checkDraw, ringSpin, toastIn } from "./reset.css";
 export { themeClass, vars } from "./tokens.css";

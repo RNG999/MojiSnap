@@ -74,7 +74,7 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
         const localRes = fromMaybe<Record<string, unknown>>({}, localMaybe);
         const sessionRes = fromMaybe<Record<string, unknown>>({}, sessionMaybe);
         const rawSettings = localRes[SETTINGS_STORAGE_KEY];
-        const savedDir = isRecord(rawSettings) ? rawSettings.dir : undefined;
+        const savedDir = isRecord(rawSettings) ? rawSettings["dir"] : undefined;
         dispatch({
           kind: "StorageHydrated",
           dir: isDirMode(savedDir) ? just(savedDir) : nothing(),

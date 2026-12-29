@@ -1,4 +1,4 @@
-import { asDevicePx, type DevicePx } from "./brand";
+import { asDevicePx, asModelPx, type DevicePx, type ModelPx } from "./brand";
 import { just, nothing, type Maybe } from "./maybe";
 
 export interface Rect {
@@ -56,4 +56,10 @@ export function scaleCssRectToDevice(
     width: asDevicePx(width),
     height: asDevicePx(height),
   });
+}
+
+/** 物理 px（DevicePx）をモデル入力座標（ModelPx）へスケーリングする */
+export function scaleDeviceToModel(px: DevicePx, modelSize: number, paddedSize: number): ModelPx {
+  const safePad = Number.isFinite(paddedSize) && paddedSize > 0 ? paddedSize : 1;
+  return asModelPx(Math.max(1, Math.round((px * modelSize) / safePad)));
 }

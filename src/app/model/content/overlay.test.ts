@@ -5,6 +5,7 @@ import {
   overlayPointerDown,
   overlayPointerMove,
   overlayPointerUp,
+  toggleOverlayPanel,
 } from "./overlay";
 import { INITIAL_CONTENT_MODEL, INITIAL_OVERLAY_PANEL, type ContentModel } from "./state";
 
@@ -14,8 +15,32 @@ const openOverlayModel: ContentModel = {
 };
 
 describe("content overlay transitions", () => {
-  it("normalizes reverse drag coordinates and cancels selections smaller than 10px", () => {
+  it("toggles overlay settings panel and ignores all overlay actions when panel is closed", () => {
+    const [mOpen] = toggleOverlayPanel(openOverlayModel);
+    expect(mOpen.panel.kind === "overlay" && mOpen.panel.panelOpen).toBe(true);
+    const [mClosed] = toggleOverlayPanel(mOpen);
+    expect(mClosed.panel.kind === "overlay" && mClosed.panel.panelOpen).toBe(false);
+
+    const closed = INITIAL_CONTENT_MODEL;
+    expect(toggleOverlayPanel(closed)).toEqual([closed, []]);
+    expect(overlayPointerDown(closed, 10, 20)).toEqual([closed, []]);
+    expect(overlayPointerMove(closed, 10, 20)).toEqual([closed, []]);
+    expect(overlayPointerUp(closed, 10, 20, 1280, 800)).toEqual([closed, []]);
+    expect(overlayPointerCancel(closed)).toEqual([closed, []]);
+    expect(overlayHideGuide(closed)).toEqual([closed, []]);
+  });
+
+  it("updates guide on idle move, normalizes reverse drag, and enforces 10x10 minimum size", () => {
+    const [mHover] = overlayPointerMove(openOverlayModel, 30, 40);
+    expect(mHover.panel.kind === "overlay" && mHover.panel.guide).toEqual({
+      x: 30,
+      y: 40,
+      visible: true,
+    });
+    expect(overlayPointerUp(mHover, 100, 100, 1280, 800)).toEqual([mHover, []]);
+
     const [m1] = overlayPointerDown(openOverlayModel, 200, 150);
+    expect(m1.panel.kind === "overlay" && m1.panel.panelOpen).toBe(false);
     const [m2] = overlayPointerMove(m1, 100, 90);
     expect(m2.panel.kind === "overlay" && m2.panel.drag).toEqual({
       kind: "dragging",
@@ -24,12 +49,24 @@ describe("content overlay transitions", () => {
       rect: { x: 100, y: 90, width: 100, height: 60 },
     });
 
-    const [mSmall, cSmall] = overlayPointerUp(m1, 205, 155, 1280, 800);
-    expect(mSmall.panel.kind).toBe("overlay");
-    expect(cSmall).toEqual([]);
+    // Width < 10 or height < 10 resets overlay without starting OCR
+    expect(overlayPointerUp(m1, 209, 170, 1280, 800)[1]).toEqual([]);
+    expect(overlayPointerUp(m1, 220, 159, 1280, 800)[1]).toEqual([]);
+
+    // Exact 10x10 boundary succeeds and does not overlap toast at top-left
+    const [mOk, cOk] = overlayPointerUp(m1, 210, 160, 1280, 800);
+    expect(mOk.panel.kind).toBe("closed");
+    expect(mOk.toastHiddenForCapture).toBe(false);
+    expect(cOk).toEqual([
+      {
+        kind: "WaitCleanPaint",
+        rect: { x: 200, y: 150, width: 10, height: 10 },
+        overlapsToast: false,
+      },
+    ]);
   });
 
-  it("emits WaitCleanPaint with overlapsToast when dragging over toast corner", () => {
+  it("computes toast overlap based on toast count and viewport dimensions", () => {
     const [m1] = overlayPointerDown(openOverlayModel, 1050, 720);
     const [m2, cmds] = overlayPointerUp(m1, 1200, 790, 1280, 800);
     expect(m2.panel.kind).toBe("closed");
@@ -41,9 +78,28 @@ describe("content overlay transitions", () => {
         overlapsToast: true,
       },
     ]);
+
+    // With 3 toasts: toastTop = 800 - (3 * 44 + 44) = 624, so bottom=650 overlaps
+    const manyToastsModel: ContentModel = {
+      ...openOverlayModel,
+      toasts: [
+        { id: "t1", kind: "ok", message: "a", meta: "", leaving: false },
+        { id: "t2", kind: "ok", message: "b", meta: "", leaving: false },
+        { id: "t3", kind: "ok", message: "c", meta: "", leaving: false },
+      ],
+    };
+    const [m3] = overlayPointerDown(manyToastsModel, 1010, 600);
+    const [, cmdsMany] = overlayPointerUp(m3, 1050, 650, 1280, 800);
+    expect(cmdsMany).toEqual([
+      {
+        kind: "WaitCleanPaint",
+        rect: { x: 1010, y: 600, width: 40, height: 50 },
+        overlapsToast: true,
+      },
+    ]);
   });
 
-  it("cancels active drag and hides guide only when idle", () => {
+  it("cancels active drag and hides guide only when idle and currently visible", () => {
     const [m1] = overlayPointerDown(openOverlayModel, 50, 50);
     const [mStillVisible] = overlayHideGuide(m1);
     expect(mStillVisible.panel.kind === "overlay" && mStillVisible.panel.guide.visible).toBe(true);
@@ -53,5 +109,7 @@ describe("content overlay transitions", () => {
 
     const [mHidden] = overlayHideGuide(mCanceled);
     expect(mHidden.panel.kind === "overlay" && mHidden.panel.guide.visible).toBe(false);
+    // Already hidden guide returns unchanged model
+    expect(overlayHideGuide(mHidden)).toEqual([mHidden, []]);
   });
 });

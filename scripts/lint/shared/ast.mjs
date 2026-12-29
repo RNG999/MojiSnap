@@ -17,6 +17,20 @@ export function parseSourceFiles(allFiles) {
   return parsed;
 }
 
+export function parseTestFiles(allFiles) {
+  const parsed = [];
+  for (const full of allFiles) {
+    const rel = path.relative(ROOT_DIR, full);
+    if (!/\.(ts|tsx)$/u.test(rel) || !ANY_TEST_RE.test(rel)) {
+      continue;
+    }
+    const code = fs.readFileSync(full, "utf8");
+    const result = parseSync(rel, code, { sourceType: "module" });
+    parsed.push({ rel, program: result.program });
+  }
+  return parsed;
+}
+
 export function walkAst(node, visit) {
   if (!node || typeof node !== "object") {
     return;

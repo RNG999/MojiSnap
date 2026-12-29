@@ -1,4 +1,4 @@
-export const MOTION_DURATION = {
+const MOTION_DURATION = {
   instant: "0.08s",
   fast: "0.14s",
   base: "0.18s",
@@ -6,7 +6,7 @@ export const MOTION_DURATION = {
   spin: "1.2s",
 } as const;
 
-export const MOTION_EASE = {
+const MOTION_EASE = {
   base: "ease",
   out: "cubic-bezier(0.22, 1, 0.36, 1)",
   linear: "linear",

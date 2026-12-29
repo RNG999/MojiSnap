@@ -14,7 +14,7 @@ const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9
 const MAX_THUMB_DATA_URL_LENGTH = 2 * 1024 * 1024;
 
 export const ZERO_RATIO: Ratio = 0 as Ratio;
-export const ONE_RATIO: Ratio = 1 as Ratio;
+const ONE_RATIO: Ratio = 1 as Ratio;
 
 export function clampRatio(value: number): Ratio {
   if (!Number.isFinite(value) || value <= 0) {

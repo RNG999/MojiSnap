@@ -1,6 +1,6 @@
 export type Maybe<T> = { readonly kind: "just"; readonly value: T } | { readonly kind: "nothing" };
 
-export const NOTHING: Maybe<never> = { kind: "nothing" };
+const NOTHING: Maybe<never> = { kind: "nothing" };
 
 export function just<T>(value: T): Maybe<T> {
   return { kind: "just", value };

@@ -24,7 +24,7 @@ import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
-import { parseSourceFiles } from "./shared/ast.mjs";
+import { parseSourceFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
 import { checkUiPrimitives } from "./style/primitives.mjs";
@@ -36,6 +36,7 @@ import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
 const parsedFiles = parseSourceFiles(allFiles);
+const parsedTestFiles = parseTestFiles(allFiles);
 
 const errors = [
   ...checkMetaLint(allFiles),
@@ -44,7 +45,7 @@ const errors = [
   ...checkNoHomonymTypes(parsedFiles),
   ...checkModuleCohesion(parsedFiles),
   ...checkDirectoryDirection(parsedFiles),
-  ...checkReachableModules(parsedFiles),
+  ...checkReachableModules(parsedFiles, parsedTestFiles),
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
   ...checkWireTestObligation(parsedFiles),

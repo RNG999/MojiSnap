@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createThumbnailDataUrl } from "./canvas";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("offscreen canvas boundary helpers", () => {
+  it("returns empty string for zero-sized source canvas", () => {
+    const emptyCanvas = { width: 0, height: 100 } as HTMLCanvasElement;
+    expect(createThumbnailDataUrl(emptyCanvas)).toBe("");
+  });
+
+  it("downscales thumbnail to fit maxEdge while preserving aspect ratio", () => {
+    const drawImage = vi.fn();
+    const createdCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        imageSmoothingEnabled: false,
+        imageSmoothingQuality: "low",
+        drawImage,
+      }),
+      toDataURL: () => "data:image/jpeg;base64,OK==",
+    };
+    vi.stubGlobal("document", {
+      createElement: () => createdCanvas,
+    });
+
+    const source = { width: 1920, height: 960 } as HTMLCanvasElement;
+    const url = createThumbnailDataUrl(source, 960);
+
+    expect(url).toBe("data:image/jpeg;base64,OK==");
+    expect(createdCanvas.width).toBe(960);
+    expect(createdCanvas.height).toBe(480);
+    expect(drawImage).toHaveBeenCalledWith(source, 0, 0, 1920, 960, 0, 0, 960, 480);
+  });
+});
