@@ -1,8 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter, loadRuleConfig } from "../shared/config.mjs";
+import { createExceptionFilter, loadLayerConfig } from "../shared/config.mjs";
 
-const config = loadRuleConfig(import.meta.url);
-const ENTRYPOINTS_DIR = config.options?.entrypoints_dir ?? "";
+const ENTRYPOINTS_DIR = loadLayerConfig().entrypoints_dir ?? "";
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 const INTERPRETER_NAMES = new Set(["interpretAsync", "interpretSync", "startProgram"]);
 

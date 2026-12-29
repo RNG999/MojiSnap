@@ -10,7 +10,8 @@ const INLINE_PATH_RE = /^src\//u;
 const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|shared|app)\\\//u;
 const INLINE_SUPPRESSION_RE =
   /(?:oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|oxfmt-ignore)/u;
-const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions", "options"]);
+const LAYERS_CONFIG_REL = "scripts/lint/layers.toml";
+const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions"]);
 
 function isRuleScript(rel) {
   if (!rel.endsWith(".mjs") || rel.endsWith(".test.mjs")) {
@@ -94,27 +95,40 @@ function validateOptionPaths(rel, options, errors) {
   }
 }
 
+function checkLayersConfig(rel, parsed, errors) {
+  for (const [sectionName, value] of Object.entries(parsed)) {
+    if (sectionName !== "layers") {
+      errors.push(`${rel}: disallowed section [${sectionName}] (only [layers] is allowed)`);
+      continue;
+    }
+    if (value && typeof value === "object") {
+      validateOptionPaths(rel, value, errors);
+    }
+  }
+}
+
 function checkConfigFile(full, errors) {
   const rel = path.relative(ROOT_DIR, full);
+  const parsed = parseToml(fs.readFileSync(full, "utf8"), rel);
+  if (rel === LAYERS_CONFIG_REL) {
+    checkLayersConfig(rel, parsed, errors);
+    return;
+  }
+
   const matchingScript = full.replace(/\.toml$/u, ".mjs");
   if (!fs.existsSync(matchingScript)) {
     errors.push(`${rel}: missing sibling lint script "${path.basename(matchingScript)}"`);
     return;
   }
 
-  const parsed = parseToml(fs.readFileSync(full, "utf8"), rel);
   for (const [sectionName, value] of Object.entries(parsed)) {
     if (!ALLOWED_CONFIG_SECTIONS.has(sectionName)) {
       errors.push(
-        `${rel}: disallowed section [${sectionName}] (allowed: ${[...ALLOWED_CONFIG_SECTIONS].join(", ")})`,
+        `${rel}: disallowed section [${sectionName}] (only [exceptions] is allowed in rule configs)`,
       );
       continue;
     }
-    if (sectionName === "exceptions") {
-      validatePathList(rel, sectionName, value?.paths, errors);
-    } else if (sectionName === "options" && value && typeof value === "object") {
-      validateOptionPaths(rel, value, errors);
-    }
+    validatePathList(rel, sectionName, value?.paths, errors);
   }
 }
 

@@ -1,9 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadRuleConfig } from "../shared/config.mjs";
+import { loadLayerConfig } from "../shared/config.mjs";
 
 const RAW_INTERACTIVE_TAGS = new Set(["button", "a", "input", "select", "textarea"]);
-const { options } = loadRuleConfig(import.meta.url);
-const COMPONENTS_DIR = options.components_dir;
+const COMPONENTS_DIR = loadLayerConfig().components_dir ?? "";
 
 export function checkUiPrimitives(parsedFiles) {
   const errors = [];

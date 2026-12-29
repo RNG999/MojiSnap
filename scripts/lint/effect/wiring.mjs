@@ -1,8 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadRuleConfig } from "../shared/config.mjs";
+import { loadLayerConfig } from "../shared/config.mjs";
 
-const config = loadRuleConfig(import.meta.url);
-const SHELL_SEGMENTS = new Set(config.options?.shell_segments ?? []);
+const layers = loadLayerConfig();
+const SHELL_SEGMENTS = new Set(layers.handler_segments ?? []);
 const FREER_CONSTRUCTORS = new Set([
   "pure",
   "perform",

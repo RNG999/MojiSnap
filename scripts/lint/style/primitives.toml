@@ -1,4 +1,0 @@
-# Directory where SSOT UI primitives are allowed to render raw interactive HTML elements
-
-[options]
-components_dir = "src/shared/ui/components/"

@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": [
+    "src/shared/config/**/*.ts",
+    "src/shared/lib/guard/**/*.ts",
+    "src/shared/lib/math/**/*.ts",
+    "src/shared/lib/time/**/*.ts",
+    "src/shared/model/**/*.ts",
+    "src/entities/clip/**/*.ts",
+    "src/entities/ocr/config/**/*.ts",
+    "src/entities/ocr/model/**/*.ts",
+    "src/entities/ocr/lib/deim/**/*.ts",
+    "src/entities/ocr/lib/image/box.ts",
+    "src/entities/ocr/lib/order/**/*.ts",
+    "src/entities/ocr/lib/paragraph/**/*.ts",
+    "src/entities/ocr/lib/parseq/**/*.ts",
+    "src/entities/ocr/lib/sanitize/**/*.ts",
+    "src/entities/ocr/lib/yaml/**/*.ts"
+  ],
+  "exclude": ["**/*.test.ts", "**/*.pbt.ts", "**/*.fuzz.ts"]
+}
