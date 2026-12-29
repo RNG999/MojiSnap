@@ -101,8 +101,8 @@ export function ClipCard({
 
   const cardClass = [
     styles.item,
-    isFocused ? styles.itemFocused : "",
     isSelected ? styles.itemSelected : "",
+    isFocused ? styles.itemFocused : "",
     isRemoving ? styles.itemRemoving : "",
   ]
     .filter(Boolean)
@@ -114,6 +114,7 @@ export function ClipCard({
         role="button"
         tabIndex={0}
         aria-label="クリップをプレビュー"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={() => onTogglePreview(item.id)}
         onKeyDown={(e) => {
           if (e.key === " ") {
@@ -146,7 +147,11 @@ export function ClipCard({
         )}
 
         <div className={styles.itemBody}>
-          <div className={isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip}>
+          <div
+            className={
+              isFocused || isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip
+            }
+          >
             <span className={styles.snipHead}>{head}</span>
             {truncated && (
               <>

@@ -279,19 +279,18 @@ export const item = style({
   },
 });
 
-export const itemFocused = style({
-  background: vars.color.tint.base,
-  borderColor: vars.color.accent.focus,
-  boxShadow: `inset 3px 0 0 ${vars.color.accent.selection}`,
+export const itemSelected = style({
+  background: vars.color.tint.subtle,
   ":hover": {
     background: vars.color.tint.base,
   },
 });
 
-export const itemSelected = style({
-  background: vars.color.tint.subtle,
+export const itemFocused = style({
+  background: vars.color.tint.strong,
+  borderColor: vars.color.border.subtle,
   ":hover": {
-    background: vars.color.tint.base,
+    background: vars.color.tint.strong,
   },
 });
 
@@ -311,7 +310,7 @@ export const itemRow = style({
   userSelect: "none",
   outline: "none",
   ":focus-visible": {
-    boxShadow: `inset 0 0 0 1.5px ${vars.color.accent.focus}`,
+    background: vars.color.tint.strong,
   },
 });
 
