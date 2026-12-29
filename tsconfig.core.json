@@ -6,20 +6,18 @@
   },
   "include": [
     "src/shared/config/**/*.ts",
-    "src/shared/lib/guard/**/*.ts",
-    "src/shared/lib/math/**/*.ts",
-    "src/shared/lib/time/**/*.ts",
+    "src/shared/lib/**/*.ts",
     "src/shared/model/**/*.ts",
-    "src/entities/clip/**/*.ts",
-    "src/entities/ocr/config/**/*.ts",
-    "src/entities/ocr/model/**/*.ts",
-    "src/entities/ocr/lib/deim/**/*.ts",
-    "src/entities/ocr/lib/image/box.ts",
-    "src/entities/ocr/lib/order/**/*.ts",
-    "src/entities/ocr/lib/paragraph/**/*.ts",
-    "src/entities/ocr/lib/parseq/**/*.ts",
-    "src/entities/ocr/lib/sanitize/**/*.ts",
-    "src/entities/ocr/lib/yaml/**/*.ts"
+    "src/entities/*/config/**/*.ts",
+    "src/entities/*/lib/**/*.ts",
+    "src/entities/*/model/**/*.ts"
   ],
-  "exclude": ["**/*.test.ts", "**/*.pbt.ts", "**/*.fuzz.ts"]
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.pbt.ts",
+    "**/*.fuzz.ts",
+    "src/shared/lib/id/**/*.ts",
+    "src/entities/ocr/lib/image/canvas.ts",
+    "src/entities/ocr/lib/image/visibility.ts"
+  ]
 }
