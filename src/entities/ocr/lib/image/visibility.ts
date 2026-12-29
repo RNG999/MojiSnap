@@ -2,7 +2,6 @@ import { just, nothing, type Maybe } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { getCtx2d } from "./canvas";
 
-const MIN_LINE_THICKNESS_PX = 6;
 const MIN_VISIBLE_CONTRAST = 18;
 const SAMPLE_SIZE = 32;
 
@@ -18,10 +17,6 @@ function getSampleCtx(): CanvasRenderingContext2D {
   const ctx = getCtx2d(sampleCanvas, true);
   sampleCtx = just(ctx);
   return ctx;
-}
-
-export function isVisibleBoxSize(width: number, height: number): boolean {
-  return Math.min(width, height) >= MIN_LINE_THICKNESS_PX;
 }
 
 export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: DetectedBox): boolean {

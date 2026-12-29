@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { just, nothing } from "./maybe";
+import { isValidRect } from "./rect";
 import {
   clampRatio,
-  isValidRect,
   ONE_RATIO,
   toNonEmptyText,
   toSafeImageDataUrl,

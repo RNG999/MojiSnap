@@ -6,13 +6,8 @@ export function isExtensionContextValid(): boolean {
   }
 }
 
-export function isContextInvalidatedError(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : String(err);
-  return message.includes("Extension context invalidated");
-}
-
 export function isOwnExtensionSender(sender: chrome.runtime.MessageSender): boolean {
-  return Boolean(chrome.runtime?.id) && sender.id === chrome.runtime.id;
+  return isExtensionContextValid() && sender.id === chrome.runtime.id;
 }
 
 export function isOffscreenSender(sender: chrome.runtime.MessageSender): boolean {

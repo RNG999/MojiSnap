@@ -1,6 +1,5 @@
 import type { Brand } from "./brand";
 import { just, nothing, type Maybe } from "./maybe";
-import type { Rect } from "./rect";
 
 /** 0 以上 1 以下の実数（進捗率・確率・確信度など）を表す篩型 */
 export type Ratio = Brand<number, "Ratio">;
@@ -37,23 +36,4 @@ export function toSafeImageDataUrl(raw: unknown): SafeImageDataUrl | "" {
     return "";
   }
   return SAFE_IMAGE_DATA_URL_RE.test(raw) ? (raw as SafeImageDataUrl) : "";
-}
-
-export function isValidRect(raw: unknown): raw is Rect {
-  if (!raw || typeof raw !== "object") {
-    return false;
-  }
-  const r = raw as Partial<Rect>;
-  return (
-    typeof r.x === "number" &&
-    Number.isFinite(r.x) &&
-    typeof r.y === "number" &&
-    Number.isFinite(r.y) &&
-    typeof r.width === "number" &&
-    Number.isFinite(r.width) &&
-    r.width > 0 &&
-    typeof r.height === "number" &&
-    Number.isFinite(r.height) &&
-    r.height > 0
-  );
 }

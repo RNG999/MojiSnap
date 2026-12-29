@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { isValidRect, toSafeImageDataUrl } from "./refinement";
+import { isValidRect } from "./rect";
+import { toSafeImageDataUrl } from "./refinement";
 
 describe("refinement guards (Fuzz)", () => {
   it("safely rejects arbitrary unknown inputs", () => {

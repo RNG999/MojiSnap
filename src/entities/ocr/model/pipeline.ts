@@ -1,8 +1,9 @@
 import { err, flatMap, ok, pure, subst, type Result } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
+import type { DirMode } from "./direction";
 import { pipelinePerform, type OcrEffect, type PipelineEffect } from "./ops";
-import type { DetectedBox, DirMode, OrderedLine, RecognizedLine } from "./types";
+import type { DetectedBox, OrderedLine, RecognizedLine } from "./types";
 import { pipelineWire } from "./wiring";
 
 function createFullImageBox(width: number, height: number): DetectedBox {

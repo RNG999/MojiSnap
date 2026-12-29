@@ -1,6 +1,7 @@
 import { fromMaybe, just, nothing, ok, type Maybe, type Result } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
-import { parseMojiYaml, parseNdlYaml } from "../../lib/yaml/parse";
+import { parseMojiYaml } from "../../lib/yaml/moji";
+import { parseNdlYaml } from "../../lib/yaml/ndl";
 import { getOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
 let classNames: Maybe<ReadonlyMap<number, string>> = nothing();

@@ -19,7 +19,7 @@ paths = [
   # TEA / 拡張ランタイム状態シェル
   "src/shared/api/tea.ts",
   "src/shared/model/effect.ts",
-  "src/app/api/background/store.ts",
+  "src/app/api/background/clip.ts",
   "src/app/api/background/tab.ts",
   "src/app/api/background/offscreen.ts",
   "src/app/api/content/interpreter.ts",

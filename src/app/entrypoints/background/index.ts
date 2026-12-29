@@ -11,12 +11,9 @@ import {
   type JobId,
   type Ratio,
 } from "../../../shared/model";
-import {
-  appendClip,
-  initBackgroundSessionAccess,
-  saveRunningJobs,
-} from "../../api/background/store";
+import { appendClip } from "../../api/background/clip";
 import { ensureOffscreenDocument } from "../../api/background/offscreen";
+import { initBackgroundSessionAccess, saveRunningJobs } from "../../api/background/session";
 import {
   clearActiveOverlayTab,
   toggleClipboardOnTab,

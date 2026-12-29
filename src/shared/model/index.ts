@@ -32,10 +32,9 @@ export {
   nothing,
   type Maybe,
 } from "./maybe";
-export type { Rect } from "./rect";
+export { isValidRect, type Rect } from "./rect";
 export {
   clampRatio,
-  isValidRect,
   ONE_RATIO,
   toNonEmptyText,
   toSafeImageDataUrl,

@@ -14,6 +14,9 @@ import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
+import { checkModuleCohesion } from "./fsd/cohesion.mjs";
+import { checkReachableModules } from "./fsd/deadcode.mjs";
+import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
@@ -23,6 +26,7 @@ import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
+import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
 const parsedFiles = parseSourceFiles(allFiles);
@@ -32,8 +36,12 @@ const errors = [
   ...checkAppSegments(),
   ...checkNaming(allFiles),
   ...checkNoHomonymTypes(parsedFiles),
+  ...checkModuleCohesion(parsedFiles),
+  ...checkDirectoryDirection(parsedFiles),
+  ...checkReachableModules(parsedFiles),
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
+  ...checkWireTestObligation(parsedFiles),
   ...checkHandlerBoundary(parsedFiles),
   ...checkNoDirectIo(parsedFiles),
   ...checkEffectPurity(parsedFiles),

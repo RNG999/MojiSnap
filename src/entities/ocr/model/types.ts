@@ -1,12 +1,4 @@
-import {
-  asJobId,
-  clampRatio,
-  toSafeImageDataUrl,
-  type JobId,
-  type Ratio,
-} from "../../../shared/model";
-
-export type DirMode = "auto" | "h" | "v";
+import type { Ratio } from "../../../shared/model";
 
 export type OcrResultResponse =
   | {
@@ -17,51 +9,6 @@ export type OcrResultResponse =
     }
   | { readonly kind: "cancelled" }
   | { readonly kind: "error"; readonly error: string };
-
-export const DIR_MODES: ReadonlyArray<{
-  readonly id: DirMode;
-  readonly label: string;
-}> = [
-  { id: "auto", label: "自動" },
-  { id: "h", label: "横書き" },
-  { id: "v", label: "縦書き" },
-];
-
-export function isDirMode(value: unknown): value is DirMode {
-  return DIR_MODES.some((m) => m.id === value);
-}
-
-export interface RunningJob {
-  readonly id: JobId;
-  readonly status: string;
-  readonly progress: Ratio;
-  readonly thumb: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && Boolean(value);
-}
-
-export function parseRunningJobs(raw: unknown): readonly RunningJob[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw.flatMap((entry): readonly RunningJob[] =>
-    isRecord(entry) &&
-    typeof entry.id === "string" &&
-    typeof entry.status === "string" &&
-    typeof entry.progress === "number"
-      ? [
-          {
-            id: asJobId(entry.id),
-            status: entry.status,
-            progress: clampRatio(entry.progress),
-            thumb: typeof entry.thumb === "string" ? toSafeImageDataUrl(entry.thumb) : "",
-          },
-        ]
-      : [],
-  );
-}
 
 export type ModelKey = "deim" | "parseq30" | "parseq50" | "parseq100";
 export type ParseqModelKey = Exclude<ModelKey, "deim">;

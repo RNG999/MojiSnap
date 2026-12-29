@@ -16,8 +16,12 @@ import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
+import { checkModuleCohesion } from "./fsd/cohesion.mjs";
+import { checkReachableModules } from "./fsd/deadcode.mjs";
+import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
+import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 function parseFixture(rel, code) {
   const { program } = parseSync(rel, code, { sourceType: "module" });
@@ -150,6 +154,41 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
     );
     expect(checkRightAssocFlatMap([bad]).length).toBe(1);
     expect(checkRightAssocFlatMap([good])).toEqual([]);
+  });
+
+  it("cohesion: detects LCOM4 > 1 disconnected function groups, passes cohesive modules", () => {
+    const low = parseFixture(
+      "src/shared/lib/bag.ts",
+      "export function alpha(x: number) { return x + 1; } export function beta(s: string) { return s.trim(); }",
+    );
+    const high = parseFixture(
+      "src/shared/lib/ok.ts",
+      "function step(x: number) { return x + 1; } export function run(x: number) { return step(x) * 2; }",
+    );
+    expect(checkModuleCohesion([low]).length).toBe(1);
+    expect(checkModuleCohesion([high])).toEqual([]);
+  });
+
+  it("direction: detects circular module and directory runtime dependencies", () => {
+    const a = parseFixture("src/a/x.ts", 'import { y } from "../b/y"; export const x = y;');
+    const b = parseFixture("src/b/y.ts", 'import { x } from "../a/x"; export const y = x;');
+    expect(checkDirectoryDirection([a, b]).length).toBeGreaterThan(0);
+  });
+
+  it("deadcode: detects modules unreachable from entrypoints", () => {
+    const entry = parseFixture("src/app/entrypoints/main.ts", "export const main = 1;");
+    const orphan = parseFixture("src/shared/lib/orphan.ts", "export const unused = 2;");
+    const errs = checkReachableModules([entry, orphan]);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toContain("orphan.ts");
+  });
+
+  it("wiretest: requires co-located test file for modules defining Wire", () => {
+    const untestedWire = parseFixture(
+      "src/entities/x/model/untested.ts",
+      "export const w = createWire({});",
+    );
+    expect(checkWireTestObligation([untestedWire]).length).toBe(1);
   });
 
   it("stale exception detection: reports when an exempted file has zero violations", () => {

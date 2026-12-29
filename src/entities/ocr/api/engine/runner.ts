@@ -1,6 +1,7 @@
 import { interpretAsync } from "../../../../shared/model";
+import type { DirMode } from "../../model/direction";
 import { recognizeOcrProgram } from "../../model/pipeline";
-import type { DirMode, ProgressCb } from "../../model/types";
+import type { ProgressCb } from "../../model/types";
 import { ensureVocab } from "../cache/vocab";
 import { getSession } from "../ort/session";
 import { createOrtOcrInterpreter } from "./interpreter";

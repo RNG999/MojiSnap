@@ -1,5 +1,6 @@
 import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
-import type { DetectedBox, DirMode, OrderedLine } from "../../model/types";
+import type { DirMode } from "../../model/direction";
+import type { DetectedBox, OrderedLine } from "../../model/types";
 
 interface GapCut {
   readonly pos: number;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClipItem } from "../../../entities/clip";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { appendClip } from "./store";
+import { appendClip } from "./clip";
 
 interface FakeStorage {
   readonly data: Record<string, unknown>;

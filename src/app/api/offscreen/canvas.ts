@@ -16,6 +16,24 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement> {
   });
 }
 
+function drawHighQualityCanvas(
+  source: CanvasImageSource,
+  src: Rect,
+  dst: Readonly<{ width: number; height: number }>,
+): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = dst.width;
+  canvas.height = dst.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("2D Canvas コンテキストを取得できませんでした");
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, src.x, src.y, src.width, src.height, 0, 0, dst.width, dst.height);
+  return canvas;
+}
+
 export async function cropImage(
   dataUrl: string,
   rect: Rect,
@@ -39,17 +57,11 @@ export async function cropImage(
   const dw = Math.max(1, Math.round(sw * fitScale));
   const dh = Math.max(1, Math.round(sh * fitScale));
 
-  const canvas = document.createElement("canvas");
-  canvas.width = dw;
-  canvas.height = dh;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("2D Canvas コンテキストを取得できませんでした");
-  }
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
-  return canvas;
+  return drawHighQualityCanvas(
+    img,
+    { x: sx, y: sy, width: sw, height: sh },
+    { width: dw, height: dh },
+  );
 }
 
 export function createThumbnailDataUrl(sourceCanvas: HTMLCanvasElement, maxEdge = 960): string {
@@ -62,16 +74,11 @@ export function createThumbnailDataUrl(sourceCanvas: HTMLCanvasElement, maxEdge 
     const scale = Math.min(1, maxEdge / Math.max(sw, sh));
     const tw = Math.max(1, Math.round(sw * scale));
     const th = Math.max(1, Math.round(sh * scale));
-    const thumb = document.createElement("canvas");
-    thumb.width = tw;
-    thumb.height = th;
-    const ctx = thumb.getContext("2d");
-    if (!ctx) {
-      return "";
-    }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(sourceCanvas, 0, 0, tw, th);
+    const thumb = drawHighQualityCanvas(
+      sourceCanvas,
+      { x: 0, y: 0, width: sw, height: sh },
+      { width: tw, height: th },
+    );
     return thumb.toDataURL("image/jpeg", 0.78);
   } catch {
     return "";

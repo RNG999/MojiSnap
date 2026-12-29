@@ -1,8 +1,3 @@
 export { formatSnippetParts, type SnippetParts } from "./lib/snippet";
-export {
-  COPY_SEPS,
-  isCopySepId,
-  parseClipItems,
-  type ClipItem,
-  type CopySepId,
-} from "./model/types";
+export { parseClipItems, type ClipItem } from "./model/clip";
+export { COPY_SEPS, isCopySepId, type CopySepId } from "./model/separator";

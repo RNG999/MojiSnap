@@ -1,20 +1,9 @@
 import { parseClipItems, type ClipItem } from "../../../entities/clip";
-import type { RunningJob } from "../../../entities/ocr";
-import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY, RUNNING_JOBS_STORAGE_KEY } from "../../../shared/config";
+import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
 import { createId } from "../../../shared/lib/id";
 import { asClipId, toSafeImageDataUrl } from "../../../shared/model";
 
-let historyWriteQueue: Promise<void> = Promise.resolve();
-
-export function initBackgroundSessionAccess(): void {
-  void chrome.storage.session
-    .setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" })
-    .catch(() => {});
-}
-
-export function saveRunningJobs(jobs: readonly RunningJob[]): void {
-  void chrome.storage.session.set({ [RUNNING_JOBS_STORAGE_KEY]: jobs }).catch(() => {});
-}
+let clipWriteQueue: Promise<void> = Promise.resolve();
 
 export function appendClip(text: string, thumb = ""): Promise<void> {
   const entry: ClipItem = {
@@ -23,7 +12,7 @@ export function appendClip(text: string, thumb = ""): Promise<void> {
     thumb: toSafeImageDataUrl(thumb),
     createdAt: Date.now(),
   };
-  historyWriteQueue = historyWriteQueue
+  clipWriteQueue = clipWriteQueue
     .then(async () => {
       const res = await chrome.storage.local.get(CLIP_STORAGE_KEY);
       const list = parseClipItems(res[CLIP_STORAGE_KEY]);
@@ -31,5 +20,5 @@ export function appendClip(text: string, thumb = ""): Promise<void> {
       await chrome.storage.local.set({ [CLIP_STORAGE_KEY]: next });
     })
     .catch(() => {});
-  return historyWriteQueue;
+  return clipWriteQueue;
 }

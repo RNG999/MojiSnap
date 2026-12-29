@@ -1,5 +1,5 @@
+export { isContextInvalidatedError } from "./chrome/error";
 export {
-  isContextInvalidatedError,
   isExtensionContextValid,
   isOffscreenSender,
   isOwnExtensionSender,

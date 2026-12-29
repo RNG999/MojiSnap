@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { DetectedBox } from "../../model/types";
-import { hasVisibleCanvasContrast, hasVisibleContrast, isVisibleBoxSize } from "./visibility";
+import { hasVisibleCanvasContrast, hasVisibleContrast } from "./visibility";
 
 let activeRgba: Uint8ClampedArray = new Uint8ClampedArray(32 * 32 * 4);
 
@@ -55,13 +55,6 @@ afterEach(() => {
 });
 
 describe("visibility", () => {
-  it("rejects boxes thinner than 6px and accepts 6px or thicker", () => {
-    expect(isVisibleBoxSize(100, 5)).toBe(false);
-    expect(isVisibleBoxSize(5, 100)).toBe(false);
-    expect(isVisibleBoxSize(6, 100)).toBe(true);
-    expect(isVisibleBoxSize(100, 6)).toBe(true);
-  });
-
   it("rejects blank and stealth low-contrast regions", () => {
     installMockCanvas(makeRgba(255, 255, 0));
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(false);
