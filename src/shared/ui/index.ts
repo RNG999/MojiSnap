@@ -1,11 +1,12 @@
-export { Button, type ButtonProps } from "./Button";
-export { Icon, type IconProps, type IconStroke } from "./Icon";
+export { Button, type ButtonProps } from "./components/Button";
+export { Icon, type IconProps, type IconStroke } from "./components/Icon";
+export { ProgressRing } from "./components/ProgressRing";
 export {
   SegmentedControl,
   type SegmentedControlProps,
   type SegmentedOption,
-} from "./SegmentedControl";
-export { ZoomImage, type ZoomImageProps } from "./ZoomImage";
+} from "./components/SegmentedControl";
+export { ZoomImage, type ZoomImageProps } from "./components/ZoomImage";
 export {
   animation,
   transitions,
@@ -20,6 +21,5 @@ export {
   progressRingIndeterminate,
   thinScrollbar,
 } from "./primitives.css";
-export { ProgressRing } from "./ProgressRing";
 export { backdropIn, checkDraw, ringSpin, summaryPop, toastIn } from "./reset.css";
 export { themeClass, vars } from "./tokens.css";

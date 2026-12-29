@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { vars } from "./tokens.css";
+import { vars } from "../tokens.css";
 
 export type IconStroke = "thin" | "base" | "bold";
 

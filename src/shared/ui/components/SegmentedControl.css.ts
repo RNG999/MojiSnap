@@ -1,6 +1,6 @@
 import { createVar, style } from "@vanilla-extract/css";
-import { transitions } from "./motion";
-import { vars } from "./tokens.css";
+import { transitions } from "../motion";
+import { vars } from "../tokens.css";
 
 export const segPadVar = createVar();
 

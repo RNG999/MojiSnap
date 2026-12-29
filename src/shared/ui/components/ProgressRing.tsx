@@ -1,5 +1,5 @@
-import { progressRing, progressRingFill, progressRingIndeterminate } from "./primitives.css";
-import { vars } from "./tokens.css";
+import { progressRing, progressRingFill, progressRingIndeterminate } from "../primitives.css";
+import { vars } from "../tokens.css";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 5.5;
 
