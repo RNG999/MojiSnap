@@ -66,10 +66,16 @@ function buildSearchProjection(text: string): SearchProjection {
       return [];
     }
     const end = index + segment.length;
-    return Array.from(norm, (ch) => ({ ch, start: index, end }));
+    // UTF-16 コード単位ごとに原文スパンを対応付け、サロゲートペア（𠮷・𠮟・絵文字等）でも
+    // skeleton.length === origStarts.length === origEnds.length を厳密に保つ
+    return Array.from({ length: norm.length }, (_, offset) => ({
+      cu: norm.charAt(offset),
+      start: index,
+      end,
+    }));
   });
   return {
-    skeleton: entries.map((e) => e.ch).join(""),
+    skeleton: entries.map((e) => e.cu).join(""),
     origStarts: entries.map((e) => e.start),
     origEnds: entries.map((e) => e.end),
   };

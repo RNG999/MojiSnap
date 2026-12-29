@@ -46,6 +46,14 @@ describe("clip search engine", () => {
     expect(segments.filter((s) => s.matched).map((s) => s.text)).toEqual(["㈱", "ﬃ", "か\u3099"]);
   });
 
+  it("tracks exact UTF-16 spans across astral surrogate-pair characters (𠮷, 𠮟, emoji)", () => {
+    const text = "𠮷野家で𠮟られた😀テスト";
+    const spans = findMatchSpans(text, "野家 𠮟 てすと");
+    const segments = sliceHighlightSegments(text, spans);
+    expect(segments.map((s) => s.text).join("")).toBe(text);
+    expect(segments.filter((s) => s.matched).map((s) => s.text)).toEqual(["野家", "𠮟", "テスト"]);
+  });
+
   it("returns empty spans when query is empty or any AND token misses", () => {
     expect(findMatchSpans("吾輩は猫である", "")).toEqual([]);
     expect(findMatchSpans("吾輩は猫である", "猫 存在しない")).toEqual([]);
