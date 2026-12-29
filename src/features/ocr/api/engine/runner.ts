@@ -1,5 +1,5 @@
 import { interpretAsync } from "../../../../shared/model";
-import type { DirMode } from "../../model/direction";
+import type { DirMode } from "../../../../entities/ocr";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCb } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS } from "../cache/opfs";

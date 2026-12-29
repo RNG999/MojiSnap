@@ -1,7 +1,6 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { DirMode, RunningJob } from "../../../entities/ocr";
-import { nothing, type ClipId, type Maybe, type Rect } from "../../../shared/model";
-import type { ToastItem } from "../../../widgets/toast";
+import { nothing, type ClipId, type Maybe, type Rect, type ToastItem } from "../../../shared/model";
 
 export interface ActiveJobState {
   readonly cancelled: boolean;

@@ -1,6 +1,6 @@
 import { parseClipItems, type ClipItem } from "../../../entities/clip";
+import { createId } from "../../../shared/api";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { createId } from "../../../shared/lib/id";
 import { asClipId, toSafeImageDataUrl, type ClipId } from "../../../shared/model";
 
 let clipWriteQueue: Promise<void> = Promise.resolve();

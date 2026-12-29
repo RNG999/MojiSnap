@@ -23,9 +23,9 @@ function isRuleScript(rel) {
   );
 }
 
-function checkRuleScriptAst(full, rel, errors) {
-  const code = fs.readFileSync(full, "utf8");
-  const { program } = parseSync(full, code);
+export function checkRuleScriptSource(rel, code) {
+  const errors = [];
+  const { program } = parseSync(rel, code, { sourceType: "module" });
   walkAst(program, (node) => {
     if (node.type === "Literal" && typeof node.value === "string") {
       if (INLINE_PATH_RE.test(node.value)) {
@@ -40,9 +40,10 @@ function checkRuleScriptAst(full, rel, errors) {
       );
     }
   });
+  return errors;
 }
 
-function validatePathList(rel, sectionName, paths, errors) {
+function validatePathList(rel, sectionName, paths, exists, errors) {
   if (!Array.isArray(paths)) {
     errors.push(`${rel} [${sectionName}]: "paths" must be an array`);
     return;
@@ -58,7 +59,7 @@ function validatePathList(rel, sectionName, paths, errors) {
         `${rel} [${sectionName}]: test file "${targetPath}" cannot be listed as an exception`,
       );
     }
-    if (!fs.existsSync(path.join(ROOT_DIR, targetPath))) {
+    if (!exists(targetPath)) {
       errors.push(
         `${rel} [${sectionName}]: path "${targetPath}" does not exist (remove dead entry)`,
       );
@@ -66,15 +67,22 @@ function validatePathList(rel, sectionName, paths, errors) {
   }
 }
 
-function checkConfigFile(full, errors) {
-  const rel = path.relative(ROOT_DIR, full);
-  const matchingScript = full.replace(/\.toml$/u, ".mjs");
-  if (!fs.existsSync(matchingScript)) {
-    errors.push(`${rel}: missing sibling lint script "${path.basename(matchingScript)}"`);
-    return;
+export function checkConfigSource(
+  rel,
+  content,
+  {
+    hasSiblingScript = true,
+    exists = (targetPath) => fs.existsSync(path.join(ROOT_DIR, targetPath)),
+  } = {},
+) {
+  const errors = [];
+  if (!hasSiblingScript) {
+    const matchingScript = path.basename(rel).replace(/\.toml$/u, ".mjs");
+    errors.push(`${rel}: missing sibling lint script "${matchingScript}"`);
+    return errors;
   }
 
-  const parsed = parseToml(fs.readFileSync(full, "utf8"), rel);
+  const parsed = parseToml(content, rel);
   for (const [sectionName, value] of Object.entries(parsed)) {
     if (!ALLOWED_CONFIG_SECTIONS.has(sectionName)) {
       errors.push(
@@ -87,23 +95,20 @@ function checkConfigFile(full, errors) {
         errors.push(`${rel} [${sectionName}]: disallowed key "${key}" (only "paths" is allowed)`);
       }
     }
-    validatePathList(rel, sectionName, value?.paths, errors);
+    validatePathList(rel, sectionName, value?.paths, exists, errors);
   }
+  return errors;
 }
 
-function checkNoInlineSuppressions(allSrcFiles, errors) {
-  for (const full of allSrcFiles) {
-    if (!full.endsWith(".ts") && !full.endsWith(".tsx")) {
-      continue;
-    }
-    const rel = path.relative(ROOT_DIR, full);
-    const lines = fs.readFileSync(full, "utf8").split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      if (INLINE_SUPPRESSION_RE.test(lines[i])) {
-        errors.push(`${rel}:${i + 1}: inline lint/type suppression comment is forbidden`);
-      }
+export function checkInlineSuppressionsSource(rel, content) {
+  const errors = [];
+  const lines = content.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (INLINE_SUPPRESSION_RE.test(lines[i])) {
+      errors.push(`${rel}:${i + 1}: inline lint/type suppression comment is forbidden`);
     }
   }
+  return errors;
 }
 
 export function checkMetaLint(allSrcFiles) {
@@ -111,12 +116,24 @@ export function checkMetaLint(allSrcFiles) {
   for (const full of walkFiles(LINT_DIR)) {
     const rel = path.relative(ROOT_DIR, full);
     if (isRuleScript(rel)) {
-      checkRuleScriptAst(full, rel, errors);
+      errors.push(...checkRuleScriptSource(rel, fs.readFileSync(full, "utf8")));
     }
   }
   for (const configPath of findConfigFiles(LINT_DIR)) {
-    checkConfigFile(configPath, errors);
+    const rel = path.relative(ROOT_DIR, configPath);
+    const matchingScript = configPath.replace(/\.toml$/u, ".mjs");
+    errors.push(
+      ...checkConfigSource(rel, fs.readFileSync(configPath, "utf8"), {
+        hasSiblingScript: fs.existsSync(matchingScript),
+      }),
+    );
   }
-  checkNoInlineSuppressions(allSrcFiles, errors);
+  for (const full of allSrcFiles) {
+    if (!full.endsWith(".ts") && !full.endsWith(".tsx")) {
+      continue;
+    }
+    const rel = path.relative(ROOT_DIR, full);
+    errors.push(...checkInlineSuppressionsSource(rel, fs.readFileSync(full, "utf8")));
+  }
   return errors;
 }

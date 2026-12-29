@@ -236,13 +236,13 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
   it("privacy: enforces noninterference (GET-only omit fetch in opfs, bans body/POST/WebSocket/sendBeacon)", () => {
     const unauthorizedFetch = parseFixture("src/app/api/leak.ts", 'fetch("https://evil.test");');
     const postInOpfs = parseFixture(
-      "src/entities/ocr/api/cache/opfs.ts",
+      "src/features/ocr/api/cache/opfs.ts",
       'fetch(url, { method: "POST", body: "secret", credentials: "omit" });',
     );
     const ws = parseFixture("src/app/api/ws.ts", 'new WebSocket("wss://evil.test");');
     const beacon = parseFixture("src/app/api/b.ts", 'navigator.sendBeacon("https://evil.test");');
     const safeOpfs = parseFixture(
-      "src/entities/ocr/api/cache/opfs.ts",
+      "src/features/ocr/api/cache/opfs.ts",
       'fetch(url, { mode: "cors", credentials: "omit" });',
     );
     expect(checkPrivacyNoninterference([unauthorizedFetch]).length).toBe(2);

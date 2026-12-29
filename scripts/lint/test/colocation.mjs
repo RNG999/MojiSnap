@@ -4,9 +4,9 @@ import { ROOT_DIR } from "../shared/files.mjs";
 
 const CO_LOCATED_TEST_RE = /\.(test|pbt|fuzz)\.(ts|tsx)$/u;
 
-export function checkTestColocation(allFiles) {
+export function checkTestColocation(allFiles, { exists = fs.existsSync } = {}) {
   const errors = [];
-  if (fs.existsSync(path.join(ROOT_DIR, "tests"))) {
+  if (exists(path.join(ROOT_DIR, "tests"))) {
     errors.push("tests/: top-level tests/ directory is forbidden (co-locate tests beside sources)");
   }
 
@@ -21,7 +21,7 @@ export function checkTestColocation(allFiles) {
       continue;
     }
     const base = full.replace(CO_LOCATED_TEST_RE, "");
-    const hasSource = fs.existsSync(`${base}.ts`) || fs.existsSync(`${base}.tsx`);
+    const hasSource = exists(`${base}.ts`) || exists(`${base}.tsx`);
     if (!hasSource) {
       errors.push(
         `${rel}: missing co-located implementation file (${path.relative(ROOT_DIR, base)}.ts{,x})`,

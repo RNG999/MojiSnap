@@ -9,12 +9,12 @@ import {
 } from "../../../../shared/model";
 import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../../config/assets";
 import { nms } from "../../lib/deim/nms";
-import { getCtx2d } from "../../lib/image/canvas";
 import { isVisibleBoxSize } from "../../lib/image/box";
-import { hasVisibleContrast } from "../../lib/image/visibility";
 import type { DetectedBox, ProgressCb } from "../../model/types";
 import { getClassNames } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
+import { getCtx2d } from "../image/canvas";
+import { hasVisibleContrast } from "../image/visibility";
 import {
   createOrtTensor,
   extractInputHW,

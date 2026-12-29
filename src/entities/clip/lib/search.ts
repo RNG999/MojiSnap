@@ -44,11 +44,7 @@ export function normalizeSearchUnit(input: string): string {
  * 検索クエリを空白（半角・全角・改行）区切りでトークン化し、重複を除いた正規化語列を返す。
  */
 export function tokenizeSearchQuery(query: string): readonly string[] {
-  const trimmed = query.trim();
-  if (!trimmed) {
-    return [];
-  }
-  const normalized = trimmed
+  const normalized = query
     .split(/\s+/u)
     .map(normalizeSearchUnit)
     .filter((token) => token.length > 0);
@@ -62,9 +58,6 @@ export function tokenizeSearchQuery(query: string): readonly string[] {
 function buildSearchProjection(text: string): SearchProjection {
   const entries = Array.from(GRAPHEME_SEGMENTER.segment(text)).flatMap(({ segment, index }) => {
     const norm = normalizeSearchUnit(segment);
-    if (norm.length === 0) {
-      return [];
-    }
     const end = index + segment.length;
     // UTF-16 コード単位ごとに原文スパンを対応付け、サロゲートペア（𠮷・𠮟・絵文字等）でも
     // skeleton.length === origStarts.length === origEnds.length を厳密に保つ
@@ -85,9 +78,7 @@ function buildSearchProjection(text: string): SearchProjection {
  * 互いに素な昇順区間列への正規化（冪等可換モノイド / 結合半束）。
  */
 export function mergeSpans(spans: readonly TextSpan[]): readonly TextSpan[] {
-  const valid = spans
-    .filter((s) => s.start < s.end)
-    .toSorted((a, b) => (a.start !== b.start ? a.start - b.start : a.end - b.end));
+  const valid = spans.filter((s) => s.start < s.end).toSorted((a, b) => a.start - b.start);
 
   return valid.reduce<readonly TextSpan[]>((acc, span) => {
     const prev = acc.at(-1);

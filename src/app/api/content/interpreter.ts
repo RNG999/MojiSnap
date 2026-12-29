@@ -2,6 +2,7 @@ import { isCopySepId, parseClipItems } from "../../../entities/clip";
 import { isDirMode, parseRunningJobs } from "../../../entities/ocr";
 import {
   copyText,
+  createId,
   isContextInvalidatedError,
   safeSendRuntimeMessage,
   safeStorageLocalGet,
@@ -15,7 +16,6 @@ import {
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
 import { isRecord } from "../../../shared/lib/guard";
-import { createId } from "../../../shared/lib/id";
 import {
   fromMaybe,
   fromUndefined,

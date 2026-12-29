@@ -37,7 +37,7 @@ function readClipMaxItems() {
 }
 
 function readAllowedAssetHosts() {
-  const src = fs.readFileSync(path.join(rootDir, "src/entities/ocr/config/assets.ts"), "utf8");
+  const src = fs.readFileSync(path.join(rootDir, "src/features/ocr/config/assets.ts"), "utf8");
   const match = /ALLOWED_ASSET_HOSTS\s*=\s*new Set\(\[([^\]]+)\]\)/u.exec(src);
   if (!match) {
     throw new Error("[docs:sync] Failed to parse ALLOWED_ASSET_HOSTS from assets.ts");

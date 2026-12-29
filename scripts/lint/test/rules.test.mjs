@@ -1,0 +1,45 @@
+import path from "node:path";
+import { parseSync } from "oxc-parser";
+import { describe, expect, it } from "vitest";
+import { ROOT_DIR } from "../shared/files.mjs";
+import { checkTestColocation } from "./colocation.mjs";
+import { checkTestImports } from "./imports.mjs";
+
+function parseFixture(rel, code) {
+  const { program } = parseSync(rel, code, { sourceType: "module" });
+  return { rel, program };
+}
+
+describe("test/colocation.mjs & test/imports.mjs", () => {
+  it("colocation: rejects top-level tests/, .e2e.ts in src/, and orphan tests; allows colocated pairs", () => {
+    const testsDir = path.join(ROOT_DIR, "tests");
+    const e2eInSrc = path.join(ROOT_DIR, "src/app/flow.e2e.ts");
+    const orphanTest = path.join(ROOT_DIR, "src/shared/lib/orphan.test.ts");
+    const goodTest = path.join(ROOT_DIR, "src/shared/lib/ok.pbt.ts");
+    const goodImpl = path.join(ROOT_DIR, "src/shared/lib/ok.ts");
+
+    const errs = checkTestColocation([e2eInSrc, orphanTest, goodTest, goodImpl], {
+      exists: (p) => p === testsDir || p === goodImpl,
+    });
+    expect(errs).toHaveLength(3);
+    expect(errs[0]).toContain("top-level tests/ directory is forbidden");
+    expect(errs[1]).toContain("E2E tests must live under top-level e2e/");
+    expect(errs[2]).toContain("missing co-located implementation file");
+  });
+
+  it("imports: rejects production code importing .test/.pbt/.fuzz/.e2e modules, allows normal imports", () => {
+    const bad = parseFixture(
+      "src/app/model/a.ts",
+      `
+        import { x } from "./foo.test";
+        import { y } from "./bar.pbt.ts";
+        import { z } from "./baz.fuzz";
+        import { w } from "../../../e2e/flow.e2e";
+      `,
+    );
+    const good = parseFixture("src/app/model/b.ts", 'import { ok } from "./ok";');
+
+    expect(checkTestImports([bad])).toHaveLength(4);
+    expect(checkTestImports([good])).toEqual([]);
+  });
+});

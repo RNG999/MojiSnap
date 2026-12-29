@@ -1,9 +1,5 @@
-import {
-  recognizeNdlOcr,
-  warmNdlOcr,
-  type DirMode,
-  type OcrResultResponse,
-} from "../../../entities/ocr";
+import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
   asJobId,
