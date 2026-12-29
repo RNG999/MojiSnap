@@ -10,7 +10,6 @@ paths = [
   "src/app/api/offscreen/canvas.ts",
   "src/app/api/offscreen/clipboard.ts",
   "src/app/entrypoints/background/index.ts",
-  "src/app/entrypoints/content/ContentApp.tsx",
   "src/app/entrypoints/content/index.tsx",
   "src/app/entrypoints/offscreen/index.ts",
   "src/entities/ocr/api/cache/opfs.ts",

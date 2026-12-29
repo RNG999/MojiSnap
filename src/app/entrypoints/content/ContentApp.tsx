@@ -9,10 +9,18 @@ import type { ContentModel } from "../../model/content/state";
 interface ContentAppProps {
   readonly model: ContentModel;
   readonly now: number;
+  readonly viewportWidth: number;
+  readonly viewportHeight: number;
   readonly dispatch: (msg: ContentMsg) => void;
 }
 
-export function ContentApp({ model, now, dispatch }: ContentAppProps) {
+export function ContentApp({
+  model,
+  now,
+  viewportWidth,
+  viewportHeight,
+  dispatch,
+}: ContentAppProps) {
   return (
     <div className={themeClass}>
       {model.panel.kind === "overlay" && (
@@ -23,7 +31,7 @@ export function ContentApp({ model, now, dispatch }: ContentAppProps) {
           dragging={model.panel.drag.kind === "dragging"}
           guide={model.panel.guide}
           rect={model.panel.drag.kind === "dragging" ? just(model.panel.drag.rect) : nothing()}
-          viewportHeight={window.innerHeight}
+          viewportHeight={viewportHeight}
           onChangeDir={(dir) => dispatch({ kind: "ChangeDir", dir })}
           onTogglePanel={() => dispatch({ kind: "OverlayTogglePanel" })}
           onPointerDown={(x, y) => dispatch({ kind: "OverlayPointerDown", x, y })}
@@ -33,8 +41,8 @@ export function ContentApp({ model, now, dispatch }: ContentAppProps) {
               kind: "OverlayPointerUp",
               x,
               y,
-              viewportWidth: window.innerWidth,
-              viewportHeight: window.innerHeight,
+              viewportWidth,
+              viewportHeight,
             })
           }
           onPointerCancel={() => dispatch({ kind: "OverlayPointerCancel" })}

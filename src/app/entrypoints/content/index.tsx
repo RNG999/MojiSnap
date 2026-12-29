@@ -167,7 +167,13 @@ if (!window.mojisnapMounted) {
   const root = createRoot(mountEl);
   const render = (): void => {
     root.render(
-      <ContentApp model={program.getState()} now={Date.now()} dispatch={program.dispatch} />,
+      <ContentApp
+        model={program.getState()}
+        now={Date.now()}
+        viewportWidth={window.innerWidth}
+        viewportHeight={window.innerHeight}
+        dispatch={program.dispatch}
+      />,
     );
   };
   render();
