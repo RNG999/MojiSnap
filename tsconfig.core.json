@@ -10,14 +10,18 @@
     "src/shared/model/**/*.ts",
     "src/entities/*/config/**/*.ts",
     "src/entities/*/lib/**/*.ts",
-    "src/entities/*/model/**/*.ts"
+    "src/entities/*/model/**/*.ts",
+    "src/features/*/config/**/*.ts",
+    "src/features/*/lib/**/*.ts",
+    "src/features/*/model/**/*.ts",
+    "src/app/model/**/*.ts"
   ],
   "exclude": [
     "**/*.test.ts",
     "**/*.pbt.ts",
     "**/*.fuzz.ts",
     "src/shared/lib/id/**/*.ts",
-    "src/entities/ocr/lib/image/canvas.ts",
-    "src/entities/ocr/lib/image/visibility.ts"
+    "src/features/ocr/lib/image/canvas.ts",
+    "src/features/ocr/lib/image/visibility.ts"
   ]
 }

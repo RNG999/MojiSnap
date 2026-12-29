@@ -2,12 +2,12 @@
 
 [exceptions]
 paths = [
-  "src/entities/ocr/lib/image/canvas.ts",
-  "src/entities/ocr/api/cache/opfs.ts",
-  "src/entities/ocr/api/cache/vocab.ts",
-  "src/entities/ocr/api/ort/parseq.ts",
-  "src/entities/ocr/api/engine/interpreter.ts",
-  "src/entities/ocr/api/engine/runner.ts",
+  "src/features/ocr/lib/image/canvas.ts",
+  "src/features/ocr/api/cache/opfs.ts",
+  "src/features/ocr/api/cache/vocab.ts",
+  "src/features/ocr/api/ort/parseq.ts",
+  "src/features/ocr/api/engine/interpreter.ts",
+  "src/features/ocr/api/engine/runner.ts",
   "src/app/api/offscreen/canvas.ts",
   "src/app/api/background/offscreen.ts",
 ]

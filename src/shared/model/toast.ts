@@ -1,4 +1,4 @@
-import type { Ratio } from "../../../shared/model";
+import type { Ratio } from "./refinement";
 
 interface ToastBase {
   readonly id: string;

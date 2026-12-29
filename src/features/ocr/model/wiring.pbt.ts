@@ -9,7 +9,7 @@ import {
   type AsyncHandler,
   type Result,
 } from "../../../shared/model";
-import type { DirMode } from "./direction";
+import type { DirMode } from "../../../entities/ocr";
 import type { OcrAnswers, OcrOp, PipelineAnswers, PipelineOp } from "./ops";
 import { buildOcrPipelineProgram } from "./pipeline";
 import type { DetectedBox, ParseqPrediction } from "./types";

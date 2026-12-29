@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
-import { matchKind } from "../../../shared/model";
+import { matchKind, type ToastItem } from "../../../shared/model";
 import { Button, Icon, ProgressRing, vars } from "../../../shared/ui";
-import type { ToastItem } from "../model/types";
 import * as styles from "./ToastStack.css";
 
 interface ToastStackProps {

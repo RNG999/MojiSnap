@@ -3,19 +3,19 @@
 [exceptions]
 paths = [
   # TypedArray / 数値カーネル
-  "src/entities/ocr/lib/parseq/decoder.ts",
-  "src/entities/ocr/lib/parseq/tensor.ts",
-  "src/entities/ocr/lib/image/visibility.ts",
-  "src/entities/ocr/api/ort/deim.ts",
-  "src/entities/ocr/api/ort/parseq.ts",
+  "src/features/ocr/lib/parseq/decoder.ts",
+  "src/features/ocr/lib/parseq/tensor.ts",
+  "src/features/ocr/lib/image/visibility.ts",
+  "src/features/ocr/api/ort/deim.ts",
+  "src/features/ocr/api/ort/parseq.ts",
   # DOM / Canvas / ブラウザ I/O 境界
-  "src/entities/ocr/lib/image/canvas.ts",
+  "src/features/ocr/lib/image/canvas.ts",
   "src/app/api/offscreen/canvas.ts",
   "src/app/api/offscreen/clipboard.ts",
   "src/shared/api/clipboard/copy.ts",
-  "src/entities/ocr/api/cache/opfs.ts",
-  "src/entities/ocr/api/cache/vocab.ts",
-  "src/entities/ocr/api/ort/session.ts",
+  "src/features/ocr/api/cache/opfs.ts",
+  "src/features/ocr/api/cache/vocab.ts",
+  "src/features/ocr/api/ort/session.ts",
   # TEA / 拡張ランタイム状態シェル
   "src/shared/api/tea.ts",
   "src/shared/model/effect.ts",
@@ -23,7 +23,7 @@ paths = [
   "src/app/api/background/tab.ts",
   "src/app/api/background/offscreen.ts",
   "src/app/api/content/interpreter.ts",
-  "src/entities/ocr/api/engine/interpreter.ts",
+  "src/features/ocr/api/engine/interpreter.ts",
   "src/app/entrypoints/content/index.tsx",
   "src/app/entrypoints/offscreen/index.ts",
 ]

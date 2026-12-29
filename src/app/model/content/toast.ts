@@ -1,5 +1,4 @@
-import { clampRatio, withCmds, type Transition } from "../../../shared/model";
-import type { ToastItem } from "../../../widgets/toast";
+import { clampRatio, withCmds, type ToastItem, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
 

@@ -1,6 +1,6 @@
 import { median } from "../../../../shared/lib/math";
 import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
-import type { DirMode } from "../../model/direction";
+import type { DirMode } from "../../../../entities/ocr";
 import type { DetectedBox, OrderedLine } from "../../model/types";
 
 interface GapCut {
