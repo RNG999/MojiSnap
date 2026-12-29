@@ -145,9 +145,17 @@ describe("clip search algebraic laws (PBT)", () => {
         const segments = sliceHighlightSegments(text, spans);
         expect(segments.map((s) => s.text).join("")).toBe(text);
 
-        // No segment may contain a lone surrogate (surrogate pairs are never split)
-        for (const seg of segments) {
+        // Strict non-empty alternating partition: no empty/corrupt segments, no adjacent same-flag runs
+        if (text.length === 0) {
+          expect(segments).toEqual([]);
+        }
+        for (const [i, seg] of segments.entries()) {
+          expect(typeof seg.text).toBe("string");
+          expect(seg.text.length).toBeGreaterThan(0);
           expect(() => encodeURIComponent(seg.text)).not.toThrow();
+          if (i > 0) {
+            expect(segments[i - 1]?.matched).not.toBe(seg.matched);
+          }
         }
 
         const hasTokens = tokenizeSearchQuery(query).length > 0;

@@ -59,6 +59,30 @@ describe("clip search engine", () => {
     expect(findMatchSpans("吾輩は猫である", "猫 存在しない")).toEqual([]);
   });
 
+  it("treats regex metacharacters in queries as literals and produces exact boundary segments", () => {
+    expect(findMatchSpans("ver 1a5", "1.5")).toEqual([]);
+    expect(findMatchSpans("ver 1.5 [a+b]", "1.5 [a+b]")).toEqual([
+      { start: 4, end: 7 },
+      { start: 8, end: 13 },
+    ]);
+
+    expect(sliceHighlightSegments("", [{ start: 0, end: 1 }])).toEqual([]);
+    expect(sliceHighlightSegments("abc", [])).toEqual([{ text: "abc", matched: false }]);
+    expect(sliceHighlightSegments("abc", [{ start: 0, end: 3 }])).toEqual([
+      { text: "abc", matched: true },
+    ]);
+    expect(
+      sliceHighlightSegments("abcdef", [
+        { start: 0, end: 2 },
+        { start: 4, end: 6 },
+      ]),
+    ).toEqual([
+      { text: "ab", matched: true },
+      { text: "cd", matched: false },
+      { text: "ef", matched: true },
+    ]);
+  });
+
   it("merges overlapping and adjacent spans into sorted disjoint spans", () => {
     expect(
       mergeSpans([
@@ -76,7 +100,7 @@ describe("clip search engine", () => {
       makeClip("2", "吾輩は猫である", 200),
       makeClip("3", "ネコと犬", 300),
     ];
-    expect(filterClips(items, "").map((c) => c.id)).toEqual(["1", "2", "3"]);
+    expect(filterClips(items, "")).toBe(items);
     expect(filterClips(items, "ねこ").map((c) => c.id)).toEqual(["3"]);
     expect(filterClips(items, "メモ").map((c) => c.id)).toEqual(["1"]);
   });
