@@ -46,4 +46,15 @@ describe("createContentInterpreter (Handler boundary)", () => {
     vi.advanceTimersByTime(140);
     expect(dispatched).toEqual([{ kind: "DeleteClipCommitted", id }]);
   });
+
+  it("interprets FocusClipboardSearch and BlurClipboardSearch via DOM handles", () => {
+    const focusSearch = vi.fn();
+    const blurActive = vi.fn();
+    const interpreter = createContentInterpreter({ focusSearch, blurActive });
+
+    interpreter.FocusClipboardSearch({ kind: "FocusClipboardSearch" }, () => {});
+    interpreter.BlurClipboardSearch({ kind: "BlurClipboardSearch" }, () => {});
+    expect(focusSearch).toHaveBeenCalledTimes(1);
+    expect(blurActive).toHaveBeenCalledTimes(1);
+  });
 });

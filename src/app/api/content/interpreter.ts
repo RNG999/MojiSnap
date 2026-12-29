@@ -48,7 +48,14 @@ function waitUntilCleanPaint(): Promise<void> {
   });
 }
 
-export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMsg> {
+export interface ContentDomHandles {
+  readonly focusSearch: () => void;
+  readonly blurActive: () => void;
+}
+
+export function createContentInterpreter(
+  dom?: ContentDomHandles,
+): CmdInterpreter<ContentCmd, ContentMsg> {
   const toastTimers = new Map<string, ToastTimerEntry>();
 
   const clearTimers = (id: string): void => {
@@ -173,6 +180,14 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
 
     CancelToastTimers: ({ id }) => {
       clearTimers(id);
+    },
+
+    FocusClipboardSearch: () => {
+      dom?.focusSearch();
+    },
+
+    BlurClipboardSearch: () => {
+      dom?.blurActive();
     },
   };
 }

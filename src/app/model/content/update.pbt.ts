@@ -89,6 +89,8 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     .constantFrom("", "猫", "テスト 2026")
     .map((query): ContentMsg => ({ kind: "ClipboardSearchChanged", query })),
   fc.constant<ContentMsg>({ kind: "ClipboardClearSearch" }),
+  fc.constant<ContentMsg>({ kind: "ClipboardFocusSearch" }),
+  fc.constant<ContentMsg>({ kind: "ClipboardBlurSearch" }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipboardToggleSelect", id })),
   fc.constant<ContentMsg>({ kind: "ClipboardClearSelection" }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipboardTogglePreview", id })),

@@ -38,6 +38,8 @@ export type ContentMsg =
   | { readonly kind: "OverlayHideGuide" }
   | { readonly kind: "ClipboardSearchChanged"; readonly query: string }
   | { readonly kind: "ClipboardClearSearch" }
+  | { readonly kind: "ClipboardFocusSearch" }
+  | { readonly kind: "ClipboardBlurSearch" }
   | { readonly kind: "ClipboardToggleSelect"; readonly id: ClipId }
   | { readonly kind: "ClipboardClearSelection" }
   | { readonly kind: "ClipboardTogglePreview"; readonly id: ClipId }

@@ -13,6 +13,7 @@ import {
 } from "../../../shared/model";
 import {
   batchCopyClipboard,
+  blurClipboardSearch,
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
   clearClipboardSearch,
@@ -21,6 +22,7 @@ import {
   closeClipboardZoom,
   commitDeleteClip,
   copyClipboardOne,
+  focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
   setClipboardSearch,
@@ -150,6 +152,8 @@ export function updateContent(
 
     ClipboardSearchChanged: ({ query }) => setClipboardSearch(model, query),
     ClipboardClearSearch: () => clearClipboardSearch(model),
+    ClipboardFocusSearch: () => focusClipboardSearch(model),
+    ClipboardBlurSearch: () => blurClipboardSearch(model),
     ClipboardToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
     ClipboardClearSelection: () => clearClipboardSelection(model),
     ClipboardTogglePreview: ({ id }) => toggleClipboardPreview(model, id),
@@ -222,7 +226,7 @@ function resolveClipboardEscapeFallback(
   if (searchQuery.length > 0) {
     return just({ kind: "ClipboardClearSearch" });
   }
-  return isEditing ? nothing() : just({ kind: "CloseClipboard" });
+  return just(isEditing ? { kind: "ClipboardBlurSearch" } : { kind: "CloseClipboard" });
 }
 
 function resolveClipboardKey(
@@ -230,6 +234,7 @@ function resolveClipboardKey(
   hasModifier: boolean,
   panel: Extract<ContentModel["panel"], { readonly kind: "clipboard" }>,
   isEditing: boolean,
+  hasSearchInput: boolean,
 ): Maybe<ContentMsg> {
   if (key === "Escape") {
     const closeOrClearSearch = resolveClipboardEscapeFallback(panel.searchQuery, isEditing);
@@ -243,13 +248,14 @@ function resolveClipboardKey(
       panel.zoomedThumbnail,
     );
   }
-  if (
-    !isEditing &&
-    panel.zoomedThumbnail.kind === "nothing" &&
-    !hasModifier &&
-    key.toLowerCase() === "s"
-  ) {
+  if (isEditing || panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {
+    return nothing();
+  }
+  if (key.toLowerCase() === "s") {
     return just({ kind: "OpenOverlay" });
+  }
+  if (key === "/" && hasSearchInput) {
+    return just({ kind: "ClipboardFocusSearch" });
   }
   return nothing();
 }
@@ -262,7 +268,14 @@ export function resolveKeydownMsg(
 ): Maybe<ContentMsg> {
   return matchKind(model.panel, {
     overlay: (panel) => resolveOverlayKey(key, hasModifier, panel, model.dir),
-    clipboard: (panel) => resolveClipboardKey(key, hasModifier, panel, isEditing),
+    clipboard: (panel) =>
+      resolveClipboardKey(
+        key,
+        hasModifier,
+        panel,
+        isEditing,
+        model.clips.length > 0 || panel.searchQuery.length > 0,
+      ),
     closed: () =>
       key === "Escape" && Object.values(model.activeJobs).some((j) => !j.cancelled)
         ? just({ kind: "CancelLatestActiveJob" })

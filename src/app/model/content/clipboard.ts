@@ -28,6 +28,20 @@ export function clearClipboardSearch(model: ContentModel): Transition<ContentMod
   return noCmd({ ...model, panel: { ...model.panel, searchQuery: "" } });
 }
 
+export function focusClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  return withCmds(model, [{ kind: "FocusClipboardSearch" }]);
+}
+
+export function blurClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  return withCmds(model, [{ kind: "BlurClipboardSearch" }]);
+}
+
 export function toggleClipboardSelect(
   model: ContentModel,
   id: ClipId,

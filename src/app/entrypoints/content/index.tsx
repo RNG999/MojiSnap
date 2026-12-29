@@ -119,38 +119,10 @@ function bindGlobalKeydown(
       if (e.isComposing) {
         return;
       }
-      const state = program.getState();
       const hasModifier = e.metaKey || e.ctrlKey || e.altKey;
       const isEditing =
         isEditableElement(shadow.activeElement) || isEditableElement(document.activeElement);
-
-      if (
-        !isEditing &&
-        !hasModifier &&
-        e.key === "/" &&
-        state.panel.kind === "clipboard" &&
-        state.panel.zoomedThumbnail.kind === "nothing"
-      ) {
-        const input = shadow.querySelector<HTMLInputElement>('input[type="search"]');
-        if (input) {
-          e.preventDefault();
-          e.stopPropagation();
-          input.focus();
-          return;
-        }
-      }
-
-      const msg = resolveKeydownMsg(state, e.key, hasModifier, isEditing);
-      if (
-        msg.kind === "nothing" &&
-        e.key === "Escape" &&
-        shadow.activeElement instanceof HTMLElement
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-        shadow.activeElement.blur();
-        return;
-      }
+      const msg = resolveKeydownMsg(program.getState(), e.key, hasModifier, isEditing);
       maybe(
         undefined,
         (action) => {
@@ -179,7 +151,16 @@ if (!window.mojisnapMounted) {
   const program = startProgram({
     init: [INITIAL_CONTENT_MODEL, [{ kind: "HydrateStorage" }]],
     update: updateContent,
-    interpreter: createContentInterpreter(),
+    interpreter: createContentInterpreter({
+      focusSearch: () => {
+        shadow.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+      },
+      blurActive: () => {
+        if (shadow.activeElement instanceof HTMLElement) {
+          shadow.activeElement.blur();
+        }
+      },
+    }),
   });
   bindSubscriptions(program, shadow);
 

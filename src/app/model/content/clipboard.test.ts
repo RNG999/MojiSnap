@@ -3,6 +3,7 @@ import type { ClipItem } from "../../../entities/clip";
 import { asClipId, just, nothing } from "../../../shared/model";
 import {
   batchCopyClipboard,
+  blurClipboardSearch,
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
   clearClipboardSearch,
@@ -11,6 +12,7 @@ import {
   closeClipboardZoom,
   commitDeleteClip,
   copyClipboardOne,
+  focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
   setClipboardSearch,
@@ -153,6 +155,8 @@ describe("content clipboard transitions", () => {
     const closed = INITIAL_CONTENT_MODEL;
     expect(setClipboardSearch(closed, "q")).toEqual([closed, []]);
     expect(clearClipboardSearch(closed)).toEqual([closed, []]);
+    expect(focusClipboardSearch(closed)).toEqual([closed, []]);
+    expect(blurClipboardSearch(closed)).toEqual([closed, []]);
     expect(toggleClipboardSelect(closed, c1)).toEqual([closed, []]);
     expect(clearClipboardSelection(closed)).toEqual([closed, []]);
     expect(toggleClipboardPreview(closed, c1)).toEqual([closed, []]);
