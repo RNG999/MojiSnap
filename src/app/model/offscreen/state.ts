@@ -1,0 +1,21 @@
+import type { JobId } from "../../../shared/model";
+
+export type OffscreenActiveJob =
+  | { readonly kind: "idle" }
+  | {
+      readonly kind: "running";
+      readonly jobId: JobId;
+      readonly tabId: number;
+      readonly lastProgressSentAt: number;
+      readonly lastProgressStatus: string;
+    };
+
+export interface OffscreenModel {
+  readonly active: OffscreenActiveJob;
+  readonly cancelledJobIds: readonly JobId[];
+}
+
+export const INITIAL_OFFSCREEN_MODEL: OffscreenModel = {
+  active: { kind: "idle" },
+  cancelledJobIds: [],
+};

@@ -7,6 +7,7 @@ import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
+import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
@@ -27,6 +28,7 @@ import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
+import { checkMealyTestObligation } from "./test/mealytest.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
@@ -43,7 +45,9 @@ const errors = [
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
   ...checkWireTestObligation(parsedFiles),
+  ...checkMealyTestObligation(parsedFiles),
   ...checkHandlerBoundary(parsedFiles),
+  ...checkTypedChannels(parsedFiles),
   ...checkNoDirectIo(parsedFiles),
   ...checkEffectPurity(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),

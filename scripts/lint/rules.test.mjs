@@ -9,6 +9,7 @@ import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
+import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
@@ -22,6 +23,7 @@ import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
+import { checkMealyTestObligation } from "./test/mealytest.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 function parseFixture(rel, code) {
@@ -190,6 +192,27 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
       "export const w = createWire({});",
     );
     expect(checkWireTestObligation([untestedWire]).length).toBe(1);
+  });
+
+  it("mealytest: requires co-located .pbt.ts for modules defining Mealy update transitions", () => {
+    const untestedMealy = parseFixture(
+      "src/app/model/untested/update.ts",
+      "export function updateFoo(m: S, msg: M): Transition<S, C> { return [m, []]; }",
+    );
+    expect(checkMealyTestObligation([untestedMealy]).length).toBe(1);
+  });
+
+  it("channels: requires explicit type argument on chrome.*.sendMessage calls", () => {
+    const untyped = parseFixture(
+      "src/app/entrypoints/x.ts",
+      'chrome.runtime.sendMessage({ type: "ocr:warm" });',
+    );
+    const typed = parseFixture(
+      "src/app/entrypoints/y.ts",
+      'chrome.runtime.sendMessage<ContentToBgMsg>({ type: "ocr:warm" });',
+    );
+    expect(checkTypedChannels([untyped]).length).toBe(1);
+    expect(checkTypedChannels([typed])).toEqual([]);
   });
 
   it("stale exception detection: reports when an exempted file has zero violations", () => {
