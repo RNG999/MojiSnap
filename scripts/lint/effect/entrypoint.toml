@@ -1,3 +1,4 @@
-# Content entrypoint の TEA / Effect 境界
+# Content entrypoint / View 層の TEA・Effect 境界
 [options]
 content_entrypoint_dir = "src/app/entrypoints/content/"
+view_dirs = ["src/widgets/", "src/shared/ui/"]

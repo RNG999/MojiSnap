@@ -52,7 +52,6 @@ export type ContentMsg =
   | { readonly kind: "ClipboardClearBatchCopied" }
   | { readonly kind: "ClipboardZoom"; readonly src: string }
   | { readonly kind: "ClipboardCloseZoom" }
-  | { readonly kind: "SelectRect"; readonly rect: Rect; readonly overlapsToast: boolean }
   | {
       readonly kind: "CleanPaintReady";
       readonly jobId: string;

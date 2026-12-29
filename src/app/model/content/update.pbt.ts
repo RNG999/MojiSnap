@@ -111,9 +111,6 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
 
 const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
-    .record({ rect: arbRect, overlapsToast: fc.boolean() })
-    .map((p): ContentMsg => ({ kind: "SelectRect", ...p })),
-  fc
     .record({ jobId: arbJobId, rect: arbRect, overlapsToast: fc.boolean() })
     .map((p): ContentMsg => ({ kind: "CleanPaintReady", ...p })),
   arbJobId.map((jobId): ContentMsg => ({ kind: "OcrCaptured", jobId })),

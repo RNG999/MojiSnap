@@ -158,10 +158,14 @@ describe("TEA updateContent", () => {
     );
     expect(updateContent(cb, { kind: "DeleteClipCommitted", id: c1 })[0].clips).toEqual([]);
 
-    const [s1, s1Cmds] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "SelectRect",
-      rect: { x: 0, y: 0, width: 40, height: 40 },
-      overlapsToast: false,
+    const [s0] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenOverlay" });
+    const [sDown] = updateContent(s0, { kind: "OverlayPointerDown", x: 0, y: 0 });
+    const [s1, s1Cmds] = updateContent(sDown, {
+      kind: "OverlayPointerUp",
+      x: 40,
+      y: 40,
+      viewportWidth: 1280,
+      viewportHeight: 800,
     });
     expect(s1Cmds[0]?.kind).toBe("WaitCleanPaint");
     const [s2, s2Cmds] = updateContent(s1, {

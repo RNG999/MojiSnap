@@ -1,6 +1,6 @@
 import { walkAst } from "../shared/ast.mjs";
 
-const EFFECT_TYPE_NAME_RE = /(?:Op|Cmd)$/u;
+const EFFECT_TYPE_NAME_RE = /(?:Op|Cmd|Msg)$/u;
 
 function collectDeclaredEffects(program) {
   const specs = [];

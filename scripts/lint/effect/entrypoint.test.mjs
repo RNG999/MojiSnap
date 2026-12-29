@@ -25,4 +25,22 @@ describe("checkContentEntrypointBoundary", () => {
     expect(checkContentEntrypointBoundary([badKey]).length).toBe(1);
     expect(checkContentEntrypointBoundary([okWiring, otherFile])).toEqual([]);
   });
+
+  it("forbids window/document.addEventListener in View layers", () => {
+    const badWin = parseFixture(
+      "src/widgets/clipboard/ui/Bad.tsx",
+      'window.addEventListener("keydown", () => {});',
+    );
+    const badDoc = parseFixture(
+      "src/shared/ui/components/Bad.tsx",
+      'document.addEventListener("click", () => {});',
+    );
+    const okEntry = parseFixture(
+      "src/app/entrypoints/content/index.tsx",
+      'window.addEventListener("keydown", () => {});',
+    );
+    expect(checkContentEntrypointBoundary([badWin]).length).toBe(1);
+    expect(checkContentEntrypointBoundary([badDoc]).length).toBe(1);
+    expect(checkContentEntrypointBoundary([okEntry])).toEqual([]);
+  });
 });
