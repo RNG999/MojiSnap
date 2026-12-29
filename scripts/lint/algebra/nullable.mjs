@@ -1,4 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadExceptionSet } from "../shared/config.mjs";
+
+const ALLOWED_UNDEFINED_FILES = loadExceptionSet(import.meta.url);
 
 function hasUndefinedUnionMember(typeNode) {
   if (!typeNode || typeof typeNode !== "object") {
@@ -18,30 +21,23 @@ function hasUndefinedUnionMember(typeNode) {
   return false;
 }
 
-function checkUnionType(rel, node, isModel, errors) {
+function checkUnionType(rel, node, allowUndefined, errors) {
   if (node.types.some((t) => t.type === "TSNullKeyword")) {
     errors.push(`${rel}: null 型ユニオンは禁止です（Maybe<T> を使用してください）`);
   }
-  if (
-    isModel &&
-    rel !== "src/shared/model/maybe.ts" &&
-    node.types.some((t) => t.type === "TSUndefinedKeyword")
-  ) {
-    errors.push(`${rel}: model/ 内で '| undefined' は禁止です（Maybe<T> を使用してください）`);
+  if (!allowUndefined && node.types.some((t) => t.type === "TSUndefinedKeyword")) {
+    errors.push(`${rel}: '| undefined' は禁止です（Maybe<T> を使用してください）`);
   }
 }
 
-export function checkAlgebraTypes(parsedFiles) {
+export function checkNoNullable(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    const isModel = /\/model\//u.test(rel);
+    const allowUndefined = ALLOWED_UNDEFINED_FILES.has(rel);
+
     walkAst(program, (node) => {
-      if (node.type === "SwitchStatement") {
-        errors.push(`${rel}: switch 文は禁止です（matchKind / matchBy を使用してください）`);
-      } else if (isModel && node.type === "ThrowStatement") {
-        errors.push(`${rel}: model/ 内で throw は禁止です（Result<T, E> を返してください）`);
-      } else if (node.type === "TSUnionType") {
-        checkUnionType(rel, node, isModel, errors);
+      if (node.type === "TSUnionType") {
+        checkUnionType(rel, node, allowUndefined, errors);
       } else if (
         node.type === "FunctionDeclaration" ||
         node.type === "FunctionExpression" ||

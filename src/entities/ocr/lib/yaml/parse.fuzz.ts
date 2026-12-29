@@ -12,13 +12,14 @@ describe("yaml-parser (Fuzz)", () => {
     );
   });
 
-  it("parseMojiYaml either returns string[] or throws expected Error", () => {
+  it("parseMojiYaml always returns ok(string[]) or err(string) without throwing", () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 500 }), (input) => {
-        try {
-          expect(Array.isArray(parseMojiYaml(input))).toBe(true);
-        } catch (err) {
-          expect(err).toBeInstanceOf(Error);
+        const res = parseMojiYaml(input);
+        if (res.ok) {
+          expect(Array.isArray(res.value)).toBe(true);
+        } else {
+          expect(typeof res.error).toBe("string");
         }
       }),
       { numRuns: 500 },

@@ -1,4 +1,4 @@
-import type { HistoryItem, JoinSepId } from "../../../entities/clip";
+import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import type { ClipId, Maybe, Rect } from "../../../shared/model";
 
@@ -6,12 +6,12 @@ export type ContentMsg =
   | {
       readonly kind: "StorageHydrated";
       readonly dir: Maybe<DirMode>;
-      readonly joinSepId: Maybe<JoinSepId>;
-      readonly historyItems: Maybe<readonly HistoryItem[]>;
+      readonly copySepId: Maybe<CopySepId>;
+      readonly clips: Maybe<readonly ClipItem[]>;
       readonly runningJobs: Maybe<readonly RunningJob[]>;
     }
-  | { readonly kind: "HistoryChanged"; readonly items: readonly HistoryItem[] }
-  | { readonly kind: "JoinSepChanged"; readonly joinSepId: JoinSepId }
+  | { readonly kind: "ClipsChanged"; readonly items: readonly ClipItem[] }
+  | { readonly kind: "CopySepChanged"; readonly copySepId: CopySepId }
   | { readonly kind: "RunningJobsChanged"; readonly jobs: readonly RunningJob[] }
   | { readonly kind: "ToggleOverlay" }
   | { readonly kind: "OpenOverlay" }
@@ -20,10 +20,10 @@ export type ContentMsg =
   | { readonly kind: "OpenClipboard" }
   | { readonly kind: "CloseClipboard" }
   | { readonly kind: "ChangeDir"; readonly dir: DirMode }
-  | { readonly kind: "ChangeJoinSep"; readonly joinSepId: JoinSepId }
-  | { readonly kind: "DeleteHistoryItem"; readonly id: ClipId }
-  | { readonly kind: "DeleteHistoryItemCommitted"; readonly id: ClipId }
-  | { readonly kind: "ClearHistory" }
+  | { readonly kind: "ChangeCopySep"; readonly copySepId: CopySepId }
+  | { readonly kind: "DeleteClip"; readonly id: ClipId }
+  | { readonly kind: "DeleteClipCommitted"; readonly id: ClipId }
+  | { readonly kind: "ClearClips" }
   | { readonly kind: "OverlayTogglePanel" }
   | { readonly kind: "OverlayPointerDown"; readonly x: number; readonly y: number }
   | { readonly kind: "OverlayPointerMove"; readonly x: number; readonly y: number }
@@ -40,12 +40,12 @@ export type ContentMsg =
   | { readonly kind: "ClipboardClearSelection" }
   | { readonly kind: "ClipboardTogglePreview"; readonly id: ClipId }
   | { readonly kind: "ClipboardClosePreview" }
-  | { readonly kind: "ClipboardCopyOne"; readonly item: HistoryItem }
+  | { readonly kind: "ClipboardCopyOne"; readonly item: ClipItem }
   | { readonly kind: "ClipboardCopiedOne"; readonly id: ClipId }
   | { readonly kind: "ClipboardClearCopiedOne"; readonly id: ClipId }
-  | { readonly kind: "ClipboardJoinCopy" }
-  | { readonly kind: "ClipboardJoinedCopied"; readonly charCount: number }
-  | { readonly kind: "ClipboardClearJoinedCopied" }
+  | { readonly kind: "ClipboardBatchCopy" }
+  | { readonly kind: "ClipboardBatchCopied"; readonly charCount: number }
+  | { readonly kind: "ClipboardClearBatchCopied" }
   | { readonly kind: "ClipboardZoom"; readonly src: string }
   | { readonly kind: "ClipboardCloseZoom" }
   | { readonly kind: "SelectRect"; readonly rect: Rect; readonly overlapsToast: boolean }

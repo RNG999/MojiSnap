@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { isJoinSepId, parseHistoryItems } from "../../../entities/clip";
+import { isCopySepId, parseClipItems } from "../../../entities/clip";
 import { DIR_MODES, parseRunningJobs } from "../../../entities/ocr";
 import {
   isOwnExtensionSender,
@@ -8,8 +8,8 @@ import {
   type RunningProgram,
 } from "../../../shared/api";
 import {
-  HISTORY_STORAGE_KEY,
-  JOIN_SEP_STORAGE_KEY,
+  COPY_SEP_STORAGE_KEY,
+  CLIP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
 import { createContentInterpreter } from "../../api/content/interpreter";
@@ -17,7 +17,7 @@ import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
 import { updateContent } from "../../model/content/update";
 import type { RuntimeMessage } from "../../model/messages";
-import { App } from "./ContentApp";
+import { ContentApp } from "./ContentApp";
 
 // scripts/build.mjs の inlineContentCssPlugin が vanilla-extract 出力 CSS へ置換する
 const INLINE_CSS = "__MOJISNAP_INLINE_CSS__";
@@ -80,16 +80,16 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
     if (areaName !== "local") {
       return;
     }
-    if (changes[HISTORY_STORAGE_KEY]) {
+    if (changes[CLIP_STORAGE_KEY]) {
       program.dispatch({
-        kind: "HistoryChanged",
-        items: parseHistoryItems(changes[HISTORY_STORAGE_KEY].newValue),
+        kind: "ClipsChanged",
+        items: parseClipItems(changes[CLIP_STORAGE_KEY].newValue),
       });
     }
-    if (changes[JOIN_SEP_STORAGE_KEY] && isJoinSepId(changes[JOIN_SEP_STORAGE_KEY].newValue)) {
+    if (changes[COPY_SEP_STORAGE_KEY] && isCopySepId(changes[COPY_SEP_STORAGE_KEY].newValue)) {
       program.dispatch({
-        kind: "JoinSepChanged",
-        joinSepId: changes[JOIN_SEP_STORAGE_KEY].newValue,
+        kind: "CopySepChanged",
+        copySepId: changes[COPY_SEP_STORAGE_KEY].newValue,
       });
     }
   });
@@ -207,7 +207,7 @@ if (!window.mojisnapMounted) {
 
   const root = createRoot(mountEl);
   const render = (): void => {
-    root.render(<App model={program.getState()} dispatch={program.dispatch} />);
+    root.render(<ContentApp model={program.getState()} dispatch={program.dispatch} />);
   };
   render();
   program.subscribe(render);

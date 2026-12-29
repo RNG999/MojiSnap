@@ -1,9 +1,9 @@
 export type {
   ClipId,
   DirMode,
-  HistoryItem,
+  ClipItem,
   JobId,
-  JoinSepId,
+  CopySepId,
   Ratio,
   Rect,
   RunningJob,

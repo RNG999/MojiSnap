@@ -8,7 +8,7 @@ describe("recognizeOcrProgram", () => {
     const res = await interpretAsync(recognizeOcrProgram("auto", 200, 100), {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => false,
-      EnsureConfigs: async () => ok(undefined),
+      EnsureVocab: async () => ok(undefined),
       DetectLines: async () => ok([]),
       RunParseq: async () => {
         parseqCalls++;

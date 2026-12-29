@@ -22,7 +22,7 @@ describe("recognizeLineProgram (cascade + TTA)", () => {
     const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
-      EnsureConfigs: async () => ok(undefined),
+      EnsureVocab: async () => ok(undefined),
       DetectLines: async () => ok([]),
       RunParseq: async ({ modelKey }) => {
         calls.push(modelKey);
@@ -42,7 +42,7 @@ describe("recognizeLineProgram (cascade + TTA)", () => {
     const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
-      EnsureConfigs: async () => ok(undefined),
+      EnsureVocab: async () => ok(undefined),
       DetectLines: async () => ok([]),
       RunParseq: async ({ modelKey }) => {
         calls.push(modelKey);
@@ -64,7 +64,7 @@ describe("recognizeLineProgram (cascade + TTA)", () => {
     const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
-      EnsureConfigs: async () => ok(undefined),
+      EnsureVocab: async () => ok(undefined),
       DetectLines: async () => ok([]),
       RunParseq: async ({ normalizeContrast }) => {
         modes.push(normalizeContrast);

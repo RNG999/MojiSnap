@@ -1,4 +1,4 @@
-const READER_OVERLAY_HOSTS = new Set(["read.amazon.co.jp", "read.amazon.com"]);
+const KINDLE_OVERLAY_HOSTS = new Set(["read.amazon.co.jp", "read.amazon.com"]);
 
 interface HiddenRecord {
   readonly el: HTMLElement;
@@ -67,9 +67,9 @@ function collectCandidates(
   }
 }
 
-export function hideReaderOverlays(): void {
-  restoreReaderOverlays();
-  if (!READER_OVERLAY_HOSTS.has(location.hostname)) {
+export function hideKindleOverlays(): void {
+  restoreKindleOverlays();
+  if (!KINDLE_OVERLAY_HOSTS.has(location.hostname)) {
     return;
   }
 
@@ -137,7 +137,7 @@ export function hideReaderOverlays(): void {
   }
 }
 
-export function restoreReaderOverlays(): void {
+export function restoreKindleOverlays(): void {
   if (hiddenOverlayRecords.length === 0) {
     return;
   }

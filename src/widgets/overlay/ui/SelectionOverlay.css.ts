@@ -1,6 +1,19 @@
-import { style } from "@vanilla-extract/css";
+import { createVar, style } from "@vanilla-extract/css";
 import { DOCK_ANCHOR_NAME } from "../../../shared/config";
 import { animation, backdropIn, transitions, vars } from "../../../shared/ui";
+
+const LAYER = {
+  guide: 1,
+  selection: 2,
+  reticle: 3,
+  dock: 4,
+} as const;
+
+const CORNER_SIZE = "10px";
+const CORNER_OFFSET = "-2px";
+const CORNER_STROKE = "2.5px";
+
+export const segPadVar = createVar();
 
 export const root = style({
   position: "fixed",
@@ -30,7 +43,7 @@ export const guideX = style({
   height: "1px",
   background: vars.color.border.strong,
   pointerEvents: "none",
-  zIndex: 1,
+  zIndex: LAYER.guide,
   transition: transitions([["opacity", "instant"]]),
 });
 
@@ -41,16 +54,14 @@ export const guideY = style({
   width: "1px",
   background: vars.color.border.strong,
   pointerEvents: "none",
-  zIndex: 1,
+  zIndex: LAYER.guide,
   transition: transitions([["opacity", "instant"]]),
 });
 
 export const reticle = style({
   position: "fixed",
-  width: "19px",
-  height: "19px",
   pointerEvents: "none",
-  zIndex: 3,
+  zIndex: LAYER.reticle,
   transition: transitions([["opacity", "instant"]]),
 });
 
@@ -60,13 +71,13 @@ export const selection = style({
   background: "transparent",
   boxShadow: `0 0 0 1px ${vars.color.accent.selection}, 0 0 0 9999px ${vars.color.backdrop.subtle}`,
   pointerEvents: "none",
-  zIndex: 2,
+  zIndex: LAYER.selection,
 });
 
 const cornerBase = style({
   position: "absolute",
-  width: "10px",
-  height: "10px",
+  width: CORNER_SIZE,
+  height: CORNER_SIZE,
   borderColor: vars.color.accent.selection,
   borderStyle: "solid",
   borderWidth: 0,
@@ -74,19 +85,39 @@ const cornerBase = style({
 
 export const cornerTl = style([
   cornerBase,
-  { top: "-2px", left: "-2px", borderTopWidth: "2.5px", borderLeftWidth: "2.5px" },
+  {
+    top: CORNER_OFFSET,
+    left: CORNER_OFFSET,
+    borderTopWidth: CORNER_STROKE,
+    borderLeftWidth: CORNER_STROKE,
+  },
 ]);
 export const cornerTr = style([
   cornerBase,
-  { top: "-2px", right: "-2px", borderTopWidth: "2.5px", borderRightWidth: "2.5px" },
+  {
+    top: CORNER_OFFSET,
+    right: CORNER_OFFSET,
+    borderTopWidth: CORNER_STROKE,
+    borderRightWidth: CORNER_STROKE,
+  },
 ]);
 export const cornerBl = style([
   cornerBase,
-  { bottom: "-2px", left: "-2px", borderBottomWidth: "2.5px", borderLeftWidth: "2.5px" },
+  {
+    bottom: CORNER_OFFSET,
+    left: CORNER_OFFSET,
+    borderBottomWidth: CORNER_STROKE,
+    borderLeftWidth: CORNER_STROKE,
+  },
 ]);
 export const cornerBr = style([
   cornerBase,
-  { bottom: "-2px", right: "-2px", borderBottomWidth: "2.5px", borderRightWidth: "2.5px" },
+  {
+    bottom: CORNER_OFFSET,
+    right: CORNER_OFFSET,
+    borderBottomWidth: CORNER_STROKE,
+    borderRightWidth: CORNER_STROKE,
+  },
 ]);
 
 export const sizeBadge = style({
@@ -112,9 +143,9 @@ export const sizeBadgeInside = style({
 
 export const dock = style({
   position: "fixed",
-  right: "20px",
-  bottom: "20px",
-  zIndex: 4,
+  right: vars.layout.edge,
+  bottom: vars.layout.edge,
+  zIndex: LAYER.dock,
   cursor: "default",
   display: "flex",
   flexDirection: "column",
@@ -164,16 +195,17 @@ export const seg = style({
   position: "relative",
   flex: 1,
   display: "flex",
-  padding: "3px",
+  vars: { [segPadVar]: "3px" },
+  padding: segPadVar,
   borderRadius: vars.radius.md,
   background: vars.color.tint.base,
 });
 
 export const segThumb = style({
   position: "absolute",
-  top: "3px",
-  bottom: "3px",
-  left: "3px",
+  top: segPadVar,
+  bottom: segPadVar,
+  left: segPadVar,
   borderRadius: vars.radius.sm,
   background: vars.color.accent.solid,
   pointerEvents: "none",

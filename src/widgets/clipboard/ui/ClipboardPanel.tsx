@@ -1,7 +1,7 @@
 import { ClipboardList, ScanText, X } from "lucide-react";
-import type { HistoryItem, JoinSepId } from "../../../entities/clip";
+import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
-import { HISTORY_MAX_ITEMS } from "../../../shared/config";
+import { CLIP_MAX_ITEMS } from "../../../shared/config";
 import {
   fromUndefined,
   maybe,
@@ -12,24 +12,24 @@ import {
 } from "../../../shared/model";
 import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
-import { HistoryCard } from "./HistoryCard";
+import { ClipCard } from "./ClipCard";
 import { ImageLightbox } from "./ImageLightbox";
-import { JoinFooter } from "./JoinFooter";
+import { ClipboardFooter } from "./ClipboardFooter";
 import { PreviewPane } from "./PreviewPane";
 import { RunningJobRow } from "./RunningJobRow";
 
 interface ClipboardPanelProps {
-  readonly items: readonly HistoryItem[];
+  readonly items: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
-  readonly joinSepId: JoinSepId;
+  readonly copySepId: CopySepId;
   readonly visible?: boolean;
   readonly selectedIds?: readonly ClipId[];
   readonly previewId?: Maybe<ClipId>;
   readonly removingIds?: readonly ClipId[];
   readonly copiedId?: Maybe<ClipId>;
-  readonly joinCopiedChars?: Maybe<number>;
+  readonly batchCopiedChars?: Maybe<number>;
   readonly zoomedImg?: Maybe<string>;
-  readonly onChangeJoinSep: (id: JoinSepId) => void;
+  readonly onChangeCopySep: (id: CopySepId) => void;
   readonly onCancelJob: (jobId: JobId) => void;
   readonly onDeleteItem: (id: ClipId) => void;
   readonly onClearAll: () => void;
@@ -39,8 +39,8 @@ interface ClipboardPanelProps {
   readonly onClearSelection?: () => void;
   readonly onTogglePreview?: (id: ClipId) => void;
   readonly onClosePreview?: () => void;
-  readonly onCopyOne?: (item: HistoryItem) => void;
-  readonly onJoinCopy?: () => void;
+  readonly onCopyOne?: (item: ClipItem) => void;
+  readonly onBatchCopy?: () => void;
   readonly onZoom?: (src: string) => void;
   readonly onCloseZoom?: () => void;
 }
@@ -48,15 +48,15 @@ interface ClipboardPanelProps {
 export function ClipboardPanel({
   items,
   runningJobs,
-  joinSepId,
+  copySepId,
   visible = true,
   selectedIds = [],
   previewId = nothing(),
   removingIds = [],
   copiedId = nothing(),
-  joinCopiedChars = nothing(),
+  batchCopiedChars = nothing(),
   zoomedImg = nothing(),
-  onChangeJoinSep,
+  onChangeCopySep,
   onCancelJob,
   onDeleteItem,
   onClearAll,
@@ -67,7 +67,7 @@ export function ClipboardPanel({
   onTogglePreview,
   onClosePreview,
   onCopyOne,
-  onJoinCopy,
+  onBatchCopy,
   onZoom,
   onCloseZoom,
 }: ClipboardPanelProps) {
@@ -78,13 +78,13 @@ export function ClipboardPanel({
   const orderMap = new Map<ClipId, number>();
   activeSelectedIds.forEach((id, idx) => orderMap.set(id, idx + 1));
 
-  const previewItem: Maybe<HistoryItem> = maybe(
+  const previewItem: Maybe<ClipItem> = maybe(
     nothing(),
     (id) => fromUndefined(orderedItems.find((it) => it.id === id)),
     previewId,
   );
   const copiedIdValue = maybe<ClipId, string>("", (id) => id, copiedId);
-  const previewItemId = maybe<HistoryItem, string>("", (item) => item.id, previewItem);
+  const previewItemId = maybe<ClipItem, string>("", (item) => item.id, previewItem);
 
   return (
     <div className={styles.anchor}>
@@ -111,9 +111,9 @@ export function ClipboardPanel({
             <span className={styles.headTitle}>クリップボード</span>
             <span
               className={styles.count}
-              title={`最新${HISTORY_MAX_ITEMS}件まで保存（古いものから自動で削除されます）`}
+              title={`最新${CLIP_MAX_ITEMS}件まで保存（古いものから自動で削除されます）`}
             >
-              {orderedItems.length} / {HISTORY_MAX_ITEMS}
+              {orderedItems.length} / {CLIP_MAX_ITEMS}
             </span>
           </div>
 
@@ -153,7 +153,7 @@ export function ClipboardPanel({
           ) : (
             <div className={styles.listInner}>
               {orderedItems.map((item) => (
-                <HistoryCard
+                <ClipCard
                   key={item.id}
                   item={item}
                   order={orderMap.get(item.id) ?? 0}
@@ -179,13 +179,13 @@ export function ClipboardPanel({
           )}
         </div>
 
-        <JoinFooter
-          joinSepId={joinSepId}
+        <ClipboardFooter
+          copySepId={copySepId}
           selectedCount={activeSelectedIds.length}
-          joinCopiedChars={joinCopiedChars}
-          onChangeJoinSep={onChangeJoinSep}
+          batchCopiedChars={batchCopiedChars}
+          onChangeCopySep={onChangeCopySep}
           onClearSelection={() => onClearSelection?.()}
-          onJoinCopy={() => onJoinCopy?.()}
+          onBatchCopy={() => onBatchCopy?.()}
         />
       </div>
 

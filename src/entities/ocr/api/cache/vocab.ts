@@ -1,4 +1,4 @@
-import { fromUndefined, type Maybe } from "../../../../shared/model";
+import { fromUndefined, ok, type Maybe, type Result } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import { parseMojiYaml, parseNdlYaml } from "../../lib/yaml/parse";
 import { getOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
@@ -16,22 +16,28 @@ export function getCharset(): readonly string[] {
 
 async function loadAndParseWithSelfHeal<T>(
   asset: OcrAssetSpec,
-  parse: (text: string) => T,
+  parse: (text: string) => Result<T, string>,
   env?: FetchResourceEnv,
 ): Promise<T> {
-  const text = await getOpfsText(asset, undefined, env);
-  try {
-    return parse(text);
-  } catch {
-    await removeOpfsEntry(asset.file);
-    const freshText = await getOpfsText(asset, undefined, env);
-    return parse(freshText);
+  const first = parse(await getOpfsText(asset, undefined, env));
+  if (first.ok) {
+    return first.value;
   }
+  await removeOpfsEntry(asset.file);
+  const second = parse(await getOpfsText(asset, undefined, env));
+  if (second.ok) {
+    return second.value;
+  }
+  throw new Error(second.error);
 }
 
-export async function ensureConfigs(env?: FetchResourceEnv): Promise<void> {
+export async function ensureVocab(env?: FetchResourceEnv): Promise<void> {
   if (!classNames) {
-    classNames = await loadAndParseWithSelfHeal(NDLOCR_ASSETS.ndlYaml, parseNdlYaml, env);
+    classNames = await loadAndParseWithSelfHeal(
+      NDLOCR_ASSETS.ndlYaml,
+      (text) => ok(parseNdlYaml(text)),
+      env,
+    );
   }
   if (!charset) {
     charset = await loadAndParseWithSelfHeal(NDLOCR_ASSETS.mojiYaml, parseMojiYaml, env);

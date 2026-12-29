@@ -1,7 +1,7 @@
 import { interpretAsync } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { DirMode, ProgressCb } from "../../model/types";
-import { ensureConfigs } from "../cache/config";
+import { ensureVocab } from "../cache/vocab";
 import { getSession } from "../ort/session";
 import { createOrtOcrInterpreter } from "./interpreter";
 
@@ -10,7 +10,7 @@ const DEFAULT_JOB_TIMEOUT_MS = 90_000;
 
 export async function warmNdlOcr(onProgress?: ProgressCb): Promise<void> {
   const fetchEnv = { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
-  await ensureConfigs(fetchEnv);
+  await ensureVocab(fetchEnv);
   await getSession("deim", "レイアウトモデル", onProgress, fetchEnv);
 }
 

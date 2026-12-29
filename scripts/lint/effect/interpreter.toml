@@ -1,0 +1,4 @@
+# Effect / TEA のインタプリタ実行を許可するランタイム境界のみ明示
+
+[exceptions]
+paths = ["src/entities/ocr/api/engine/runner.ts", "src/app/entrypoints/content/index.tsx"]

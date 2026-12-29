@@ -1,0 +1,3 @@
+# Handler 層として ./api の相対 import を許可するディレクトリセグメント
+[options]
+handler_segments = ["api", "entrypoints"]

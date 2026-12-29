@@ -1,36 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadExceptionSet } from "../shared/config.mjs";
 
-const TEST_FILE_RE = /\.(?:test|pbt|fuzz|e2e)\.ts$/u;
-
-// DOM / Canvas / TypedArray / ランタイム副作用シェルなど仕様上ミュータブルな境界ファイルのみ明示許可
-const MUTABLE_BOUNDARY_FILES = new Set([
-  // TypedArray / ML 数値カーネル
-  "src/entities/ocr/lib/parseq/decoder.ts",
-  "src/entities/ocr/lib/parseq/tensor.ts",
-  "src/entities/ocr/lib/image/visibility.ts",
-  "src/entities/ocr/api/ort/deim.ts",
-  "src/entities/ocr/api/ort/parseq.ts",
-  // DOM / Canvas / ブラウザ API 境界
-  "src/entities/ocr/lib/image/canvas.ts",
-  "src/app/api/offscreen/canvas.ts",
-  "src/app/api/offscreen/clipboard.ts",
-  "src/shared/lib/clipboard/copy.ts",
-  "src/app/api/content/reader.ts",
-  "src/entities/ocr/api/cache/opfs.ts",
-  "src/entities/ocr/api/cache/config.ts",
-  "src/entities/ocr/api/ort/session.ts",
-  // TEA / 拡張ランタイム状態シェル
-  "src/shared/api/tea.ts",
-  "src/shared/model/effect.ts",
-  "src/app/api/background/store.ts",
-  "src/app/api/background/tab.ts",
-  "src/app/api/background/offscreen.ts",
-  "src/app/api/content/interpreter.ts",
-  "src/entities/ocr/api/engine/interpreter.ts",
-  "src/app/entrypoints/background/index.ts",
-  "src/app/entrypoints/content/index.tsx",
-  "src/app/entrypoints/offscreen/index.ts",
-]);
+const MUTABLE_BOUNDARY_FILES = loadExceptionSet(import.meta.url);
 
 const GLOBAL_BANNED_ARRAY_METHODS = new Set([
   "sort",
@@ -103,9 +74,6 @@ function checkStrictImmutability(rel, node, errors) {
 export function checkImmutability(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (TEST_FILE_RE.test(rel)) {
-      continue;
-    }
     const isBoundary = MUTABLE_BOUNDARY_FILES.has(rel);
     walkAst(program, (node) => {
       checkGlobalImmutability(rel, node, errors);

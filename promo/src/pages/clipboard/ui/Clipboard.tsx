@@ -20,11 +20,11 @@ export function ClipboardSlide() {
         <ClipboardPanel
           items={SAMPLE_CLIPS}
           runningJobs={[]}
-          joinSepId="blank"
+          copySepId="blank"
           visible
           selectedIds={[SAMPLE_CLIPS[1].id, SAMPLE_CLIPS[2].id]}
           previewId={just(SAMPLE_CLIPS[2].id)}
-          onChangeJoinSep={NOOP}
+          onChangeCopySep={NOOP}
           onCancelJob={NOOP}
           onDeleteItem={NOOP}
           onClearAll={NOOP}

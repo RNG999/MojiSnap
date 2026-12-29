@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { HistoryItem } from "../../../entities/clip";
-import { HISTORY_MAX_ITEMS, HISTORY_STORAGE_KEY } from "../../../shared/config";
-import { appendHistory } from "./store";
+import type { ClipItem } from "../../../entities/clip";
+import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
+import { appendClip } from "./store";
 
 interface FakeStorage {
   readonly data: Record<string, unknown>;
 }
 
-function installFakeChromeStorage(initial: readonly HistoryItem[] = []): FakeStorage {
-  const data: Record<string, unknown> = { [HISTORY_STORAGE_KEY]: [...initial] };
+function installFakeChromeStorage(initial: readonly ClipItem[] = []): FakeStorage {
+  const data: Record<string, unknown> = { [CLIP_STORAGE_KEY]: [...initial] };
   const fakeChrome = {
     storage: {
       local: {
@@ -31,18 +31,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("appendHistory", () => {
-  it("caps history at HISTORY_MAX_ITEMS and evicts oldest items first", async () => {
+describe("appendClip", () => {
+  it("caps history at CLIP_MAX_ITEMS and evicts oldest items first", async () => {
     const store = installFakeChromeStorage();
 
-    for (let i = 1; i <= HISTORY_MAX_ITEMS + 3; i += 1) {
-      await appendHistory(`item-${i}`);
+    for (let i = 1; i <= CLIP_MAX_ITEMS + 3; i += 1) {
+      await appendClip(`item-${i}`);
     }
 
-    const saved = store.data[HISTORY_STORAGE_KEY] as HistoryItem[];
-    expect(saved).toHaveLength(HISTORY_MAX_ITEMS);
+    const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
+    expect(saved).toHaveLength(CLIP_MAX_ITEMS);
     expect(saved[0]?.text).toBe("item-4");
-    expect(saved[saved.length - 1]?.text).toBe(`item-${HISTORY_MAX_ITEMS + 3}`);
+    expect(saved[saved.length - 1]?.text).toBe(`item-${CLIP_MAX_ITEMS + 3}`);
   });
 
   it("serializes concurrent writes without losing entries and sanitizes thumb URLs", async () => {
@@ -50,12 +50,12 @@ describe("appendHistory", () => {
     const validThumb = "data:image/png;base64,iVBORw0KGgo=";
 
     await Promise.all([
-      appendHistory("first", validThumb),
-      appendHistory("second", "javascript:alert(1)"),
-      appendHistory("third"),
+      appendClip("first", validThumb),
+      appendClip("second", "javascript:alert(1)"),
+      appendClip("third"),
     ]);
 
-    const saved = store.data[HISTORY_STORAGE_KEY] as HistoryItem[];
+    const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     expect(saved.map((item) => item.text)).toEqual(["first", "second", "third"]);
     expect(saved[0]?.thumb).toBe(validThumb);
     expect(saved[1]?.thumb).toBe("");

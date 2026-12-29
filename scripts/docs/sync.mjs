@@ -27,11 +27,11 @@ function readJson(relPath) {
   return JSON.parse(fs.readFileSync(path.join(rootDir, relPath), "utf8"));
 }
 
-function readHistoryMaxItems() {
+function readClipMaxItems() {
   const src = fs.readFileSync(path.join(rootDir, "src/shared/config/constants.ts"), "utf8");
-  const match = /HISTORY_MAX_ITEMS\s*=\s*(\d+)/u.exec(src);
+  const match = /CLIP_MAX_ITEMS\s*=\s*(\d+)/u.exec(src);
   if (!match) {
-    throw new Error("[docs:sync] Failed to parse HISTORY_MAX_ITEMS from constants.ts");
+    throw new Error("[docs:sync] Failed to parse CLIP_MAX_ITEMS from constants.ts");
   }
   return Number(match[1]);
 }
@@ -265,14 +265,14 @@ ${depLines}
 
 const manifest = readJson("public/manifest.json");
 const pkg = readJson("package.json");
-const historyMax = readHistoryMaxItems();
+const clipMax = readClipMaxItems();
 const assetHosts = readAllowedAssetHosts();
 assertSyncInvariants(manifest, assetHosts);
 const runtimeDeps = readRuntimeDependencies(pkg);
 
 const outputs = [
   ["README.md", buildReadme(manifest)],
-  ["PRIVACY.md", buildPrivacy(manifest, assetHosts, historyMax)],
+  ["PRIVACY.md", buildPrivacy(manifest, assetHosts, clipMax)],
   ["THIRD_PARTY_NOTICES.md", buildThirdPartyNotices(manifest, runtimeDeps)],
 ];
 

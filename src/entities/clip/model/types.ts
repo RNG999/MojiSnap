@@ -1,16 +1,16 @@
 import { asClipId, toSafeImageDataUrl, type ClipId } from "../../../shared/model";
 
-export type JoinSepId = "blank" | "newline" | "none";
+export type CopySepId = "blank" | "newline" | "none";
 
-export interface HistoryItem {
+export interface ClipItem {
   readonly id: ClipId;
   readonly text: string;
   readonly thumb: string;
   readonly createdAt: number;
 }
 
-export const JOIN_SEPS: ReadonlyArray<{
-  readonly id: JoinSepId;
+export const COPY_SEPS: ReadonlyArray<{
+  readonly id: CopySepId;
   readonly label: string;
   readonly value: string;
 }> = [
@@ -19,19 +19,19 @@ export const JOIN_SEPS: ReadonlyArray<{
   { id: "none", label: "なし", value: "" },
 ];
 
-export function isJoinSepId(value: unknown): value is JoinSepId {
-  return JOIN_SEPS.some((s) => s.id === value);
+export function isCopySepId(value: unknown): value is CopySepId {
+  return COPY_SEPS.some((s) => s.id === value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && Boolean(value);
 }
 
-export function parseHistoryItems(raw: unknown): readonly HistoryItem[] {
+export function parseClipItems(raw: unknown): readonly ClipItem[] {
   if (!Array.isArray(raw)) {
     return [];
   }
-  return raw.flatMap((entry): readonly HistoryItem[] =>
+  return raw.flatMap((entry): readonly ClipItem[] =>
     isRecord(entry) &&
     typeof entry.id === "string" &&
     typeof entry.text === "string" &&

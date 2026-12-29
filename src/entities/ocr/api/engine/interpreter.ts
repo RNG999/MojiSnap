@@ -3,7 +3,7 @@ import { detectDarkBackground } from "../../lib/image/canvas";
 import { hasVisibleCanvasContrast } from "../../lib/image/visibility";
 import type { OcrAnswers, OcrOp } from "../../model/ops";
 import type { ProgressCb } from "../../model/types";
-import { ensureConfigs } from "../cache/config";
+import { ensureVocab } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { detectLines } from "../ort/deim";
 import { runParseqInference } from "../ort/parseq";
@@ -47,9 +47,9 @@ export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp,
   return {
     DetectDarkBackground: () => Promise.resolve(detectDarkBackground(canvas)),
     HasVisibleContent: () => Promise.resolve(hasVisibleCanvasContrast(canvas)),
-    EnsureConfigs: () =>
+    EnsureVocab: () =>
       catchAsResult(async () => {
-        await ensureConfigs(fetchEnv);
+        await ensureVocab(fetchEnv);
         return undefined;
       }),
     DetectLines: ({ invertDark }) =>

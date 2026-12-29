@@ -59,7 +59,7 @@ export function recognizeOcrProgram(
   imageHeight: number,
 ): OcrEffect<Result<string, string>> {
   return flatMap(ocrPerform({ kind: "DetectDarkBackground" }), (invertDark) =>
-    flatMap(ocrPerform({ kind: "EnsureConfigs" }), (cfgRes) => {
+    flatMap(ocrPerform({ kind: "EnsureVocab" }), (cfgRes) => {
       if (!cfgRes.ok) {
         return pure(err(cfgRes.error));
       }

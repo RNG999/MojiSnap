@@ -1,4 +1,4 @@
-import type { ClipId, HistoryItem } from "../model";
+import type { ClipId, ClipItem } from "../model";
 
 export const SAMPLE_BOOK_TITLE = "第二章　道具の輪郭";
 
@@ -11,7 +11,7 @@ export const SAMPLE_PARAGRAPHS = [
 const NOW = Date.now();
 const OFFSETS_MS = [120_000, 60_000, 10_000] as const;
 
-export const SAMPLE_CLIPS: readonly HistoryItem[] = SAMPLE_PARAGRAPHS.map((text, idx) => ({
+export const SAMPLE_CLIPS: readonly ClipItem[] = SAMPLE_PARAGRAPHS.map((text, idx) => ({
   id: `clip-${idx + 1}` as ClipId,
   text,
   thumb: "",

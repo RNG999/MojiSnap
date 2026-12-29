@@ -1,6 +1,7 @@
-import { isJoinSepId, parseHistoryItems } from "../../../entities/clip";
+import { isCopySepId, parseClipItems } from "../../../entities/clip";
 import { isDirMode, parseRunningJobs, type OcrResultResponse } from "../../../entities/ocr";
 import {
+  copyText,
   isContextInvalidatedError,
   safeSendRuntimeMessage,
   safeStorageLocalGet,
@@ -8,12 +9,11 @@ import {
   safeStorageSessionGet,
 } from "../../../shared/api";
 import {
-  HISTORY_STORAGE_KEY,
-  JOIN_SEP_STORAGE_KEY,
+  COPY_SEP_STORAGE_KEY,
+  CLIP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
-import { copyText } from "../../../shared/lib/clipboard";
 import { createId } from "../../../shared/lib/id";
 import {
   fromMaybe,
@@ -25,7 +25,7 @@ import {
 import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import type { RuntimeMessage } from "../../model/messages";
-import { hideReaderOverlays, restoreReaderOverlays } from "./reader";
+import { hideKindleOverlays, restoreKindleOverlays } from "./kindle";
 
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;
@@ -69,7 +69,7 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
   return {
     HydrateStorage: (_cmd, dispatch) => {
       void Promise.all([
-        safeStorageLocalGet([SETTINGS_STORAGE_KEY, HISTORY_STORAGE_KEY, JOIN_SEP_STORAGE_KEY]),
+        safeStorageLocalGet([SETTINGS_STORAGE_KEY, CLIP_STORAGE_KEY, COPY_SEP_STORAGE_KEY]),
         safeStorageSessionGet(RUNNING_JOBS_STORAGE_KEY),
       ]).then(([localMaybe, sessionMaybe]) => {
         const localRes = fromMaybe<Record<string, unknown>>({}, localMaybe);
@@ -79,11 +79,11 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
         dispatch({
           kind: "StorageHydrated",
           dir: isDirMode(savedDir) ? just(savedDir) : nothing(),
-          joinSepId: isJoinSepId(localRes[JOIN_SEP_STORAGE_KEY])
-            ? just(localRes[JOIN_SEP_STORAGE_KEY])
+          copySepId: isCopySepId(localRes[COPY_SEP_STORAGE_KEY])
+            ? just(localRes[COPY_SEP_STORAGE_KEY])
             : nothing(),
-          historyItems: Array.isArray(localRes[HISTORY_STORAGE_KEY])
-            ? just(parseHistoryItems(localRes[HISTORY_STORAGE_KEY]))
+          clips: Array.isArray(localRes[CLIP_STORAGE_KEY])
+            ? just(parseClipItems(localRes[CLIP_STORAGE_KEY]))
             : nothing(),
           runningJobs: Array.isArray(sessionRes[RUNNING_JOBS_STORAGE_KEY])
             ? just(parseRunningJobs(sessionRes[RUNNING_JOBS_STORAGE_KEY]))
@@ -100,16 +100,16 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
       safeSendRuntimeMessage(message);
     },
 
-    HideReaderOverlays: () => {
+    HideKindleOverlays: () => {
       try {
-        hideReaderOverlays();
+        hideKindleOverlays();
       } catch {
         // ページ側の特殊 DOM で失敗しても OCR 本体は続行する
       }
     },
 
-    RestoreReaderOverlays: () => {
-      restoreReaderOverlays();
+    RestoreKindleOverlays: () => {
+      restoreKindleOverlays();
     },
 
     WaitCleanPaint: ({ rect, overlapsToast }, dispatch) => {
@@ -161,17 +161,17 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
       });
     },
 
-    CopyJoinedClips: ({ text }, dispatch) => {
+    CopyBatchClips: ({ text }, dispatch) => {
       void copyText(text).then((ok) => {
         if (ok) {
-          dispatch({ kind: "ClipboardJoinedCopied", charCount: text.length });
-          setTimeout(() => dispatch({ kind: "ClipboardClearJoinedCopied" }), 1400);
+          dispatch({ kind: "ClipboardBatchCopied", charCount: text.length });
+          setTimeout(() => dispatch({ kind: "ClipboardClearBatchCopied" }), 1400);
         }
       });
     },
 
     ScheduleDeleteClip: ({ id, delayMs }, dispatch) => {
-      setTimeout(() => dispatch({ kind: "DeleteHistoryItemCommitted", id }), delayMs);
+      setTimeout(() => dispatch({ kind: "DeleteClipCommitted", id }), delayMs);
     },
 
     ScheduleToastFade: ({ id, delayMs }, dispatch) => {

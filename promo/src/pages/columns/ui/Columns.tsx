@@ -1,12 +1,12 @@
 import { STYLE_TOKENS } from "../../../shared/config";
 import { just, NOOP } from "../../../shared/lib";
-import type { ClipId, HistoryItem } from "../../../shared/model";
+import type { ClipId, ClipItem } from "../../../shared/model";
 import { ClipboardPanel, SlideLayout } from "../../../shared/ui";
 
 const PAPER_CLIP_TEXT =
   "紙の本では、読むことと書き留めることが途切れず行き来する。しかし画面上の文書では、段組みや折り返し改行が引用の妨げになる。こうした細かな摩擦が重なると、読者は思索の流れを断ち切られてしまう。\n\nWhen readers copy across multi-column layouts, broken line wraps force tedious manual cleanup before notes can be saved. 行の幾何情報から構造を復元することで、自然な文章のまま手元に残せる。";
 
-const PAPER_ITEMS: readonly HistoryItem[] = [
+const PAPER_ITEMS: readonly ClipItem[] = [
   {
     id: "paper-1" as ClipId,
     text: PAPER_CLIP_TEXT,
@@ -40,10 +40,10 @@ export function ColumnsSlide() {
         <ClipboardPanel
           items={PAPER_ITEMS}
           runningJobs={[]}
-          joinSepId="blank"
+          copySepId="blank"
           visible
           previewId={just(PAPER_ITEMS[0].id)}
-          onChangeJoinSep={NOOP}
+          onChangeCopySep={NOOP}
           onCancelJob={NOOP}
           onDeleteItem={NOOP}
           onClearAll={NOOP}

@@ -1,24 +1,24 @@
 import { Check, Copy, Eye, Trash2 } from "lucide-react";
-import { formatSnippetParts, type HistoryItem } from "../../../entities/clip";
+import { formatSnippetParts, type ClipItem } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import type { ClipId } from "../../../shared/model";
 import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
-interface HistoryCardProps {
-  readonly item: HistoryItem;
+interface ClipCardProps {
+  readonly item: ClipItem;
   readonly order: number;
   readonly isPreviewing: boolean;
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
   readonly onToggleSelect: (id: ClipId) => void;
   readonly onTogglePreview: (id: ClipId) => void;
-  readonly onCopy: (item: HistoryItem) => void;
+  readonly onCopy: (item: ClipItem) => void;
   readonly onDelete: (id: ClipId) => void;
   readonly onZoom: (src: string) => void;
 }
 
-export function HistoryCard({
+export function ClipCard({
   item,
   order,
   isPreviewing,
@@ -29,7 +29,7 @@ export function HistoryCard({
   onCopy,
   onDelete,
   onZoom,
-}: HistoryCardProps) {
+}: ClipCardProps) {
   const isSelected = order > 0;
   const { head, tail, truncated } = formatSnippetParts(item.text);
 

@@ -5,7 +5,7 @@ import { animation, checkDraw, toastIn, transitions, vars } from "../../../share
 export const stack = style({
   position: "fixed",
   positionAnchor: DOCK_ANCHOR_NAME,
-  right: "20px",
+  right: vars.layout.edge,
   bottom: "calc(anchor(top, 8px) + 12px)",
   zIndex: vars.zIndex.max,
   display: "flex",

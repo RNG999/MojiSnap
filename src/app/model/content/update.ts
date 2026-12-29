@@ -1,21 +1,21 @@
 import {
-  HISTORY_STORAGE_KEY,
-  JOIN_SEP_STORAGE_KEY,
+  COPY_SEP_STORAGE_KEY,
+  CLIP_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
 import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
 import {
+  batchCopyClipboard,
+  clearClipboardBatchCopied,
   clearClipboardCopiedOne,
-  clearClipboardJoinedCopied,
   clearClipboardSelection,
   closeClipboardPreview,
   closeClipboardZoom,
-  commitDeleteHistoryItem,
+  commitDeleteClip,
   copyClipboardOne,
-  joinCopyClipboard,
+  markClipboardBatchCopied,
   markClipboardCopiedOne,
-  markClipboardJoinedCopied,
-  startDeleteHistoryItem,
+  startDeleteClip,
   toggleClipboardPreview,
   toggleClipboardSelect,
   zoomClipboardImage,
@@ -49,18 +49,18 @@ export function updateContent(
   msg: ContentMsg,
 ): Transition<ContentModel, ContentCmd> {
   return matchKind(msg, {
-    StorageHydrated: ({ dir, joinSepId, historyItems, runningJobs }) =>
+    StorageHydrated: ({ dir, copySepId, clips, runningJobs }) =>
       noCmd({
         ...model,
         dir: fromMaybe(model.dir, dir),
-        joinSepId: fromMaybe(model.joinSepId, joinSepId),
-        historyItems: fromMaybe(model.historyItems, historyItems),
+        copySepId: fromMaybe(model.copySepId, copySepId),
+        clips: fromMaybe(model.clips, clips),
         runningJobs: fromMaybe(model.runningJobs, runningJobs),
       }),
 
-    HistoryChanged: ({ items }) => noCmd({ ...model, historyItems: items }),
+    ClipsChanged: ({ items }) => noCmd({ ...model, clips: items }),
 
-    JoinSepChanged: ({ joinSepId }) => noCmd({ ...model, joinSepId }),
+    CopySepChanged: ({ copySepId }) => noCmd({ ...model, copySepId }),
 
     RunningJobsChanged: ({ jobs }) => noCmd({ ...model, runningJobs: jobs }),
 
@@ -109,18 +109,18 @@ export function updateContent(
         { kind: "WriteLocalStorage", items: { [SETTINGS_STORAGE_KEY]: { dir } } },
       ]),
 
-    ChangeJoinSep: ({ joinSepId }) =>
-      withCmds({ ...model, joinSepId }, [
-        { kind: "WriteLocalStorage", items: { [JOIN_SEP_STORAGE_KEY]: joinSepId } },
+    ChangeCopySep: ({ copySepId }) =>
+      withCmds({ ...model, copySepId }, [
+        { kind: "WriteLocalStorage", items: { [COPY_SEP_STORAGE_KEY]: copySepId } },
       ]),
 
-    DeleteHistoryItem: ({ id }) => startDeleteHistoryItem(model, id),
+    DeleteClip: ({ id }) => startDeleteClip(model, id),
 
-    DeleteHistoryItemCommitted: ({ id }) => commitDeleteHistoryItem(model, id),
+    DeleteClipCommitted: ({ id }) => commitDeleteClip(model, id),
 
-    ClearHistory: () =>
-      withCmds({ ...model, historyItems: [], clipboard: INITIAL_CLIPBOARD_UI }, [
-        { kind: "WriteLocalStorage", items: { [HISTORY_STORAGE_KEY]: [] } },
+    ClearClips: () =>
+      withCmds({ ...model, clips: [], clipboard: INITIAL_CLIPBOARD_UI }, [
+        { kind: "WriteLocalStorage", items: { [CLIP_STORAGE_KEY]: [] } },
       ]),
 
     OverlayTogglePanel: () => toggleOverlayPanel(model),
@@ -138,9 +138,9 @@ export function updateContent(
     ClipboardCopyOne: ({ item }) => copyClipboardOne(model, item),
     ClipboardCopiedOne: ({ id }) => markClipboardCopiedOne(model, id),
     ClipboardClearCopiedOne: ({ id }) => clearClipboardCopiedOne(model, id),
-    ClipboardJoinCopy: () => joinCopyClipboard(model),
-    ClipboardJoinedCopied: ({ charCount }) => markClipboardJoinedCopied(model, charCount),
-    ClipboardClearJoinedCopied: () => clearClipboardJoinedCopied(model),
+    ClipboardBatchCopy: () => batchCopyClipboard(model),
+    ClipboardBatchCopied: ({ charCount }) => markClipboardBatchCopied(model, charCount),
+    ClipboardClearBatchCopied: () => clearClipboardBatchCopied(model),
     ClipboardZoom: ({ src }) => zoomClipboardImage(model, src),
     ClipboardCloseZoom: () => closeClipboardZoom(model),
 

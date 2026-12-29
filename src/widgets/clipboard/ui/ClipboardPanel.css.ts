@@ -1,10 +1,12 @@
-import { style } from "@vanilla-extract/css";
+import { createVar, style } from "@vanilla-extract/css";
 import { animation, backdropIn, thinScrollbar, transitions, vars } from "../../../shared/ui";
+
+export const sepPadVar = createVar();
 
 export const anchor = style({
   position: "fixed",
-  right: "20px",
-  bottom: "20px",
+  right: vars.layout.edge,
+  bottom: vars.layout.edge,
   zIndex: vars.zIndex.max,
   pointerEvents: "none",
   display: "flex",
@@ -449,8 +451,8 @@ export const lightboxImg = style({
 
 export const lightboxClose = style({
   position: "fixed",
-  top: "20px",
-  right: "20px",
+  top: vars.layout.edge,
+  right: vars.layout.edge,
   width: "36px",
   height: "36px",
   borderRadius: vars.radius.full,
@@ -514,16 +516,17 @@ export const sepLabel = style({
 export const sepGroup = style({
   position: "relative",
   display: "inline-flex",
-  padding: "2px",
+  vars: { [sepPadVar]: "2px" },
+  padding: sepPadVar,
   borderRadius: vars.radius.md,
   background: vars.color.tint.base,
 });
 
 export const sepThumb = style({
   position: "absolute",
-  top: "2px",
-  bottom: "2px",
-  left: "2px",
+  top: sepPadVar,
+  bottom: sepPadVar,
+  left: sepPadVar,
   borderRadius: vars.radius.sm,
   background: vars.color.accent.solid,
   pointerEvents: "none",
@@ -570,7 +573,7 @@ export const footActions = style({
   gap: "8px",
 });
 
-export const joinBtn = style({
+export const batchCopyBtn = style({
   flex: 1,
   display: "inline-flex",
   alignItems: "center",

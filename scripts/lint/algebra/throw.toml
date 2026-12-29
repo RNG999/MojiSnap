@@ -1,0 +1,13 @@
+# ブラウザ / Canvas / ONNX / OPFS の例外境界のみ throw を許可
+
+[exceptions]
+paths = [
+  "src/entities/ocr/lib/image/canvas.ts",
+  "src/entities/ocr/api/cache/opfs.ts",
+  "src/entities/ocr/api/cache/vocab.ts",
+  "src/entities/ocr/api/ort/parseq.ts",
+  "src/entities/ocr/api/engine/interpreter.ts",
+  "src/entities/ocr/api/engine/runner.ts",
+  "src/app/api/offscreen/canvas.ts",
+  "src/app/api/background/offscreen.ts",
+]

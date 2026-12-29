@@ -1,4 +1,4 @@
-import type { HistoryItem, JoinSepId } from "../../../entities/clip";
+import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { DirMode, RunningJob } from "../../../entities/ocr";
 import { nothing, type ClipId, type Maybe, type Rect } from "../../../shared/model";
 import type { ToastItem } from "../../../widgets/toast";
@@ -23,15 +23,15 @@ export interface ClipboardUiState {
   readonly previewId: Maybe<ClipId>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
-  readonly joinCopiedChars: Maybe<number>;
+  readonly batchCopiedChars: Maybe<number>;
   readonly zoomedImg: Maybe<string>;
 }
 
 export interface ContentModel {
   readonly dir: DirMode;
-  readonly joinSepId: JoinSepId;
+  readonly copySepId: CopySepId;
   readonly panel: PanelMode;
-  readonly historyItems: readonly HistoryItem[];
+  readonly clips: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly activeJobs: Readonly<Record<string, ActiveJobState>>;
   readonly toasts: readonly ToastItem[];
@@ -54,15 +54,15 @@ export const INITIAL_CLIPBOARD_UI: ClipboardUiState = {
   previewId: nothing(),
   removingIds: [],
   copiedId: nothing(),
-  joinCopiedChars: nothing(),
+  batchCopiedChars: nothing(),
   zoomedImg: nothing(),
 };
 
 export const INITIAL_CONTENT_MODEL: ContentModel = {
   dir: "auto",
-  joinSepId: "blank",
+  copySepId: "blank",
   panel: "closed",
-  historyItems: [],
+  clips: [],
   runningJobs: [],
   activeJobs: {},
   toasts: [],

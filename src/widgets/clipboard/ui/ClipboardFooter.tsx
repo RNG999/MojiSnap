@@ -1,31 +1,31 @@
 import { Check, Layers } from "lucide-react";
-import { JOIN_SEPS, type JoinSepId } from "../../../entities/clip";
+import { COPY_SEPS, type CopySepId } from "../../../entities/clip";
 import { maybe, type Maybe } from "../../../shared/model";
 import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
-interface JoinFooterProps {
-  readonly joinSepId: JoinSepId;
+interface ClipboardFooterProps {
+  readonly copySepId: CopySepId;
   readonly selectedCount: number;
-  readonly joinCopiedChars: Maybe<number>;
-  readonly onChangeJoinSep: (id: JoinSepId) => void;
+  readonly batchCopiedChars: Maybe<number>;
+  readonly onChangeCopySep: (id: CopySepId) => void;
   readonly onClearSelection: () => void;
-  readonly onJoinCopy: () => void;
+  readonly onBatchCopy: () => void;
 }
 
-export function JoinFooter({
-  joinSepId,
+export function ClipboardFooter({
+  copySepId,
   selectedCount,
-  joinCopiedChars,
-  onChangeJoinSep,
+  batchCopiedChars,
+  onChangeCopySep,
   onClearSelection,
-  onJoinCopy,
-}: JoinFooterProps) {
+  onBatchCopy,
+}: ClipboardFooterProps) {
   const activeIdx = Math.max(
     0,
-    JOIN_SEPS.findIndex((sep) => sep.id === joinSepId),
+    COPY_SEPS.findIndex((sep) => sep.id === copySepId),
   );
-  const joinLabel = selectedCount > 0 ? `まとめてコピー (${selectedCount}件)` : "まとめてコピー";
+  const copyLabel = selectedCount > 0 ? `まとめてコピー (${selectedCount}件)` : "まとめてコピー";
 
   return (
     <div className={styles.foot}>
@@ -35,17 +35,17 @@ export function JoinFooter({
           <div
             className={`${styles.sepThumb} ${styles.sepThumbReady}`}
             style={{
-              width: `calc((100% - 4px) / ${JOIN_SEPS.length})`,
+              width: `calc((100% - 2 * ${styles.sepPadVar}) / ${COPY_SEPS.length})`,
               transform: `translateX(${activeIdx * 100}%)`,
             }}
           />
-          {JOIN_SEPS.map((sep) => {
-            const active = sep.id === joinSepId;
+          {COPY_SEPS.map((sep) => {
+            const active = sep.id === copySepId;
             return (
               <button
                 key={sep.id}
                 type="button"
-                onClick={() => onChangeJoinSep(sep.id)}
+                onClick={() => onChangeCopySep(sep.id)}
                 className={active ? `${styles.sepBtn} ${styles.sepBtnActive}` : styles.sepBtn}
               >
                 {sep.label}
@@ -67,13 +67,13 @@ export function JoinFooter({
         <button
           type="button"
           disabled={selectedCount === 0}
-          onClick={onJoinCopy}
-          className={styles.joinBtn}
+          onClick={onBatchCopy}
+          className={styles.batchCopyBtn}
         >
           {maybe(
             <>
               <Layers size={16} strokeWidth={vars.icon.stroke.base} />
-              <span>{joinLabel}</span>
+              <span>{copyLabel}</span>
             </>,
             (chars) => (
               <>
@@ -81,7 +81,7 @@ export function JoinFooter({
                 <span>コピーしました · {chars}文字</span>
               </>
             ),
-            joinCopiedChars,
+            batchCopiedChars,
           )}
         </button>
       </div>

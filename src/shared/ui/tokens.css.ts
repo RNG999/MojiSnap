@@ -86,6 +86,9 @@ const THEME_VALUES = {
     lg: `0 16px 42px ${rgb(PALETTE.black, 0.48)}`,
     xl: `0 24px 64px ${rgb(PALETTE.black, 0.65)}`,
   },
+  layout: {
+    edge: "20px",
+  },
   icon: {
     stroke: {
       thin: "1.6",

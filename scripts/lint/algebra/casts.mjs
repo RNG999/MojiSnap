@@ -1,14 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadExceptionSet } from "../shared/config.mjs";
 
-const ALLOWED_CAST_FILES = new Set([
-  "src/shared/model/brand.ts",
-  "src/shared/model/refinement.ts",
-  "src/shared/model/match.ts",
-  "src/shared/model/effect.ts",
-  "src/shared/api/tea.ts",
-]);
-
-const TEST_FILE_RE = /\.(?:test|pbt|fuzz|e2e)\.ts$/u;
+const ALLOWED_CAST_FILES = loadExceptionSet(import.meta.url);
 
 function isConstAssertion(node) {
   return (
@@ -21,7 +14,7 @@ function isConstAssertion(node) {
 export function checkNoTypeCasts(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (ALLOWED_CAST_FILES.has(rel) || TEST_FILE_RE.test(rel)) {
+    if (ALLOWED_CAST_FILES.has(rel)) {
       continue;
     }
     walkAst(program, (node) => {

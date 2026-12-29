@@ -1,13 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadRuleConfig } from "../shared/config.mjs";
 
-const EFFECT_SPECS = [
-  { file: "src/entities/ocr/model/ops.ts", scopeDirs: ["src/entities/ocr/model/"], label: "OcrOp" },
-  {
-    file: "src/app/model/content/cmd.ts",
-    scopeDirs: ["src/app/model/content/", "src/app/entrypoints/content/"],
-    label: "ContentCmd",
-  },
-];
+const config = loadRuleConfig(import.meta.url);
+const EFFECT_SPECS = config.targets ?? [];
 
 function collectDeclaredKinds(program) {
   const kinds = new Set();
@@ -25,11 +20,19 @@ function collectDeclaredKinds(program) {
   return [...kinds];
 }
 
-function collectStringLiterals(program) {
+function extractStringLiteral(node) {
+  const target = node?.type === "TSAsExpression" ? node.expression : node;
+  return target?.type === "Literal" && typeof target.value === "string" ? target.value : "";
+}
+
+function collectEmittedKinds(program) {
   const values = new Set();
   walkAst(program, (node) => {
-    if (node.type === "Literal" && typeof node.value === "string") {
-      values.add(node.value);
+    if (node.type === "Property" && node.key?.type === "Identifier" && node.key.name === "kind") {
+      const lit = extractStringLiteral(node.value);
+      if (lit) {
+        values.add(lit);
+      }
     }
   });
   return values;
@@ -39,24 +42,24 @@ export function checkUnusedEffects(parsedFiles) {
   const errors = [];
   const byRel = new Map(parsedFiles.map((f) => [f.rel, f]));
   for (const spec of EFFECT_SPECS) {
-    const defFile = byRel.get(spec.file);
+    const defFile = byRel.get(spec.path);
     if (!defFile) {
       continue;
     }
     const kinds = collectDeclaredKinds(defFile.program);
-    const usedLiterals = new Set();
+    const emitted = new Set();
     for (const file of parsedFiles) {
-      if (file.rel === spec.file || !spec.scopeDirs.some((dir) => file.rel.startsWith(dir))) {
+      if (file.rel === spec.path) {
         continue;
       }
-      for (const lit of collectStringLiterals(file.program)) {
-        usedLiterals.add(lit);
+      for (const kind of collectEmittedKinds(file.program)) {
+        emitted.add(kind);
       }
     }
     for (const kind of kinds) {
-      if (!usedLiterals.has(kind)) {
+      if (!emitted.has(kind)) {
         errors.push(
-          `${spec.file}: ${spec.label} のエフェクト "${kind}" が未使用です（UnusedEffect）`,
+          `${spec.path}: ${spec.label} のエフェクト "${kind}" が未使用です（UnusedEffect）`,
         );
       }
     }

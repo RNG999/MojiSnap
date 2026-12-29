@@ -25,9 +25,9 @@ export interface TimelineState {
   readonly showClipboard: boolean;
   readonly selectedClipCount: 0 | 1 | 2;
   readonly showPreview: boolean;
-  readonly copiedJoined: number | null;
+  readonly batchCopiedChars: number | null;
   readonly overlayRect: Rect | null;
-  readonly overlayHistoryCount: number;
+  readonly overlayClipCount: number;
   readonly cursor: CursorState | null;
   readonly cameraScale: number;
   readonly cameraOrigin: string;
@@ -45,7 +45,7 @@ export function computeTimeline(
   fps: number,
   firstChars: number,
   secondChars: number,
-  joinedChars: number,
+  batchChars: number,
 ): TimelineState {
   // Phase 1 (0..116): p.42 固定カメラでドラッグ選択 → コピー完了
   const drag1 = interpolate(frame, [16, 64], [0, 1], {
@@ -217,9 +217,9 @@ export function computeTimeline(
     showClipboard,
     selectedClipCount,
     showPreview: frame >= 332,
-    copiedJoined: frame >= 366 ? joinedChars : null,
+    batchCopiedChars: frame >= 366 ? batchChars : null,
     overlayRect,
-    overlayHistoryCount: showOverlay1 ? 1 : 2,
+    overlayClipCount: showOverlay1 ? 1 : 2,
     cursor,
     cameraScale: showClipboard ? zoomClipboard : 1,
     cameraOrigin: "88% 90%",

@@ -1,0 +1,10 @@
+# 型キャスト (as / <T>) を許可する型カーネル境界のみ明示
+
+[exceptions]
+paths = [
+  "src/shared/model/brand.ts",
+  "src/shared/model/refinement.ts",
+  "src/shared/model/match.ts",
+  "src/shared/model/effect.ts",
+  "src/shared/api/tea.ts",
+]

@@ -44,7 +44,7 @@ export function PromoVideo() {
     <>
       <SelectionOverlay
         dir="auto"
-        historyCount={state.overlayHistoryCount}
+        clipCount={state.overlayClipCount}
         rect={just(state.overlayRect)}
         onChangeDir={NOOP}
         onOpenClipboard={NOOP}
@@ -67,12 +67,12 @@ export function PromoVideo() {
       <ClipboardPanel
         items={SAMPLE_CLIPS.slice(1, 3)}
         runningJobs={[]}
-        joinSepId="blank"
+        copySepId="blank"
         visible
         selectedIds={demoSelectedIds}
         previewId={state.showPreview ? just(SAMPLE_CLIPS[2].id) : nothing()}
-        joinCopiedChars={fromUndefined(state.copiedJoined ?? undefined)}
-        onChangeJoinSep={NOOP}
+        batchCopiedChars={fromUndefined(state.batchCopiedChars ?? undefined)}
+        onChangeCopySep={NOOP}
         onCancelJob={NOOP}
         onDeleteItem={NOOP}
         onClearAll={NOOP}

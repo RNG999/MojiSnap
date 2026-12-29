@@ -1,3 +1,5 @@
+import { err, ok, type Result } from "../../../../shared/model";
+
 type NameEntry = readonly [number, string];
 
 interface YamlParseState {
@@ -76,11 +78,11 @@ function unquoteYamlString(raw: string): string {
   return raw;
 }
 
-export function parseMojiYaml(yamlText: string): readonly string[] {
+export function parseMojiYaml(yamlText: string): Result<readonly string[], string> {
   const text = yamlText.replace(/\r\n/gu, "\n");
   const match = /charset_train\s*:\s*([^\n]+)/u.exec(text);
   if (!match?.[1]) {
-    throw new Error("NDLmoji.yaml から charset_train を読み取れませんでした");
+    return err("NDLmoji.yaml から charset_train を読み取れませんでした");
   }
-  return Array.from(unquoteYamlString(match[1].trim()));
+  return ok(Array.from(unquoteYamlString(match[1].trim())));
 }

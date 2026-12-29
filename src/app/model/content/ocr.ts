@@ -26,7 +26,7 @@ export function handleSelectRect(
   overlapsToast: boolean,
 ): Transition<ContentModel, ContentCmd> {
   return withCmds({ ...model, panel: "closed", toastHiddenForCapture: overlapsToast }, [
-    { kind: "HideReaderOverlays" },
+    { kind: "HideKindleOverlays" },
     { kind: "WaitCleanPaint", rect, overlapsToast },
   ]);
 }
@@ -59,7 +59,7 @@ export function handleOcrCaptured(
   jobId: string,
 ): Transition<ContentModel, ContentCmd> {
   const baseModel: ContentModel = { ...model, toastHiddenForCapture: false };
-  const restoreCmd: ContentCmd = { kind: "RestoreReaderOverlays" };
+  const restoreCmd: ContentCmd = { kind: "RestoreKindleOverlays" };
   const job = baseModel.activeJobs[jobId];
   if (!job || job.cancelled || baseModel.toasts.some((t) => t.id === jobId)) {
     return withCmds(baseModel, [restoreCmd]);
@@ -101,7 +101,7 @@ export function handleOcrResponse(
     toastHiddenForCapture: false,
     activeJobs: omitJob(model.activeJobs, jobId),
   };
-  const restoreCmd: ContentCmd = { kind: "RestoreReaderOverlays" };
+  const restoreCmd: ContentCmd = { kind: "RestoreKindleOverlays" };
 
   if (job?.cancelled) {
     return showCancelToast(cleanedModel, jobId, [restoreCmd]);
@@ -163,7 +163,7 @@ export function handleOcrRequestFailed(
   return showErrorToast(cleanedModel, {
     id: jobId,
     message,
-    extraCmds: [{ kind: "RestoreReaderOverlays" }],
+    extraCmds: [{ kind: "RestoreKindleOverlays" }],
   });
 }
 

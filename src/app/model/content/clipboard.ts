@@ -1,5 +1,5 @@
-import { JOIN_SEPS, type HistoryItem } from "../../../entities/clip";
-import { HISTORY_STORAGE_KEY } from "../../../shared/config";
+import { COPY_SEPS, type ClipItem } from "../../../entities/clip";
+import { CLIP_STORAGE_KEY } from "../../../shared/config";
 import {
   just,
   noCmd,
@@ -41,7 +41,7 @@ export function closeClipboardPreview(model: ContentModel): Transition<ContentMo
 
 export function copyClipboardOne(
   model: ContentModel,
-  item: HistoryItem,
+  item: ClipItem,
 ): Transition<ContentModel, ContentCmd> {
   return withCmds(model, [{ kind: "CopyClipItem", id: item.id, text: item.text }]);
 }
@@ -63,41 +63,41 @@ export function clearClipboardCopiedOne(
   return noCmd(model);
 }
 
-export function joinCopyClipboard(model: ContentModel): Transition<ContentModel, ContentCmd> {
-  const valid = new Set(model.historyItems.map((it) => it.id));
+export function batchCopyClipboard(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  const valid = new Set(model.clips.map((it) => it.id));
   const activeIds = model.clipboard.selectedIds.filter((id) => valid.has(id));
   if (activeIds.length === 0) {
     return noCmd(model);
   }
-  const byId = new Map(model.historyItems.map((it) => [it.id, it.text]));
-  const sep = JOIN_SEPS.find((s) => s.id === model.joinSepId) ?? JOIN_SEPS[0];
-  const joined = activeIds
+  const byId = new Map(model.clips.map((it) => [it.id, it.text]));
+  const sep = COPY_SEPS.find((s) => s.id === model.copySepId) ?? COPY_SEPS[0];
+  const combined = activeIds
     .map((id) => byId.get(id))
     .filter((t): t is string => typeof t === "string")
     .join(sep?.value ?? "\n\n");
-  if (!joined) {
+  if (!combined) {
     return noCmd(model);
   }
-  return withCmds(model, [{ kind: "CopyJoinedClips", text: joined }]);
+  return withCmds(model, [{ kind: "CopyBatchClips", text: combined }]);
 }
 
-export function markClipboardJoinedCopied(
+export function markClipboardBatchCopied(
   model: ContentModel,
   charCount: number,
 ): Transition<ContentModel, ContentCmd> {
   return noCmd({
     ...model,
-    clipboard: { ...model.clipboard, joinCopiedChars: just(charCount) },
+    clipboard: { ...model.clipboard, batchCopiedChars: just(charCount) },
   });
 }
 
-export function clearClipboardJoinedCopied(
+export function clearClipboardBatchCopied(
   model: ContentModel,
 ): Transition<ContentModel, ContentCmd> {
-  return noCmd({ ...model, clipboard: { ...model.clipboard, joinCopiedChars: nothing() } });
+  return noCmd({ ...model, clipboard: { ...model.clipboard, batchCopiedChars: nothing() } });
 }
 
-export function startDeleteHistoryItem(
+export function startDeleteClip(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
@@ -109,11 +109,11 @@ export function startDeleteHistoryItem(
   ]);
 }
 
-export function commitDeleteHistoryItem(
+export function commitDeleteClip(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
-  const nextItems = model.historyItems.filter((item) => item.id !== id);
+  const nextItems = model.clips.filter((item) => item.id !== id);
   const nextRemoving = model.clipboard.removingIds.filter((x) => x !== id);
   const nextSelected = model.clipboard.selectedIds.filter((x) => x !== id);
   const nextPreview =
@@ -123,7 +123,7 @@ export function commitDeleteHistoryItem(
   return withCmds(
     {
       ...model,
-      historyItems: nextItems,
+      clips: nextItems,
       clipboard: {
         ...model.clipboard,
         removingIds: nextRemoving,
@@ -131,7 +131,7 @@ export function commitDeleteHistoryItem(
         previewId: nextPreview,
       },
     },
-    [{ kind: "WriteLocalStorage", items: { [HISTORY_STORAGE_KEY]: nextItems } }],
+    [{ kind: "WriteLocalStorage", items: { [CLIP_STORAGE_KEY]: nextItems } }],
   );
 }
 

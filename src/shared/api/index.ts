@@ -11,4 +11,5 @@ export {
   safeStorageSessionGet,
   subscribeStorageChanges,
 } from "./chrome/storage";
+export { copyText } from "./clipboard/copy";
 export { startProgram, type RunningProgram } from "./tea";

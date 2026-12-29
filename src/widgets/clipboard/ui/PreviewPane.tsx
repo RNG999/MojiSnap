@@ -1,12 +1,12 @@
 import { Check, Copy, X } from "lucide-react";
-import type { HistoryItem } from "../../../entities/clip";
+import type { ClipItem } from "../../../entities/clip";
 import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface PreviewPaneProps {
-  readonly item: HistoryItem;
+  readonly item: ClipItem;
   readonly isCopied: boolean;
-  readonly onCopy: (item: HistoryItem) => void;
+  readonly onCopy: (item: ClipItem) => void;
   readonly onZoom: (src: string) => void;
   readonly onClose: () => void;
 }

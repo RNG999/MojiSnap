@@ -3,7 +3,7 @@ import { cropLineCanvas, getCtx2d } from "../../lib/image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { buildParseqTensorData } from "../../lib/parseq/tensor";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction, ProgressCb } from "../../model/types";
-import { getCharset } from "../cache/config";
+import { getCharset } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { createOrtTensor, extractInputHW, getSession } from "./session";
 

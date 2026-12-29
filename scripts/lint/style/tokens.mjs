@@ -1,4 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadExceptionSet } from "../shared/config.mjs";
+
+const ALLOWED_TOKEN_FILES = loadExceptionSet(import.meta.url);
 
 const RAW_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|oklab)\s*\(/u;
 
@@ -125,7 +128,7 @@ function checkJsxColorAttr(rel, node, errors) {
 export function checkStyleTokens(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (rel.endsWith(".css.ts") && rel !== "src/shared/ui/tokens.css.ts") {
+    if (rel.endsWith(".css.ts") && !ALLOWED_TOKEN_FILES.has(rel)) {
       walkAst(program, (node) => {
         if (node.type === "Property") {
           checkStyleProperty(rel, node, errors);

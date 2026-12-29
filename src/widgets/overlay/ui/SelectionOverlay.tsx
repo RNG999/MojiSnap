@@ -12,7 +12,7 @@ export interface GuideState {
 
 interface SelectionOverlayProps {
   readonly dir: DirMode;
-  readonly historyCount: number;
+  readonly clipCount: number;
   readonly panelOpen?: boolean;
   readonly dragging?: boolean;
   readonly guide?: GuideState;
@@ -34,11 +34,17 @@ function cx(base: string, active: boolean, extra: string): string {
   return active ? `${base} ${extra}` : base;
 }
 
+const SIZE_BADGE_BOTTOM_CLEARANCE = 34;
+const SIZE_BADGE_MIN_INSIDE_HEIGHT = 36;
+
 function isNearBottom(activeRect: Rect): boolean {
-  return activeRect.y + activeRect.height + 34 > window.innerHeight && activeRect.height > 36;
+  return (
+    activeRect.y + activeRect.height + SIZE_BADGE_BOTTOM_CLEARANCE > window.innerHeight &&
+    activeRect.height > SIZE_BADGE_MIN_INSIDE_HEIGHT
+  );
 }
 
-function formatHistoryBadge(count: number): Maybe<string> {
+function formatClipBadge(count: number): Maybe<string> {
   if (count <= 0) {
     return nothing();
   }
@@ -60,22 +66,53 @@ function DirectionIcon({ dir }: { readonly dir: DirMode }) {
   );
 }
 
-const RETICLE_HALF = 9;
+const RETICLE_SIZE = 19;
+const RETICLE_HALF = (RETICLE_SIZE - 1) / 2;
+const RETICLE_OUTLINE_WIDTH = 3;
+const RETICLE_OUTLINE_OFFSET = RETICLE_HALF - 1;
+const RETICLE_LINE_INSET = 1;
+const RETICLE_LINE_LENGTH = RETICLE_SIZE - RETICLE_LINE_INSET * 2;
 
 function Reticle({ x, y, visible }: GuideState) {
   return (
     <svg
       className={styles.reticle}
-      width="19"
-      height="19"
-      viewBox="0 0 19 19"
+      width={RETICLE_SIZE}
+      height={RETICLE_SIZE}
+      viewBox={`0 0 ${RETICLE_SIZE} ${RETICLE_SIZE}`}
       fill="none"
       style={{ left: x - RETICLE_HALF, top: y - RETICLE_HALF, opacity: visible ? 1 : 0 }}
     >
-      <rect x="8" y="0" width="3" height="19" rx="1" fill={vars.color.backdrop.strong} />
-      <rect x="0" y="8" width="19" height="3" rx="1" fill={vars.color.backdrop.strong} />
-      <rect x="9" y="1" width="1" height="17" fill={vars.color.accent.hover} />
-      <rect x="1" y="9" width="17" height="1" fill={vars.color.accent.hover} />
+      <rect
+        x={RETICLE_OUTLINE_OFFSET}
+        y={0}
+        width={RETICLE_OUTLINE_WIDTH}
+        height={RETICLE_SIZE}
+        rx={1}
+        fill={vars.color.backdrop.strong}
+      />
+      <rect
+        x={0}
+        y={RETICLE_OUTLINE_OFFSET}
+        width={RETICLE_SIZE}
+        height={RETICLE_OUTLINE_WIDTH}
+        rx={1}
+        fill={vars.color.backdrop.strong}
+      />
+      <rect
+        x={RETICLE_HALF}
+        y={RETICLE_LINE_INSET}
+        width={1}
+        height={RETICLE_LINE_LENGTH}
+        fill={vars.color.accent.hover}
+      />
+      <rect
+        x={RETICLE_LINE_INSET}
+        y={RETICLE_HALF}
+        width={RETICLE_LINE_LENGTH}
+        height={1}
+        fill={vars.color.accent.hover}
+      />
     </svg>
   );
 }
@@ -100,7 +137,7 @@ function SelectionBox({ rect }: { readonly rect: Rect }) {
 
 export function SelectionOverlay({
   dir,
-  historyCount,
+  clipCount,
   panelOpen = false,
   dragging = false,
   guide = DEFAULT_GUIDE,
@@ -121,7 +158,7 @@ export function SelectionOverlay({
   );
   const dirLabel = DIR_MODES[activeIdx]?.label ?? "自動";
   const isBackdropClear = dragging || rect.kind === "just";
-  const badgeText = formatHistoryBadge(historyCount);
+  const badgeText = formatClipBadge(clipCount);
   const showGuide = guide.visible && !dragging;
 
   return (
@@ -165,7 +202,7 @@ export function SelectionOverlay({
             <div
               className={`${styles.segThumb} ${styles.segThumbReady}`}
               style={{
-                width: `calc((100% - 6px) / ${DIR_MODES.length})`,
+                width: `calc((100% - 2 * ${styles.segPadVar}) / ${DIR_MODES.length})`,
                 transform: `translateX(${activeIdx * 100}%)`,
               }}
             />

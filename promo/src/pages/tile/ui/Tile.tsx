@@ -83,7 +83,7 @@ export function TileSlide() {
               <>
                 <SelectionOverlay
                   dir="auto"
-                  historyCount={3}
+                  clipCount={3}
                   panelOpen
                   rect={just(TILE_CAPTURE_RECT)}
                   onChangeDir={NOOP}

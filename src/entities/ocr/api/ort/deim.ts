@@ -4,7 +4,7 @@ import { nms } from "../../lib/deim/nms";
 import { getCtx2d } from "../../lib/image/canvas";
 import { hasVisibleContrast, isVisibleBoxSize } from "../../lib/image/visibility";
 import type { DetectedBox, ProgressCb } from "../../model/types";
-import { getClassNames } from "../cache/config";
+import { getClassNames } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import {
   createOrtTensor,

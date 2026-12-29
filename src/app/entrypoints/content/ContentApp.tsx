@@ -5,18 +5,18 @@ import { ToastStack } from "../../../widgets/toast";
 import type { ContentMsg } from "../../model/content/msg";
 import type { ContentModel } from "../../model/content/state";
 
-interface AppProps {
+interface ContentAppProps {
   readonly model: ContentModel;
   readonly dispatch: (msg: ContentMsg) => void;
 }
 
-export function App({ model, dispatch }: AppProps) {
+export function ContentApp({ model, dispatch }: ContentAppProps) {
   return (
     <div className={themeClass}>
       {model.panel === "overlay" && (
         <SelectionOverlay
           dir={model.dir}
-          historyCount={model.historyItems.length}
+          clipCount={model.clips.length}
           panelOpen={model.overlay.panelOpen}
           dragging={model.overlay.dragging}
           guide={model.overlay.guide}
@@ -50,20 +50,20 @@ export function App({ model, dispatch }: AppProps) {
 
       {model.panel === "clipboard" && (
         <ClipboardPanel
-          items={model.historyItems}
+          items={model.clips}
           runningJobs={model.runningJobs}
-          joinSepId={model.joinSepId}
+          copySepId={model.copySepId}
           visible
           selectedIds={model.clipboard.selectedIds}
           previewId={model.clipboard.previewId}
           removingIds={model.clipboard.removingIds}
           copiedId={model.clipboard.copiedId}
-          joinCopiedChars={model.clipboard.joinCopiedChars}
+          batchCopiedChars={model.clipboard.batchCopiedChars}
           zoomedImg={model.clipboard.zoomedImg}
-          onChangeJoinSep={(joinSepId) => dispatch({ kind: "ChangeJoinSep", joinSepId })}
+          onChangeCopySep={(copySepId) => dispatch({ kind: "ChangeCopySep", copySepId })}
           onCancelJob={(jobId) => dispatch({ kind: "CancelJob", jobId })}
-          onDeleteItem={(id) => dispatch({ kind: "DeleteHistoryItem", id })}
-          onClearAll={() => dispatch({ kind: "ClearHistory" })}
+          onDeleteItem={(id) => dispatch({ kind: "DeleteClip", id })}
+          onClearAll={() => dispatch({ kind: "ClearClips" })}
           onStartOcr={() => dispatch({ kind: "OpenOverlay" })}
           onClose={() => dispatch({ kind: "CloseClipboard" })}
           onToggleSelect={(id) => dispatch({ kind: "ClipboardToggleSelect", id })}
@@ -71,7 +71,7 @@ export function App({ model, dispatch }: AppProps) {
           onTogglePreview={(id) => dispatch({ kind: "ClipboardTogglePreview", id })}
           onClosePreview={() => dispatch({ kind: "ClipboardClosePreview" })}
           onCopyOne={(item) => dispatch({ kind: "ClipboardCopyOne", item })}
-          onJoinCopy={() => dispatch({ kind: "ClipboardJoinCopy" })}
+          onBatchCopy={() => dispatch({ kind: "ClipboardBatchCopy" })}
           onZoom={(src) => dispatch({ kind: "ClipboardZoom", src })}
           onCloseZoom={() => dispatch({ kind: "ClipboardCloseZoom" })}
         />

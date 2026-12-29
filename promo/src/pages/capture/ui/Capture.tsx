@@ -23,7 +23,7 @@ export function CaptureSlide() {
         <>
           <SelectionOverlay
             dir="auto"
-            historyCount={3}
+            clipCount={3}
             panelOpen
             rect={just(CAPTURE_RECT)}
             onChangeDir={NOOP}

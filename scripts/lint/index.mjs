@@ -1,11 +1,16 @@
 import { checkNoTypeCasts } from "./algebra/casts.mjs";
 import { checkNoReactHooks } from "./algebra/hooks.mjs";
 import { checkImmutability } from "./algebra/immutability.mjs";
-import { checkAlgebraTypes } from "./algebra/types.mjs";
-import { checkEffectPurity } from "./effect/purity.mjs";
+import { checkNoNullable } from "./algebra/nullable.mjs";
+import { checkNoSwitch } from "./algebra/switch.mjs";
+import { checkNoThrow } from "./algebra/throw.mjs";
+import { checkHandlerBoundary } from "./effect/boundary.mjs";
+import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
+import { checkNoDirectIo } from "./effect/io.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
+import { checkMetaLint } from "./meta/rules.mjs";
 import { parseSourceFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
@@ -16,13 +21,18 @@ const allFiles = walkFiles(SRC_DIR);
 const parsedFiles = parseSourceFiles(allFiles);
 
 const errors = [
+  ...checkMetaLint(allFiles),
   ...checkAppSegments(),
   ...checkNaming(allFiles),
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
-  ...checkEffectPurity(parsedFiles),
+  ...checkHandlerBoundary(parsedFiles),
+  ...checkNoDirectIo(parsedFiles),
+  ...checkInterpreterBoundary(parsedFiles),
   ...checkUnusedEffects(parsedFiles),
-  ...checkAlgebraTypes(parsedFiles),
+  ...checkNoSwitch(parsedFiles),
+  ...checkNoThrow(parsedFiles),
+  ...checkNoNullable(parsedFiles),
   ...checkNoReactHooks(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkImmutability(parsedFiles),
@@ -37,4 +47,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log("[lint:structure] OK (fsd, test, effect, algebra & style checks verified)");
+console.log("[lint:structure] OK (meta, fsd, test, effect, algebra & style checks verified)");

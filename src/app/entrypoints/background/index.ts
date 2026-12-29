@@ -12,7 +12,7 @@ import {
   type Ratio,
 } from "../../../shared/model";
 import {
-  appendHistory,
+  appendClip,
   initBackgroundSessionAccess,
   saveRunningJobs,
 } from "../../api/background/store";
@@ -197,7 +197,7 @@ function handleCaptureMessage(
       if (res.kind === "ok") {
         const text = toNonEmptyText(res.text);
         if (text.kind === "just") {
-          await appendHistory(text.value, res.thumb);
+          await appendClip(text.value, res.thumb);
         }
       }
       sendResponse(res);
