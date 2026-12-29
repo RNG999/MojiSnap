@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipItem } from "../../../entities/clip";
 import { asClipId, just, nothing } from "../../../shared/model";
 import {
+  activateFocusedClip,
   batchCopyClipboard,
   blurClipboardSearch,
   clearClipboardBatchCopied,
@@ -15,6 +16,7 @@ import {
   focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
+  moveClipboardFocus,
   setClipboardSearch,
   startDeleteClip,
   toggleClipboardPreview,
@@ -149,6 +151,48 @@ describe("content clipboard transitions", () => {
     expect(mCleared.panel.kind === "clipboard" && mCleared.panel.selectedIds).toEqual([c1]);
     // Clearing already-empty search returns same model
     expect(clearClipboardSearch(mCleared)[0]).toBe(mCleared);
+  });
+
+  it("moves focus with ↑/↓ clamped to visible items, activates copy/preview, and reconciles on search/delete", () => {
+    const [mDown1] = moveClipboardFocus(openClipboardModel, 1);
+    expect(mDown1.panel.kind === "clipboard" && mDown1.panel.focusedId).toEqual(just(c1));
+    const [mDown2] = moveClipboardFocus(mDown1, 1);
+    expect(mDown2.panel.kind === "clipboard" && mDown2.panel.focusedId).toEqual(just(c2));
+    // ArrowUp from nothing() starts at last item
+    const [mUpFromNone] = moveClipboardFocus(openClipboardModel, -1);
+    expect(mUpFromNone.panel.kind === "clipboard" && mUpFromNone.panel.focusedId).toEqual(just(c3));
+    // Clamped at top boundary
+    const [mClampTop] = moveClipboardFocus(mDown1, -1);
+    expect(mClampTop.panel.kind === "clipboard" && mClampTop.panel.focusedId).toEqual(just(c1));
+
+    // Activate copy / preview / select on focused item
+    const [, copyCmds] = activateFocusedClip(mDown2, "copy");
+    expect(copyCmds).toEqual([{ kind: "CopyClipItem", id: c2, text: "次のテキスト" }]);
+    const [mPrev] = activateFocusedClip(mDown2, "preview");
+    expect(mPrev.panel.kind === "clipboard" && mPrev.panel.previewId).toEqual(just(c2));
+    const [mSel] = activateFocusedClip(mDown2, "select");
+    expect(mSel.panel.kind === "clipboard" && mSel.panel.selectedIds).toEqual([c2]);
+    const [mUnsel] = activateFocusedClip(mSel, "select");
+    expect(mUnsel.panel.kind === "clipboard" && mUnsel.panel.selectedIds).toEqual([]);
+
+    // Search filtering out focused item clears focusedId
+    const [mFiltered] = setClipboardSearch(mDown2, "最初");
+    expect(mFiltered.panel.kind === "clipboard" && mFiltered.panel.focusedId).toEqual(nothing());
+    const [mFilteredFocus] = moveClipboardFocus(mFiltered, 1);
+    expect(mFilteredFocus.panel.kind === "clipboard" && mFilteredFocus.panel.focusedId).toEqual(
+      just(c1),
+    );
+
+    // Deleting focused item clears focusedId
+    const [mDeleted] = commitDeleteClip(mDown1, c1);
+    expect(mDeleted.panel.kind === "clipboard" && mDeleted.panel.focusedId).toEqual(nothing());
+
+    // Empty list clears focus; closed panel is no-op
+    const emptyOpen: ContentModel = { ...INITIAL_CONTENT_MODEL, panel: INITIAL_CLIPBOARD_PANEL };
+    expect(moveClipboardFocus(emptyOpen, 1)[0].panel).toEqual(INITIAL_CLIPBOARD_PANEL);
+    expect(activateFocusedClip(emptyOpen, "copy")).toEqual([emptyOpen, []]);
+    expect(moveClipboardFocus(INITIAL_CONTENT_MODEL, 1)).toEqual([INITIAL_CONTENT_MODEL, []]);
+    expect(activateFocusedClip(INITIAL_CONTENT_MODEL, "copy")).toEqual([INITIAL_CONTENT_MODEL, []]);
   });
 
   it("returns unchanged model with no commands when clipboard panel is closed", () => {

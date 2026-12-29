@@ -138,6 +138,11 @@ export function filterClips(items: readonly ClipItem[], query: string): readonly
   return tokens.length === 0 ? items : items.filter((item) => matchesTokens(item.text, tokens));
 }
 
+export function getVisibleClips(items: readonly ClipItem[], query: string): readonly ClipItem[] {
+  const ordered = items.toSorted((a, b) => a.createdAt - b.createdAt);
+  return filterClips(ordered, query);
+}
+
 /**
  * 原文をハイライト有無のセグメント列へ完全分割する（Partition Law: join === text）。
  */

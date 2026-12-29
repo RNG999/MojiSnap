@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 
 export interface ButtonProps {
   readonly "aria-label": string;
+  readonly "aria-pressed"?: boolean;
   readonly children: ReactNode;
   readonly type?: "button" | "submit" | "reset";
   readonly title?: string;
@@ -12,6 +13,7 @@ export interface ButtonProps {
 
 export function Button({
   "aria-label": ariaLabel,
+  "aria-pressed": ariaPressed,
   children,
   type = "button",
   title,
@@ -23,9 +25,11 @@ export function Button({
     <button
       type={type}
       aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
       title={title}
       disabled={disabled}
       className={className}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
       {children}

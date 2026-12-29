@@ -165,11 +165,10 @@ function handleCaptureCompleted(
   response: OcrResultResponse,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[jobId];
-  const wasCancelled = response.kind === "cancelled" || Boolean(job?.cancelled);
   const nextJobs = omitJob(model.jobs, jobId);
   const syncCmd: BackgroundCmd = { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) };
 
-  if (wasCancelled) {
+  if (job?.cancelled) {
     return withCmds({ jobs: nextJobs }, [
       syncCmd,
       { kind: "ReplyCapture", jobId, response: { kind: "cancelled" }, clip: nothing() },

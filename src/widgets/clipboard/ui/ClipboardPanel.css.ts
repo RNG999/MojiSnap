@@ -1,22 +1,33 @@
 import { style } from "@vanilla-extract/css";
 import { animation, backdropIn, thinScrollbar, transitions, vars } from "../../../shared/ui";
 
+const MOBILE_BREAKPOINT = "screen and (max-width: 720px)";
+
 export const anchor = style({
   position: "fixed",
   right: vars.layout.edge,
-  bottom: vars.layout.edge,
+  bottom: `calc(${vars.layout.edge} + env(safe-area-inset-bottom, 0px))`,
   zIndex: vars.zIndex.max,
   pointerEvents: "none",
   display: "flex",
   alignItems: "flex-end",
   gap: "10px",
+  "@media": {
+    [MOBILE_BREAKPOINT]: {
+      left: "12px",
+      right: "12px",
+      bottom: "max(12px, env(safe-area-inset-bottom, 12px))",
+      flexDirection: "column",
+      alignItems: "stretch",
+    },
+  },
 });
 
 export const previewPanel = style({
   pointerEvents: "auto",
   width: "min(360px, calc(100vw - 446px))",
   minWidth: "240px",
-  height: "min(560px, 76vh)",
+  height: "min(560px, 76dvh)",
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
@@ -26,6 +37,13 @@ export const previewPanel = style({
   boxShadow: vars.shadow.lg,
   color: vars.color.text.primary,
   animation: animation(backdropIn, "fast"),
+  "@media": {
+    [MOBILE_BREAKPOINT]: {
+      width: "100%",
+      minWidth: 0,
+      height: "min(280px, 36dvh)",
+    },
+  },
 });
 
 export const previewBody = style([
@@ -43,8 +61,8 @@ export const previewBody = style([
 
 export const panel = style({
   pointerEvents: "auto",
-  width: "396px",
-  height: "min(560px, 76vh)",
+  width: "min(396px, calc(100vw - 24px))",
+  height: "min(560px, 76dvh)",
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
@@ -60,6 +78,13 @@ export const panel = style({
     ["opacity", "base", "out"],
     ["transform", "base", "out"],
   ]),
+  "@media": {
+    [MOBILE_BREAKPOINT]: {
+      width: "100%",
+      height: "min(520px, 52dvh)",
+      transformOrigin: "bottom center",
+    },
+  },
 });
 
 export const panelVisible = style({
@@ -255,10 +280,17 @@ export const item = style({
 });
 
 export const itemSelected = style({
-  background: vars.color.tint.base,
-  borderColor: vars.color.border.strong,
+  background: vars.color.tint.subtle,
   ":hover": {
     background: vars.color.tint.base,
+  },
+});
+
+export const itemFocused = style({
+  background: vars.color.tint.strong,
+  borderColor: vars.color.border.subtle,
+  ":hover": {
+    background: vars.color.tint.strong,
   },
 });
 
@@ -273,8 +305,13 @@ export const itemRow = style({
   alignItems: "center",
   gap: "10px",
   padding: "8px 8px 8px 10px",
+  borderRadius: vars.radius.md,
   cursor: "pointer",
   userSelect: "none",
+  outline: "none",
+  ":focus-visible": {
+    background: vars.color.tint.strong,
+  },
 });
 
 export const orderBadge = style({
@@ -292,16 +329,26 @@ export const orderBadge = style({
   letterSpacing: "-0.02em",
   fontVariantNumeric: "tabular-nums",
   color: "transparent",
+  cursor: "pointer",
   transition: transitions([
     ["background-color", "fast"],
     ["border-color", "fast"],
   ]),
+  ":hover": {
+    borderColor: vars.color.accent.hover,
+    background: vars.color.tint.base,
+  },
 });
 
 export const orderBadgeSelected = style({
   background: vars.color.accent.solid,
   borderColor: vars.color.accent.solid,
   color: vars.color.text.inverse,
+  ":hover": {
+    background: vars.color.accent.hover,
+    borderColor: vars.color.accent.hover,
+    color: vars.color.text.inverse,
+  },
 });
 
 export const thumb = style({
@@ -376,6 +423,11 @@ export const itemActions = style({
   transition: transitions([["opacity", "fast"]]),
   selectors: {
     [`${item}:hover &`]: {
+      opacity: 1,
+    },
+  },
+  "@media": {
+    "(hover: none)": {
       opacity: 1,
     },
   },

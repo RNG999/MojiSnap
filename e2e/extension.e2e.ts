@@ -261,7 +261,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     expect(clipboardInvariant.visible).toBe(true);
     expect(clipboardInvariant.thumbAligned).toBe(true);
 
-    // Invariant 4: Keyboard Enter selects a clip card, and Escape closes the clipboard panel
+    // Invariant 4: Keyboard Space selects a clip card, and Escape closes the clipboard panel
     const selectedByKeyboard = await page.evaluate(() => {
       const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
       const card = shadow?.querySelector<HTMLElement>('[role="button"][tabindex="0"]');
@@ -269,7 +269,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
         return false;
       }
       card.focus();
-      card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      card.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
       return true;
     });
     expect(selectedByKeyboard).toBe(true);

@@ -18,6 +18,7 @@ export const root = style({
   inset: 0,
   zIndex: vars.zIndex.max,
   pointerEvents: "auto",
+  touchAction: "none",
 });
 
 export const backdrop = style({
@@ -26,6 +27,7 @@ export const backdrop = style({
   background: vars.color.backdrop.subtle,
   cursor: "none",
   userSelect: "none",
+  touchAction: "none",
   animation: animation(backdropIn, "fast"),
   transition: transitions([["background-color", "fast"]]),
 });
@@ -142,7 +144,7 @@ export const sizeBadgeInside = style({
 export const dock = style({
   position: "fixed",
   right: vars.layout.edge,
-  bottom: vars.layout.edge,
+  bottom: `calc(${vars.layout.edge} + env(safe-area-inset-bottom, 0px))`,
   zIndex: LAYER.dock,
   cursor: "default",
   display: "flex",
@@ -164,7 +166,7 @@ export const dockHidden = style({
 export const panel = style({
   display: "flex",
   flexDirection: "column",
-  width: "258px",
+  width: "min(258px, calc(100vw - 24px))",
   padding: "8px",
   borderRadius: vars.radius.lg,
   background: vars.color.surface.base,

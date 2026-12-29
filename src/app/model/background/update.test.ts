@@ -5,21 +5,25 @@ import { updateBackground } from "./update";
 
 const rect: Rect = { x: 10, y: 20, width: 100, height: 50 };
 
+function captureReq(
+  jobId: ReturnType<typeof asJobId>,
+  tabId: ReturnType<typeof just<number>> | ReturnType<typeof nothing<number>>,
+  dir: "auto" | "h" | "v" = "auto",
+  dpr = 1,
+) {
+  return { kind: "CaptureRequested" as const, jobId, tabId, windowId: just(1), rect, dpr, dir };
+}
+
 describe("Background Mealy updateBackground transitions", () => {
   it("queues first job as preparing and second concurrent job as waiting, ignoring cancelled jobs", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
     const j3 = asJobId("j3");
 
-    const [m1, c1] = updateBackground(INITIAL_BACKGROUND_MODEL, {
-      kind: "CaptureRequested",
-      jobId: j1,
-      tabId: just(10),
-      windowId: just(1),
-      rect,
-      dpr: 2,
-      dir: "auto",
-    });
+    const [m1, c1] = updateBackground(
+      INITIAL_BACKGROUND_MODEL,
+      captureReq(j1, just(10), "auto", 2),
+    );
     expect(m1.jobs[j1]?.status).toBe("OCRを準備中...");
     expect(c1).toEqual([
       {
@@ -27,27 +31,14 @@ describe("Background Mealy updateBackground transitions", () => {
         jobs: [{ id: j1, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: "" }],
       },
       { kind: "ClearOverlayTab", tabId: 10 },
-      {
-        kind: "RunCaptureFlow",
-        jobId: j1,
-        tabId: 10,
-        windowId: 1,
-        rect,
-        dpr: 2,
-        dir: "auto",
-      },
+      { kind: "RunCaptureFlow", jobId: j1, tabId: 10, windowId: 1, rect, dpr: 2, dir: "auto" },
     ]);
 
     // Missing tabId or windowId fails fast with ReplyCapture without registering a job
-    const [mMissing, cMissing] = updateBackground(INITIAL_BACKGROUND_MODEL, {
-      kind: "CaptureRequested",
-      jobId: j3,
-      tabId: nothing(),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "auto",
-    });
+    const [mMissing, cMissing] = updateBackground(
+      INITIAL_BACKGROUND_MODEL,
+      captureReq(j3, nothing()),
+    );
     expect(mMissing).toBe(INITIAL_BACKGROUND_MODEL);
     expect(cMissing).toEqual([
       {
@@ -58,15 +49,7 @@ describe("Background Mealy updateBackground transitions", () => {
       },
     ]);
 
-    const [m2] = updateBackground(m1, {
-      kind: "CaptureRequested",
-      jobId: j2,
-      tabId: just(20),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "v",
-    });
+    const [m2] = updateBackground(m1, captureReq(j2, just(20), "v"));
     expect(m2.jobs[j2]?.status).toBe("待機中...");
 
     // Cancel both jobs; a new job should start as "OCRを準備中..." (not waiting)
@@ -75,15 +58,7 @@ describe("Background Mealy updateBackground transitions", () => {
       jobId: nothing(),
       senderTabId: nothing(),
     });
-    const [m3, c3] = updateBackground(mCanceled, {
-      kind: "CaptureRequested",
-      jobId: j3,
-      tabId: just(30),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "h",
-    });
+    const [m3, c3] = updateBackground(mCanceled, captureReq(j3, just(30), "h"));
     expect(m3.jobs[j3]?.status).toBe("OCRを準備中...");
     expect(c3[0]).toEqual({
       kind: "SyncRunningJobs",
@@ -105,18 +80,26 @@ describe("Background Mealy updateBackground transitions", () => {
       }),
     ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
 
-    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, {
-      kind: "CaptureRequested",
+    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
+
+    const [m1ThumbEmpty, c1ThumbEmpty] = updateBackground(m1, {
+      kind: "ProgressReported",
       jobId: j1,
-      tabId: just(10),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "auto",
+      tabId: nothing(),
+      status: "前処理中",
+      progress: 0.2,
+      thumb: "",
     });
+    expect(m1ThumbEmpty.jobs[j1]?.thumb).toBe("");
+    expect(c1ThumbEmpty).toEqual([
+      {
+        kind: "SyncRunningJobs",
+        jobs: [{ id: j1, status: "前処理中", progress: clampRatio(0.2), thumb: "" }],
+      },
+    ]);
 
     const validThumb = "data:image/jpeg;base64,AA==";
-    const [m2, c2] = updateBackground(m1, {
+    const [m2, c2] = updateBackground(m1ThumbEmpty, {
       kind: "ProgressReported",
       jobId: j1,
       tabId: just(10),
@@ -177,33 +160,9 @@ describe("Background Mealy updateBackground transitions", () => {
       }),
     ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
 
-    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, {
-      kind: "CaptureRequested",
-      jobId: j1,
-      tabId: just(10),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "auto",
-    });
-    const [m2] = updateBackground(m1, {
-      kind: "CaptureRequested",
-      jobId: j2,
-      tabId: just(20),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "auto",
-    });
-    const [m3] = updateBackground(m2, {
-      kind: "CaptureRequested",
-      jobId: j3,
-      tabId: just(30),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "auto",
-    });
+    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
+    const [m2] = updateBackground(m1, captureReq(j2, just(20)));
+    const [m3] = updateBackground(m2, captureReq(j3, just(30)));
 
     // Cancel by specific jobId
     const [mById, cById] = updateBackground(m3, {
@@ -213,8 +172,24 @@ describe("Background Mealy updateBackground transitions", () => {
     });
     expect(mById.jobs[j1]?.cancelled).toBe(true);
     expect(mById.jobs[j2]?.cancelled).toBe(false);
+    expect(cById[0]).toEqual({
+      kind: "SyncRunningJobs",
+      jobs: [
+        { id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: "" },
+        { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: "" },
+      ],
+    });
     expect(cById).toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j1 });
     expect(cById).not.toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j2 });
+
+    // Re-cancelling an already-cancelled job is a no-op
+    expect(
+      updateBackground(mById, {
+        kind: "CancelRequested",
+        jobId: just(j1),
+        senderTabId: nothing(),
+      }),
+    ).toEqual([mById, []]);
 
     // Cancel by senderTabId leaves jobs on other tabs untouched
     const [mByTab, cByTab] = updateBackground(mById, {
@@ -239,15 +214,9 @@ describe("Background Mealy updateBackground transitions", () => {
 
   it("replies with clip on non-empty ok, without clip on empty/cancelled/error completion", () => {
     const j1 = asJobId("j1");
-    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, {
-      kind: "CaptureRequested",
-      jobId: j1,
-      tabId: just(10),
-      windowId: just(1),
-      rect,
-      dpr: 1,
-      dir: "auto",
-    });
+    const j2 = asJobId("j2");
+    const [m0] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
+    const [m1] = updateBackground(m0, captureReq(j2, just(20)));
 
     const [mOk, cOk] = updateBackground(m1, {
       kind: "CaptureCompleted",
@@ -255,6 +224,11 @@ describe("Background Mealy updateBackground transitions", () => {
       response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: "" },
     });
     expect(mOk.jobs[j1]).toBeUndefined();
+    expect(mOk.jobs[j2]?.id).toBe(j2);
+    expect(cOk[0]).toEqual({
+      kind: "SyncRunningJobs",
+      jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: "" }],
+    });
     expect(cOk).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
@@ -312,6 +286,11 @@ describe("Background Mealy updateBackground transitions", () => {
       error: "network error",
     });
     expect(mFail.jobs[j1]).toBeUndefined();
+    expect(mFail.jobs[j2]?.id).toBe(j2);
+    expect(cFail[0]).toEqual({
+      kind: "SyncRunningJobs",
+      jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: "" }],
+    });
     expect(cFail).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,

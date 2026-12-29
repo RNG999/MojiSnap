@@ -1,5 +1,6 @@
 import {
   filterClips,
+  getVisibleClips,
   tokenizeSearchQuery,
   type ClipItem,
   type CopySepId,
@@ -28,6 +29,7 @@ interface ClipboardPanelProps {
   readonly now?: number;
   readonly visible?: boolean;
   readonly searchQuery?: string;
+  readonly focusedId?: Maybe<ClipId>;
   readonly selectedIds?: readonly ClipId[];
   readonly previewId?: Maybe<ClipId>;
   readonly removingIds?: readonly ClipId[];
@@ -82,6 +84,27 @@ function ClipboardSearchBar({
   );
 }
 
+function deriveClipboardView(
+  items: readonly ClipItem[],
+  searchQuery: string,
+  selectedIds: readonly ClipId[],
+  previewId: Maybe<ClipId>,
+) {
+  const orderedItems = getVisibleClips(items, "");
+  const hasSearchTokens = tokenizeSearchQuery(searchQuery).length > 0;
+  const visibleItems = hasSearchTokens ? filterClips(orderedItems, searchQuery) : orderedItems;
+  const validIds = new Set(orderedItems.map((it) => it.id));
+  const activeSelectedIds = selectedIds.filter((id) => validIds.has(id));
+  const orderMap = new Map<ClipId, number>();
+  activeSelectedIds.forEach((id, idx) => orderMap.set(id, idx + 1));
+  const previewItem: Maybe<ClipItem> = maybe(
+    nothing(),
+    (id) => fromUndefined(orderedItems.find((it) => it.id === id)),
+    previewId,
+  );
+  return { orderedItems, hasSearchTokens, visibleItems, activeSelectedIds, orderMap, previewItem };
+}
+
 export function ClipboardPanel({
   items,
   runningJobs,
@@ -89,6 +112,7 @@ export function ClipboardPanel({
   now = 0,
   visible = true,
   searchQuery = "",
+  focusedId = nothing(),
   selectedIds = [],
   previewId = nothing(),
   removingIds = [],
@@ -112,20 +136,10 @@ export function ClipboardPanel({
   onZoom,
   onCloseZoom,
 }: ClipboardPanelProps) {
-  const orderedItems = items.toSorted((a, b) => a.createdAt - b.createdAt);
-  const hasSearchTokens = tokenizeSearchQuery(searchQuery).length > 0;
-  const visibleItems = hasSearchTokens ? filterClips(orderedItems, searchQuery) : orderedItems;
-  const validIds = new Set(orderedItems.map((it) => it.id));
-  const activeSelectedIds = selectedIds.filter((id) => validIds.has(id));
+  const { orderedItems, hasSearchTokens, visibleItems, activeSelectedIds, orderMap, previewItem } =
+    deriveClipboardView(items, searchQuery, selectedIds, previewId);
   const removingSet = new Set(removingIds);
-  const orderMap = new Map<ClipId, number>();
-  activeSelectedIds.forEach((id, idx) => orderMap.set(id, idx + 1));
-
-  const previewItem: Maybe<ClipItem> = maybe(
-    nothing(),
-    (id) => fromUndefined(orderedItems.find((it) => it.id === id)),
-    previewId,
-  );
+  const focusedIdValue = maybe<ClipId, string>("", (id) => id, focusedId);
   const copiedIdValue = maybe<ClipId, string>("", (id) => id, copiedId);
   const previewItemId = maybe<ClipItem, string>("", (item) => item.id, previewItem);
 
@@ -171,6 +185,7 @@ export function ClipboardPanel({
             hasSearchTokens={hasSearchTokens}
             now={now}
             orderMap={orderMap}
+            focusedIdValue={focusedIdValue}
             previewItemId={previewItemId}
             removingSet={removingSet}
             copiedIdValue={copiedIdValue}

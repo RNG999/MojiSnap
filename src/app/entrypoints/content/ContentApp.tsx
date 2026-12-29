@@ -67,6 +67,7 @@ export function ContentApp({
           now={now}
           visible
           searchQuery={model.panel.searchQuery}
+          focusedId={model.panel.focusedId}
           selectedIds={model.panel.selectedIds}
           previewId={model.panel.previewId}
           removingIds={model.panel.removingIds}
