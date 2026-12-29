@@ -1,7 +1,7 @@
 import { clampRatio, withCmds, type Transition } from "../../../shared/model";
 import type { ToastItem } from "../../../widgets/toast";
 import type { ContentCmd } from "./cmd";
-import type { ContentModel } from "./state";
+import { INITIAL_CLIPBOARD_UI, INITIAL_OVERLAY_UI, type ContentModel } from "./state";
 
 function upsertToast(
   model: ContentModel,
@@ -129,6 +129,8 @@ export function clickOkToast(
     {
       ...model,
       panel: "clipboard",
+      overlay: INITIAL_OVERLAY_UI,
+      clipboard: INITIAL_CLIPBOARD_UI,
       toasts: model.toasts.filter((t) => t.id !== id),
     },
     [{ kind: "CancelToastTimers", id }],

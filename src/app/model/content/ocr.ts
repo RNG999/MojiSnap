@@ -10,7 +10,12 @@ import {
   type Transition,
 } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
-import type { ActiveJobState, ContentModel } from "./state";
+import {
+  INITIAL_CLIPBOARD_UI,
+  INITIAL_OVERLAY_UI,
+  type ActiveJobState,
+  type ContentModel,
+} from "./state";
 import { showCancelToast, showErrorToast, showOkToast, showProgressToast } from "./toast";
 
 function omitJob(
@@ -25,9 +30,16 @@ export function handleSelectRect(
   rect: Rect,
   overlapsToast: boolean,
 ): Transition<ContentModel, ContentCmd> {
-  return withCmds({ ...model, panel: "closed", toastHiddenForCapture: overlapsToast }, [
-    { kind: "WaitCleanPaint", rect, overlapsToast },
-  ]);
+  return withCmds(
+    {
+      ...model,
+      panel: "closed",
+      overlay: INITIAL_OVERLAY_UI,
+      clipboard: INITIAL_CLIPBOARD_UI,
+      toastHiddenForCapture: overlapsToast,
+    },
+    [{ kind: "WaitCleanPaint", rect, overlapsToast }],
+  );
 }
 
 export function handleCleanPaintReady(

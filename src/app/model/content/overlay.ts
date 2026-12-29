@@ -24,6 +24,9 @@ function overlapsToastArea(
 }
 
 export function toggleOverlayPanel(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "overlay") {
+    return noCmd(model);
+  }
   return noCmd({
     ...model,
     overlay: { ...model.overlay, panelOpen: !model.overlay.panelOpen },
@@ -35,6 +38,9 @@ export function overlayPointerDown(
   x: number,
   y: number,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "overlay") {
+    return noCmd(model);
+  }
   return noCmd({
     ...model,
     overlay: {
@@ -53,6 +59,9 @@ export function overlayPointerMove(
   x: number,
   y: number,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "overlay") {
+    return noCmd(model);
+  }
   if (!model.overlay.dragging) {
     return noCmd({
       ...model,
@@ -76,7 +85,7 @@ export function overlayPointerUp(
   viewportWidth: number,
   viewportHeight: number,
 ): Transition<ContentModel, ContentCmd> {
-  if (!model.overlay.dragging) {
+  if (model.panel !== "overlay" || !model.overlay.dragging) {
     return noCmd(model);
   }
   const finalRect = computeRect(model.overlay.startX, model.overlay.startY, x, y);
@@ -95,6 +104,9 @@ export function overlayPointerUp(
 }
 
 export function overlayPointerCancel(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "overlay") {
+    return noCmd(model);
+  }
   return noCmd({
     ...model,
     overlay: { ...model.overlay, dragging: false, rect: nothing() },
@@ -102,7 +114,7 @@ export function overlayPointerCancel(model: ContentModel): Transition<ContentMod
 }
 
 export function overlayHideGuide(model: ContentModel): Transition<ContentModel, ContentCmd> {
-  if (model.overlay.dragging || !model.overlay.guide.visible) {
+  if (model.panel !== "overlay" || model.overlay.dragging || !model.overlay.guide.visible) {
     return noCmd(model);
   }
   return noCmd({

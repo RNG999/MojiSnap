@@ -1,16 +1,7 @@
-import type { OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { OcrResultResponse } from "../../../entities/ocr";
 import { isOffscreenSender, isOwnExtensionSender } from "../../../shared/api";
 import { createId } from "../../../shared/lib/id";
-import {
-  asJobId,
-  clampRatio,
-  isValidRect,
-  toNonEmptyText,
-  toSafeImageDataUrl,
-  ZERO_RATIO,
-  type JobId,
-  type Ratio,
-} from "../../../shared/model";
+import { asJobId, fromUndefined, isValidRect, matchKind, type JobId } from "../../../shared/model";
 import { appendClip } from "../../api/background/clip";
 import { ensureOffscreenDocument } from "../../api/background/offscreen";
 import { initBackgroundSessionAccess, saveRunningJobs } from "../../api/background/session";
@@ -19,115 +10,96 @@ import {
   toggleClipboardOnTab,
   triggerOcrOnTab,
 } from "../../api/background/tab";
+import type { BackgroundCmd } from "../../model/background/cmd";
+import type { BackgroundMsg } from "../../model/background/msg";
+import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "../../model/background/state";
+import { updateBackground } from "../../model/background/update";
 import type { RuntimeMessage } from "../../model/messages";
 
-interface ActiveJob {
-  readonly id: JobId;
-  readonly tabId?: number | undefined;
-  status: string;
-  progress: Ratio;
-  thumb: string;
-  cancelled: boolean;
-}
-
-const activeJobs = new Map<string, ActiveJob>();
+let bgModel: BackgroundModel = INITIAL_BACKGROUND_MODEL;
+const pendingReplies = new Map<string, (response: OcrResultResponse) => void>();
 
 initBackgroundSessionAccess();
 
-function syncRunningJobs(): void {
-  const list: RunningJob[] = [];
-  for (const job of activeJobs.values()) {
-    if (!job.cancelled) {
-      list.push({
-        id: job.id,
-        status: job.status,
-        progress: job.progress,
-        thumb: job.thumb,
-      });
-    }
-  }
-  saveRunningJobs(list);
-}
-
-function handleProgressMessage(
-  msg: Extract<RuntimeMessage, { readonly type: "ocr:progress" }>,
-): void {
-  const job = activeJobs.get(msg.jobId);
-  if (!job || job.cancelled) {
-    return;
-  }
-  job.status = msg.status || "OCR認識中...";
-  job.progress = clampRatio(typeof msg.progress === "number" ? msg.progress : 0);
-  if (msg.thumb) {
-    const safeThumb = toSafeImageDataUrl(msg.thumb);
-    if (safeThumb) {
-      job.thumb = safeThumb;
-    }
-  }
-  syncRunningJobs();
-  if (msg.tabId !== undefined) {
-    void chrome.tabs
-      .sendMessage(msg.tabId, {
-        type: "ocr:progress",
-        jobId: msg.jobId,
-        status: job.status,
-        progress: job.progress,
-      })
-      .catch(() => {});
-  }
-}
-
-function handleCancelMessage(
-  msg: Extract<RuntimeMessage, { readonly type: "ocr:cancel" }>,
-  senderTabId?: number,
-): number {
-  const targets: string[] = [];
-  for (const [id, job] of activeJobs.entries()) {
-    if (job.cancelled) {
-      continue;
-    }
-    if (msg.jobId && id !== msg.jobId) {
-      continue;
-    }
-    if (!msg.jobId && senderTabId !== undefined && job.tabId !== senderTabId) {
-      continue;
-    }
-    job.cancelled = true;
-    targets.push(id);
-  }
-  if (targets.length > 0) {
-    syncRunningJobs();
-  }
-  for (const cancelJobId of targets) {
-    void chrome.runtime
-      .sendMessage({ target: "offscreen", type: "ocr:cancel", jobId: cancelJobId })
-      .catch(() => {});
-  }
-  return targets.length;
-}
-
 async function runCaptureFlow(
-  msg: Extract<RuntimeMessage, { readonly type: "ocr:capture" }>,
-  jobId: JobId,
-  tabId: number | undefined,
-  windowId: number | undefined,
+  cmd: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>,
 ): Promise<OcrResultResponse> {
-  if (tabId === undefined || windowId === undefined) {
+  if (cmd.tabId.kind !== "just" || cmd.windowId.kind !== "just") {
     return { kind: "error", error: "タブ情報を取得できませんでした" };
   }
-  const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
-  void chrome.tabs.sendMessage(tabId, { type: "ocr:captured", jobId }).catch(() => {});
+  const tabId = cmd.tabId.value;
+  const dataUrl = await chrome.tabs.captureVisibleTab(cmd.windowId.value, { format: "png" });
+  void chrome.tabs.sendMessage(tabId, { type: "ocr:captured", jobId: cmd.jobId }).catch(() => {});
   await ensureOffscreenDocument();
   return await chrome.runtime.sendMessage<RuntimeMessage, OcrResultResponse>({
     target: "offscreen",
     type: "ocr:run",
-    jobId,
+    jobId: cmd.jobId,
     dataUrl,
-    rect: msg.rect,
-    dpr: msg.dpr,
-    dir: msg.dir,
+    rect: cmd.rect,
+    dpr: cmd.dpr,
+    dir: cmd.dir,
     tabId,
   });
+}
+
+function executeBackgroundCmd(cmd: BackgroundCmd): void {
+  matchKind(cmd, {
+    SyncRunningJobs: ({ jobs }) => {
+      saveRunningJobs(jobs);
+    },
+    ClearOverlayTab: ({ tabId }) => {
+      if (tabId.kind === "just") {
+        clearActiveOverlayTab(tabId.value);
+      }
+    },
+    RunCaptureFlow: (captureCmd) => {
+      void runCaptureFlow(captureCmd)
+        .then((response) => {
+          dispatchBackground({ kind: "CaptureCompleted", jobId: captureCmd.jobId, response });
+        })
+        .catch((err: unknown) => {
+          dispatchBackground({
+            kind: "CaptureFailed",
+            jobId: captureCmd.jobId,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+    },
+    ForwardProgressToTab: ({ tabId, jobId, status, progress }) => {
+      void chrome.tabs
+        .sendMessage(tabId, { type: "ocr:progress", jobId, status, progress })
+        .catch(() => {});
+    },
+    ForwardCancelToOffscreen: ({ jobId }) => {
+      void chrome.runtime
+        .sendMessage({ target: "offscreen", type: "ocr:cancel", jobId })
+        .catch(() => {});
+    },
+    ReplyCapture: ({ jobId, response, clip }) => {
+      const reply = pendingReplies.get(jobId);
+      if (!reply) {
+        return;
+      }
+      pendingReplies.delete(jobId);
+      if (clip.kind === "just") {
+        void appendClip(clip.value.text, clip.value.thumb)
+          .catch(() => {})
+          .finally(() => reply(response));
+        return;
+      }
+      reply(response);
+    },
+  });
+}
+
+function dispatchBackground(msg: BackgroundMsg): readonly BackgroundCmd[] {
+  const [nextModel, cmds] = updateBackground(bgModel, msg);
+  bgModel = nextModel;
+  for (const cmd of cmds) {
+    executeBackgroundCmd(cmd);
+  }
+  return cmds;
 }
 
 chrome.action.onClicked.addListener((tab) => {
@@ -164,67 +136,62 @@ function handleCaptureMessage(
     sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
     return false;
   }
-  const tabId = sender.tab?.id;
-  const windowId = sender.tab?.windowId;
-  const jobId = asJobId(msg.jobId || createId());
-  const hasExisting = Array.from(activeJobs.values()).some((j) => !j.cancelled);
-
-  activeJobs.set(jobId, {
-    id: jobId,
-    tabId,
-    status: hasExisting ? "待機中..." : "OCRを準備中...",
-    progress: ZERO_RATIO,
-    thumb: "",
-    cancelled: false,
+  const jobId: JobId = asJobId(msg.jobId || createId());
+  pendingReplies.set(jobId, sendResponse);
+  dispatchBackground({
+    kind: "CaptureRequested",
+    jobId,
+    tabId: fromUndefined(sender.tab?.id),
+    windowId: fromUndefined(sender.tab?.windowId),
+    rect: msg.rect,
+    dpr: msg.dpr,
+    dir: msg.dir,
   });
-  syncRunningJobs();
-  clearActiveOverlayTab(tabId);
-
-  void runCaptureFlow(msg, jobId, tabId, windowId)
-    .then(async (res) => {
-      const job = activeJobs.get(jobId);
-      const wasCancelled = Boolean(res.kind === "cancelled" || job?.cancelled);
-      activeJobs.delete(jobId);
-      syncRunningJobs();
-
-      if (wasCancelled) {
-        sendResponse({ kind: "cancelled" } satisfies OcrResultResponse);
-        return;
-      }
-      if (res.kind === "ok") {
-        const text = toNonEmptyText(res.text);
-        if (text.kind === "just") {
-          await appendClip(text.value, res.thumb);
-        }
-      }
-      sendResponse(res);
-    })
-    .catch((err: unknown) => {
-      activeJobs.delete(jobId);
-      syncRunningJobs();
-      sendResponse({
-        kind: "error",
-        error: err instanceof Error ? err.message : String(err),
-      } satisfies OcrResultResponse);
-    });
-
   return true;
+}
+
+function handleProgressMessage(
+  msg: Extract<RuntimeMessage, { readonly type: "ocr:progress" }>,
+  sender: chrome.runtime.MessageSender,
+  sendResponse: (response: { readonly ok: boolean }) => void,
+): boolean {
+  if (!isOffscreenSender(sender)) {
+    return false;
+  }
+  dispatchBackground({
+    kind: "ProgressReported",
+    jobId: asJobId(msg.jobId),
+    tabId: fromUndefined(msg.tabId),
+    status: msg.status,
+    progress: typeof msg.progress === "number" ? msg.progress : 0,
+    thumb: msg.thumb ?? "",
+  });
+  sendResponse({ ok: true });
+  return false;
+}
+
+function handleCancelMessage(
+  msg: Extract<RuntimeMessage, { readonly type: "ocr:cancel" }>,
+  sender: chrome.runtime.MessageSender,
+  sendResponse: (response: { readonly ok: boolean; readonly cancelledCount: number }) => void,
+): boolean {
+  const cmds = dispatchBackground({
+    kind: "CancelRequested",
+    jobId: fromUndefined(msg.jobId ? asJobId(msg.jobId) : undefined),
+    senderTabId: fromUndefined(sender.tab?.id),
+  });
+  const cancelledCount = cmds.filter((c) => c.kind === "ForwardCancelToOffscreen").length;
+  sendResponse({ ok: true, cancelledCount });
+  return false;
 }
 
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
     return false;
   }
-
   if (msg.type === "ocr:progress" && msg.target === "background") {
-    if (!isOffscreenSender(sender)) {
-      return false;
-    }
-    handleProgressMessage(msg);
-    sendResponse({ ok: true });
-    return false;
+    return handleProgressMessage(msg, sender, sendResponse);
   }
-
   if (msg.type === "ocr:warm" && !msg.target) {
     void ensureOffscreenDocument()
       .then(() => chrome.runtime.sendMessage({ target: "offscreen", type: "ocr:warm" }))
@@ -232,7 +199,6 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
     sendResponse({ ok: true });
     return false;
   }
-
   if (msg.type === "clipboard:write" && !msg.target) {
     void ensureOffscreenDocument()
       .then(() =>
@@ -248,16 +214,11 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
       );
     return true;
   }
-
   if (msg.type === "ocr:cancel" && !msg.target) {
-    const cancelledCount = handleCancelMessage(msg, sender.tab?.id);
-    sendResponse({ ok: true, cancelledCount });
-    return false;
+    return handleCancelMessage(msg, sender, sendResponse);
   }
-
   if (msg.type === "ocr:capture") {
     return handleCaptureMessage(msg, sender, sendResponse);
   }
-
   return false;
 });

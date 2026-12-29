@@ -71,15 +71,22 @@ export function updateContent(
           ...model,
           panel: willOpen ? "overlay" : "closed",
           overlay: INITIAL_OVERLAY_UI,
+          clipboard: INITIAL_CLIPBOARD_UI,
         },
         willOpen ? [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }] : [],
       );
     },
 
     OpenOverlay: () =>
-      withCmds({ ...model, panel: "overlay", overlay: INITIAL_OVERLAY_UI }, [
-        { kind: "SendRuntimeMessage", message: { type: "ocr:warm" } },
-      ]),
+      withCmds(
+        {
+          ...model,
+          panel: "overlay",
+          overlay: INITIAL_OVERLAY_UI,
+          clipboard: INITIAL_CLIPBOARD_UI,
+        },
+        [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }],
+      ),
 
     CloseOverlay: () =>
       noCmd(
@@ -92,10 +99,17 @@ export function updateContent(
       noCmd({
         ...model,
         panel: model.panel === "clipboard" ? "closed" : "clipboard",
+        overlay: INITIAL_OVERLAY_UI,
         clipboard: INITIAL_CLIPBOARD_UI,
       }),
 
-    OpenClipboard: () => noCmd({ ...model, panel: "clipboard", clipboard: INITIAL_CLIPBOARD_UI }),
+    OpenClipboard: () =>
+      noCmd({
+        ...model,
+        panel: "clipboard",
+        overlay: INITIAL_OVERLAY_UI,
+        clipboard: INITIAL_CLIPBOARD_UI,
+      }),
 
     CloseClipboard: () =>
       noCmd(

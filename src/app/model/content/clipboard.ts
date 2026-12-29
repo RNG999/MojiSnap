@@ -15,12 +15,18 @@ export function toggleClipboardSelect(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   const cur = model.clipboard.selectedIds;
   const selectedIds = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
   return noCmd({ ...model, clipboard: { ...model.clipboard, selectedIds } });
 }
 
 export function clearClipboardSelection(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   return noCmd({ ...model, clipboard: { ...model.clipboard, selectedIds: [] } });
 }
 
@@ -28,6 +34,9 @@ export function toggleClipboardPreview(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   const same = model.clipboard.previewId.kind === "just" && model.clipboard.previewId.value === id;
   return noCmd({
     ...model,
@@ -36,6 +45,9 @@ export function toggleClipboardPreview(
 }
 
 export function closeClipboardPreview(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   return noCmd({ ...model, clipboard: { ...model.clipboard, previewId: nothing() } });
 }
 
@@ -50,6 +62,9 @@ export function markClipboardCopiedOne(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   return noCmd({ ...model, clipboard: { ...model.clipboard, copiedId: just(id) } });
 }
 
@@ -85,6 +100,9 @@ export function markClipboardBatchCopied(
   model: ContentModel,
   charCount: number,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   return noCmd({
     ...model,
     clipboard: { ...model.clipboard, batchCopiedChars: just(charCount) },
@@ -101,6 +119,9 @@ export function startDeleteClip(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   const removingIds = model.clipboard.removingIds.includes(id)
     ? model.clipboard.removingIds
     : [...model.clipboard.removingIds, id];
@@ -139,9 +160,15 @@ export function zoomClipboardImage(
   model: ContentModel,
   src: string,
 ): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   return noCmd({ ...model, clipboard: { ...model.clipboard, zoomedImg: just(src) } });
 }
 
 export function closeClipboardZoom(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel !== "clipboard") {
+    return noCmd(model);
+  }
   return noCmd({ ...model, clipboard: { ...model.clipboard, zoomedImg: nothing() } });
 }

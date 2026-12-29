@@ -1,0 +1,202 @@
+import * as fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  clampRatio,
+  err,
+  interpretAsync,
+  ok,
+  subst,
+  type AsyncHandler,
+  type Result,
+} from "../../../shared/model";
+import type { DirMode } from "./direction";
+import type { OcrAnswers, OcrOp, PipelineAnswers, PipelineOp } from "./ops";
+import { buildOcrPipelineProgram } from "./pipeline";
+import type { DetectedBox, ParseqPrediction } from "./types";
+import { pipelineWire } from "./wiring";
+
+interface Scenario {
+  readonly dir: DirMode;
+  readonly width: number;
+  readonly height: number;
+  readonly isDark: boolean;
+  readonly hasContent: boolean;
+  readonly vocabOk: boolean;
+  readonly detectOk: boolean;
+  readonly boxes: readonly DetectedBox[];
+  readonly predictions: readonly Result<ParseqPrediction, string>[];
+}
+
+const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
+
+const arbBox: fc.Arbitrary<DetectedBox> = fc
+  .record({
+    x1: fc.integer({ min: 0, max: 400 }),
+    y1: fc.integer({ min: 0, max: 400 }),
+    w: fc.integer({ min: 8, max: 200 }),
+    h: fc.integer({ min: 8, max: 200 }),
+    score: fc.double({ min: 0.2, max: 1, noNaN: true }),
+  })
+  .map(({ x1, y1, w, h, score }) => ({
+    x1,
+    y1,
+    x2: x1 + w,
+    y2: y1 + h,
+    w,
+    h,
+    cx: x1 + w / 2,
+    cy: y1 + h / 2,
+    score,
+  }));
+
+const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, string>> = fc.oneof(
+  fc
+    .record({
+      text: fc.constantFrom("", "あいう", "縦書", "OCR123"),
+      geo: fc.double({ min: 0.1, max: 1, noNaN: true }),
+      min: fc.double({ min: 0.1, max: 1, noNaN: true }),
+    })
+    .map(({ text, geo, min }) =>
+      ok<ParseqPrediction, string>({
+        text,
+        geoMeanProb: clampRatio(geo),
+        minProb: clampRatio(Math.min(geo, min)),
+        charCount: text.length,
+      }),
+    ),
+  fc.constant<Result<ParseqPrediction, string>>(err("parseq-err")),
+);
+
+const arbScenario: fc.Arbitrary<Scenario> = fc.record({
+  dir: arbDir,
+  width: fc.integer({ min: 60, max: 1000 }),
+  height: fc.integer({ min: 60, max: 1000 }),
+  isDark: fc.boolean(),
+  hasContent: fc.boolean(),
+  vocabOk: fc.boolean(),
+  detectOk: fc.boolean(),
+  boxes: fc.array(arbBox, { maxLength: 6 }),
+  predictions: fc.array(arbPrediction, { minLength: 1, maxLength: 8 }),
+});
+
+function createTracedOcrHandler(scenario: Scenario): {
+  readonly handler: AsyncHandler<OcrOp, OcrAnswers>;
+  readonly trace: string[];
+  readonly contractViolations: string[];
+} {
+  const trace: string[] = [];
+  const contractViolations: string[] = [];
+  const state = {
+    callIndex: 0,
+    vocabReady: false,
+    linesDetected: false,
+    visibleCheckedFalse: false,
+    lastProgress: -1,
+  };
+
+  const recordProgress = (progress: number): void => {
+    if (progress < 0 || progress > 1) {
+      contractViolations.push(`progress out of range: ${String(progress)}`);
+    }
+    if (progress < state.lastProgress) {
+      contractViolations.push(
+        `progress not monotonic: ${String(progress)} < ${String(state.lastProgress)}`,
+      );
+    }
+    state.lastProgress = progress;
+  };
+
+  const handler: AsyncHandler<OcrOp, OcrAnswers> = {
+    DetectDarkBackground: async () => {
+      trace.push("DetectDarkBackground");
+      return scenario.isDark;
+    },
+    HasVisibleContent: async () => {
+      trace.push("HasVisibleContent");
+      if (!scenario.hasContent) {
+        state.visibleCheckedFalse = true;
+      }
+      return scenario.hasContent;
+    },
+    EnsureVocab: async () => {
+      trace.push("EnsureVocab");
+      if (scenario.vocabOk) {
+        state.vocabReady = true;
+        return ok(undefined);
+      }
+      return err("vocab-failed");
+    },
+    DetectLines: async (op) => {
+      trace.push(`DetectLines:${String(op.invertDark)}`);
+      if (!state.vocabReady) {
+        contractViolations.push("DetectLines called before EnsureVocab succeeded");
+      }
+      if (scenario.detectOk) {
+        state.linesDetected = true;
+        return ok(scenario.boxes);
+      }
+      return err("detect-failed");
+    },
+    RunParseq: async (op) => {
+      trace.push(`RunParseq:${op.modelKey}:${String(op.pad)}:${String(op.normalizeContrast)}`);
+      if (!state.vocabReady || !state.linesDetected) {
+        contractViolations.push("RunParseq called before EnsureVocab & DetectLines succeeded");
+      }
+      if (state.visibleCheckedFalse) {
+        contractViolations.push("RunParseq called after HasVisibleContent returned false");
+      }
+      const idx = state.callIndex % scenario.predictions.length;
+      state.callIndex += 1;
+      return scenario.predictions[idx] ?? err("no-pred");
+    },
+    ReportProgress: async (op) => {
+      trace.push(`ReportProgress:${op.progress.toFixed(4)}`);
+      recordProgress(op.progress);
+    },
+    YieldFrame: async () => {
+      trace.push("YieldFrame");
+    },
+    CheckAbort: async () => {
+      trace.push("CheckAbort");
+    },
+  };
+
+  return { handler, trace, contractViolations };
+}
+
+function composePipelineHandler(
+  ocrHandler: AsyncHandler<OcrOp, OcrAnswers>,
+): AsyncHandler<PipelineOp, PipelineAnswers> {
+  return {
+    DetectDarkBackground: ocrHandler.DetectDarkBackground,
+    HasVisibleContent: ocrHandler.HasVisibleContent,
+    EnsureVocab: ocrHandler.EnsureVocab,
+    DetectLines: ocrHandler.DetectLines,
+    RecognizeLine: (op) => interpretAsync(pipelineWire(op), ocrHandler),
+    ReportProgress: ocrHandler.ReportProgress,
+    YieldFrame: ocrHandler.YieldFrame,
+    CheckAbort: ocrHandler.CheckAbort,
+  };
+}
+
+describe("pipelineWire fusion law & EffSpec contract PBT", () => {
+  it("satisfies foldM_subst fusion (result & trace bisimulation) and OcrOp contract for arbitrary scenarios", async () => {
+    await fc.assert(
+      fc.asyncProperty(arbScenario, async (scenario) => {
+        const prog = buildOcrPipelineProgram(scenario.dir, scenario.width, scenario.height);
+
+        const left = createTracedOcrHandler(scenario);
+        const right = createTracedOcrHandler(scenario);
+
+        const lhs = await interpretAsync(subst(pipelineWire, prog), left.handler);
+        const rhs = await interpretAsync(prog, composePipelineHandler(right.handler));
+
+        expect(lhs).toEqual(rhs);
+        expect(left.trace).toEqual(right.trace);
+        expect(left.contractViolations).toEqual([]);
+        expect(right.contractViolations).toEqual([]);
+      }),
+      { numRuns: 80 },
+    );
+  });
+});
