@@ -145,8 +145,14 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
         storage: {
           local: {
             get: (_k: unknown, cb?: (r: Record<string, unknown>) => void) => {
-              cb?.({});
-              return Promise.resolve({});
+              const seeded = {
+                mojisnap_history: [
+                  { id: "clip-1", text: "ネコと犬", thumb: "", createdAt: 100 },
+                  { id: "clip-2", text: "会議メモ 2026", thumb: "", createdAt: 200 },
+                ],
+              };
+              cb?.(seeded);
+              return Promise.resolve(seeded);
             },
             set: () => Promise.resolve(),
           },
@@ -199,6 +205,68 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
         })
         .toBe(specModel.panel.kind);
     }
+
+    // Search interaction & closed-Shadow-DOM keydown safety:
+    // 1. Open clipboard -> `/` focuses search input
+    // 2. Typing "ねこ" filters katakana "ネコと犬", renders <mark> highlight, and hides "すべて削除"
+    // 3. Pressing "s" while focused in search input does NOT open overlay
+    // 4. First Escape clears search query; second Escape closes clipboard panel
+    await page.evaluate(() =>
+      (globalThis as unknown as IocoGlobal).mojisnapSend({ type: "clipboard:toggle" }),
+    );
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+
+    await page.keyboard.press("/");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            return shadow?.activeElement?.getAttribute("aria-label") ?? "";
+          }),
+        { timeout: 500 },
+      )
+      .toBe("クリップボードを検索");
+
+    await page.keyboard.type("ねこ");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const marks = Array.from(shadow?.querySelectorAll("mark") ?? []).map(
+              (el) => el.textContent,
+            );
+            const hasClearAll = Boolean(shadow?.querySelector('button[aria-label="すべて削除"]'));
+            const rows = shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0;
+            return { marks, hasClearAll, rows };
+          }),
+        { timeout: 500 },
+      )
+      .toEqual({ marks: ["ネコ"], hasClearAll: false, rows: 1 });
+
+    // Typing "s" inside focused search input must NOT trigger OpenOverlay
+    await page.keyboard.type("s");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+
+    // First Escape clears search query while keeping clipboard open
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const input = shadow?.querySelector<HTMLInputElement>('input[type="search"]');
+            return input?.value ?? "missing";
+          }),
+        { timeout: 500 },
+      )
+      .toBe("");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+
+    // Second Escape closes clipboard panel
+    await page.keyboard.press("Escape");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("closed");
 
     const safetyViolations = await page.evaluate(
       () => (globalThis as unknown as IocoGlobal).mojisnapSafetyViolations,

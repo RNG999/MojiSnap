@@ -36,6 +36,8 @@ export type ContentMsg =
     }
   | { readonly kind: "OverlayPointerCancel" }
   | { readonly kind: "OverlayHideGuide" }
+  | { readonly kind: "ClipboardSearchChanged"; readonly query: string }
+  | { readonly kind: "ClipboardClearSearch" }
   | { readonly kind: "ClipboardToggleSelect"; readonly id: ClipId }
   | { readonly kind: "ClipboardClearSelection" }
   | { readonly kind: "ClipboardTogglePreview"; readonly id: ClipId }

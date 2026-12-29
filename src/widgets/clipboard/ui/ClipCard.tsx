@@ -1,5 +1,10 @@
 import { Check, Copy, Eye, Trash2 } from "lucide-react";
-import { formatSnippetParts, type ClipItem } from "../../../entities/clip";
+import {
+  buildSearchSnippet,
+  findMatchSpans,
+  formatSnippetParts,
+  type ClipItem,
+} from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import type { ClipId } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
@@ -9,6 +14,7 @@ interface ClipCardProps {
   readonly item: ClipItem;
   readonly now: number;
   readonly order: number;
+  readonly searchQuery?: string;
   readonly isPreviewing: boolean;
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
@@ -19,10 +25,57 @@ interface ClipCardProps {
   readonly onZoom: (src: string) => void;
 }
 
+function ClipSnippet({
+  text,
+  searchQuery,
+  isSelected,
+}: {
+  readonly text: string;
+  readonly searchQuery: string;
+  readonly isSelected: boolean;
+}) {
+  const snipClass = isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip;
+  const matchSpans = searchQuery.length > 0 ? findMatchSpans(text, searchQuery) : [];
+  if (matchSpans.length > 0) {
+    const kwic = buildSearchSnippet(text, matchSpans);
+    return (
+      <div className={snipClass}>
+        {kwic.prefixEllipsis && <span className={styles.snipDots}>…</span>}
+        <span className={styles.snipHead}>
+          {kwic.segments.map((seg, idx) =>
+            seg.matched ? (
+              <mark key={idx} className={styles.highlight}>
+                {seg.text}
+              </mark>
+            ) : (
+              <span key={idx}>{seg.text}</span>
+            ),
+          )}
+        </span>
+        {kwic.suffixEllipsis && <span className={styles.snipDots}>…</span>}
+      </div>
+    );
+  }
+
+  const { head, tail, truncated } = formatSnippetParts(text);
+  return (
+    <div className={snipClass}>
+      <span className={styles.snipHead}>{head}</span>
+      {truncated && (
+        <>
+          <span className={styles.snipDots}>…</span>
+          <span className={styles.snipTail}>{tail}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ClipCard({
   item,
   now,
   order,
+  searchQuery = "",
   isPreviewing,
   isRemoving,
   isCopied,
@@ -33,7 +86,6 @@ export function ClipCard({
   onZoom,
 }: ClipCardProps) {
   const isSelected = order > 0;
-  const { head, tail, truncated } = formatSnippetParts(item.text);
 
   const cardClass = [
     styles.item,
@@ -71,17 +123,7 @@ export function ClipCard({
         )}
 
         <div className={styles.itemBody}>
-          <div className={isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip}>
-            {truncated ? (
-              <>
-                <span className={styles.snipHead}>{head}</span>
-                <span className={styles.snipDots}>…</span>
-                <span className={styles.snipTail}>{tail}</span>
-              </>
-            ) : (
-              <span className={styles.snipHead}>{head}</span>
-            )}
-          </div>
+          <ClipSnippet text={item.text} searchQuery={searchQuery} isSelected={isSelected} />
           <div className={styles.itemMeta}>
             {item.text.length}文字 · {formatRelativeTime(item.createdAt, now)}
           </div>

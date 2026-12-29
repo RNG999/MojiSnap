@@ -80,6 +80,20 @@ export const head = style({
   borderBottom: `1px solid ${vars.color.border.subtle}`,
 });
 
+export const searchRow = style({
+  padding: "8px 12px",
+  borderBottom: `1px solid ${vars.color.border.subtle}`,
+});
+
+export const highlight = style({
+  background: vars.color.tint.strong,
+  color: vars.color.text.primary,
+  borderRadius: vars.radius.xs,
+  padding: "0 2px",
+  fontWeight: 600,
+  boxShadow: `inset 0 -1px 0 ${vars.color.accent.selection}`,
+});
+
 export const headLeft = style({
   display: "flex",
   alignItems: "center",

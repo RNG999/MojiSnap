@@ -58,12 +58,15 @@ export function ContentApp({ model, now, dispatch }: ContentAppProps) {
           copySepId={model.copySepId}
           now={now}
           visible
+          searchQuery={model.panel.searchQuery}
           selectedIds={model.panel.selectedIds}
           previewId={model.panel.previewId}
           removingIds={model.panel.removingIds}
           copiedId={model.panel.copiedId}
           batchCopiedChars={model.panel.batchCopiedChars}
-          zoomedImg={model.panel.zoomedImg}
+          zoomedThumbnail={model.panel.zoomedThumbnail}
+          onChangeSearch={(query) => dispatch({ kind: "ClipboardSearchChanged", query })}
+          onClearSearch={() => dispatch({ kind: "ClipboardClearSearch" })}
           onChangeCopySep={(copySepId) => dispatch({ kind: "ChangeCopySep", copySepId })}
           onCancelJob={(jobId) => dispatch({ kind: "CancelJob", jobId })}
           onDeleteItem={(id) => dispatch({ kind: "DeleteClip", id })}

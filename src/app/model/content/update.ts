@@ -15,6 +15,7 @@ import {
   batchCopyClipboard,
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
+  clearClipboardSearch,
   clearClipboardSelection,
   closeClipboardPreview,
   closeClipboardZoom,
@@ -22,10 +23,11 @@ import {
   copyClipboardOne,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
+  setClipboardSearch,
   startDeleteClip,
   toggleClipboardPreview,
   toggleClipboardSelect,
-  zoomClipboardImage,
+  zoomClipboardThumbnail,
 } from "./clipboard";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
@@ -146,6 +148,8 @@ export function updateContent(
     OverlayPointerCancel: () => overlayPointerCancel(model),
     OverlayHideGuide: () => overlayHideGuide(model),
 
+    ClipboardSearchChanged: ({ query }) => setClipboardSearch(model, query),
+    ClipboardClearSearch: () => clearClipboardSearch(model),
     ClipboardToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
     ClipboardClearSelection: () => clearClipboardSelection(model),
     ClipboardTogglePreview: ({ id }) => toggleClipboardPreview(model, id),
@@ -156,7 +160,7 @@ export function updateContent(
     ClipboardBatchCopy: () => batchCopyClipboard(model),
     ClipboardBatchCopied: ({ charCount }) => markClipboardBatchCopied(model, charCount),
     ClipboardClearBatchCopied: () => clearClipboardBatchCopied(model),
-    ClipboardZoom: ({ src }) => zoomClipboardImage(model, src),
+    ClipboardZoom: ({ src }) => zoomClipboardThumbnail(model, src),
     ClipboardCloseZoom: () => closeClipboardZoom(model),
 
     SelectRect: ({ rect, overlapsToast }) => handleSelectRect(model, rect, overlapsToast),
@@ -215,19 +219,29 @@ function resolveClipboardKey(
   key: string,
   hasModifier: boolean,
   panel: Extract<ContentModel["panel"], { readonly kind: "clipboard" }>,
+  isEditing: boolean,
 ): Maybe<ContentMsg> {
   if (key === "Escape") {
+    const closeOrClearSearch: Maybe<ContentMsg> =
+      panel.searchQuery.length > 0
+        ? just({ kind: "ClipboardClearSearch" })
+        : just({ kind: "CloseClipboard" });
     return maybe<string, Maybe<ContentMsg>>(
       maybe<string, Maybe<ContentMsg>>(
-        just({ kind: "CloseClipboard" }),
+        closeOrClearSearch,
         () => just({ kind: "ClipboardClosePreview" }),
         panel.previewId,
       ),
       () => just({ kind: "ClipboardCloseZoom" }),
-      panel.zoomedImg,
+      panel.zoomedThumbnail,
     );
   }
-  if (panel.zoomedImg.kind === "nothing" && !hasModifier && key.toLowerCase() === "s") {
+  if (
+    !isEditing &&
+    panel.zoomedThumbnail.kind === "nothing" &&
+    !hasModifier &&
+    key.toLowerCase() === "s"
+  ) {
     return just({ kind: "OpenOverlay" });
   }
   return nothing();
@@ -237,10 +251,11 @@ export function resolveKeydownMsg(
   model: ContentModel,
   key: string,
   hasModifier: boolean,
+  isEditing = false,
 ): Maybe<ContentMsg> {
   return matchKind(model.panel, {
     overlay: (panel) => resolveOverlayKey(key, hasModifier, panel, model.dir),
-    clipboard: (panel) => resolveClipboardKey(key, hasModifier, panel),
+    clipboard: (panel) => resolveClipboardKey(key, hasModifier, panel, isEditing),
     closed: () =>
       key === "Escape" && Object.values(model.activeJobs).some((j) => !j.cancelled)
         ? just({ kind: "CancelLatestActiveJob" })
