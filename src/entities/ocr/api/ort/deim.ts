@@ -1,10 +1,11 @@
 import {
   asDevicePx,
+  fromMaybe,
   just,
+  Maybe,
   maybe,
   nothing,
   scaleDeviceToModel,
-  type Maybe,
 } from "../../../../shared/model";
 import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../../config/assets";
 import { nms } from "../../lib/deim/nms";
@@ -226,18 +227,20 @@ export async function detectLines(
   }
 
   const outputs = await session.run(feeds);
-  const resolved = resolveDeimOutputs(session, outputs);
-  const classNames = getClassNames();
-  if (resolved.kind === "nothing" || classNames.kind === "nothing") {
-    return [];
-  }
-
-  const detected = extractDetectedBoxes(
-    resolved.value,
-    classNames.value,
-    sourceCanvas.width,
-    sourceCanvas.height,
+  return fromMaybe(
+    [],
+    Maybe.gen(function* () {
+      const resolved = yield* Maybe.unwrap(resolveDeimOutputs(session, outputs));
+      const classNames = yield* Maybe.unwrap(getClassNames());
+      const detected = extractDetectedBoxes(
+        resolved,
+        classNames,
+        sourceCanvas.width,
+        sourceCanvas.height,
+      );
+      return nms(detected, 0.35, 0.7)
+        .filter((box) => hasVisibleContrast(sourceCanvas, box))
+        .slice(0, MAX_DETECTED_LINES);
+    }),
   );
-  const visible = nms(detected, 0.35, 0.7).filter((box) => hasVisibleContrast(sourceCanvas, box));
-  return visible.slice(0, MAX_DETECTED_LINES);
 }

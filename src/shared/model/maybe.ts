@@ -33,3 +33,30 @@ export function fmap<A, B>(f: (a: A) => B, ma: Maybe<A>): Maybe<B> {
 export function bind<A, B>(ma: Maybe<A>, f: (a: A) => Maybe<B>): Maybe<B> {
   return ma.kind === "just" ? f(ma.value) : NOTHING;
 }
+
+/** Setoid / Eq lifting: returns true iff ma is Just and equals expected */
+function contains<T>(ma: Maybe<T>, expected: T): boolean {
+  return maybe(false, (value) => value === expected, ma);
+}
+
+/** Direct-style Partiality helper: unwraps Just(a) or aborts enclosing Maybe.gen with Nothing */
+function* unwrap<A>(ma: Maybe<A>): Generator<Maybe<never>, A, unknown> {
+  if (ma.kind === "just") {
+    return ma.value;
+  }
+  while (true) {
+    yield NOTHING;
+  }
+}
+
+/** Direct-style do-notation for Maybe via JS one-shot delimited continuation (Generator) */
+function gen<A>(body: () => Generator<Maybe<never>, A, unknown>): Maybe<A> {
+  const step = body().next();
+  return step.done ? just(step.value) : NOTHING;
+}
+
+export const Maybe = {
+  gen,
+  unwrap,
+  contains,
+} as const;

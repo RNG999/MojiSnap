@@ -3,12 +3,12 @@ import type { JobId, Maybe, NonEmptyText, Ratio, Rect } from "../../../shared/mo
 
 export type BackgroundCmd =
   | { readonly kind: "SyncRunningJobs"; readonly jobs: readonly RunningJob[] }
-  | { readonly kind: "ClearOverlayTab"; readonly tabId: Maybe<number> }
+  | { readonly kind: "ClearOverlayTab"; readonly tabId: number }
   | {
       readonly kind: "RunCaptureFlow";
       readonly jobId: JobId;
-      readonly tabId: Maybe<number>;
-      readonly windowId: Maybe<number>;
+      readonly tabId: number;
+      readonly windowId: number;
       readonly rect: Rect;
       readonly dpr: number;
       readonly dir: DirMode;

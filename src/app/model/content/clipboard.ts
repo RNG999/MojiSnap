@@ -1,6 +1,7 @@
 import { COPY_SEPS, type ClipItem } from "../../../entities/clip";
 import {
   just,
+  Maybe,
   noCmd,
   nothing,
   withCmds,
@@ -36,7 +37,7 @@ export function toggleClipboardPreview(
   if (model.panel.kind !== "clipboard") {
     return noCmd(model);
   }
-  const same = model.panel.previewId.kind === "just" && model.panel.previewId.value === id;
+  const same = Maybe.contains(model.panel.previewId, id);
   return noCmd({
     ...model,
     panel: { ...model.panel, previewId: same ? nothing() : just(id) },
@@ -71,11 +72,7 @@ export function clearClipboardCopiedOne(
   model: ContentModel,
   id: ClipId,
 ): Transition<ContentModel, ContentCmd> {
-  if (
-    model.panel.kind === "clipboard" &&
-    model.panel.copiedId.kind === "just" &&
-    model.panel.copiedId.value === id
-  ) {
+  if (model.panel.kind === "clipboard" && Maybe.contains(model.panel.copiedId, id)) {
     return noCmd({ ...model, panel: { ...model.panel, copiedId: nothing() } });
   }
   return noCmd(model);
@@ -150,10 +147,9 @@ export function commitDeleteClip(
           ...model.panel,
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
-          previewId:
-            model.panel.previewId.kind === "just" && model.panel.previewId.value === id
-              ? nothing<ClipId>()
-              : model.panel.previewId,
+          previewId: Maybe.contains(model.panel.previewId, id)
+            ? nothing<ClipId>()
+            : model.panel.previewId,
         }
       : model.panel;
   return withCmds(

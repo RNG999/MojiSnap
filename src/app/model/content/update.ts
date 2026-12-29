@@ -1,5 +1,16 @@
+import { DIR_MODES } from "../../../entities/ocr";
 import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
-import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import {
+  fromMaybe,
+  just,
+  matchKind,
+  maybe,
+  noCmd,
+  nothing,
+  withCmds,
+  type Maybe,
+  type Transition,
+} from "../../../shared/model";
 import {
   batchCopyClipboard,
   clearClipboardBatchCopied,
@@ -173,5 +184,66 @@ export function updateContent(
     ToastRemoved: ({ id }) => removeToast(model, id),
 
     ClickOkToast: ({ id }) => clickOkToast(model, id),
+  });
+}
+
+function resolveOverlayKey(
+  key: string,
+  hasModifier: boolean,
+  panel: Extract<ContentModel["panel"], { readonly kind: "overlay" }>,
+  dir: ContentModel["dir"],
+): Maybe<ContentMsg> {
+  if (key === "Escape") {
+    return just(panel.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
+  }
+  if (panel.drag.kind === "dragging" || hasModifier) {
+    return nothing();
+  }
+  const lower = key.toLowerCase();
+  if (lower === "v") {
+    const idx = DIR_MODES.findIndex((m) => m.id === dir);
+    const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length]?.id ?? "auto";
+    return just({ kind: "ChangeDir", dir: nextDir });
+  }
+  if (lower === "c") {
+    return just({ kind: "OpenClipboard" });
+  }
+  return nothing();
+}
+
+function resolveClipboardKey(
+  key: string,
+  hasModifier: boolean,
+  panel: Extract<ContentModel["panel"], { readonly kind: "clipboard" }>,
+): Maybe<ContentMsg> {
+  if (key === "Escape") {
+    return maybe<string, Maybe<ContentMsg>>(
+      maybe<string, Maybe<ContentMsg>>(
+        just({ kind: "CloseClipboard" }),
+        () => just({ kind: "ClipboardClosePreview" }),
+        panel.previewId,
+      ),
+      () => just({ kind: "ClipboardCloseZoom" }),
+      panel.zoomedImg,
+    );
+  }
+  if (panel.zoomedImg.kind === "nothing" && !hasModifier && key.toLowerCase() === "s") {
+    return just({ kind: "OpenOverlay" });
+  }
+  return nothing();
+}
+
+export function resolveKeydownMsg(
+  model: ContentModel,
+  key: string,
+  hasModifier: boolean,
+): Maybe<ContentMsg> {
+  return matchKind(model.panel, {
+    overlay: (panel) => resolveOverlayKey(key, hasModifier, panel, model.dir),
+    clipboard: (panel) => resolveClipboardKey(key, hasModifier, panel),
+    closed: () =>
+      key === "Escape" && Object.values(model.activeJobs).some((j) => !j.cancelled)
+        ? just({ kind: "CancelLatestActiveJob" })
+        : nothing(),
   });
 }

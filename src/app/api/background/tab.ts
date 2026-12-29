@@ -1,4 +1,4 @@
-import { just, nothing, type Maybe } from "../../../shared/model";
+import { just, Maybe, maybe, nothing } from "../../../shared/model";
 import type { BgToContentMsg, BgToContentResponses } from "../../model/messages";
 
 let activeOverlayTabId: Maybe<number> = nothing();
@@ -36,11 +36,7 @@ async function ensureContentScript(tab?: chrome.tabs.Tab): Promise<boolean> {
 }
 
 export function clearActiveOverlayTab(tabId?: number): void {
-  if (
-    tabId !== undefined &&
-    activeOverlayTabId.kind === "just" &&
-    activeOverlayTabId.value === tabId
-  ) {
+  if (tabId !== undefined && Maybe.contains(activeOverlayTabId, tabId)) {
     activeOverlayTabId = nothing();
   }
 }
@@ -50,10 +46,16 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
     return;
   }
 
-  if (activeOverlayTabId.kind === "just" && activeOverlayTabId.value !== tab.id) {
-    void sendToTab(activeOverlayTabId.value, { type: "ocr:close" }).catch(() => {});
-    activeOverlayTabId = nothing();
-  }
+  maybe(
+    undefined,
+    (prevId) => {
+      if (prevId !== tab.id) {
+        void sendToTab(prevId, { type: "ocr:close" }).catch(() => {});
+        activeOverlayTabId = nothing();
+      }
+    },
+    activeOverlayTabId,
+  );
 
   try {
     const res = await sendToTab(tab.id, { type: "ocr:toggle" });

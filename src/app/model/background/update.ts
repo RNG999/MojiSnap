@@ -3,6 +3,8 @@ import {
   clampRatio,
   just,
   matchKind,
+  Maybe,
+  maybe,
   noCmd,
   nothing,
   toNonEmptyText,
@@ -10,7 +12,6 @@ import {
   withCmds,
   ZERO_RATIO,
   type JobId,
-  type Maybe,
   type Transition,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
@@ -43,42 +44,62 @@ function matchesCancelTarget(
   if (job.cancelled) {
     return false;
   }
-  if (targetJobId.kind === "just") {
-    return job.id === targetJobId.value;
-  }
-  if (senderTabId.kind === "just") {
-    return job.tabId.kind === "just" && job.tabId.value === senderTabId.value;
-  }
-  return true;
+  return maybe(
+    maybe(true, (tabId) => Maybe.contains(job.tabId, tabId), senderTabId),
+    (id) => job.id === id,
+    targetJobId,
+  );
 }
 
 function handleCaptureRequested(
   model: BackgroundModel,
   msg: Extract<BackgroundMsg, { readonly kind: "CaptureRequested" }>,
 ): Transition<BackgroundModel, BackgroundCmd> {
-  const hasExisting = Object.values(model.jobs).some((job) => !job.cancelled);
-  const nextJob: BackgroundJob = {
-    id: msg.jobId,
-    tabId: msg.tabId,
-    status: hasExisting ? "待機中..." : "OCRを準備中...",
-    progress: ZERO_RATIO,
-    thumb: "",
-    cancelled: false,
-  };
-  const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
-  return withCmds({ jobs: nextJobs }, [
-    { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
-    { kind: "ClearOverlayTab", tabId: msg.tabId },
-    {
-      kind: "RunCaptureFlow",
-      jobId: msg.jobId,
-      tabId: msg.tabId,
-      windowId: msg.windowId,
-      rect: msg.rect,
-      dpr: msg.dpr,
-      dir: msg.dir,
+  const target = Maybe.gen(function* () {
+    const tabId = yield* Maybe.unwrap(msg.tabId);
+    const windowId = yield* Maybe.unwrap(msg.windowId);
+    return { tabId, windowId };
+  });
+
+  return maybe<
+    { readonly tabId: number; readonly windowId: number },
+    Transition<BackgroundModel, BackgroundCmd>
+  >(
+    withCmds(model, [
+      {
+        kind: "ReplyCapture",
+        jobId: msg.jobId,
+        response: { kind: "error", error: "タブ情報を取得できませんでした" },
+        clip: nothing(),
+      },
+    ]),
+    ({ tabId, windowId }) => {
+      const hasExisting = Object.values(model.jobs).some((job) => !job.cancelled);
+      const nextJob: BackgroundJob = {
+        id: msg.jobId,
+        tabId: just(tabId),
+        status: hasExisting ? "待機中..." : "OCRを準備中...",
+        progress: ZERO_RATIO,
+        thumb: "",
+        cancelled: false,
+      };
+      const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
+      return withCmds({ jobs: nextJobs }, [
+        { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
+        { kind: "ClearOverlayTab", tabId },
+        {
+          kind: "RunCaptureFlow",
+          jobId: msg.jobId,
+          tabId,
+          windowId,
+          rect: msg.rect,
+          dpr: msg.dpr,
+          dir: msg.dir,
+        },
+      ]);
     },
-  ]);
+    target,
+  );
 }
 
 function handleProgressReported(
@@ -101,17 +122,11 @@ function handleProgressReported(
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
     { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
-    ...(msg.tabId.kind === "just"
-      ? [
-          {
-            kind: "ForwardProgressToTab" as const,
-            tabId: msg.tabId.value,
-            jobId: msg.jobId,
-            status,
-            progress,
-          },
-        ]
-      : []),
+    ...maybe<number, readonly BackgroundCmd[]>(
+      [],
+      (tabId) => [{ kind: "ForwardProgressToTab", tabId, jobId: msg.jobId, status, progress }],
+      msg.tabId,
+    ),
   ];
   return withCmds({ jobs: nextJobs }, cmds);
 }
@@ -160,24 +175,18 @@ function handleCaptureCompleted(
       { kind: "ReplyCapture", jobId, response: { kind: "cancelled" }, clip: nothing() },
     ]);
   }
-  if (response.kind === "ok") {
-    const text = toNonEmptyText(response.text);
-    if (text.kind === "just") {
-      return withCmds({ jobs: nextJobs }, [
-        syncCmd,
-        {
-          kind: "ReplyCapture",
-          jobId,
-          response,
-          clip: just({ text: text.value, thumb: response.thumb }),
-        },
-      ]);
-    }
-  }
-  return withCmds({ jobs: nextJobs }, [
-    syncCmd,
-    { kind: "ReplyCapture", jobId, response, clip: nothing() },
-  ]);
+  const clip =
+    response.kind === "ok"
+      ? maybe(
+          nothing<{
+            readonly text: ReturnType<typeof toNonEmptyText> extends Maybe<infer T> ? T : never;
+            readonly thumb: string;
+          }>(),
+          (text) => just({ text, thumb: response.thumb }),
+          toNonEmptyText(response.text),
+        )
+      : nothing();
+  return withCmds({ jobs: nextJobs }, [syncCmd, { kind: "ReplyCapture", jobId, response, clip }]);
 }
 
 function handleCaptureFailed(

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
 import { asClipId, asJobId, clampRatio, just, nothing } from "../../../shared/model";
 import { INITIAL_CONTENT_MODEL } from "./state";
-import { updateContent } from "./update";
+import { resolveKeydownMsg, updateContent } from "./update";
 
 const c1 = asClipId("clip-1");
 const j1 = asJobId("job-1");
@@ -210,5 +210,45 @@ describe("TEA updateContent", () => {
     expect(cancelCmds.some((c) => c.kind === "SendRuntimeMessage")).toBe(true);
     const [, cancelLatestCmds] = updateContent(s2, { kind: "CancelLatestActiveJob" });
     expect(cancelLatestCmds.some((c) => c.kind === "SendRuntimeMessage")).toBe(true);
+  });
+
+  it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job states", () => {
+    const [ov] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenOverlay" });
+    expect(resolveKeydownMsg(ov, "Escape", false)).toEqual(just({ kind: "CloseOverlay" }));
+    expect(resolveKeydownMsg(ov, "v", false)).toEqual(just({ kind: "ChangeDir", dir: "h" }));
+    expect(resolveKeydownMsg(ov, "c", false)).toEqual(just({ kind: "OpenClipboard" }));
+    expect(resolveKeydownMsg(ov, "c", true)).toEqual(nothing());
+
+    const [ovPanel] = updateContent(ov, { kind: "OverlayTogglePanel" });
+    expect(resolveKeydownMsg(ovPanel, "Escape", false)).toEqual(
+      just({ kind: "OverlayTogglePanel" }),
+    );
+
+    const [cb] = updateContent(
+      { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
+      { kind: "OpenClipboard" },
+    );
+    expect(resolveKeydownMsg(cb, "s", false)).toEqual(just({ kind: "OpenOverlay" }));
+    expect(resolveKeydownMsg(cb, "Escape", false)).toEqual(just({ kind: "CloseClipboard" }));
+    const [cbPrev] = updateContent(cb, { kind: "ClipboardTogglePreview", id: c1 });
+    expect(resolveKeydownMsg(cbPrev, "Escape", false)).toEqual(
+      just({ kind: "ClipboardClosePreview" }),
+    );
+    const [cbZoom] = updateContent(cbPrev, { kind: "ClipboardZoom", src: "img" });
+    expect(resolveKeydownMsg(cbZoom, "Escape", false)).toEqual(
+      just({ kind: "ClipboardCloseZoom" }),
+    );
+    expect(resolveKeydownMsg(cbZoom, "s", false)).toEqual(nothing());
+
+    const [active] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "CleanPaintReady",
+      jobId: j1,
+      rect: { x: 0, y: 0, width: 40, height: 40 },
+      overlapsToast: false,
+    });
+    expect(resolveKeydownMsg(active, "Escape", false)).toEqual(
+      just({ kind: "CancelLatestActiveJob" }),
+    );
+    expect(resolveKeydownMsg(INITIAL_CONTENT_MODEL, "Escape", false)).toEqual(nothing());
   });
 });

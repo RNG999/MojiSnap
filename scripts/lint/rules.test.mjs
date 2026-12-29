@@ -98,10 +98,14 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
       'const r = fetch("https://example.com");',
     );
     const badInterp = parseFixture("src/entities/x/model/b.ts", "interpretAsync(p, h);");
+    const badProgram = parseFixture("src/entities/x/model/p.ts", "startProgram(cfg);");
+    const goodProgram = parseFixture("src/app/entrypoints/x/index.ts", "startProgram(cfg);");
     const badBoundary = parseFixture("src/entities/x/model/c.ts", 'import { x } from "../api/x";');
 
     expect(checkNoDirectIo([badIo]).length).toBeGreaterThan(0);
     expect(checkInterpreterBoundary([badInterp]).length).toBeGreaterThan(0);
+    expect(checkInterpreterBoundary([badProgram]).length).toBe(1);
+    expect(checkInterpreterBoundary([goodProgram])).toEqual([]);
     expect(checkHandlerBoundary([badBoundary]).length).toBeGreaterThan(0);
   });
 

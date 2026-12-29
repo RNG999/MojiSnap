@@ -1,4 +1,6 @@
-# Effect / TEA のインタプリタ実行を許可するランタイム境界のみ明示
+# Effect / TEA のインタプリタ実行境界
+[options]
+entrypoints_dir = "src/app/entrypoints/"
 
 [exceptions]
-paths = ["src/entities/ocr/api/engine/runner.ts", "src/app/entrypoints/content/index.tsx"]
+paths = ["src/entities/ocr/api/engine/runner.ts"]

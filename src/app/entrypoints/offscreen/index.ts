@@ -4,11 +4,10 @@ import {
   type DirMode,
   type OcrResultResponse,
 } from "../../../entities/ocr";
-import { isOwnExtensionSender } from "../../../shared/api";
+import { isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
   asJobId,
   isValidRect,
-  matchKind,
   maybe,
   toNonEmptyText,
   type JobId,
@@ -18,34 +17,25 @@ import { sendOffscreenToBg } from "../../api/channels";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
 import type { BgToOffscreenMsg } from "../../model/messages";
-import type { OffscreenCmd } from "../../model/offscreen/cmd";
-import type { OffscreenMsg } from "../../model/offscreen/msg";
-import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../../model/offscreen/state";
+import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 
-let offscreenModel: OffscreenModel = INITIAL_OFFSCREEN_MODEL;
 let jobQueue: Promise<unknown> = Promise.resolve();
 
-function executeOffscreenCmd(cmd: OffscreenCmd): void {
-  matchKind(cmd, {
+const offscreenProgram = startProgram({
+  init: [INITIAL_OFFSCREEN_MODEL, []],
+  update: updateOffscreen,
+  interpreter: {
     SendProgressToBg: ({ message }) => {
       void sendOffscreenToBg(message).catch(() => {});
     },
-  });
-}
-
-function dispatchOffscreen(msg: OffscreenMsg): void {
-  const [nextModel, cmds] = updateOffscreen(offscreenModel, msg);
-  offscreenModel = nextModel;
-  for (const cmd of cmds) {
-    executeOffscreenCmd(cmd);
-  }
-}
+  },
+});
 
 function isJobCancelled(jobId: JobId): boolean {
-  return offscreenModel.cancelledJobIds.includes(jobId);
+  return offscreenProgram.getState().cancelledJobIds.includes(jobId);
 }
 
 async function runOcrJob(params: {
@@ -57,7 +47,7 @@ async function runOcrJob(params: {
   readonly tabId: number;
 }): Promise<OcrResultResponse> {
   const { jobId, dataUrl, rect, dpr, dir, tabId } = params;
-  dispatchOffscreen({ kind: "JobStarted", jobId, tabId });
+  offscreenProgram.dispatch({ kind: "JobStarted", jobId, tabId });
   const isCancelled = (): boolean => isJobCancelled(jobId);
 
   try {
@@ -70,13 +60,13 @@ async function runOcrJob(params: {
     }
     const thumb = createThumbnailDataUrl(canvas);
     if (thumb) {
-      dispatchOffscreen({ kind: "ThumbnailReady", jobId, tabId, thumb });
+      offscreenProgram.dispatch({ kind: "ThumbnailReady", jobId, tabId, thumb });
     }
     const text = await recognizeNdlOcr(
       canvas,
       dir,
       (status, progress) =>
-        dispatchOffscreen({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
+        offscreenProgram.dispatch({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
       isCancelled,
     );
     if (isCancelled()) {
@@ -98,7 +88,7 @@ async function runOcrJob(params: {
     }
     return { kind: "error", error: err instanceof Error ? err.message : String(err) };
   } finally {
-    dispatchOffscreen({ kind: "JobFinished", jobId });
+    offscreenProgram.dispatch({ kind: "JobFinished", jobId });
   }
 }
 
@@ -111,7 +101,7 @@ chrome.runtime.onMessage.addListener((msg: BgToOffscreenMsg, sender, sendRespons
   }
 
   if (msg.type === "ocr:cancel") {
-    dispatchOffscreen({ kind: "CancelReceived", jobId: asJobId(msg.jobId) });
+    offscreenProgram.dispatch({ kind: "CancelReceived", jobId: asJobId(msg.jobId) });
     sendResponse({ ok: true });
     return false;
   }

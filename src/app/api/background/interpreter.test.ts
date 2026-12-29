@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asJobId, just, nothing, toNonEmptyText } from "../../../shared/model";
+import { asJobId, just, toNonEmptyText } from "../../../shared/model";
 import { createBackgroundInterpreter } from "./interpreter";
 
 afterEach(() => {
@@ -32,7 +32,7 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
     const nonEmpty = toNonEmptyText("認識テキスト");
     expect(nonEmpty.kind).toBe("just");
     if (nonEmpty.kind === "just") {
-      executor.execute(
+      executor.interpreter.ReplyCapture(
         {
           kind: "ReplyCapture",
           jobId,
@@ -59,12 +59,12 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
     const executor = createBackgroundInterpreter();
     const jobId = asJobId("job-fail");
     const dispatched = await new Promise<unknown>((resolve) => {
-      executor.execute(
+      executor.interpreter.RunCaptureFlow(
         {
           kind: "RunCaptureFlow",
           jobId,
-          tabId: just(1),
-          windowId: just(1),
+          tabId: 1,
+          windowId: 1,
           rect: { x: 0, y: 0, width: 100, height: 50 },
           dpr: 1,
           dir: "auto",
@@ -77,26 +77,6 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
       kind: "CaptureFailed",
       jobId,
       error: "capture denied",
-    });
-
-    const missingTab = await new Promise<unknown>((resolve) => {
-      executor.execute(
-        {
-          kind: "RunCaptureFlow",
-          jobId,
-          tabId: nothing(),
-          windowId: nothing(),
-          rect: { x: 0, y: 0, width: 100, height: 50 },
-          dpr: 1,
-          dir: "auto",
-        },
-        (msg) => resolve(msg),
-      );
-    });
-    expect(missingTab).toEqual({
-      kind: "CaptureCompleted",
-      jobId,
-      response: { kind: "error", error: "タブ情報を取得できませんでした" },
     });
   });
 });

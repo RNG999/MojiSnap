@@ -1,5 +1,5 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
-import { isOffscreenSender, isOwnExtensionSender } from "../../../shared/api";
+import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../shared/api";
 import { createId } from "../../../shared/lib/id";
 import { asJobId, fromUndefined, isValidRect, type JobId } from "../../../shared/model";
 import { clearClips, deleteClip } from "../../api/background/clip";
@@ -8,25 +8,18 @@ import { ensureOffscreenDocument } from "../../api/background/offscreen";
 import { initBackgroundSessionAccess } from "../../api/background/session";
 import { toggleClipboardOnTab, triggerOcrOnTab } from "../../api/background/tab";
 import { sendToOffscreen } from "../../api/channels";
-import type { BackgroundCmd } from "../../model/background/cmd";
-import type { BackgroundMsg } from "../../model/background/msg";
-import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "../../model/background/state";
+import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
 import type { BackgroundInboundMsg, ContentToBgMsg, OffscreenToBgMsg } from "../../model/messages";
 
-let bgModel: BackgroundModel = INITIAL_BACKGROUND_MODEL;
-const bgInterpreter = createBackgroundInterpreter();
+const bgExecutor = createBackgroundInterpreter();
+const bgProgram = startProgram({
+  init: [INITIAL_BACKGROUND_MODEL, []],
+  update: updateBackground,
+  interpreter: bgExecutor.interpreter,
+});
 
 initBackgroundSessionAccess();
-
-function dispatchBackground(msg: BackgroundMsg): readonly BackgroundCmd[] {
-  const [nextModel, cmds] = updateBackground(bgModel, msg);
-  bgModel = nextModel;
-  for (const cmd of cmds) {
-    bgInterpreter.execute(cmd, dispatchBackground);
-  }
-  return cmds;
-}
 
 chrome.action.onClicked.addListener((tab) => {
   void triggerOcrOnTab(tab);
@@ -63,8 +56,8 @@ function handleCaptureMessage(
     return false;
   }
   const jobId: JobId = asJobId(msg.jobId || createId());
-  bgInterpreter.registerReply(jobId, sendResponse);
-  dispatchBackground({
+  bgExecutor.registerReply(jobId, sendResponse);
+  bgProgram.dispatch({
     kind: "CaptureRequested",
     jobId,
     tabId: fromUndefined(sender.tab?.id),
@@ -84,7 +77,7 @@ function handleProgressMessage(
   if (!isOffscreenSender(sender)) {
     return false;
   }
-  dispatchBackground({
+  bgProgram.dispatch({
     kind: "ProgressReported",
     jobId: asJobId(msg.jobId),
     tabId: fromUndefined(msg.tabId),
@@ -101,13 +94,14 @@ function handleCancelMessage(
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: { readonly ok: boolean; readonly cancelledCount: number }) => void,
 ): boolean {
-  const cmds = dispatchBackground({
+  const beforeActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
+  bgProgram.dispatch({
     kind: "CancelRequested",
     jobId: fromUndefined(msg.jobId ? asJobId(msg.jobId) : undefined),
     senderTabId: fromUndefined(sender.tab?.id),
   });
-  const cancelledCount = cmds.filter((c) => c.kind === "ForwardCancelToOffscreen").length;
-  sendResponse({ ok: true, cancelledCount });
+  const afterActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
+  sendResponse({ ok: true, cancelledCount: Math.max(0, beforeActive - afterActive) });
   return false;
 }
 

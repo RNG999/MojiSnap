@@ -26,15 +26,35 @@ describe("Background Mealy updateBackground transitions", () => {
         kind: "SyncRunningJobs",
         jobs: [{ id: j1, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: "" }],
       },
-      { kind: "ClearOverlayTab", tabId: just(10) },
+      { kind: "ClearOverlayTab", tabId: 10 },
       {
         kind: "RunCaptureFlow",
         jobId: j1,
-        tabId: just(10),
-        windowId: just(1),
+        tabId: 10,
+        windowId: 1,
         rect,
         dpr: 2,
         dir: "auto",
+      },
+    ]);
+
+    // Missing tabId or windowId fails fast with ReplyCapture without registering a job
+    const [mMissing, cMissing] = updateBackground(INITIAL_BACKGROUND_MODEL, {
+      kind: "CaptureRequested",
+      jobId: j3,
+      tabId: nothing(),
+      windowId: just(1),
+      rect,
+      dpr: 1,
+      dir: "auto",
+    });
+    expect(mMissing).toBe(INITIAL_BACKGROUND_MODEL);
+    expect(cMissing).toEqual([
+      {
+        kind: "ReplyCapture",
+        jobId: j3,
+        response: { kind: "error", error: "タブ情報を取得できませんでした" },
+        clip: nothing(),
       },
     ]);
 
@@ -178,7 +198,7 @@ describe("Background Mealy updateBackground transitions", () => {
     const [m3] = updateBackground(m2, {
       kind: "CaptureRequested",
       jobId: j3,
-      tabId: nothing(),
+      tabId: just(30),
       windowId: just(1),
       rect,
       dpr: 1,
@@ -196,7 +216,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(cById).toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j1 });
     expect(cById).not.toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j2 });
 
-    // Cancel by senderTabId ignores jobs with tabId=nothing()
+    // Cancel by senderTabId leaves jobs on other tabs untouched
     const [mByTab, cByTab] = updateBackground(mById, {
       kind: "CancelRequested",
       jobId: nothing(),
