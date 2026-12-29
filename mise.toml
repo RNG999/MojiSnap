@@ -19,3 +19,7 @@ run = "pnpm run check"
 [tasks."gha:lint"]
 description = "Run actionlint and zizmor (pedantic) on GitHub Actions workflows"
 run = "actionlint && zizmor --persona pedantic .github/"
+
+[tasks."release:zip"]
+description = "Build, verify, and package Chrome Web Store release zip"
+run = "pnpm run release:zip"

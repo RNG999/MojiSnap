@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check:release": "node scripts/release/check.mjs",
+    "release:zip": "node scripts/release/zip.mjs",
     "dev": "node scripts/build.mjs --watch",
     "docs:sync": "node scripts/docs/sync.mjs",
     "check:docs": "node scripts/docs/sync.mjs --check",
