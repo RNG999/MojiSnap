@@ -19,10 +19,10 @@ paths = [
   "src/features/ocr/api/ort/deim.ts",
   "src/features/ocr/api/ort/parseq.ts",
   "src/features/ocr/api/ort/session.ts",
-  "src/features/ocr/lib/image/canvas.ts",
-  "src/features/ocr/lib/image/visibility.ts",
+  "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/api/image/visibility.ts",
   "src/shared/api/chrome/storage.ts",
   "src/shared/api/clipboard/copy.ts",
-  "src/shared/lib/id/create.ts",
+  "src/shared/api/id/create.ts",
   "src/shared/model/effect.ts",
 ]

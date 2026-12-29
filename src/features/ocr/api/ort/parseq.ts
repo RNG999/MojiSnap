@@ -1,6 +1,6 @@
 import { just, nothing, type Maybe } from "../../../../shared/model";
 import { PARSEQ_LABELS } from "../../config/assets";
-import { cropLineCanvas, getCtx2d } from "../../lib/image/canvas";
+import { cropLineCanvas, getCtx2d } from "../image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { buildParseqTensorData } from "../../lib/parseq/tensor";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction, ProgressCb } from "../../model/types";

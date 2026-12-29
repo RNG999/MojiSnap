@@ -16,12 +16,5 @@
     "src/features/*/model/**/*.ts",
     "src/app/model/**/*.ts"
   ],
-  "exclude": [
-    "**/*.test.ts",
-    "**/*.pbt.ts",
-    "**/*.fuzz.ts",
-    "src/shared/lib/id/**/*.ts",
-    "src/features/ocr/lib/image/canvas.ts",
-    "src/features/ocr/lib/image/visibility.ts"
-  ]
+  "exclude": ["**/*.test.ts", "**/*.pbt.ts", "**/*.fuzz.ts"]
 }

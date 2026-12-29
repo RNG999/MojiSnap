@@ -1,6 +1,10 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
-import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../shared/api";
-import { createId } from "../../../shared/lib/id";
+import {
+  createId,
+  isOffscreenSender,
+  isOwnExtensionSender,
+  startProgram,
+} from "../../../shared/api";
 import { asJobId, fromUndefined, isValidRect, just, type JobId } from "../../../shared/model";
 import { clearClips, deleteClip } from "../../api/background/clip";
 import { createBackgroundInterpreter } from "../../api/background/interpreter";

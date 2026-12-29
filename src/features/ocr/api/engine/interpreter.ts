@@ -1,6 +1,6 @@
 import { err, needing, ok, type AsyncHandler, type Result } from "../../../../shared/model";
-import { detectDarkBackground } from "../../lib/image/canvas";
-import { hasVisibleCanvasContrast } from "../../lib/image/visibility";
+import { detectDarkBackground } from "../image/canvas";
+import { hasVisibleCanvasContrast } from "../image/visibility";
 import type { OcrAnswers, OcrOp } from "../../model/ops";
 import type { ProgressCb } from "../../model/types";
 import { ensureVocab } from "../cache/vocab";
