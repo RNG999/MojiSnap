@@ -47,8 +47,15 @@ export function ClipCard({
     <div className={cardClass}>
       <div
         role="button"
+        tabIndex={0}
         aria-label="クリップを選択"
         onClick={() => onToggleSelect(item.id)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToggleSelect(item.id);
+          }
+        }}
         className={styles.itemRow}
       >
         <span
