@@ -105,6 +105,16 @@ function deriveClipboardView(
   return { orderedItems, hasSearchTokens, visibleItems, activeSelectedIds, orderMap, previewItem };
 }
 
+function getPanelClass(visible: boolean, hasPreview: boolean): string {
+  return [
+    styles.panel,
+    visible ? styles.panelVisible : "",
+    hasPreview ? styles.panelHiddenOnMobile : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function ClipboardPanel({
   items,
   runningJobs,
@@ -160,7 +170,7 @@ export function ClipboardPanel({
         previewItem,
       )}
 
-      <div className={visible ? `${styles.panel} ${styles.panelVisible}` : styles.panel}>
+      <div className={getPanelClass(visible, previewItem.kind === "just")}>
         <ClipboardHeader
           totalCount={orderedItems.length}
           showClearAll={orderedItems.length > 0 && searchQuery.length === 0}

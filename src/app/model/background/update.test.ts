@@ -11,7 +11,15 @@ function captureReq(
   dir: "auto" | "h" | "v" = "auto",
   dpr = 1,
 ) {
-  return { kind: "CaptureRequested" as const, jobId, tabId, windowId: just(1), rect, dpr, dir };
+  return {
+    kind: "CaptureRequested" as const,
+    jobId,
+    tabId,
+    windowId: just(1),
+    rect,
+    scale: { kind: "dpr" as const, dpr },
+    dir,
+  };
 }
 
 describe("Background Mealy updateBackground transitions", () => {
@@ -31,7 +39,15 @@ describe("Background Mealy updateBackground transitions", () => {
         jobs: [{ id: j1, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: "" }],
       },
       { kind: "ClearOverlayTab", tabId: 10 },
-      { kind: "RunCaptureFlow", jobId: j1, tabId: 10, windowId: 1, rect, dpr: 2, dir: "auto" },
+      {
+        kind: "RunCaptureFlow",
+        jobId: j1,
+        tabId: 10,
+        windowId: 1,
+        rect,
+        scale: { kind: "dpr", dpr: 2 },
+        dir: "auto",
+      },
     ]);
 
     // Missing tabId or windowId fails fast with ReplyCapture without registering a job

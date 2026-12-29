@@ -20,7 +20,7 @@ async function runCaptureFlow(
     jobId: cmd.jobId,
     dataUrl,
     rect: cmd.rect,
-    dpr: cmd.dpr,
+    scale: cmd.scale,
     dir: cmd.dir,
     tabId: cmd.tabId,
   });

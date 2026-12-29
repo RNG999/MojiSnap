@@ -1,5 +1,5 @@
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import type { JobId, Maybe, Rect } from "../../../shared/model";
+import type { CaptureScale, JobId, Maybe, Rect } from "../../../shared/model";
 
 export type BackgroundMsg =
   | {
@@ -8,7 +8,7 @@ export type BackgroundMsg =
       readonly tabId: Maybe<number>;
       readonly windowId: Maybe<number>;
       readonly rect: Rect;
-      readonly dpr: number;
+      readonly scale: CaptureScale;
       readonly dir: DirMode;
     }
   | {

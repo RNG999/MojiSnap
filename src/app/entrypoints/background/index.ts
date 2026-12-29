@@ -65,7 +65,7 @@ function handleCaptureMessage(
     tabId: fromUndefined(sender.tab?.id),
     windowId: fromUndefined(sender.tab?.windowId),
     rect: msg.rect,
-    dpr: msg.dpr,
+    scale: msg.scale,
     dir: msg.dir,
   });
   return true;

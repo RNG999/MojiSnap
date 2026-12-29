@@ -6,6 +6,7 @@ import {
   isValidRect,
   maybe,
   toNonEmptyText,
+  type CaptureScale,
   type JobId,
   type Rect,
 } from "../../../shared/model";
@@ -38,11 +39,11 @@ async function runOcrJob(params: {
   readonly jobId: JobId;
   readonly dataUrl: string;
   readonly rect: Rect;
-  readonly dpr: number;
+  readonly scale: CaptureScale;
   readonly dir: DirMode;
   readonly tabId: number;
 }): Promise<OcrResultResponse> {
-  const { jobId, dataUrl, rect, dpr, dir, tabId } = params;
+  const { jobId, dataUrl, rect, scale, dir, tabId } = params;
   offscreenProgram.dispatch({ kind: "JobStarted", jobId, tabId });
   const isCancelled = (): boolean => isJobCancelled(jobId);
 
@@ -50,7 +51,7 @@ async function runOcrJob(params: {
     if (isCancelled()) {
       return { kind: "cancelled" };
     }
-    const canvas = await cropImage(dataUrl, rect, dpr);
+    const canvas = await cropImage(dataUrl, rect, scale);
     if (isCancelled()) {
       return { kind: "cancelled" };
     }

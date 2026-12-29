@@ -66,7 +66,7 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
           tabId: 1,
           windowId: 1,
           rect: { x: 0, y: 0, width: 100, height: 50 },
-          dpr: 1,
+          scale: { kind: "dpr", dpr: 1 },
           dir: "auto",
         },
         (msg) => resolve(msg),

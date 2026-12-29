@@ -59,7 +59,7 @@ function stepStartOcr(state: ComposedState, jobId: string): ComposedState {
     tabId: just(1),
     windowId: just(1),
     rect: SAMPLE_RECT,
-    dpr: 1,
+    scale: { kind: "viewport", size: { width: 800, height: 600 } },
     dir: "auto",
   });
   const [off1] = updateOffscreen(state.offscreen, {

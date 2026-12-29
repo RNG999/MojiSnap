@@ -108,7 +108,7 @@ function runOcrViaOffscreen(
         jobId: p.jobId,
         dataUrl: p.dataUrl,
         rect: p.rect,
-        dpr: p.dpr,
+        scale: { kind: "dpr", dpr: p.dpr },
         dir: p.dir,
         tabId: 1,
       }),
