@@ -1,7 +1,7 @@
 import { Check, Layers } from "lucide-react";
 import { COPY_SEPS, type CopySepId } from "../../../entities/clip";
 import { maybe, type Maybe } from "../../../shared/model";
-import { Button, Icon, SegmentedControl } from "../../../shared/ui";
+import { Button, Icon, ToggleGroup } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipboardFooterProps {
@@ -27,7 +27,7 @@ export function ClipboardFooter({
     <div className={styles.foot}>
       <div className={styles.sepRow}>
         <span className={styles.sepLabel}>区切り</span>
-        <SegmentedControl
+        <ToggleGroup
           options={COPY_SEPS}
           value={copySepId}
           ariaLabelPrefix="区切り"

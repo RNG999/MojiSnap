@@ -272,10 +272,16 @@ describe("Algebra & Style lint rules (fixture tests)", () => {
     expect(checkAriaAttributes([okBtn, stopPropOnly])).toEqual([]);
   });
 
-  it("primitives: forbids raw <button> outside shared/ui/Button.tsx", () => {
+  it("primitives: forbids raw interactive HTML tags outside shared/ui/components/", () => {
     const rawBtn = parseFixture("src/widgets/x/A.tsx", '<button aria-label="Go">Go</button>');
-    const ssotBtn = parseFixture("src/widgets/x/B.tsx", '<Button aria-label="Go">Go</Button>');
+    const rawInput = parseFixture("src/widgets/x/B.tsx", '<input aria-label="Search" />');
+    const inPrimitives = parseFixture(
+      "src/shared/ui/components/Button.tsx",
+      '<button aria-label="Go">Go</button>',
+    );
+    const ssotBtn = parseFixture("src/widgets/x/C.tsx", '<Button aria-label="Go">Go</Button>');
     expect(checkUiPrimitives([rawBtn]).length).toBe(1);
-    expect(checkUiPrimitives([ssotBtn])).toEqual([]);
+    expect(checkUiPrimitives([rawInput]).length).toBe(1);
+    expect(checkUiPrimitives([inPrimitives, ssotBtn])).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import type { RunningJob } from "../../../entities/ocr";
 import type { JobId } from "../../../shared/model";
-import { Button, Icon, ProgressRing, ZoomImage } from "../../../shared/ui";
+import { Button, Icon, ProgressRing, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface RunningJobRowProps {
@@ -18,7 +18,7 @@ export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
       <span className={styles.runningIconSlot}>
         <ProgressRing progress={job.progress} size={16} />
       </span>
-      {job.thumb && <ZoomImage src={job.thumb} onZoom={onZoom} className={styles.thumb} />}
+      {job.thumb && <Thumbnail src={job.thumb} onZoom={onZoom} className={styles.thumb} />}
       <span className={styles.runningStatus}>{job.status}</span>
       {pct > 0 && <span className={styles.runningPct}>{pct}%</span>}
       <Button

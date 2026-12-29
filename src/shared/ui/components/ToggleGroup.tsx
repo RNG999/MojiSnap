@@ -1,13 +1,13 @@
 import { Button } from "./Button";
-import * as styles from "./SegmentedControl.css";
+import * as styles from "./ToggleGroup.css";
 
-export interface SegmentedOption<T extends string> {
+export interface ToggleOption<T extends string> {
   readonly id: T;
   readonly label: string;
 }
 
-export interface SegmentedControlProps<T extends string> {
-  readonly options: readonly SegmentedOption<T>[];
+export interface ToggleGroupProps<T extends string> {
+  readonly options: readonly ToggleOption<T>[];
   readonly value: T;
   readonly ariaLabelPrefix: string;
   readonly size?: "sm" | "md";
@@ -15,14 +15,14 @@ export interface SegmentedControlProps<T extends string> {
   readonly onChange: (value: T) => void;
 }
 
-export function SegmentedControl<T extends string>({
+export function ToggleGroup<T extends string>({
   options,
   value,
   ariaLabelPrefix,
   size = "md",
   stopPropagation = false,
   onChange,
-}: SegmentedControlProps<T>) {
+}: ToggleGroupProps<T>) {
   const activeIdx = Math.max(
     0,
     options.findIndex((opt) => opt.id === value),
@@ -35,7 +35,7 @@ export function SegmentedControl<T extends string>({
       <div
         className={styles.thumb}
         style={{
-          width: `calc((100% - 2 * ${styles.segPadVar}) / ${options.length})`,
+          width: `calc((100% - 2 * ${styles.togglePadVar}) / ${options.length})`,
           transform: `translateX(${activeIdx * 100}%)`,
         }}
       />

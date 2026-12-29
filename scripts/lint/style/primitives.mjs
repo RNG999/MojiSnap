@@ -1,27 +1,27 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
+import { loadRuleConfig } from "../shared/config.mjs";
 
-const reportPrimitiveExceptions = createExceptionFilter(import.meta.url);
+const RAW_INTERACTIVE_TAGS = new Set(["button", "a", "input", "select", "textarea"]);
+const { options } = loadRuleConfig(import.meta.url);
+const COMPONENTS_DIR = options.components_dir;
 
 export function checkUiPrimitives(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (!rel.endsWith(".tsx")) {
+    if (!rel.endsWith(".tsx") || rel.startsWith(COMPONENTS_DIR)) {
       continue;
     }
-    const fileErrors = [];
     walkAst(program, (node) => {
       if (
         node.type === "JSXOpeningElement" &&
         node.name?.type === "JSXIdentifier" &&
-        node.name.name === "button"
+        RAW_INTERACTIVE_TAGS.has(node.name.name)
       ) {
-        fileErrors.push(
-          `${rel}: raw <button> is forbidden outside shared/ui; use <Button> from shared/ui`,
+        errors.push(
+          `${rel}: raw <${node.name.name}> is forbidden outside ${COMPONENTS_DIR}; use a shared/ui component`,
         );
       }
     });
-    reportPrimitiveExceptions(rel, fileErrors, errors);
   }
   return errors;
 }

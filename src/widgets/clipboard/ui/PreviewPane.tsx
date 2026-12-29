@@ -1,6 +1,6 @@
 import { Check, Copy, X } from "lucide-react";
 import type { ClipItem } from "../../../entities/clip";
-import { Button, Icon, ZoomImage } from "../../../shared/ui";
+import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface PreviewPaneProps {
@@ -44,7 +44,7 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
       </div>
 
       <div className={styles.previewBody}>
-        {item.thumb && <ZoomImage src={item.thumb} onZoom={onZoom} className={styles.previewImg} />}
+        {item.thumb && <Thumbnail src={item.thumb} onZoom={onZoom} className={styles.previewImg} />}
         <div className={styles.fullText}>{item.text}</div>
       </div>
     </div>

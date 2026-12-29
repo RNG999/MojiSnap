@@ -2,13 +2,13 @@ import { createVar, style } from "@vanilla-extract/css";
 import { transitions } from "../motion";
 import { vars } from "../tokens.css";
 
-export const segPadVar = createVar();
+export const togglePadVar = createVar();
 
 const trackBase = style({
   position: "relative",
   borderRadius: vars.radius.md,
   background: vars.color.tint.base,
-  padding: segPadVar,
+  padding: togglePadVar,
 });
 
 export const trackMd = style([
@@ -16,7 +16,7 @@ export const trackMd = style([
   {
     flex: 1,
     display: "flex",
-    vars: { [segPadVar]: "3px" },
+    vars: { [togglePadVar]: "3px" },
   },
 ]);
 
@@ -24,15 +24,15 @@ export const trackSm = style([
   trackBase,
   {
     display: "inline-flex",
-    vars: { [segPadVar]: "2px" },
+    vars: { [togglePadVar]: "2px" },
   },
 ]);
 
 export const thumb = style({
   position: "absolute",
-  top: segPadVar,
-  bottom: segPadVar,
-  left: segPadVar,
+  top: togglePadVar,
+  bottom: togglePadVar,
+  left: togglePadVar,
   borderRadius: vars.radius.sm,
   background: vars.color.accent.solid,
   pointerEvents: "none",

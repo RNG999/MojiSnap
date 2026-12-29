@@ -1,12 +1,8 @@
 export { Button, type ButtonProps } from "./components/Button";
 export { Icon, type IconProps, type IconStroke } from "./components/Icon";
 export { ProgressRing } from "./components/ProgressRing";
-export {
-  SegmentedControl,
-  type SegmentedControlProps,
-  type SegmentedOption,
-} from "./components/SegmentedControl";
-export { ZoomImage, type ZoomImageProps } from "./components/ZoomImage";
+export { Thumbnail, type ThumbnailProps } from "./components/Thumbnail";
+export { ToggleGroup, type ToggleGroupProps, type ToggleOption } from "./components/ToggleGroup";
 export {
   animation,
   transitions,

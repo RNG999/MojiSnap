@@ -1,11 +1,11 @@
-export interface ZoomImageProps {
+export interface ThumbnailProps {
   readonly src: string;
   readonly className?: string;
   readonly stopPropagation?: boolean;
   readonly onZoom: (src: string) => void;
 }
 
-export function ZoomImage({ src, className, stopPropagation = false, onZoom }: ZoomImageProps) {
+export function Thumbnail({ src, className, stopPropagation = false, onZoom }: ThumbnailProps) {
   return (
     <img
       src={src}

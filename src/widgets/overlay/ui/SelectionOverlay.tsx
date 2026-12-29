@@ -1,7 +1,7 @@
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
 import { DIR_MODES, type DirMode } from "../../../entities/ocr";
 import { just, maybe, nothing, type Maybe, type Rect } from "../../../shared/model";
-import { Button, Icon, SegmentedControl, vars } from "../../../shared/ui";
+import { Button, Icon, ToggleGroup, vars } from "../../../shared/ui";
 import * as styles from "./SelectionOverlay.css";
 
 export interface GuideState {
@@ -210,7 +210,7 @@ export function SelectionOverlay({
         className={cx(styles.dock, dragging, styles.dockHidden)}
       >
         <div className={cx(styles.panel, panelOpen, styles.panelOpen)}>
-          <SegmentedControl
+          <ToggleGroup
             options={DIR_MODES}
             value={dir}
             ariaLabelPrefix="読み取りモード"

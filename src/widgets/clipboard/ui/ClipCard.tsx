@@ -2,7 +2,7 @@ import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type ClipItem } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import type { ClipId } from "../../../shared/model";
-import { Button, Icon, ZoomImage } from "../../../shared/ui";
+import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipCardProps {
@@ -60,7 +60,7 @@ export function ClipCard({
         </span>
 
         {item.thumb && (
-          <ZoomImage src={item.thumb} stopPropagation onZoom={onZoom} className={styles.thumb} />
+          <Thumbnail src={item.thumb} stopPropagation onZoom={onZoom} className={styles.thumb} />
         )}
 
         <div className={styles.itemBody}>

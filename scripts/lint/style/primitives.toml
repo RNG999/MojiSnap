@@ -1,4 +1,4 @@
-# Only the shared/ui Button primitive may render raw <button>
+# Directory where SSOT UI primitives are allowed to render raw interactive HTML elements
 
-[exceptions]
-paths = ["src/shared/ui/components/Button.tsx"]
+[options]
+components_dir = "src/shared/ui/components/"
