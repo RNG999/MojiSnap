@@ -113,8 +113,8 @@ export function ClipCard({
       <div
         role="button"
         tabIndex={0}
-        aria-label="クリップを選択"
-        onClick={() => onToggleSelect(item.id)}
+        aria-label="クリップをプレビュー"
+        onClick={() => onTogglePreview(item.id)}
         onKeyDown={(e) => {
           if (e.key === " ") {
             e.preventDefault();
@@ -126,13 +126,20 @@ export function ClipCard({
         }}
         className={styles.itemRow}
       >
-        <span
+        <Button
+          title="連結コピーの対象に追加 / 解除 (Space)"
+          aria-label="クリップを選択"
+          aria-pressed={isSelected}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSelect(item.id);
+          }}
           className={
             isSelected ? `${styles.orderBadge} ${styles.orderBadgeSelected}` : styles.orderBadge
           }
         >
           {isSelected ? order : ""}
-        </span>
+        </Button>
 
         {item.thumb && (
           <Thumbnail src={item.thumb} stopPropagation onZoom={onZoom} className={styles.thumb} />

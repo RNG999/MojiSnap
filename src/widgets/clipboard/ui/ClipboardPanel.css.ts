@@ -280,16 +280,16 @@ export const item = style({
 });
 
 export const itemFocused = style({
-  background: vars.color.tint.subtle,
-  borderColor: vars.color.accent.solid,
+  background: vars.color.tint.base,
+  borderColor: vars.color.accent.focus,
+  boxShadow: `inset 3px 0 0 ${vars.color.accent.selection}`,
   ":hover": {
-    background: vars.color.tint.subtle,
+    background: vars.color.tint.base,
   },
 });
 
 export const itemSelected = style({
-  background: vars.color.tint.base,
-  borderColor: vars.color.border.strong,
+  background: vars.color.tint.subtle,
   ":hover": {
     background: vars.color.tint.base,
   },
@@ -311,7 +311,7 @@ export const itemRow = style({
   userSelect: "none",
   outline: "none",
   ":focus-visible": {
-    boxShadow: `inset 0 0 0 1.5px ${vars.color.accent.solid}`,
+    boxShadow: `inset 0 0 0 1.5px ${vars.color.accent.focus}`,
   },
 });
 
@@ -330,10 +330,15 @@ export const orderBadge = style({
   letterSpacing: "-0.02em",
   fontVariantNumeric: "tabular-nums",
   color: "transparent",
+  cursor: "pointer",
   transition: transitions([
     ["background-color", "fast"],
     ["border-color", "fast"],
   ]),
+  ":hover": {
+    borderColor: vars.color.accent.hover,
+    background: vars.color.tint.base,
+  },
 });
 
 export const orderBadgeSelected = style({
