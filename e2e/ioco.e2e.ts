@@ -292,7 +292,21 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .toBe("");
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 
-    // Second Escape closes clipboard panel
+    // Second Escape exits search input focus (blur) without closing clipboard
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            return shadow?.activeElement === null;
+          }),
+        { timeout: 500 },
+      )
+      .toBe(true);
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+
+    // Third Escape closes clipboard panel
     await page.keyboard.press("Escape");
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("closed");
 

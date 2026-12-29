@@ -215,6 +215,16 @@ function resolveOverlayKey(
   return nothing();
 }
 
+function resolveClipboardEscapeFallback(
+  searchQuery: string,
+  isEditing: boolean,
+): Maybe<ContentMsg> {
+  if (searchQuery.length > 0) {
+    return just({ kind: "ClipboardClearSearch" });
+  }
+  return isEditing ? nothing() : just({ kind: "CloseClipboard" });
+}
+
 function resolveClipboardKey(
   key: string,
   hasModifier: boolean,
@@ -222,10 +232,7 @@ function resolveClipboardKey(
   isEditing: boolean,
 ): Maybe<ContentMsg> {
   if (key === "Escape") {
-    const closeOrClearSearch: Maybe<ContentMsg> =
-      panel.searchQuery.length > 0
-        ? just({ kind: "ClipboardClearSearch" })
-        : just({ kind: "CloseClipboard" });
+    const closeOrClearSearch = resolveClipboardEscapeFallback(panel.searchQuery, isEditing);
     return maybe<string, Maybe<ContentMsg>>(
       maybe<string, Maybe<ContentMsg>>(
         closeOrClearSearch,

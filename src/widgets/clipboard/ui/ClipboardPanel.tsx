@@ -14,13 +14,12 @@ import {
   type Maybe,
 } from "../../../shared/model";
 import { SearchInput } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import { ClipCard } from "./ClipCard";
 import { ClipboardFooter } from "./ClipboardFooter";
 import { ClipboardHeader } from "./ClipboardHeader";
+import { ClipboardList } from "./ClipboardList";
+import * as styles from "./ClipboardPanel.css";
 import { ImageLightbox } from "./ImageLightbox";
 import { PreviewPane } from "./PreviewPane";
-import { RunningJobRow } from "./RunningJobRow";
 
 interface ClipboardPanelProps {
   readonly items: readonly ClipItem[];
@@ -51,97 +50,6 @@ interface ClipboardPanelProps {
   readonly onBatchCopy?: () => void;
   readonly onZoom?: (src: string) => void;
   readonly onCloseZoom?: () => void;
-}
-
-function ClipboardEmpty({
-  title,
-  subtitle,
-}: {
-  readonly title: string;
-  readonly subtitle: string;
-}) {
-  return (
-    <div className={styles.empty}>
-      <div className={styles.emptyTitle}>{title}</div>
-      <div className={styles.emptySub}>{subtitle}</div>
-    </div>
-  );
-}
-
-interface ClipboardListBodyProps {
-  readonly totalCount: number;
-  readonly visibleItems: readonly ClipItem[];
-  readonly runningJobs: readonly RunningJob[];
-  readonly hasSearchTokens: boolean;
-  readonly now: number;
-  readonly orderMap: ReadonlyMap<ClipId, number>;
-  readonly previewItemId: string;
-  readonly removingSet: ReadonlySet<ClipId>;
-  readonly copiedIdValue: string;
-  readonly onToggleSelect: (id: ClipId) => void;
-  readonly onTogglePreview: (id: ClipId) => void;
-  readonly onCopyOne: (item: ClipItem) => void;
-  readonly onDeleteItem: (id: ClipId) => void;
-  readonly onCancelJob: (jobId: JobId) => void;
-  readonly onZoom: (src: string) => void;
-}
-
-function ClipboardListBody({
-  totalCount,
-  visibleItems,
-  runningJobs,
-  hasSearchTokens,
-  now,
-  orderMap,
-  previewItemId,
-  removingSet,
-  copiedIdValue,
-  onToggleSelect,
-  onTogglePreview,
-  onCopyOne,
-  onDeleteItem,
-  onCancelJob,
-  onZoom,
-}: ClipboardListBodyProps) {
-  if (totalCount === 0 && runningJobs.length === 0) {
-    return (
-      <ClipboardEmpty
-        title="まだ読み取った文字がありません"
-        subtitle="画面から文字を読み取ると、ここに保存されます"
-      />
-    );
-  }
-  if (hasSearchTokens && visibleItems.length === 0) {
-    return (
-      <ClipboardEmpty
-        title="一致する履歴がありません"
-        subtitle="別のキーワードやスペース区切りで試してください"
-      />
-    );
-  }
-  return (
-    <div className={styles.listInner}>
-      {visibleItems.map((item) => (
-        <ClipCard
-          key={item.id}
-          item={item}
-          now={now > 0 ? now : item.createdAt}
-          order={orderMap.get(item.id) ?? 0}
-          isPreviewing={previewItemId === item.id}
-          isRemoving={removingSet.has(item.id)}
-          isCopied={copiedIdValue === item.id}
-          onToggleSelect={onToggleSelect}
-          onTogglePreview={onTogglePreview}
-          onCopy={onCopyOne}
-          onDelete={onDeleteItem}
-          onZoom={onZoom}
-        />
-      ))}
-      {runningJobs.map((job) => (
-        <RunningJobRow key={job.id} job={job} onCancel={onCancelJob} onZoom={onZoom} />
-      ))}
-    </div>
-  );
 }
 
 function ClipboardSearchBar({
@@ -256,7 +164,7 @@ export function ClipboardPanel({
         />
 
         <div className={styles.list}>
-          <ClipboardListBody
+          <ClipboardList
             totalCount={orderedItems.length}
             visibleItems={visibleItems}
             runningJobs={runningJobs}

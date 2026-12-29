@@ -231,6 +231,7 @@ describe("TEA updateContent", () => {
     expect(resolveKeydownMsg(cb, "s", false)).toEqual(just({ kind: "OpenOverlay" }));
     expect(resolveKeydownMsg(cb, "s", false, true)).toEqual(nothing());
     expect(resolveKeydownMsg(cb, "Escape", false)).toEqual(just({ kind: "CloseClipboard" }));
+    expect(resolveKeydownMsg(cb, "Escape", false, true)).toEqual(nothing());
     const [cbSearch] = updateContent(cb, { kind: "ClipboardSearchChanged", query: "猫" });
     expect(resolveKeydownMsg(cbSearch, "Escape", false, true)).toEqual(
       just({ kind: "ClipboardClearSearch" }),

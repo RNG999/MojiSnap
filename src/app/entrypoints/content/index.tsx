@@ -141,6 +141,16 @@ function bindGlobalKeydown(
       }
 
       const msg = resolveKeydownMsg(state, e.key, hasModifier, isEditing);
+      if (
+        msg.kind === "nothing" &&
+        e.key === "Escape" &&
+        shadow.activeElement instanceof HTMLElement
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        shadow.activeElement.blur();
+        return;
+      }
       maybe(
         undefined,
         (action) => {

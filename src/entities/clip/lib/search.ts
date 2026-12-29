@@ -92,18 +92,18 @@ export function mergeSpans(spans: readonly TextSpan[]): readonly TextSpan[] {
   }, []);
 }
 
+function escapeRegExp(literal: string): string {
+  return literal.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
 function collectTokenSpans(proj: SearchProjection, token: string): readonly TextSpan[] {
-  const collectFrom = (from: number, acc: readonly TextSpan[]): readonly TextSpan[] => {
-    const idx = proj.skeleton.indexOf(token, from);
-    if (idx === -1) {
-      return acc;
-    }
+  const re = new RegExp(`(?=(${escapeRegExp(token)}))`, "gu");
+  return Array.from(proj.skeleton.matchAll(re)).flatMap((match) => {
+    const idx = match.index;
     const start = proj.origStarts[idx];
     const end = proj.origEnds[idx + token.length - 1];
-    const nextAcc = start !== undefined && end !== undefined ? [...acc, { start, end }] : acc;
-    return collectFrom(idx + 1, nextAcc);
-  };
-  return collectFrom(0, []);
+    return start !== undefined && end !== undefined ? [{ start, end }] : [];
+  });
 }
 
 /**
@@ -123,27 +123,22 @@ export function findMatchSpans(text: string, query: string): readonly TextSpan[]
   return mergeSpans(perToken.flat());
 }
 
+function matchesTokens(text: string, tokens: readonly string[]): boolean {
+  const proj = buildSearchProjection(text);
+  return tokens.every((token) => proj.skeleton.includes(token));
+}
+
 /**
  * 反単調 Galois 接続に基づく AND 検索述語。
  */
 export function matchesSearchQuery(text: string, query: string): boolean {
   const tokens = tokenizeSearchQuery(query);
-  if (tokens.length === 0) {
-    return true;
-  }
-  const proj = buildSearchProjection(text);
-  return tokens.every((token) => proj.skeleton.includes(token));
+  return tokens.length === 0 || matchesTokens(text, tokens);
 }
 
 export function filterClips(items: readonly ClipItem[], query: string): readonly ClipItem[] {
   const tokens = tokenizeSearchQuery(query);
-  if (tokens.length === 0) {
-    return items;
-  }
-  return items.filter((item) => {
-    const proj = buildSearchProjection(item.text);
-    return tokens.every((token) => proj.skeleton.includes(token));
-  });
+  return tokens.length === 0 ? items : items.filter((item) => matchesTokens(item.text, tokens));
 }
 
 /**

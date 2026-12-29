@@ -1,5 +1,4 @@
 import { Search, X } from "lucide-react";
-import type { Ref } from "react";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import * as styles from "./SearchInput.css";
@@ -10,7 +9,6 @@ export interface SearchInputProps {
   readonly placeholder?: string;
   readonly matchSummary?: string;
   readonly clearLabel?: string;
-  readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
   readonly onChange: (value: string) => void;
   readonly onClear: () => void;
@@ -22,7 +20,6 @@ export function SearchInput({
   placeholder,
   matchSummary,
   clearLabel = "検索をクリア",
-  inputRef,
   className,
   onChange,
   onClear,
@@ -33,7 +30,6 @@ export function SearchInput({
         <Icon icon={Search} size={14} />
       </span>
       <input
-        ref={inputRef}
         type="search"
         aria-label={ariaLabel}
         value={value}
