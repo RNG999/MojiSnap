@@ -19,7 +19,7 @@ import { ClipboardHeader } from "./ClipboardHeader";
 import { ClipboardList } from "./ClipboardList";
 import * as styles from "./ClipboardPanel.css";
 import { ImageLightbox } from "./ImageLightbox";
-import { PreviewPane } from "./PreviewPane";
+import { PreviewPanel } from "./PreviewPanel";
 
 interface ClipboardPanelProps {
   readonly items: readonly ClipItem[];
@@ -134,7 +134,7 @@ export function ClipboardPanel({
       {maybe(
         undefined,
         (item) => (
-          <PreviewPane
+          <PreviewPanel
             item={item}
             searchQuery={searchQuery}
             isCopied={copiedIdValue === item.id}

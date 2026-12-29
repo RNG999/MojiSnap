@@ -12,7 +12,7 @@ export const anchor = style({
   gap: "10px",
 });
 
-export const previewPane = style({
+export const previewPanel = style({
   pointerEvents: "auto",
   width: "min(360px, calc(100vw - 446px))",
   minWidth: "240px",

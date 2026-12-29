@@ -243,7 +243,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       )
       .toEqual({ marks: 0, hasClearAll: false, rows: 1 });
 
-    // Opening preview highlights matched text inside PreviewPane only
+    // Opening preview highlights matched text inside PreviewPanel only
     await page.evaluate(() => {
       const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
       shadow?.querySelector<HTMLButtonElement>('button[aria-label="プレビュー"]')?.click();

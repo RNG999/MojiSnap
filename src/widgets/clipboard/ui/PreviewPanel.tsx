@@ -3,7 +3,7 @@ import { findMatchSpans, sliceHighlightSegments, type ClipItem } from "../../../
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
-interface PreviewPaneProps {
+interface PreviewPanelProps {
   readonly item: ClipItem;
   readonly searchQuery?: string;
   readonly isCopied: boolean;
@@ -12,19 +12,20 @@ interface PreviewPaneProps {
   readonly onClose: () => void;
 }
 
-export function PreviewPane({
+export function PreviewPanel({
   item,
   searchQuery = "",
   isCopied,
   onCopy,
   onZoom,
   onClose,
-}: PreviewPaneProps) {
+}: PreviewPanelProps) {
   const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
   const segments =
     matchSpans.length > 0 ? sliceHighlightSegments(item.text, matchSpans) : undefined;
+
   return (
-    <div className={styles.previewPane}>
+    <div className={styles.previewPanel}>
       <div className={styles.head}>
         <div className={styles.headLeft}>
           <span className={styles.headTitle}>プレビュー</span>

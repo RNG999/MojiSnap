@@ -13,7 +13,7 @@ import {
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
 import { maybe } from "../../../shared/model";
-import { createContentInterpreter } from "../../api/content/interpreter";
+import { createContentInterpreter, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
 import { resolveKeydownMsg, updateContent } from "../../model/content/update";
@@ -151,16 +151,7 @@ if (!window.mojisnapMounted) {
   const program = startProgram({
     init: [INITIAL_CONTENT_MODEL, [{ kind: "HydrateStorage" }]],
     update: updateContent,
-    interpreter: createContentInterpreter({
-      focusSearch: () => {
-        shadow.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
-      },
-      blurActive: () => {
-        if (shadow.activeElement instanceof HTMLElement) {
-          shadow.activeElement.blur();
-        }
-      },
-    }),
+    interpreter: createContentInterpreter(createShadowDomHandles(shadow)),
   });
   bindSubscriptions(program, shadow);
 

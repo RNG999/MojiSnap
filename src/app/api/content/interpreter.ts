@@ -53,6 +53,19 @@ export interface ContentDomHandles {
   readonly blurActive: () => void;
 }
 
+export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
+  return {
+    focusSearch: () => {
+      shadow.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+    },
+    blurActive: () => {
+      if (shadow.activeElement instanceof HTMLElement) {
+        shadow.activeElement.blur();
+      }
+    },
+  };
+}
+
 export function createContentInterpreter(
   dom?: ContentDomHandles,
 ): CmdInterpreter<ContentCmd, ContentMsg> {
