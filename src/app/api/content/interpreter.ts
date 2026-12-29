@@ -129,7 +129,10 @@ export function createContentInterpreter(
             type: "ocr:capture",
             jobId,
             rect,
-            dpr: window.devicePixelRatio || 1,
+            scale: {
+              kind: "viewport",
+              size: { width: window.innerWidth, height: window.innerHeight },
+            },
             dir,
           });
           dispatch({

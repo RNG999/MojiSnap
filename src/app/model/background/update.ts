@@ -93,7 +93,7 @@ function handleCaptureRequested(
           tabId,
           windowId,
           rect: msg.rect,
-          dpr: msg.dpr,
+          scale: msg.scale,
           dir: msg.dir,
         },
       ]);

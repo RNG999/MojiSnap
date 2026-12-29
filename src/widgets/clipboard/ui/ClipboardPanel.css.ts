@@ -41,7 +41,7 @@ export const previewPanel = style({
     [MOBILE_BREAKPOINT]: {
       width: "100%",
       minWidth: 0,
-      height: "min(280px, 36dvh)",
+      height: "min(520px, 72dvh)",
     },
   },
 });
@@ -81,8 +81,16 @@ export const panel = style({
   "@media": {
     [MOBILE_BREAKPOINT]: {
       width: "100%",
-      height: "min(520px, 52dvh)",
+      height: "min(520px, 72dvh)",
       transformOrigin: "bottom center",
+    },
+  },
+});
+
+export const panelHiddenOnMobile = style({
+  "@media": {
+    [MOBILE_BREAKPOINT]: {
+      display: "none",
     },
   },
 });

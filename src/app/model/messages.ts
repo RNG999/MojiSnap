@@ -1,5 +1,5 @@
 import type { DirMode, OcrResultResponse } from "../../entities/ocr";
-import type { ClipId, Rect } from "../../shared/model";
+import type { CaptureScale, ClipId, Rect } from "../../shared/model";
 
 /** Content -> Background 間のローカルセッション型 */
 export type ContentToBgMsg =
@@ -9,7 +9,7 @@ export type ContentToBgMsg =
       readonly type: "ocr:capture";
       readonly jobId: string;
       readonly rect: Rect;
-      readonly dpr: number;
+      readonly scale: CaptureScale;
       readonly dir: DirMode;
     }
   | { readonly type: "clipboard:write"; readonly text: string }
@@ -56,7 +56,7 @@ export type BgToOffscreenMsg =
       readonly jobId: string;
       readonly dataUrl: string;
       readonly rect: Rect;
-      readonly dpr: number;
+      readonly scale: CaptureScale;
       readonly dir: DirMode;
       readonly tabId: number;
     }

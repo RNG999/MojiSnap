@@ -1,6 +1,7 @@
 import {
   asDevicePx,
   scaleCssRectToDevice,
+  type CaptureScale,
   type DeviceRect,
   type Rect,
 } from "../../../shared/model";
@@ -42,10 +43,10 @@ function drawHighQualityCanvas(
 export async function cropImage(
   dataUrl: string,
   rect: Rect,
-  dpr: number,
+  scale: CaptureScale,
 ): Promise<HTMLCanvasElement> {
   const img = await loadImage(dataUrl);
-  const deviceRect = scaleCssRectToDevice(rect, dpr, {
+  const deviceRect = scaleCssRectToDevice(rect, scale, {
     width: img.naturalWidth,
     height: img.naturalHeight,
   });

@@ -45,7 +45,10 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       tabId: arbMaybeTabId,
       windowId: arbMaybeTabId,
       rect: arbRect,
-      dpr: fc.constantFrom(1, 2),
+      scale: fc.constantFrom(
+        { kind: "dpr" as const, dpr: 1 },
+        { kind: "viewport" as const, size: { width: 390, height: 844 } },
+      ),
       dir: arbDir,
     })
     .map((p): BackgroundMsg => ({ kind: "CaptureRequested", ...p })),

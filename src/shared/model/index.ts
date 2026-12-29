@@ -36,8 +36,10 @@ export {
   isValidRect,
   scaleCssRectToDevice,
   scaleDeviceToModel,
+  type CaptureScale,
   type DeviceRect,
   type Rect,
+  type Size,
 } from "./rect";
 export {
   clampRatio,

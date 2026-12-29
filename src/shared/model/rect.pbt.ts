@@ -19,7 +19,11 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
         fc.integer({ min: 1, max: 4000 }),
         fc.integer({ min: 1, max: 4000 }),
         (rect, dpr, maxW, maxH) => {
-          const res = scaleCssRectToDevice(rect, dpr, { width: maxW, height: maxH });
+          const res = scaleCssRectToDevice(
+            rect,
+            { kind: "dpr", dpr },
+            { width: maxW, height: maxH },
+          );
           if (res.kind === "just") {
             const r = res.value;
             expect(r.x).toBeGreaterThanOrEqual(0);
@@ -44,10 +48,14 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
         fc.integer({ min: 1, max: 300 }),
         fc.constantFrom(1, 2, 3),
         (x, y, width, height, k) => {
-          const res = scaleCssRectToDevice({ x, y, width, height }, k, {
-            width: 4000,
-            height: 4000,
-          });
+          const res = scaleCssRectToDevice(
+            { x, y, width, height },
+            { kind: "dpr", dpr: k },
+            {
+              width: 4000,
+              height: 4000,
+            },
+          );
           expect(res.kind).toBe("just");
           if (res.kind === "just") {
             expect(res.value.x).toBe(x * k);
@@ -58,6 +66,44 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
         },
       ),
       { numRuns: 100 },
+    );
+  });
+
+  it("maps any in-viewport rect strictly within image bounds for viewport scale", () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          vw: fc.integer({ min: 200, max: 1200 }),
+          vh: fc.integer({ min: 200, max: 1200 }),
+          imgW: fc.integer({ min: 200, max: 2400 }),
+          imgH: fc.integer({ min: 200, max: 2400 }),
+          rx: fc.double({ min: 0, max: 0.9, noNaN: true }),
+          ry: fc.double({ min: 0, max: 0.9, noNaN: true }),
+        }),
+        ({ vw, vh, imgW, imgH, rx, ry }) => {
+          const x = Math.floor(vw * rx);
+          const y = Math.floor(vh * ry);
+          const rect: Rect = {
+            x,
+            y,
+            width: Math.max(10, Math.floor((vw - x) * 0.5)),
+            height: Math.max(10, Math.floor((vh - y) * 0.5)),
+          };
+          const res = scaleCssRectToDevice(
+            rect,
+            { kind: "viewport", size: { width: vw, height: vh } },
+            { width: imgW, height: imgH },
+          );
+          expect(res.kind).toBe("just");
+          if (res.kind === "just") {
+            expect(res.value.x).toBeGreaterThanOrEqual(0);
+            expect(res.value.y).toBeGreaterThanOrEqual(0);
+            expect(res.value.x + res.value.width).toBeLessThanOrEqual(imgW);
+            expect(res.value.y + res.value.height).toBeLessThanOrEqual(imgH);
+          }
+        },
+      ),
+      { numRuns: 150 },
     );
   });
 

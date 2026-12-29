@@ -1,4 +1,5 @@
 import { asDevicePx, asModelPx, type DevicePx, type ModelPx } from "./brand";
+import { matchKind } from "./match";
 import { just, nothing, type Maybe } from "./maybe";
 
 export interface Rect {
@@ -7,6 +8,15 @@ export interface Rect {
   readonly width: number;
   readonly height: number;
 }
+
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+export type CaptureScale =
+  | { readonly kind: "viewport"; readonly size: Size }
+  | { readonly kind: "dpr"; readonly dpr: number };
 
 export interface DeviceRect {
   readonly x: DevicePx;
@@ -36,17 +46,30 @@ export function isValidRect(raw: unknown): raw is Rect {
   );
 }
 
-/** CSS px 座標を DPR スケーリングで物理 px（DeviceRect）へ変換し、画像境界内へ収める */
+/**
+ * CSS px 座標を物理 px（DeviceRect）へ変換し、画像境界内へ収める。
+ * CaptureScale が viewport の場合は実画像サイズとの比率（bounds / size）から厳密に算出し、
+ * DevTools モバイルエミュレーション等の擬似 DPR ずれを回避する。
+ */
 export function scaleCssRectToDevice(
   rect: Rect,
-  dpr: number,
-  bounds: { readonly width: number; readonly height: number },
+  scale: CaptureScale,
+  bounds: Size,
 ): Maybe<DeviceRect> {
-  const scale = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
-  const x = Math.max(0, Math.round(rect.x * scale));
-  const y = Math.max(0, Math.round(rect.y * scale));
-  const width = Math.min(bounds.width - x, Math.round(rect.width * scale));
-  const height = Math.min(bounds.height - y, Math.round(rect.height * scale));
+  const { sx, sy } = matchKind<CaptureScale, { readonly sx: number; readonly sy: number }>(scale, {
+    viewport: ({ size }) => ({
+      sx: isFiniteNumber(size.width) && size.width > 0 ? bounds.width / size.width : 1,
+      sy: isFiniteNumber(size.height) && size.height > 0 ? bounds.height / size.height : 1,
+    }),
+    dpr: ({ dpr }) => {
+      const s = isFiniteNumber(dpr) && dpr > 0 ? dpr : 1;
+      return { sx: s, sy: s };
+    },
+  });
+  const x = Math.max(0, Math.round(rect.x * sx));
+  const y = Math.max(0, Math.round(rect.y * sy));
+  const width = Math.min(bounds.width - x, Math.round(rect.width * sx));
+  const height = Math.min(bounds.height - y, Math.round(rect.height * sy));
   if (width <= 0 || height <= 0) {
     return nothing();
   }
