@@ -12,6 +12,7 @@ import {
   type Transition,
 } from "../../../shared/model";
 import {
+  activateFocusedClip,
   batchCopyClipboard,
   blurClipboardSearch,
   clearClipboardBatchCopied,
@@ -25,6 +26,7 @@ import {
   focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
+  moveClipboardFocus,
   setClipboardSearch,
   startDeleteClip,
   toggleClipboardPreview,
@@ -153,6 +155,8 @@ export function updateContent(
     ClipboardClearSearch: () => clearClipboardSearch(model),
     ClipboardFocusSearch: () => focusClipboardSearch(model),
     ClipboardBlurSearch: () => blurClipboardSearch(model),
+    ClipboardMoveFocus: ({ delta }) => moveClipboardFocus(model, delta),
+    ClipboardActivateFocused: ({ mode }) => activateFocusedClip(model, mode),
     ClipboardToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
     ClipboardClearSelection: () => clearClipboardSelection(model),
     ClipboardTogglePreview: ({ id }) => toggleClipboardPreview(model, id),
@@ -226,6 +230,27 @@ function resolveClipboardEscapeFallback(
   return just(isEditing ? { kind: "ClipboardBlurSearch" } : { kind: "CloseClipboard" });
 }
 
+function resolveClipboardNavKey(
+  key: string,
+  panel: Extract<ContentModel["panel"], { readonly kind: "clipboard" }>,
+): Maybe<ContentMsg> {
+  if (key === "ArrowDown") {
+    return just({ kind: "ClipboardMoveFocus", delta: 1 });
+  }
+  if (key === "ArrowUp") {
+    return just({ kind: "ClipboardMoveFocus", delta: -1 });
+  }
+  if (key === "Enter") {
+    if (panel.selectedIds.length > 0) {
+      return just({ kind: "ClipboardBatchCopy" });
+    }
+    return panel.focusedId.kind === "just"
+      ? just({ kind: "ClipboardActivateFocused", mode: "copy" })
+      : nothing();
+  }
+  return nothing();
+}
+
 function resolveClipboardKey(
   key: string,
   hasModifier: boolean,
@@ -245,10 +270,21 @@ function resolveClipboardKey(
       panel.zoomedThumbnail,
     );
   }
-  if (isEditing || panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {
+  if (panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {
     return nothing();
   }
-  if (key.toLowerCase() === "s") {
+  const nav = resolveClipboardNavKey(key, panel);
+  if (nav.kind === "just" || isEditing) {
+    return nav;
+  }
+  if (key === " " && panel.focusedId.kind === "just") {
+    return just({ kind: "ClipboardActivateFocused", mode: "select" });
+  }
+  const lower = key.toLowerCase();
+  if (lower === "p" && panel.focusedId.kind === "just") {
+    return just({ kind: "ClipboardActivateFocused", mode: "preview" });
+  }
+  if (lower === "s") {
     return just({ kind: "OpenOverlay" });
   }
   if (key === "/" && hasSearchInput) {

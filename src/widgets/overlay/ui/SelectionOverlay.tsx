@@ -177,15 +177,23 @@ export function SelectionOverlay({
     >
       <div
         onPointerDown={(e) => {
-          if (e.button !== 0) {
+          if (!e.isPrimary || e.button !== 0) {
             return;
           }
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
           onPointerDown?.(e.clientX, e.clientY);
         }}
-        onPointerMove={(e) => onPointerMove?.(e.clientX, e.clientY)}
-        onPointerUp={(e) => onPointerUp?.(e.clientX, e.clientY)}
+        onPointerMove={(e) => {
+          if (e.isPrimary) {
+            onPointerMove?.(e.clientX, e.clientY);
+          }
+        }}
+        onPointerUp={(e) => {
+          if (e.isPrimary) {
+            onPointerUp?.(e.clientX, e.clientY);
+          }
+        }}
         onPointerCancel={() => onPointerCancel?.()}
         onPointerLeave={() => onHideGuide?.()}
         className={cx(styles.backdrop, isBackdropClear, styles.backdropDragging)}

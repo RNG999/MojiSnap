@@ -1,6 +1,7 @@
 export {
   filterClips,
   findMatchSpans,
+  getVisibleClips,
   matchesSearchQuery,
   mergeSpans,
   normalizeSearchUnit,

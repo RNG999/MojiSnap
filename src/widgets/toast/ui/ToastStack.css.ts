@@ -24,7 +24,7 @@ export const toast = style({
   display: "flex",
   alignItems: "center",
   gap: "10px",
-  width: "260px",
+  width: "min(260px, calc(100vw - 24px))",
   padding: "10px 14px",
   borderRadius: vars.radius.md,
   background: vars.color.surface.base,

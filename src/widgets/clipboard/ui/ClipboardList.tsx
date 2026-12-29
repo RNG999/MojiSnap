@@ -27,6 +27,7 @@ interface ClipboardListProps {
   readonly hasSearchTokens: boolean;
   readonly now: number;
   readonly orderMap: ReadonlyMap<ClipId, number>;
+  readonly focusedIdValue: string;
   readonly previewItemId: string;
   readonly removingSet: ReadonlySet<ClipId>;
   readonly copiedIdValue: string;
@@ -45,6 +46,7 @@ export function ClipboardList({
   hasSearchTokens,
   now,
   orderMap,
+  focusedIdValue,
   previewItemId,
   removingSet,
   copiedIdValue,
@@ -79,6 +81,7 @@ export function ClipboardList({
           item={item}
           now={now > 0 ? now : item.createdAt}
           order={orderMap.get(item.id) ?? 0}
+          isFocused={focusedIdValue === item.id}
           isPreviewing={previewItemId === item.id}
           isRemoving={removingSet.has(item.id)}
           isCopied={copiedIdValue === item.id}

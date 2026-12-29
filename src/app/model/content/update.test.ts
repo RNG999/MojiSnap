@@ -232,6 +232,30 @@ describe("TEA updateContent", () => {
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
       { kind: "OpenClipboard" },
     );
+    expect(resolveKeydownMsg(cb, "ArrowDown", false)).toEqual(
+      just({ kind: "ClipboardMoveFocus", delta: 1 }),
+    );
+    expect(resolveKeydownMsg(cb, "ArrowUp", false, true)).toEqual(
+      just({ kind: "ClipboardMoveFocus", delta: -1 }),
+    );
+    expect(resolveKeydownMsg(cb, "Enter", false)).toEqual(nothing());
+    const [cbFocused] = updateContent(cb, { kind: "ClipboardMoveFocus", delta: 1 });
+    expect(resolveKeydownMsg(cbFocused, "Enter", false)).toEqual(
+      just({ kind: "ClipboardActivateFocused", mode: "copy" }),
+    );
+    expect(resolveKeydownMsg(cbFocused, " ", false)).toEqual(
+      just({ kind: "ClipboardActivateFocused", mode: "select" }),
+    );
+    expect(resolveKeydownMsg(cbFocused, " ", false, true)).toEqual(nothing());
+    expect(resolveKeydownMsg(cbFocused, "p", false)).toEqual(
+      just({ kind: "ClipboardActivateFocused", mode: "preview" }),
+    );
+    expect(resolveKeydownMsg(cbFocused, "p", false, true)).toEqual(nothing());
+    const [cbSel] = updateContent(cbFocused, { kind: "ClipboardActivateFocused", mode: "select" });
+    expect(resolveKeydownMsg(cbSel, "Enter", false)).toEqual(just({ kind: "ClipboardBatchCopy" }));
+    expect(updateContent(cbFocused, { kind: "ClipboardActivateFocused", mode: "copy" })[1]).toEqual(
+      [{ kind: "CopyClipItem", id: c1, text: "hello" }],
+    );
     expect(resolveKeydownMsg(cb, "s", false)).toEqual(just({ kind: "OpenOverlay" }));
     expect(resolveKeydownMsg(cb, "s", false, true)).toEqual(nothing());
     expect(resolveKeydownMsg(cb, "/", false)).toEqual(just({ kind: "ClipboardFocusSearch" }));

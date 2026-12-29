@@ -1,7 +1,8 @@
-import { COPY_SEPS, type ClipItem } from "../../../entities/clip";
+import { COPY_SEPS, getVisibleClips, type ClipItem } from "../../../entities/clip";
 import {
   just,
   Maybe,
+  maybe,
   noCmd,
   nothing,
   withCmds,
@@ -11,6 +12,18 @@ import {
 import type { ContentCmd } from "./cmd";
 import type { ContentModel } from "./state";
 
+function reconcileFocusedId(
+  clips: readonly ClipItem[],
+  query: string,
+  focusedId: Maybe<ClipId>,
+): Maybe<ClipId> {
+  return maybe<ClipId, Maybe<ClipId>>(
+    nothing(),
+    (id) => (getVisibleClips(clips, query).some((item) => item.id === id) ? focusedId : nothing()),
+    focusedId,
+  );
+}
+
 export function setClipboardSearch(
   model: ContentModel,
   query: string,
@@ -18,14 +31,85 @@ export function setClipboardSearch(
   if (model.panel.kind !== "clipboard") {
     return noCmd(model);
   }
-  return noCmd({ ...model, panel: { ...model.panel, searchQuery: query } });
+  const focusedId = reconcileFocusedId(model.clips, query, model.panel.focusedId);
+  return noCmd({ ...model, panel: { ...model.panel, searchQuery: query, focusedId } });
 }
 
 export function clearClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
   if (model.panel.kind !== "clipboard" || model.panel.searchQuery.length === 0) {
     return noCmd(model);
   }
-  return noCmd({ ...model, panel: { ...model.panel, searchQuery: "" } });
+  const focusedId = reconcileFocusedId(model.clips, "", model.panel.focusedId);
+  return noCmd({ ...model, panel: { ...model.panel, searchQuery: "", focusedId } });
+}
+
+function computeNextFocusIndex(currentIdx: number, length: number, delta: -1 | 1): number {
+  if (currentIdx === -1) {
+    return delta > 0 ? 0 : length - 1;
+  }
+  return Math.max(0, Math.min(length - 1, currentIdx + delta));
+}
+
+export function moveClipboardFocus(
+  model: ContentModel,
+  delta: -1 | 1,
+): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  const visible = getVisibleClips(model.clips, model.panel.searchQuery);
+  if (visible.length === 0) {
+    return noCmd({ ...model, panel: { ...model.panel, focusedId: nothing() } });
+  }
+  const currentIdx = maybe(
+    -1,
+    (id) => visible.findIndex((item) => item.id === id),
+    model.panel.focusedId,
+  );
+  const nextItem = visible[computeNextFocusIndex(currentIdx, visible.length, delta)];
+  return noCmd({
+    ...model,
+    panel: { ...model.panel, focusedId: nextItem ? just(nextItem.id) : nothing() },
+  });
+}
+
+export function activateFocusedClip(
+  model: ContentModel,
+  mode: "copy" | "preview" | "select",
+): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  const panel = model.panel;
+  const visible = getVisibleClips(model.clips, panel.searchQuery);
+  const target = maybe<ClipId, Maybe<ClipItem>>(
+    nothing(),
+    (id) => {
+      const found = visible.find((item) => item.id === id);
+      return found ? just(found) : nothing();
+    },
+    panel.focusedId,
+  );
+  return maybe<ClipItem, Transition<ContentModel, ContentCmd>>(
+    noCmd(model),
+    (item) => {
+      if (mode === "copy") {
+        return withCmds(model, [{ kind: "CopyClipItem", id: item.id, text: item.text }]);
+      }
+      if (mode === "preview") {
+        const previewId = Maybe.contains(panel.previewId, item.id)
+          ? nothing<ClipId>()
+          : just(item.id);
+        return noCmd({ ...model, panel: { ...panel, previewId } });
+      }
+      const cur = panel.selectedIds;
+      const selectedIds = cur.includes(item.id)
+        ? cur.filter((x) => x !== item.id)
+        : [...cur, item.id];
+      return noCmd({ ...model, panel: { ...panel, selectedIds } });
+    },
+    target,
+  );
 }
 
 export function focusClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
@@ -51,7 +135,7 @@ export function toggleClipboardSelect(
   }
   const cur = model.panel.selectedIds;
   const selectedIds = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-  return noCmd({ ...model, panel: { ...model.panel, selectedIds } });
+  return noCmd({ ...model, panel: { ...model.panel, selectedIds, focusedId: nothing() } });
 }
 
 export function clearClipboardSelection(model: ContentModel): Transition<ContentModel, ContentCmd> {
@@ -71,7 +155,7 @@ export function toggleClipboardPreview(
   const same = Maybe.contains(model.panel.previewId, id);
   return noCmd({
     ...model,
-    panel: { ...model.panel, previewId: same ? nothing() : just(id) },
+    panel: { ...model.panel, previewId: same ? nothing() : just(id), focusedId: nothing() },
   });
 }
 
@@ -86,7 +170,11 @@ export function copyClipboardOne(
   model: ContentModel,
   item: ClipItem,
 ): Transition<ContentModel, ContentCmd> {
-  return withCmds(model, [{ kind: "CopyClipItem", id: item.id, text: item.text }]);
+  const nextModel =
+    model.panel.kind === "clipboard"
+      ? { ...model, panel: { ...model.panel, focusedId: nothing() } }
+      : model;
+  return withCmds(nextModel, [{ kind: "CopyClipItem", id: item.id, text: item.text }]);
 }
 
 export function markClipboardCopiedOne(
@@ -176,6 +264,9 @@ export function commitDeleteClip(
     model.panel.kind === "clipboard"
       ? {
           ...model.panel,
+          focusedId: Maybe.contains(model.panel.focusedId, id)
+            ? nothing<ClipId>()
+            : model.panel.focusedId,
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
           previewId: Maybe.contains(model.panel.previewId, id)
