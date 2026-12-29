@@ -41,7 +41,12 @@ import {
   overlayPointerUp,
   toggleOverlayPanel,
 } from "./overlay";
-import { INITIAL_CLIPBOARD_UI, INITIAL_OVERLAY_UI, type ContentModel } from "./state";
+import {
+  CLOSED_PANEL,
+  INITIAL_CLIPBOARD_PANEL,
+  INITIAL_OVERLAY_PANEL,
+  type ContentModel,
+} from "./state";
 import { clickOkToast, fadeToast, removeToast } from "./toast";
 
 export function updateContent(
@@ -65,13 +70,11 @@ export function updateContent(
     RunningJobsChanged: ({ jobs }) => noCmd({ ...model, runningJobs: jobs }),
 
     ToggleOverlay: () => {
-      const willOpen = model.panel !== "overlay";
+      const willOpen = model.panel.kind !== "overlay";
       return withCmds(
         {
           ...model,
-          panel: willOpen ? "overlay" : "closed",
-          overlay: INITIAL_OVERLAY_UI,
-          clipboard: INITIAL_CLIPBOARD_UI,
+          panel: willOpen ? INITIAL_OVERLAY_PANEL : CLOSED_PANEL,
         },
         willOpen ? [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }] : [],
       );
@@ -81,42 +84,28 @@ export function updateContent(
       withCmds(
         {
           ...model,
-          panel: "overlay",
-          overlay: INITIAL_OVERLAY_UI,
-          clipboard: INITIAL_CLIPBOARD_UI,
+          panel: INITIAL_OVERLAY_PANEL,
         },
         [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }],
       ),
 
     CloseOverlay: () =>
-      noCmd(
-        model.panel === "overlay"
-          ? { ...model, panel: "closed", overlay: INITIAL_OVERLAY_UI }
-          : model,
-      ),
+      noCmd(model.panel.kind === "overlay" ? { ...model, panel: CLOSED_PANEL } : model),
 
     ToggleClipboard: () =>
       noCmd({
         ...model,
-        panel: model.panel === "clipboard" ? "closed" : "clipboard",
-        overlay: INITIAL_OVERLAY_UI,
-        clipboard: INITIAL_CLIPBOARD_UI,
+        panel: model.panel.kind === "clipboard" ? CLOSED_PANEL : INITIAL_CLIPBOARD_PANEL,
       }),
 
     OpenClipboard: () =>
       noCmd({
         ...model,
-        panel: "clipboard",
-        overlay: INITIAL_OVERLAY_UI,
-        clipboard: INITIAL_CLIPBOARD_UI,
+        panel: INITIAL_CLIPBOARD_PANEL,
       }),
 
     CloseClipboard: () =>
-      noCmd(
-        model.panel === "clipboard"
-          ? { ...model, panel: "closed", clipboard: INITIAL_CLIPBOARD_UI }
-          : model,
-      ),
+      noCmd(model.panel.kind === "clipboard" ? { ...model, panel: CLOSED_PANEL } : model),
 
     ChangeDir: ({ dir }) =>
       withCmds({ ...model, dir }, [
@@ -133,9 +122,14 @@ export function updateContent(
     DeleteClipCommitted: ({ id }) => commitDeleteClip(model, id),
 
     ClearClips: () =>
-      withCmds({ ...model, clips: [], clipboard: INITIAL_CLIPBOARD_UI }, [
-        { kind: "WriteLocalStorage", items: { [CLIP_STORAGE_KEY]: [] } },
-      ]),
+      withCmds(
+        {
+          ...model,
+          clips: [],
+          panel: model.panel.kind === "clipboard" ? INITIAL_CLIPBOARD_PANEL : model.panel,
+        },
+        [{ kind: "WriteLocalStorage", items: { [CLIP_STORAGE_KEY]: [] } }],
+      ),
 
     OverlayTogglePanel: () => toggleOverlayPanel(model),
     OverlayPointerDown: ({ x, y }) => overlayPointerDown(model, x, y),

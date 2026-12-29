@@ -2,6 +2,7 @@ import { checkNoTypeCasts } from "./algebra/casts.mjs";
 import { checkNoReactHooks } from "./algebra/hooks.mjs";
 import { checkImmutability } from "./algebra/immutability.mjs";
 import { checkNoNullable } from "./algebra/nullable.mjs";
+import { checkSumStateModeling } from "./algebra/sumstate.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
@@ -53,6 +54,7 @@ const errors = [
   ...checkWiringBoundary(parsedFiles),
   ...checkUnusedEffects(parsedFiles),
   ...checkNoSwitch(parsedFiles),
+  ...checkSumStateModeling(parsedFiles),
   ...checkNoThrow(parsedFiles),
   ...checkNoNullable(parsedFiles),
   ...checkNoReactHooks(parsedFiles),

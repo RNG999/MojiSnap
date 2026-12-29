@@ -1,3 +1,4 @@
+import { just, nothing } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
@@ -14,14 +15,14 @@ interface ContentAppProps {
 export function ContentApp({ model, now, dispatch }: ContentAppProps) {
   return (
     <div className={themeClass}>
-      {model.panel === "overlay" && (
+      {model.panel.kind === "overlay" && (
         <SelectionOverlay
           dir={model.dir}
           clipCount={model.clips.length}
-          panelOpen={model.overlay.panelOpen}
-          dragging={model.overlay.dragging}
-          guide={model.overlay.guide}
-          rect={model.overlay.rect}
+          panelOpen={model.panel.panelOpen}
+          dragging={model.panel.drag.kind === "dragging"}
+          guide={model.panel.guide}
+          rect={model.panel.drag.kind === "dragging" ? just(model.panel.drag.rect) : nothing()}
           viewportHeight={window.innerHeight}
           onChangeDir={(dir) => dispatch({ kind: "ChangeDir", dir })}
           onTogglePanel={() => dispatch({ kind: "OverlayTogglePanel" })}
@@ -45,24 +46,24 @@ export function ContentApp({ model, now, dispatch }: ContentAppProps) {
 
       <ToastStack
         items={model.toasts}
-        hidden={model.toastHiddenForCapture || model.panel === "clipboard"}
+        hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
         onCancel={(jobId) => dispatch({ kind: "CancelJob", jobId })}
         onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
       />
 
-      {model.panel === "clipboard" && (
+      {model.panel.kind === "clipboard" && (
         <ClipboardPanel
           items={model.clips}
           runningJobs={model.runningJobs}
           copySepId={model.copySepId}
           now={now}
           visible
-          selectedIds={model.clipboard.selectedIds}
-          previewId={model.clipboard.previewId}
-          removingIds={model.clipboard.removingIds}
-          copiedId={model.clipboard.copiedId}
-          batchCopiedChars={model.clipboard.batchCopiedChars}
-          zoomedImg={model.clipboard.zoomedImg}
+          selectedIds={model.panel.selectedIds}
+          previewId={model.panel.previewId}
+          removingIds={model.panel.removingIds}
+          copiedId={model.panel.copiedId}
+          batchCopiedChars={model.panel.batchCopiedChars}
+          zoomedImg={model.panel.zoomedImg}
           onChangeCopySep={(copySepId) => dispatch({ kind: "ChangeCopySep", copySepId })}
           onCancelJob={(jobId) => dispatch({ kind: "CancelJob", jobId })}
           onDeleteItem={(id) => dispatch({ kind: "DeleteClip", id })}

@@ -1,7 +1,7 @@
-import { just, noCmd, nothing, type Rect, type Transition } from "../../../shared/model";
+import { noCmd, type Rect, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { handleSelectRect } from "./ocr";
-import { INITIAL_OVERLAY_UI, type ContentModel } from "./state";
+import { INITIAL_OVERLAY_PANEL, type ContentModel } from "./state";
 
 function computeRect(x1: number, y1: number, x2: number, y2: number): Rect {
   return {
@@ -24,12 +24,12 @@ function overlapsToastArea(
 }
 
 export function toggleOverlayPanel(model: ContentModel): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "overlay") {
+  if (model.panel.kind !== "overlay") {
     return noCmd(model);
   }
   return noCmd({
     ...model,
-    overlay: { ...model.overlay, panelOpen: !model.overlay.panelOpen },
+    panel: { ...model.panel, panelOpen: !model.panel.panelOpen },
   });
 }
 
@@ -38,18 +38,16 @@ export function overlayPointerDown(
   x: number,
   y: number,
 ): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "overlay") {
+  if (model.panel.kind !== "overlay") {
     return noCmd(model);
   }
   return noCmd({
     ...model,
-    overlay: {
+    panel: {
+      kind: "overlay",
       panelOpen: false,
-      dragging: true,
-      startX: x,
-      startY: y,
+      drag: { kind: "dragging", startX: x, startY: y, rect: { x, y, width: 0, height: 0 } },
       guide: { x, y, visible: true },
-      rect: just({ x, y, width: 0, height: 0 }),
     },
   });
 }
@@ -59,21 +57,22 @@ export function overlayPointerMove(
   x: number,
   y: number,
 ): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "overlay") {
+  if (model.panel.kind !== "overlay") {
     return noCmd(model);
   }
-  if (!model.overlay.dragging) {
+  const { drag } = model.panel;
+  if (drag.kind !== "dragging") {
     return noCmd({
       ...model,
-      overlay: { ...model.overlay, guide: { x, y, visible: true } },
+      panel: { ...model.panel, guide: { x, y, visible: true } },
     });
   }
   return noCmd({
     ...model,
-    overlay: {
-      ...model.overlay,
+    panel: {
+      ...model.panel,
       guide: { x, y, visible: true },
-      rect: just(computeRect(model.overlay.startX, model.overlay.startY, x, y)),
+      drag: { ...drag, rect: computeRect(drag.startX, drag.startY, x, y) },
     },
   });
 }
@@ -85,13 +84,13 @@ export function overlayPointerUp(
   viewportWidth: number,
   viewportHeight: number,
 ): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "overlay" || !model.overlay.dragging) {
+  if (model.panel.kind !== "overlay" || model.panel.drag.kind !== "dragging") {
     return noCmd(model);
   }
-  const finalRect = computeRect(model.overlay.startX, model.overlay.startY, x, y);
+  const finalRect = computeRect(model.panel.drag.startX, model.panel.drag.startY, x, y);
   const resetModel: ContentModel = {
     ...model,
-    overlay: { ...INITIAL_OVERLAY_UI },
+    panel: INITIAL_OVERLAY_PANEL,
   };
   if (finalRect.width < 10 || finalRect.height < 10) {
     return noCmd(resetModel);
@@ -104,21 +103,25 @@ export function overlayPointerUp(
 }
 
 export function overlayPointerCancel(model: ContentModel): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "overlay") {
+  if (model.panel.kind !== "overlay") {
     return noCmd(model);
   }
   return noCmd({
     ...model,
-    overlay: { ...model.overlay, dragging: false, rect: nothing() },
+    panel: { ...model.panel, drag: { kind: "idle" } },
   });
 }
 
 export function overlayHideGuide(model: ContentModel): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "overlay" || model.overlay.dragging || !model.overlay.guide.visible) {
+  if (
+    model.panel.kind !== "overlay" ||
+    model.panel.drag.kind === "dragging" ||
+    !model.panel.guide.visible
+  ) {
     return noCmd(model);
   }
   return noCmd({
     ...model,
-    overlay: { ...model.overlay, guide: { ...model.overlay.guide, visible: false } },
+    panel: { ...model.panel, guide: { ...model.panel.guide, visible: false } },
   });
 }

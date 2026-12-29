@@ -139,31 +139,17 @@ const arbContentMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
 );
 
 function assertOverlayInvariants(model: ContentModel): void {
-  if (model.panel !== "overlay") {
-    expect(model.overlay.dragging).toBe(false);
-    expect(model.overlay.panelOpen).toBe(false);
-    expect(model.overlay.rect.kind).toBe("nothing");
-  }
-  if (model.overlay.dragging) {
-    expect(model.overlay.rect.kind).toBe("just");
-  } else {
-    expect(model.overlay.rect.kind).toBe("nothing");
-  }
-  if (model.overlay.rect.kind === "just") {
-    expect(model.overlay.rect.value.width).toBeGreaterThanOrEqual(0);
-    expect(model.overlay.rect.value.height).toBeGreaterThanOrEqual(0);
+  if (model.panel.kind === "overlay" && model.panel.drag.kind === "dragging") {
+    expect(model.panel.drag.rect.width).toBeGreaterThanOrEqual(0);
+    expect(model.panel.drag.rect.height).toBeGreaterThanOrEqual(0);
   }
 }
 
 function assertClipboardAndToastInvariants(model: ContentModel): void {
-  if (model.panel !== "clipboard") {
-    expect(model.clipboard.selectedIds).toHaveLength(0);
-    expect(model.clipboard.removingIds).toHaveLength(0);
-    expect(model.clipboard.previewId.kind).toBe("nothing");
-    expect(model.clipboard.zoomedImg.kind).toBe("nothing");
+  if (model.panel.kind === "clipboard") {
+    expect(new Set(model.panel.selectedIds).size).toBe(model.panel.selectedIds.length);
+    expect(new Set(model.panel.removingIds).size).toBe(model.panel.removingIds.length);
   }
-  expect(new Set(model.clipboard.selectedIds).size).toBe(model.clipboard.selectedIds.length);
-  expect(new Set(model.clipboard.removingIds).size).toBe(model.clipboard.removingIds.length);
   expect(new Set(model.toasts.map((t) => t.id)).size).toBe(model.toasts.length);
 }
 

@@ -14,7 +14,12 @@ import {
 } from "../../../shared/config";
 import { createContentInterpreter } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
+import {
+  INITIAL_CONTENT_MODEL,
+  type ClipboardPanelState,
+  type ContentModel,
+  type OverlayPanelState,
+} from "../../model/content/state";
 import { updateContent } from "../../model/content/update";
 import type { RuntimeMessage } from "../../model/messages";
 import { ContentApp } from "./ContentApp";
@@ -34,7 +39,7 @@ function handleRuntimeMessage(
 ): { readonly ok: boolean; readonly open?: boolean } {
   if (msg.type === "ocr:toggle") {
     program.dispatch({ kind: "ToggleOverlay" });
-    return { ok: true, open: program.getState().panel === "overlay" };
+    return { ok: true, open: program.getState().panel.kind === "overlay" };
   }
   if (msg.type === "ocr:close") {
     program.dispatch({ kind: "CloseOverlay" });
@@ -99,23 +104,24 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
 
 function handleOverlayKeydown(
   e: KeyboardEvent,
-  state: ContentModel,
+  overlay: OverlayPanelState,
+  dir: ContentModel["dir"],
   dispatch: (msg: ContentMsg) => void,
 ): void {
   if (e.key === "Escape") {
     e.preventDefault();
     e.stopPropagation();
-    dispatch(state.overlay.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
+    dispatch(overlay.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
     return;
   }
-  if (state.overlay.dragging || e.metaKey || e.ctrlKey || e.altKey) {
+  if (overlay.drag.kind === "dragging" || e.metaKey || e.ctrlKey || e.altKey) {
     return;
   }
   const lower = e.key.toLowerCase();
   if (lower === "v") {
     e.preventDefault();
     e.stopPropagation();
-    const idx = DIR_MODES.findIndex((m) => m.id === state.dir);
+    const idx = DIR_MODES.findIndex((m) => m.id === dir);
     const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length]?.id ?? "auto";
     dispatch({ kind: "ChangeDir", dir: nextDir });
   } else if (lower === "c") {
@@ -127,15 +133,15 @@ function handleOverlayKeydown(
 
 function handleClipboardKeydown(
   e: KeyboardEvent,
-  state: ContentModel,
+  clipboard: ClipboardPanelState,
   dispatch: (msg: ContentMsg) => void,
 ): void {
   if (e.key === "Escape") {
     e.preventDefault();
     e.stopPropagation();
-    if (state.clipboard.zoomedImg.kind === "just") {
+    if (clipboard.zoomedImg.kind === "just") {
       dispatch({ kind: "ClipboardCloseZoom" });
-    } else if (state.clipboard.previewId.kind === "just") {
+    } else if (clipboard.previewId.kind === "just") {
       dispatch({ kind: "ClipboardClosePreview" });
     } else {
       dispatch({ kind: "CloseClipboard" });
@@ -143,7 +149,7 @@ function handleClipboardKeydown(
     return;
   }
   if (
-    state.clipboard.zoomedImg.kind === "nothing" &&
+    clipboard.zoomedImg.kind === "nothing" &&
     !e.metaKey &&
     !e.ctrlKey &&
     !e.altKey &&
@@ -160,12 +166,12 @@ function bindGlobalKeydown(program: RunningProgram<ContentModel, ContentMsg>): v
     "keydown",
     (e) => {
       const state = program.getState();
-      if (state.panel === "overlay") {
-        handleOverlayKeydown(e, state, program.dispatch);
+      if (state.panel.kind === "overlay") {
+        handleOverlayKeydown(e, state.panel, state.dir, program.dispatch);
         return;
       }
-      if (state.panel === "clipboard") {
-        handleClipboardKeydown(e, state, program.dispatch);
+      if (state.panel.kind === "clipboard") {
+        handleClipboardKeydown(e, state.panel, program.dispatch);
         return;
       }
       if (e.key === "Escape" && Object.values(state.activeJobs).some((j) => !j.cancelled)) {

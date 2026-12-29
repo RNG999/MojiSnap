@@ -3,22 +3,32 @@ import type { DirMode, RunningJob } from "../../../entities/ocr";
 import { nothing, type ClipId, type Maybe, type Rect } from "../../../shared/model";
 import type { ToastItem } from "../../../widgets/toast";
 
-type PanelMode = "closed" | "overlay" | "clipboard";
-
 export interface ActiveJobState {
   readonly cancelled: boolean;
 }
 
-export interface OverlayUiState {
-  readonly panelOpen: boolean;
-  readonly dragging: boolean;
-  readonly startX: number;
-  readonly startY: number;
-  readonly guide: { readonly x: number; readonly y: number; readonly visible: boolean };
-  readonly rect: Maybe<Rect>;
+export type OverlayDragState =
+  | { readonly kind: "idle" }
+  | {
+      readonly kind: "dragging";
+      readonly startX: number;
+      readonly startY: number;
+      readonly rect: Rect;
+    };
+
+export interface ClosedPanelState {
+  readonly kind: "closed";
 }
 
-export interface ClipboardUiState {
+export interface OverlayPanelState {
+  readonly kind: "overlay";
+  readonly panelOpen: boolean;
+  readonly drag: OverlayDragState;
+  readonly guide: { readonly x: number; readonly y: number; readonly visible: boolean };
+}
+
+export interface ClipboardPanelState {
+  readonly kind: "clipboard";
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
   readonly removingIds: readonly ClipId[];
@@ -27,29 +37,30 @@ export interface ClipboardUiState {
   readonly zoomedImg: Maybe<string>;
 }
 
+export type PanelState = ClosedPanelState | OverlayPanelState | ClipboardPanelState;
+
 export interface ContentModel {
   readonly dir: DirMode;
   readonly copySepId: CopySepId;
-  readonly panel: PanelMode;
+  readonly panel: PanelState;
   readonly clips: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly activeJobs: Readonly<Record<string, ActiveJobState>>;
   readonly toasts: readonly ToastItem[];
   readonly toastHiddenForCapture: boolean;
-  readonly overlay: OverlayUiState;
-  readonly clipboard: ClipboardUiState;
 }
 
-export const INITIAL_OVERLAY_UI: OverlayUiState = {
+export const CLOSED_PANEL: ClosedPanelState = { kind: "closed" };
+
+export const INITIAL_OVERLAY_PANEL: OverlayPanelState = {
+  kind: "overlay",
   panelOpen: false,
-  dragging: false,
-  startX: 0,
-  startY: 0,
+  drag: { kind: "idle" },
   guide: { x: 0, y: 0, visible: false },
-  rect: nothing(),
 };
 
-export const INITIAL_CLIPBOARD_UI: ClipboardUiState = {
+export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
+  kind: "clipboard",
   selectedIds: [],
   previewId: nothing(),
   removingIds: [],
@@ -61,12 +72,10 @@ export const INITIAL_CLIPBOARD_UI: ClipboardUiState = {
 export const INITIAL_CONTENT_MODEL: ContentModel = {
   dir: "auto",
   copySepId: "blank",
-  panel: "closed",
+  panel: CLOSED_PANEL,
   clips: [],
   runningJobs: [],
   activeJobs: {},
   toasts: [],
   toastHiddenForCapture: false,
-  overlay: INITIAL_OVERLAY_UI,
-  clipboard: INITIAL_CLIPBOARD_UI,
 };

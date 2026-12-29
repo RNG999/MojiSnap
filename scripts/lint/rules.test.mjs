@@ -4,6 +4,7 @@ import { checkNoTypeCasts } from "./algebra/casts.mjs";
 import { checkNoReactHooks } from "./algebra/hooks.mjs";
 import { checkImmutability } from "./algebra/immutability.mjs";
 import { checkNoNullable } from "./algebra/nullable.mjs";
+import { checkSumStateModeling } from "./algebra/sumstate.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
@@ -212,5 +213,23 @@ describe("Algebra & Style lint rules (fixture tests)", () => {
       checkStyleTokens([parseFixture("src/a.css.ts", 'export const s = { color: "#fff" };')])
         .length,
     ).toBe(1);
+  });
+
+  it("sumstate: catches parallel tag+payload products and multiple is* boolean flags", () => {
+    const parallelTag = parseFixture(
+      "src/app/model/bad.ts",
+      'type Mode = "closed" | "overlay"; interface State { readonly mode: Mode; readonly overlay: { readonly open: boolean }; }',
+    );
+    const boolExplosion = parseFixture(
+      "src/app/model/flags.ts",
+      "interface FetchState { readonly isLoading: boolean; readonly isError: boolean; }",
+    );
+    const sumOk = parseFixture(
+      "src/app/model/good.ts",
+      'type State = { readonly kind: "closed" } | { readonly kind: "overlay"; readonly open: boolean };',
+    );
+    expect(checkSumStateModeling([parallelTag]).length).toBe(1);
+    expect(checkSumStateModeling([boolExplosion]).length).toBe(1);
+    expect(checkSumStateModeling([sumOk])).toEqual([]);
   });
 });

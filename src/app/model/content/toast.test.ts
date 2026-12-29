@@ -39,7 +39,7 @@ describe("content toast transitions", () => {
     expect(c2).toEqual([{ kind: "ScheduleToastRemove", id: "j2", delayMs: 170 }]);
 
     const [m3] = clickOkToast(m2, "j2");
-    expect(m3.panel).toBe("clipboard");
+    expect(m3.panel.kind).toBe("clipboard");
     expect(m3.toasts).toHaveLength(0);
 
     const [m4] = removeToast(m1, "j2");

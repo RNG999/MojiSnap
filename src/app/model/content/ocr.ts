@@ -10,12 +10,7 @@ import {
   type Transition,
 } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
-import {
-  INITIAL_CLIPBOARD_UI,
-  INITIAL_OVERLAY_UI,
-  type ActiveJobState,
-  type ContentModel,
-} from "./state";
+import { CLOSED_PANEL, type ActiveJobState, type ContentModel } from "./state";
 import { showCancelToast, showErrorToast, showOkToast, showProgressToast } from "./toast";
 
 function omitJob(
@@ -33,9 +28,7 @@ export function handleSelectRect(
   return withCmds(
     {
       ...model,
-      panel: "closed",
-      overlay: INITIAL_OVERLAY_UI,
-      clipboard: INITIAL_CLIPBOARD_UI,
+      panel: CLOSED_PANEL,
       toastHiddenForCapture: overlapsToast,
     },
     [{ kind: "WaitCleanPaint", rect, overlapsToast }],
@@ -216,7 +209,7 @@ export function handleCancelJob(
 export function handleCancelLatestActiveJob(
   model: ContentModel,
 ): Transition<ContentModel, ContentCmd> {
-  if (model.panel !== "closed") {
+  if (model.panel.kind !== "closed") {
     return noCmd(model);
   }
   const latestId = Object.entries(model.activeJobs)

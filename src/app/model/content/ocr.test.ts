@@ -7,14 +7,18 @@ import {
   handleOcrResponse,
   handleSelectRect,
 } from "./ocr";
-import { INITIAL_CONTENT_MODEL } from "./state";
+import { INITIAL_CONTENT_MODEL, INITIAL_OVERLAY_PANEL } from "./state";
 
 const rect = { x: 10, y: 20, width: 100, height: 50 };
 
 describe("content OCR TEA transitions", () => {
   it("runs SelectRect -> CleanPaintReady -> OcrProgress -> OcrResponse(ok)", () => {
-    const [m1, c1] = handleSelectRect({ ...INITIAL_CONTENT_MODEL, panel: "overlay" }, rect, false);
-    expect(m1.panel).toBe("closed");
+    const [m1, c1] = handleSelectRect(
+      { ...INITIAL_CONTENT_MODEL, panel: INITIAL_OVERLAY_PANEL },
+      rect,
+      false,
+    );
+    expect(m1.panel.kind).toBe("closed");
     expect(c1.some((c) => c.kind === "WaitCleanPaint")).toBe(true);
 
     const [m2, c2] = handleCleanPaintReady(m1, "job-1", rect, false);
