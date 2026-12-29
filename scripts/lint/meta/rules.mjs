@@ -66,14 +66,30 @@ function validatePathList(rel, sectionName, paths, errors) {
   }
 }
 
-function validateOptionDirs(rel, options, errors) {
+const FILE_EXT_RE = /\.(?:ts|tsx|js|mjs|cjs)$/u;
+
+function validateOptionString(rel, key, val, errors) {
+  if (FILE_EXT_RE.test(val)) {
+    errors.push(
+      `${rel} [options]: file path "${val}" in "${key}" is forbidden (use [exceptions] with stale detection instead)`,
+    );
+    return;
+  }
+  if (
+    (key.endsWith("_dir") || key.endsWith("_dirs") || INLINE_PATH_RE.test(val)) &&
+    !fs.existsSync(path.join(ROOT_DIR, val))
+  ) {
+    errors.push(`${rel} [options]: directory ${key}="${val}" does not exist`);
+  }
+}
+
+function validateOptionPaths(rel, options, errors) {
   for (const [key, val] of Object.entries(options)) {
-    if (
-      key.endsWith("_dir") &&
-      typeof val === "string" &&
-      !fs.existsSync(path.join(ROOT_DIR, val))
-    ) {
-      errors.push(`${rel} [options]: directory ${key}="${val}" does not exist`);
+    const entries = Array.isArray(val) ? val : [val];
+    for (const entry of entries) {
+      if (typeof entry === "string") {
+        validateOptionString(rel, key, entry, errors);
+      }
     }
   }
 }
@@ -97,7 +113,7 @@ function checkConfigFile(full, errors) {
     if (sectionName === "exceptions") {
       validatePathList(rel, sectionName, value?.paths, errors);
     } else if (sectionName === "options" && value && typeof value === "object") {
-      validateOptionDirs(rel, value, errors);
+      validateOptionPaths(rel, value, errors);
     }
   }
 }

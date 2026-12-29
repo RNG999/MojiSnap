@@ -1,4 +1,6 @@
-# Content entrypoint / View 層の TEA・Effect 境界
+# Content entrypoint の TEA 境界 & .tsx ファイルでの window/document 直接参照例外
 [options]
 content_entrypoint_dir = "src/app/entrypoints/content/"
-view_dirs = ["src/widgets/", "src/shared/ui/"]
+
+[exceptions]
+paths = ["src/app/entrypoints/content/index.tsx"]

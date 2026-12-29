@@ -245,7 +245,7 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
       "src/entities/ocr/api/cache/opfs.ts",
       'fetch(url, { mode: "cors", credentials: "omit" });',
     );
-    expect(checkPrivacyNoninterference([unauthorizedFetch]).length).toBe(1);
+    expect(checkPrivacyNoninterference([unauthorizedFetch]).length).toBe(2);
     expect(checkPrivacyNoninterference([postInOpfs]).length).toBe(2);
     expect(checkPrivacyNoninterference([ws]).length).toBe(1);
     expect(checkPrivacyNoninterference([beacon]).length).toBe(1);

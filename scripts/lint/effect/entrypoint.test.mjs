@@ -16,17 +16,21 @@ describe("checkContentEntrypointBoundary", () => {
     );
     const okWiring = parseFixture(
       "src/app/entrypoints/content/index.tsx",
-      "const msg = resolveKeydownMsg(state, e.key, false);",
+      'window.addEventListener("keydown", (e) => resolveKeydownMsg(state, e.key, false));',
     );
     const otherFile = parseFixture("src/app/api/content/interpreter.ts", "input.focus();");
 
-    expect(checkContentEntrypointBoundary([badFocus]).length).toBe(1);
-    expect(checkContentEntrypointBoundary([badBlur]).length).toBe(1);
-    expect(checkContentEntrypointBoundary([badKey]).length).toBe(1);
+    expect(checkContentEntrypointBoundary([badFocus]).some((e) => e.includes(".focus()"))).toBe(
+      true,
+    );
+    expect(checkContentEntrypointBoundary([badBlur]).some((e) => e.includes(".blur()"))).toBe(true);
+    expect(checkContentEntrypointBoundary([badKey]).some((e) => e.includes("keyboard key"))).toBe(
+      true,
+    );
     expect(checkContentEntrypointBoundary([okWiring, otherFile])).toEqual([]);
   });
 
-  it("forbids window/document.addEventListener in View layers", () => {
+  it("forbids direct window/document access in View layers including ContentApp", () => {
     const badWin = parseFixture(
       "src/widgets/clipboard/ui/Bad.tsx",
       'window.addEventListener("keydown", () => {});',
@@ -35,12 +39,17 @@ describe("checkContentEntrypointBoundary", () => {
       "src/shared/ui/components/Bad.tsx",
       'document.addEventListener("click", () => {});',
     );
+    const badApp = parseFixture(
+      "src/app/entrypoints/content/ContentApp.tsx",
+      "const h = window.innerHeight;",
+    );
     const okEntry = parseFixture(
       "src/app/entrypoints/content/index.tsx",
       'window.addEventListener("keydown", () => {});',
     );
     expect(checkContentEntrypointBoundary([badWin]).length).toBe(1);
     expect(checkContentEntrypointBoundary([badDoc]).length).toBe(1);
+    expect(checkContentEntrypointBoundary([badApp]).length).toBe(1);
     expect(checkContentEntrypointBoundary([okEntry])).toEqual([]);
   });
 });

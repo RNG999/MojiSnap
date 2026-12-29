@@ -1,8 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadRuleConfig } from "../shared/config.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
 
-const { options } = loadRuleConfig(import.meta.url);
-const STORAGE_WRAPPER_FILE = options.storage_wrapper_file;
+const reportStorageExceptions = createExceptionFilter(import.meta.url);
 const CHROME_MESSAGE_NS = new Set(["runtime", "tabs"]);
 const SENDER_GUARDS = new Set(["isOwnExtensionSender", "isOffscreenSender"]);
 
@@ -65,6 +64,7 @@ function callbackChecksSender(callbackNode) {
 export function checkTypedChannels(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
+    const storageErrors = [];
     walkAst(program, (node) => {
       if (node.type !== "CallExpression") {
         return;
@@ -82,15 +82,13 @@ export function checkTypedChannels(parsedFiles) {
           `${rel}: chrome.runtime.onMessage.addListener callback must verify sender with isOwnExtensionSender() or isOffscreenSender()`,
         );
       }
-      if (
-        rel !== STORAGE_WRAPPER_FILE &&
-        isMemberChain(node.callee, ["chrome", "storage", "onChanged", "addListener"])
-      ) {
-        errors.push(
-          `${rel}: direct chrome.storage.onChanged.addListener() is forbidden (use subscribeStorageChanges from ${STORAGE_WRAPPER_FILE})`,
+      if (isMemberChain(node.callee, ["chrome", "storage", "onChanged", "addListener"])) {
+        storageErrors.push(
+          `${rel}: direct chrome.storage.onChanged.addListener() is forbidden (use subscribeStorageChanges)`,
         );
       }
     });
+    reportStorageExceptions(rel, storageErrors, errors);
   }
   return errors;
 }

@@ -2,6 +2,7 @@ import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 import { checkTypedChannels } from "./channels.mjs";
 import { checkUnusedEffects } from "./unused.mjs";
+import { checkNoRawHtmlInjection } from "./xss.mjs";
 
 function parseFixture(rel, code) {
   return { rel, program: parseSync(rel, code).program };
@@ -40,5 +41,17 @@ describe("wiring lint rules (channels & unused Msg/Cmd)", () => {
     const caller = parseFixture("src/app/entrypoints/x/index.ts", 'dispatch({ kind: "Used" });');
     const errs = checkUnusedEffects([msgDef, caller]);
     expect(errs).toEqual(['src/app/model/x/msg.ts: unused SampleMsg effect "DeadMsg"']);
+  });
+
+  it("xss: forbids innerHTML, outerHTML, insertAdjacentHTML, document.write, and dangerouslySetInnerHTML", () => {
+    const badInner = parseFixture("src/a.ts", 'el.innerHTML = "<img/>";');
+    const badDoc = parseFixture("src/b.ts", 'document.write("x");');
+    const badJsx = parseFixture("src/c.tsx", '<div dangerouslySetInnerHTML={{ __html: "x" }} />');
+    const safe = parseFixture("src/d.tsx", "<div>{text}</div>");
+
+    expect(checkNoRawHtmlInjection([badInner]).length).toBe(1);
+    expect(checkNoRawHtmlInjection([badDoc]).length).toBe(1);
+    expect(checkNoRawHtmlInjection([badJsx]).length).toBe(1);
+    expect(checkNoRawHtmlInjection([safe])).toEqual([]);
   });
 });

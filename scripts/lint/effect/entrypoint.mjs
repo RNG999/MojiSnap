@@ -1,11 +1,11 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadRuleConfig } from "../shared/config.mjs";
+import { createExceptionFilter, loadRuleConfig } from "../shared/config.mjs";
 
 const { options } = loadRuleConfig(import.meta.url);
 const CONTENT_ENTRYPOINT_DIR = options.content_entrypoint_dir;
-const VIEW_DIRS = options.view_dirs ?? [];
+const reportDomExceptions = createExceptionFilter(import.meta.url);
 const FORBIDDEN_DOM_METHODS = new Set(["focus", "blur"]);
-const GLOBAL_EVENT_TARGETS = new Set(["window", "document"]);
+const GLOBAL_DOM_OBJECTS = new Set(["window", "document"]);
 
 function isKeyPropertyAccess(node) {
   return (
@@ -13,18 +13,6 @@ function isKeyPropertyAccess(node) {
     !node.computed &&
     node.property?.type === "Identifier" &&
     node.property.name === "key"
-  );
-}
-
-function isGlobalAddEventListener(node) {
-  return (
-    node.type === "CallExpression" &&
-    node.callee?.type === "MemberExpression" &&
-    !node.callee.computed &&
-    node.callee.object?.type === "Identifier" &&
-    GLOBAL_EVENT_TARGETS.has(node.callee.object.name) &&
-    node.callee.property?.type === "Identifier" &&
-    node.callee.property.name === "addEventListener"
   );
 }
 
@@ -53,11 +41,16 @@ function checkContentEntrypoint(rel, program, errors) {
   });
 }
 
-function checkViewGlobalListeners(rel, program, errors) {
+function checkTsxDomPurity(rel, program, domErrors) {
   walkAst(program, (node) => {
-    if (isGlobalAddEventListener(node)) {
-      errors.push(
-        `${rel}: ${node.callee.object.name}.addEventListener() is forbidden in View layer (wire global events in entrypoints/)`,
+    if (
+      node.type === "MemberExpression" &&
+      node.object?.type === "Identifier" &&
+      GLOBAL_DOM_OBJECTS.has(node.object.name)
+    ) {
+      const prop = node.property?.type === "Identifier" ? `.${node.property.name}` : "";
+      domErrors.push(
+        `${rel}: direct ${node.object.name}${prop} access is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
       );
     }
   });
@@ -66,7 +59,7 @@ function checkViewGlobalListeners(rel, program, errors) {
 /**
  * 1. content entrypoint では DOM フォーカス操作（focus/blur）と
  *    キーボード判定分岐（e.key === ...）の直書きを禁止する。
- * 2. View 層（widgets / shared/ui）では window/document.addEventListener を禁止する。
+ * 2. 全 .tsx UI ファイルでの window / document 直接参照を禁止する（mount 境界のみ [exceptions]）。
  */
 export function checkContentEntrypointBoundary(parsedFiles) {
   const errors = [];
@@ -74,8 +67,10 @@ export function checkContentEntrypointBoundary(parsedFiles) {
     if (rel.startsWith(CONTENT_ENTRYPOINT_DIR)) {
       checkContentEntrypoint(rel, program, errors);
     }
-    if (VIEW_DIRS.some((dir) => rel.startsWith(dir))) {
-      checkViewGlobalListeners(rel, program, errors);
+    if (rel.endsWith(".tsx")) {
+      const domErrors = [];
+      checkTsxDomPurity(rel, program, domErrors);
+      reportDomExceptions(rel, domErrors, errors);
     }
   }
   return errors;
