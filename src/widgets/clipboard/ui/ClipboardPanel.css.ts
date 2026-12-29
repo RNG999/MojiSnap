@@ -89,7 +89,7 @@ export const highlight = style({
   background: vars.color.highlight.bg,
   color: vars.color.highlight.fg,
   borderRadius: vars.radius.xs,
-  padding: "1px 3px",
+  padding: "2px 3px 0",
   fontWeight: 600,
   boxDecorationBreak: "clone",
 });
@@ -333,7 +333,6 @@ export const snip = style({
   alignItems: "baseline",
   overflow: "hidden",
   whiteSpace: "nowrap",
-  paddingBlock: "1px",
   fontSize: vars.font.size.sm,
   lineHeight: 1.4,
   color: vars.color.text.secondary,
@@ -347,6 +346,7 @@ export const snipHead = style({
   minWidth: 0,
   overflow: "hidden",
   textOverflow: "ellipsis",
+  paddingBlock: "2px",
 });
 
 export const snipDots = style({
