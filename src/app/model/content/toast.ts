@@ -14,10 +14,13 @@ function upsertToast(
     ? model.toasts.map((t) => (t.id === nextItem.id ? nextItem : t))
     : [...model.toasts, nextItem];
 
-  const cmds: ContentCmd[] = [{ kind: "CancelToastTimers", id: nextItem.id }, ...extraCmds];
-  if (durationMs > 0) {
-    cmds.push({ kind: "ScheduleToastFade", id: nextItem.id, delayMs: durationMs });
-  }
+  const cmds: readonly ContentCmd[] = [
+    { kind: "CancelToastTimers", id: nextItem.id },
+    ...extraCmds,
+    ...(durationMs > 0
+      ? [{ kind: "ScheduleToastFade" as const, id: nextItem.id, delayMs: durationMs }]
+      : []),
+  ];
   return withCmds({ ...model, toasts }, cmds);
 }
 

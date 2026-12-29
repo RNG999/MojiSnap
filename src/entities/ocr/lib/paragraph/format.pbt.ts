@@ -1,8 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DetectedBox } from "../../model/types";
-import { formatRecognizedLines } from "./paragraph";
-import { sanitizeOcrText } from "./sanitize";
+import { sanitizeOcrText } from "../sanitize/text";
+import { formatRecognizedLines } from "./format";
 
 const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
   .record({

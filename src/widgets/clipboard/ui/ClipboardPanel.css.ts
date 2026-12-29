@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { backdropIn, panelIn, ringSpin, vars } from "../../../shared/ui";
+import { animation, backdropIn, thinScrollbar, transitions, vars } from "../../../shared/ui";
 
 export const anchor = style({
   position: "fixed",
@@ -21,24 +21,25 @@ export const previewPane = style({
   flexDirection: "column",
   overflow: "hidden",
   borderRadius: vars.radius.lg,
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  boxShadow: vars.shadow.panel,
-  color: vars.color.textPrimary,
-  animation: `${backdropIn} 0.14s ease-out`,
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  boxShadow: vars.shadow.lg,
+  color: vars.color.text.primary,
+  animation: animation(backdropIn, "fast"),
 });
 
-export const previewBody = style({
-  flex: 1,
-  minHeight: 0,
-  display: "flex",
-  flexDirection: "column",
-  gap: "10px",
-  padding: "12px",
-  overflowY: "auto",
-  scrollbarWidth: "thin",
-  scrollbarColor: "rgba(255, 255, 255, 0.18) transparent",
-});
+export const previewBody = style([
+  thinScrollbar,
+  {
+    flex: 1,
+    minHeight: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: "10px",
+    padding: "12px",
+    overflowY: "auto",
+  },
+]);
 
 export const panel = style({
   pointerEvents: "auto",
@@ -48,20 +49,26 @@ export const panel = style({
   flexDirection: "column",
   overflow: "hidden",
   borderRadius: vars.radius.lg,
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  boxShadow: vars.shadow.panel,
-  color: vars.color.textPrimary,
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  boxShadow: vars.shadow.lg,
+  color: vars.color.text.primary,
   opacity: 0,
   transform: "translateY(8px) scale(0.985)",
   transformOrigin: "bottom right",
-  transition: `opacity 0.17s ${vars.motion.easeOut}, transform 0.17s ${vars.motion.easeOut}`,
+  transition: transitions([
+    ["opacity", "base", "out"],
+    ["transform", "base", "out"],
+  ]),
 });
 
 export const panelVisible = style({
   opacity: 1,
   transform: "translateY(0) scale(1)",
-  animation: `${panelIn} 0.17s ${vars.motion.easeOut}`,
+  "@starting-style": {
+    opacity: 0,
+    transform: "translateY(8px) scale(0.985)",
+  },
 });
 
 export const head = style({
@@ -70,7 +77,7 @@ export const head = style({
   justifyContent: "space-between",
   gap: "8px",
   padding: "10px 12px 10px 14px",
-  borderBottom: `1px solid ${vars.color.borderSubtle}`,
+  borderBottom: `1px solid ${vars.color.border.subtle}`,
 });
 
 export const headLeft = style({
@@ -82,15 +89,15 @@ export const headLeft = style({
 
 export const headIcon = style({
   display: "flex",
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
   flexShrink: 0,
 });
 
 export const headTitle = style({
-  fontSize: "13px",
+  fontSize: vars.font.size.md,
   fontWeight: 600,
   letterSpacing: "0.01em",
-  color: vars.color.textPrimary,
+  color: vars.color.text.primary,
 });
 
 export const count = style({
@@ -101,11 +108,11 @@ export const count = style({
   height: "20px",
   padding: "0 7px",
   borderRadius: vars.radius.full,
-  background: "rgba(255, 255, 255, 0.12)",
-  fontSize: "12px",
+  background: vars.color.tint.strong,
+  fontSize: vars.font.size.sm,
   fontWeight: 600,
   fontVariantNumeric: "tabular-nums",
-  color: vars.color.textPrimary,
+  color: vars.color.text.primary,
 });
 
 export const headRight = style({
@@ -117,48 +124,37 @@ export const headRight = style({
 export const textBtn = style({
   borderRadius: vars.radius.sm,
   padding: "5px 8px",
-  fontSize: "12px",
+  fontSize: vars.font.size.sm,
   fontWeight: 500,
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
   cursor: "pointer",
-  transition: "background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["color", "fast"],
+    ["opacity", "fast"],
+  ]),
   ":hover": {
-    backgroundColor: vars.color.surfaceHover,
-    color: vars.color.textPrimary,
+    backgroundColor: vars.color.tint.subtle,
+    color: vars.color.text.primary,
   },
   ":disabled": {
     opacity: 0.32,
     cursor: "default",
     backgroundColor: "transparent",
-    color: vars.color.textMuted,
+    color: vars.color.text.muted,
   },
 });
 
-export const closeBtn = style({
-  width: "28px",
-  height: "28px",
-  borderRadius: vars.radius.sm,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  color: vars.color.textMuted,
-  cursor: "pointer",
-  transition: "background-color 0.12s ease, color 0.12s ease",
-  ":hover": {
-    backgroundColor: vars.color.surfaceSubtle,
-    color: vars.color.textPrimary,
+export const list = style([
+  thinScrollbar,
+  {
+    flex: 1,
+    overflowY: "auto",
+    scrollbarGutter: "stable",
+    display: "flex",
+    flexDirection: "column-reverse",
   },
-});
-
-export const list = style({
-  flex: 1,
-  overflowY: "auto",
-  scrollbarGutter: "stable",
-  display: "flex",
-  flexDirection: "column-reverse",
-  scrollbarWidth: "thin",
-  scrollbarColor: "rgba(255, 255, 255, 0.18) transparent",
-});
+]);
 
 export const listInner = style({
   display: "flex",
@@ -180,14 +176,14 @@ export const empty = style({
 });
 
 export const emptyTitle = style({
-  fontSize: "13px",
+  fontSize: vars.font.size.md,
   fontWeight: 500,
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
 });
 
 export const emptySub = style({
-  fontSize: "11.5px",
-  color: vars.color.textSubtle,
+  fontSize: vars.font.size.xs,
+  color: vars.color.text.subtle,
 });
 
 export const runningRow = style({
@@ -196,8 +192,8 @@ export const runningRow = style({
   gap: "10px",
   padding: "9px 8px 9px 10px",
   borderRadius: vars.radius.md,
-  background: "rgba(255, 255, 255, 0.035)",
-  border: `1px solid ${vars.color.borderSubtle}`,
+  background: vars.color.tint.subtle,
+  border: `1px solid ${vars.color.border.subtle}`,
 });
 
 export const runningIconSlot = style({
@@ -209,32 +205,20 @@ export const runningIconSlot = style({
   justifyContent: "center",
 });
 
-export const runningRing = style({
-  transform: "rotate(-90deg)",
-});
-
-export const runningRingIndeterminate = style({
-  animation: `${ringSpin} 1.2s linear infinite`,
-});
-
-export const runningRingFill = style({
-  transition: "stroke-dashoffset 0.14s ease-out",
-});
-
 export const runningStatus = style({
   flex: 1,
   minWidth: 0,
-  fontSize: "12.5px",
-  color: vars.color.textSecondary,
+  fontSize: vars.font.size.sm,
+  color: vars.color.text.secondary,
   whiteSpace: "nowrap",
   overflow: "hidden",
   textOverflow: "ellipsis",
 });
 
 export const runningPct = style({
-  fontSize: "11.5px",
+  fontSize: vars.font.size.xs,
   fontVariantNumeric: "tabular-nums",
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
   flexShrink: 0,
 });
 
@@ -244,18 +228,22 @@ export const item = style({
   borderRadius: vars.radius.md,
   border: "1px solid transparent",
   background: "transparent",
-  transition:
-    "background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease, transform 0.14s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["border-color", "fast"],
+    ["opacity", "fast"],
+    ["transform", "fast"],
+  ]),
   ":hover": {
-    background: vars.color.surfaceHover,
+    background: vars.color.tint.subtle,
   },
 });
 
 export const itemSelected = style({
-  background: vars.color.surfaceElevated,
-  borderColor: vars.color.borderStrong,
+  background: vars.color.tint.base,
+  borderColor: vars.color.border.strong,
   ":hover": {
-    background: vars.color.surfaceElevated,
+    background: vars.color.tint.base,
   },
 });
 
@@ -279,38 +267,44 @@ export const orderBadge = style({
   height: "22px",
   flex: "0 0 22px",
   borderRadius: vars.radius.full,
-  border: "1px solid rgba(255, 255, 255, 0.24)",
+  border: `1px solid ${vars.color.border.strong}`,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  fontSize: "11px",
+  fontSize: vars.font.size.xs,
   fontWeight: 700,
   lineHeight: 1,
   letterSpacing: "-0.02em",
   fontVariantNumeric: "tabular-nums",
   color: "transparent",
-  transition: "background-color 0.14s ease, border-color 0.14s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["border-color", "fast"],
+  ]),
 });
 
 export const orderBadgeSelected = style({
-  background: vars.color.accentSolid,
-  borderColor: vars.color.accentSolid,
-  color: vars.color.accentSolidText,
+  background: vars.color.accent.solid,
+  borderColor: vars.color.accent.solid,
+  color: vars.color.text.inverse,
 });
 
 export const thumb = style({
   width: "52px",
   height: "36px",
   flex: "0 0 52px",
-  borderRadius: "5px",
+  borderRadius: vars.radius.xs,
   objectFit: "cover",
-  background: vars.color.surfaceHover,
-  border: `1px solid ${vars.color.border}`,
+  background: vars.color.tint.subtle,
+  border: `1px solid ${vars.color.border.base}`,
   display: "block",
   cursor: "zoom-in",
-  transition: "border-color 0.14s ease, transform 0.14s ease",
+  transition: transitions([
+    ["border-color", "fast"],
+    ["transform", "fast"],
+  ]),
   ":hover": {
-    borderColor: vars.color.borderStrong,
+    borderColor: vars.color.border.strong,
     transform: "scale(1.04)",
   },
 });
@@ -325,13 +319,13 @@ export const snip = style({
   alignItems: "baseline",
   overflow: "hidden",
   whiteSpace: "nowrap",
-  fontSize: "12.5px",
+  fontSize: vars.font.size.sm,
   lineHeight: 1.35,
-  color: vars.color.textSecondary,
+  color: vars.color.text.secondary,
 });
 
 export const snipSelected = style({
-  color: vars.color.textPrimary,
+  color: vars.color.text.primary,
 });
 
 export const snipHead = style({
@@ -343,19 +337,19 @@ export const snipHead = style({
 export const snipDots = style({
   flexShrink: 0,
   padding: "0 2px",
-  color: vars.color.textSubtle,
+  color: vars.color.text.subtle,
 });
 
 export const snipTail = style({
   flexShrink: 0,
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
 });
 
 export const itemMeta = style({
   marginTop: "2px",
-  fontSize: "11px",
+  fontSize: vars.font.size.xs,
   fontVariantNumeric: "tabular-nums",
-  color: vars.color.textSubtle,
+  color: vars.color.text.subtle,
 });
 
 export const itemActions = style({
@@ -364,7 +358,7 @@ export const itemActions = style({
   gap: "2px",
   flexShrink: 0,
   opacity: 0.55,
-  transition: "opacity 0.14s ease",
+  transition: transitions([["opacity", "fast"]]),
   selectors: {
     [`${item}:hover &`]: {
       opacity: 1,
@@ -383,20 +377,23 @@ export const iconBtn = style({
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
   cursor: "pointer",
-  transition: "background-color 0.12s ease, color 0.12s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["color", "fast"],
+  ]),
   ":hover": {
-    backgroundColor: vars.color.surfaceSubtle,
-    color: vars.color.textPrimary,
+    backgroundColor: vars.color.tint.base,
+    color: vars.color.text.primary,
   },
 });
 
 export const iconBtnActive = style([
   iconBtn,
   {
-    backgroundColor: vars.color.surfaceSubtle,
-    color: vars.color.textPrimary,
+    backgroundColor: vars.color.tint.base,
+    color: vars.color.text.primary,
   },
 ]);
 
@@ -404,7 +401,7 @@ export const delBtn = style([
   iconBtn,
   {
     ":hover": {
-      color: vars.color.danger,
+      color: vars.color.danger.fg,
     },
   },
 ]);
@@ -416,12 +413,12 @@ export const previewImg = style({
   flexShrink: 0,
   objectFit: "contain",
   borderRadius: vars.radius.sm,
-  background: vars.color.surfacePreview,
-  border: `1px solid ${vars.color.border}`,
+  background: vars.color.surface.scrim,
+  border: `1px solid ${vars.color.border.base}`,
   cursor: "zoom-in",
-  transition: "border-color 0.14s ease",
+  transition: transitions([["border-color", "fast"]]),
   ":hover": {
-    borderColor: vars.color.borderStrong,
+    borderColor: vars.color.border.strong,
   },
 });
 
@@ -434,8 +431,8 @@ export const lightboxBackdrop = style({
   alignItems: "center",
   justifyContent: "center",
   padding: "28px",
-  background: "rgba(9, 10, 14, 0.78)",
-  animation: `${backdropIn} 0.14s ease-out`,
+  background: vars.color.backdrop.strong,
+  animation: animation(backdropIn, "fast"),
   cursor: "zoom-out",
 });
 
@@ -444,9 +441,9 @@ export const lightboxImg = style({
   maxHeight: "84vh",
   objectFit: "contain",
   borderRadius: vars.radius.md,
-  border: `1px solid ${vars.color.borderStrong}`,
-  boxShadow: "0 24px 64px rgba(0, 0, 0, 0.65)",
-  background: "#090a0e",
+  border: `1px solid ${vars.color.border.strong}`,
+  boxShadow: vars.shadow.xl,
+  background: vars.color.surface.deep,
   cursor: "default",
 });
 
@@ -457,40 +454,44 @@ export const lightboxClose = style({
   width: "36px",
   height: "36px",
   borderRadius: vars.radius.full,
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  color: vars.color.textPrimary,
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  color: vars.color.text.primary,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   cursor: "pointer",
-  transition: "background-color 0.14s ease, border-color 0.14s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["border-color", "fast"],
+  ]),
   ":hover": {
-    borderColor: vars.color.borderStrong,
-    background: "#27272a",
+    borderColor: vars.color.border.strong,
+    background: vars.color.tint.strong,
   },
 });
 
-export const fullText = style({
-  flex: 1,
-  minHeight: "80px",
-  overflowY: "auto",
-  padding: "10px 12px",
-  borderRadius: vars.radius.sm,
-  background: "rgba(255, 255, 255, 0.04)",
-  color: vars.color.textSecondary,
-  fontSize: "12.5px",
-  lineHeight: 1.6,
-  whiteSpace: "pre-wrap",
-  wordBreak: "break-word",
-  userSelect: "text",
-  cursor: "text",
-  scrollbarWidth: "thin",
-  scrollbarColor: "rgba(255, 255, 255, 0.18) transparent",
-});
+export const fullText = style([
+  thinScrollbar,
+  {
+    flex: 1,
+    minHeight: "80px",
+    overflowY: "auto",
+    padding: "10px 12px",
+    borderRadius: vars.radius.sm,
+    background: vars.color.tint.subtle,
+    color: vars.color.text.secondary,
+    fontSize: vars.font.size.sm,
+    lineHeight: 1.6,
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
+    userSelect: "text",
+    cursor: "text",
+  },
+]);
 
 export const foot = style({
-  borderTop: `1px solid ${vars.color.borderSubtle}`,
+  borderTop: `1px solid ${vars.color.border.subtle}`,
   padding: "10px 12px",
   display: "flex",
   flexDirection: "column",
@@ -505,9 +506,9 @@ export const sepRow = style({
 });
 
 export const sepLabel = style({
-  fontSize: "11.5px",
+  fontSize: vars.font.size.xs,
   fontWeight: 500,
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
 });
 
 export const sepGroup = style({
@@ -515,7 +516,7 @@ export const sepGroup = style({
   display: "inline-flex",
   padding: "2px",
   borderRadius: vars.radius.md,
-  background: vars.color.surfaceSubtle,
+  background: vars.color.tint.base,
 });
 
 export const sepThumb = style({
@@ -524,13 +525,16 @@ export const sepThumb = style({
   bottom: "2px",
   left: "2px",
   borderRadius: vars.radius.sm,
-  background: vars.color.accentSolid,
+  background: vars.color.accent.solid,
   pointerEvents: "none",
   zIndex: 0,
 });
 
 export const sepThumbReady = style({
-  transition: `transform 0.24s ${vars.motion.easeOut}, width 0.24s ${vars.motion.easeOut}`,
+  transition: transitions([
+    ["transform", "slow", "out"],
+    ["width", "slow", "out"],
+  ]),
 });
 
 export const sepBtn = style({
@@ -539,14 +543,14 @@ export const sepBtn = style({
   flex: 1,
   padding: "4px 12px",
   borderRadius: vars.radius.sm,
-  fontSize: "11.5px",
+  fontSize: vars.font.size.xs,
   fontWeight: 600,
   whiteSpace: "nowrap",
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
   cursor: "pointer",
-  transition: "color 0.15s ease",
+  transition: transitions([["color", "fast"]]),
   ":hover": {
-    color: vars.color.textPrimary,
+    color: vars.color.text.primary,
   },
   ":focus-visible": {
     outlineOffset: "-2px",
@@ -554,9 +558,9 @@ export const sepBtn = style({
 });
 
 export const sepBtnActive = style({
-  color: vars.color.accentSolidText,
+  color: vars.color.text.inverse,
   ":hover": {
-    color: vars.color.accentSolidText,
+    color: vars.color.text.inverse,
   },
 });
 
@@ -574,21 +578,25 @@ export const joinBtn = style({
   gap: "6px",
   borderRadius: vars.radius.md,
   padding: "8px 12px",
-  background: vars.color.accentSolid,
-  color: vars.color.accentSolidText,
-  fontSize: "12.5px",
+  background: vars.color.accent.solid,
+  color: vars.color.text.inverse,
+  fontSize: vars.font.size.sm,
   fontWeight: 600,
   cursor: "pointer",
-  transition: "background-color 0.14s ease, color 0.14s ease, transform 0.08s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["color", "fast"],
+    ["transform", "instant"],
+  ]),
   ":hover": {
-    background: vars.color.accentSolidHover,
+    background: vars.color.accent.hover,
   },
   ":active": {
     transform: "scale(0.985)",
   },
   ":disabled": {
-    background: vars.color.surfaceSubtle,
-    color: vars.color.textSubtle,
+    background: vars.color.tint.base,
+    color: vars.color.text.subtle,
     cursor: "default",
     transform: "none",
   },

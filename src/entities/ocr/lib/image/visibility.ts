@@ -44,10 +44,10 @@ export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: Detecte
       0.299 * (rgba[p] ?? 0) + 0.587 * (rgba[p + 1] ?? 0) + 0.114 * (rgba[p + 2] ?? 0),
     );
   }
-  luma.sort();
+  const sorted = luma.toSorted();
 
-  const p05 = luma[Math.floor(pixelCount * 0.05)] ?? 0;
-  const p95 = luma[Math.floor(pixelCount * 0.95)] ?? 0;
+  const p05 = sorted[Math.floor(pixelCount * 0.05)] ?? 0;
+  const p95 = sorted[Math.floor(pixelCount * 0.95)] ?? 0;
   return p95 - p05 >= MIN_VISIBLE_CONTRAST;
 }
 

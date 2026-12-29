@@ -16,14 +16,8 @@ import { showCancelToast, showErrorToast, showOkToast, showProgressToast } from 
 function omitJob(
   activeJobs: Readonly<Record<string, ActiveJobState>>,
   jobId: string,
-): Record<string, ActiveJobState> {
-  const next: Record<string, ActiveJobState> = {};
-  for (const [id, state] of Object.entries(activeJobs)) {
-    if (id !== jobId) {
-      next[id] = state;
-    }
-  }
-  return next;
+): Readonly<Record<string, ActiveJobState>> {
+  return Object.fromEntries(Object.entries(activeJobs).filter(([id]) => id !== jobId));
 }
 
 export function handleSelectRect(

@@ -24,17 +24,14 @@ export function nms(
   boxes: readonly DetectedBox[],
   iouThreshold = 0.35,
   containThreshold = 0.7,
-): DetectedBox[] {
-  const sorted = boxes.toSorted((a, b) => b.score - a.score);
-  const kept: DetectedBox[] = [];
-  for (const box of sorted) {
-    const duplicate = kept.some((k) => {
-      const { iou: ov, contain } = overlapRatio(k, box);
-      return ov >= iouThreshold || contain >= containThreshold;
-    });
-    if (!duplicate) {
-      kept.push(box);
-    }
-  }
-  return kept;
+): readonly DetectedBox[] {
+  return boxes
+    .toSorted((a, b) => b.score - a.score)
+    .reduce<readonly DetectedBox[]>((kept, box) => {
+      const duplicate = kept.some((k) => {
+        const { iou: ov, contain } = overlapRatio(k, box);
+        return ov >= iouThreshold || contain >= containThreshold;
+      });
+      return duplicate ? kept : [...kept, box];
+    }, []);
 }

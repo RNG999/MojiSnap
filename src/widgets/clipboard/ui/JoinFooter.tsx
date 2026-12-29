@@ -1,6 +1,7 @@
 import { Check, Layers } from "lucide-react";
 import { JOIN_SEPS, type JoinSepId } from "../../../entities/clip";
 import { maybe, type Maybe } from "../../../shared/model";
+import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface JoinFooterProps {
@@ -71,12 +72,12 @@ export function JoinFooter({
         >
           {maybe(
             <>
-              <Layers size={16} strokeWidth={2} />
+              <Layers size={16} strokeWidth={vars.icon.stroke.base} />
               <span>{joinLabel}</span>
             </>,
             (chars) => (
               <>
-                <Check size={16} strokeWidth={2.2} />
+                <Check size={16} strokeWidth={vars.icon.stroke.bold} />
                 <span>コピーしました · {chars}文字</span>
               </>
             ),

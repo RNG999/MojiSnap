@@ -1,4 +1,4 @@
-import type { ClipId } from "../../../shared/model";
+import { asClipId, toSafeImageDataUrl, type ClipId } from "../../../shared/model";
 
 export type JoinSepId = "blank" | "newline" | "none";
 
@@ -21,4 +21,29 @@ export const JOIN_SEPS: ReadonlyArray<{
 
 export function isJoinSepId(value: unknown): value is JoinSepId {
   return JOIN_SEPS.some((s) => s.id === value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && Boolean(value);
+}
+
+export function parseHistoryItems(raw: unknown): readonly HistoryItem[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.flatMap((entry): readonly HistoryItem[] =>
+    isRecord(entry) &&
+    typeof entry.id === "string" &&
+    typeof entry.text === "string" &&
+    typeof entry.createdAt === "number"
+      ? [
+          {
+            id: asClipId(entry.id),
+            text: entry.text,
+            thumb: typeof entry.thumb === "string" ? toSafeImageDataUrl(entry.thumb) : "",
+            createdAt: entry.createdAt,
+          },
+        ]
+      : [],
+  );
 }

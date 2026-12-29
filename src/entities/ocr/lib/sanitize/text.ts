@@ -20,13 +20,10 @@ function isDisallowedCodePoint(cp: number): boolean {
 }
 
 export function sanitizeOcrText(raw: string): string {
-  const normalized = raw.replace(/\r\n?/gu, "\n");
-  let out = "";
-  for (const ch of normalized) {
-    const cp = ch.codePointAt(0);
-    if (cp !== undefined && !isDisallowedCodePoint(cp)) {
-      out += ch;
-    }
-  }
-  return out;
+  return Array.from(raw.replace(/\r\n?/gu, "\n"))
+    .filter((ch) => {
+      const cp = ch.codePointAt(0);
+      return cp !== undefined && !isDisallowedCodePoint(cp);
+    })
+    .join("");
 }

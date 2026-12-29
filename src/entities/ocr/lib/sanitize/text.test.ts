@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeOcrText } from "./sanitize";
+import { sanitizeOcrText } from "./text";
 
 describe("sanitizeOcrText", () => {
   it("keeps standard Japanese, ASCII, LF, and TAB", () => {

@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
-import { isJoinSepId, type HistoryItem } from "../../../entities/clip";
-import { DIR_MODES, type RunningJob } from "../../../entities/ocr";
+import { isJoinSepId, parseHistoryItems } from "../../../entities/clip";
+import { DIR_MODES, parseRunningJobs } from "../../../entities/ocr";
 import {
   isOwnExtensionSender,
   startProgram,
@@ -12,7 +12,6 @@ import {
   JOIN_SEP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
-import { toSafeImageDataUrl } from "../../../shared/model";
 import { createContentInterpreter } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
@@ -61,26 +60,6 @@ function handleRuntimeMessage(
   return { ok: true };
 }
 
-function sanitizeHistoryList(raw: unknown): HistoryItem[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return (raw as HistoryItem[]).map((item) => ({
-    ...item,
-    thumb: toSafeImageDataUrl(item.thumb),
-  }));
-}
-
-function sanitizeRunningJobs(raw: unknown): RunningJob[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return (raw as RunningJob[]).map((job) => ({
-    ...job,
-    thumb: toSafeImageDataUrl(job.thumb),
-  }));
-}
-
 function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): void {
   chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
     if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
@@ -94,7 +73,7 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
     if (areaName === "session" && changes[RUNNING_JOBS_STORAGE_KEY]) {
       program.dispatch({
         kind: "RunningJobsChanged",
-        jobs: sanitizeRunningJobs(changes[RUNNING_JOBS_STORAGE_KEY].newValue),
+        jobs: parseRunningJobs(changes[RUNNING_JOBS_STORAGE_KEY].newValue),
       });
       return;
     }
@@ -104,7 +83,7 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
     if (changes[HISTORY_STORAGE_KEY]) {
       program.dispatch({
         kind: "HistoryChanged",
-        items: sanitizeHistoryList(changes[HISTORY_STORAGE_KEY].newValue),
+        items: parseHistoryItems(changes[HISTORY_STORAGE_KEY].newValue),
       });
     }
     if (changes[JOIN_SEP_STORAGE_KEY] && isJoinSepId(changes[JOIN_SEP_STORAGE_KEY].newValue)) {
@@ -214,7 +193,6 @@ if (!window.mojisnapMounted) {
 
   const host = document.createElement("div");
   host.id = "mojisnap-root-host";
-  host.style.cssText = "position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;";
 
   const shadow = host.attachShadow({ mode: "closed" });
 

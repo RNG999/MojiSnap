@@ -1,5 +1,6 @@
 import { Check, Copy, X } from "lucide-react";
 import type { HistoryItem } from "../../../entities/clip";
+import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface PreviewPaneProps {
@@ -24,12 +25,12 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
             title="このテキストをコピー"
             aria-label="コピー"
             onClick={() => onCopy(item)}
-            className={styles.closeBtn}
+            className={styles.iconBtn}
           >
             {isCopied ? (
-              <Check size={16} strokeWidth={2.2} />
+              <Check size={16} strokeWidth={vars.icon.stroke.bold} />
             ) : (
-              <Copy size={15} strokeWidth={1.9} />
+              <Copy size={15} strokeWidth={vars.icon.stroke.base} />
             )}
           </button>
           <button
@@ -37,9 +38,9 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
             title="プレビューを閉じる (Esc)"
             aria-label="プレビューを閉じる"
             onClick={onClose}
-            className={styles.closeBtn}
+            className={styles.iconBtn}
           >
-            <X size={16} strokeWidth={2} />
+            <X size={16} strokeWidth={vars.icon.stroke.base} />
           </button>
         </div>
       </div>

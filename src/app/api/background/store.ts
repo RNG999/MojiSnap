@@ -1,4 +1,4 @@
-import type { HistoryItem } from "../../../entities/clip";
+import { parseHistoryItems, type HistoryItem } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
 import {
   HISTORY_MAX_ITEMS,
@@ -30,9 +30,7 @@ export function appendHistory(text: string, thumb = ""): Promise<void> {
   historyWriteQueue = historyWriteQueue
     .then(async () => {
       const res = await chrome.storage.local.get(HISTORY_STORAGE_KEY);
-      const list = Array.isArray(res[HISTORY_STORAGE_KEY])
-        ? (res[HISTORY_STORAGE_KEY] as HistoryItem[])
-        : [];
+      const list = parseHistoryItems(res[HISTORY_STORAGE_KEY]);
       const next = [...list, entry].slice(-HISTORY_MAX_ITEMS);
       await chrome.storage.local.set({ [HISTORY_STORAGE_KEY]: next });
     })

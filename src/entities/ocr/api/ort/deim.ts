@@ -126,7 +126,7 @@ function buildDeimTensor(
   return tensorData;
 }
 
-function collectLineClassIds(classNames: Map<number, string>): Set<number> {
+function collectLineClassIds(classNames: ReadonlyMap<number, string>): Set<number> {
   const lineClassIds = new Set<number>();
   for (const [id, name] of classNames.entries()) {
     const isLine = LINE_CLASS_NAMES.has(name) || name.startsWith("line_");
@@ -139,7 +139,7 @@ function collectLineClassIds(classNames: Map<number, string>): Set<number> {
 
 function extractDetectedBoxes(
   resolved: ResolvedDeimOutputs,
-  classNames: Map<number, string>,
+  classNames: ReadonlyMap<number, string>,
   srcW: number,
   srcH: number,
 ): DetectedBox[] {

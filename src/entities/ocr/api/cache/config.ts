@@ -3,10 +3,10 @@ import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import { parseMojiYaml, parseNdlYaml } from "../../lib/yaml/parse";
 import { getOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
-let classNames: Map<number, string> | undefined;
-let charset: string[] | undefined;
+let classNames: ReadonlyMap<number, string> | undefined;
+let charset: readonly string[] | undefined;
 
-export function getClassNames(): Maybe<Map<number, string>> {
+export function getClassNames(): Maybe<ReadonlyMap<number, string>> {
   return fromUndefined(classNames);
 }
 

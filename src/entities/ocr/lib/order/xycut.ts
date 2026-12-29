@@ -6,6 +6,11 @@ interface GapCut {
   readonly size: number;
 }
 
+interface LeafGroup {
+  readonly center: number;
+  readonly items: readonly DetectedBox[];
+}
+
 const MAX_XY_CUT_DEPTH = 12;
 
 function median(values: readonly number[], fallback: number): number {
@@ -28,25 +33,26 @@ function findLargestGap(boxes: readonly DetectedBox[], axis: "x" | "y"): Maybe<G
   if (!firstInterval) {
     return nothing();
   }
-  let mergedEnd = firstInterval.e;
-  let bestGap: Maybe<GapCut> = nothing();
 
-  for (let i = 1; i < intervals.length; i++) {
-    const cur = intervals[i];
-    if (!cur) {
-      continue;
-    }
-    if (cur.s > mergedEnd) {
-      const size = cur.s - mergedEnd;
-      if (bestGap.kind === "nothing" || size > bestGap.value.size) {
-        bestGap = just({ pos: (mergedEnd + cur.s) * 0.5, size });
+  const result = intervals.slice(1).reduce<{
+    readonly mergedEnd: number;
+    readonly bestGap: Maybe<GapCut>;
+  }>(
+    (acc, cur) => {
+      if (cur.s > acc.mergedEnd) {
+        const size = cur.s - acc.mergedEnd;
+        const nextBest =
+          acc.bestGap.kind === "nothing" || size > acc.bestGap.value.size
+            ? just({ pos: (acc.mergedEnd + cur.s) * 0.5, size })
+            : acc.bestGap;
+        return { mergedEnd: cur.e, bestGap: nextBest };
       }
-      mergedEnd = cur.e;
-    } else if (cur.e > mergedEnd) {
-      mergedEnd = cur.e;
-    }
-  }
-  return bestGap;
+      return { mergedEnd: Math.max(acc.mergedEnd, cur.e), bestGap: acc.bestGap };
+    },
+    { mergedEnd: firstInterval.e, bestGap: nothing() },
+  );
+
+  return result.bestGap;
 }
 
 function chooseSplitAxis(
@@ -85,63 +91,61 @@ function chooseSplitAxis(
   return nothing();
 }
 
-function sortVerticalLeaf(lines: readonly DetectedBox[]): DetectedBox[] {
+function groupByAxis(
+  sortedLines: readonly DetectedBox[],
+  tolerance: number,
+  getCoord: (box: DetectedBox) => number,
+): readonly LeafGroup[] {
+  return sortedLines.reduce<readonly LeafGroup[]>((groups, line) => {
+    const coord = getCoord(line);
+    const matchIdx = groups.findIndex((g) => Math.abs(g.center - coord) <= tolerance);
+    if (matchIdx === -1) {
+      return [...groups, { center: coord, items: [line] }];
+    }
+    return groups.map((g, idx) => {
+      if (idx !== matchIdx) {
+        return g;
+      }
+      const nextItems = [...g.items, line];
+      const nextCenter =
+        nextItems.reduce((acc, item) => acc + getCoord(item), 0) / nextItems.length;
+      return { center: nextCenter, items: nextItems };
+    });
+  }, []);
+}
+
+function sortVerticalLeaf(lines: readonly DetectedBox[]): readonly DetectedBox[] {
   const medianW = median(
     lines.map((l) => l.w),
     20,
   );
   const colTol = Math.max(10, medianW * 0.65);
   const byRight = lines.toSorted((a, b) => b.cx - a.cx);
-  const columns: Array<{ cx: number; items: DetectedBox[] }> = [];
+  const columns = groupByAxis(byRight, colTol, (b) => b.cx);
 
-  for (const line of byRight) {
-    const col = columns.find((c) => Math.abs(c.cx - line.cx) <= colTol);
-    if (col) {
-      col.items.push(line);
-      col.cx = col.items.reduce((acc, item) => acc + item.cx, 0) / col.items.length;
-    } else {
-      columns.push({ cx: line.cx, items: [line] });
-    }
-  }
-
-  columns.sort((a, b) => b.cx - a.cx);
-  const ordered: DetectedBox[] = [];
-  for (const col of columns) {
-    col.items.sort((a, b) => a.y1 - b.y1);
-    ordered.push(...col.items);
-  }
-  return ordered;
+  return columns
+    .toSorted((a, b) => b.center - a.center)
+    .flatMap((col) => col.items.toSorted((a, b) => a.y1 - b.y1));
 }
 
-function sortHorizontalLeaf(lines: readonly DetectedBox[]): DetectedBox[] {
+function sortHorizontalLeaf(lines: readonly DetectedBox[]): readonly DetectedBox[] {
   const medianH = median(
     lines.map((l) => l.h),
     20,
   );
   const rowTol = Math.max(8, medianH * 0.55);
   const byTop = lines.toSorted((a, b) => a.cy - b.cy);
-  const rows: Array<{ cy: number; items: DetectedBox[] }> = [];
+  const rows = groupByAxis(byTop, rowTol, (b) => b.cy);
 
-  for (const line of byTop) {
-    const row = rows.find((r) => Math.abs(r.cy - line.cy) <= rowTol);
-    if (row) {
-      row.items.push(line);
-      row.cy = row.items.reduce((acc, item) => acc + item.cy, 0) / row.items.length;
-    } else {
-      rows.push({ cy: line.cy, items: [line] });
-    }
-  }
-
-  rows.sort((a, b) => a.cy - b.cy);
-  const ordered: DetectedBox[] = [];
-  for (const row of rows) {
-    row.items.sort((a, b) => a.x1 - b.x1);
-    ordered.push(...row.items);
-  }
-  return ordered;
+  return rows
+    .toSorted((a, b) => a.center - b.center)
+    .flatMap((row) => row.items.toSorted((a, b) => a.x1 - b.x1));
 }
 
-function sortLeafBlock(lines: readonly DetectedBox[], isVerticalBlock: boolean): DetectedBox[] {
+function sortLeafBlock(
+  lines: readonly DetectedBox[],
+  isVerticalBlock: boolean,
+): readonly DetectedBox[] {
   if (lines.length <= 1) {
     return [...lines];
   }
@@ -153,7 +157,7 @@ function splitXyCutBlocks(
   charSize: number,
   isVerticalBlock: boolean,
   depth: number,
-): DetectedBox[][] {
+): readonly (readonly DetectedBox[])[] {
   if (boxes.length <= 1 || depth >= MAX_XY_CUT_DEPTH) {
     return [sortLeafBlock(boxes, isVerticalBlock)];
   }
@@ -161,16 +165,8 @@ function splitXyCutBlocks(
   return maybe(
     [sortLeafBlock(boxes, isVerticalBlock)],
     (split) => {
-      const first: DetectedBox[] = [];
-      const second: DetectedBox[] = [];
-      for (const box of boxes) {
-        const center = split.axis === "x" ? box.cx : box.cy;
-        if (center < split.pos) {
-          first.push(box);
-        } else {
-          second.push(box);
-        }
-      }
+      const first = boxes.filter((box) => (split.axis === "x" ? box.cx : box.cy) < split.pos);
+      const second = boxes.filter((box) => (split.axis === "x" ? box.cx : box.cy) >= split.pos);
 
       if (first.length === 0 || second.length === 0) {
         return [sortLeafBlock(boxes, isVerticalBlock)];
@@ -220,7 +216,7 @@ function resolveBlockVertical(lines: readonly DetectedBox[], dirMode: DirMode): 
 export function orderLinesXyCut(
   lines: readonly DetectedBox[],
   dirMode: DirMode,
-): { readonly lines: OrderedLine[]; readonly isVerticalBlock: boolean } {
+): { readonly lines: readonly OrderedLine[]; readonly isVerticalBlock: boolean } {
   if (lines.length === 0) {
     return { lines: [], isVerticalBlock: dirMode === "v" };
   }
@@ -233,15 +229,12 @@ export function orderLinesXyCut(
   );
   const blocks = splitXyCutBlocks(lines, charSize, isVerticalBlock, 0);
 
-  const ordered: OrderedLine[] = [];
-  for (let blockId = 0; blockId < blocks.length; blockId++) {
-    for (const box of blocks[blockId] ?? []) {
-      ordered.push({
-        box,
-        blockId,
-        isVertical: resolveLineVertical(box, dirMode, isVerticalBlock),
-      });
-    }
-  }
+  const ordered: readonly OrderedLine[] = blocks.flatMap((block, blockId) =>
+    block.map((box) => ({
+      box,
+      blockId,
+      isVertical: resolveLineVertical(box, dirMode, isVerticalBlock),
+    })),
+  );
   return { lines: ordered, isVerticalBlock };
 }

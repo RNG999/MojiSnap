@@ -2,6 +2,7 @@ import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type HistoryItem } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import type { ClipId } from "../../../shared/model";
+import { vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface HistoryCardProps {
@@ -99,7 +100,7 @@ export function HistoryCard({
             }}
             className={isPreviewing ? styles.iconBtnActive : styles.iconBtn}
           >
-            <Eye size={15} strokeWidth={1.9} />
+            <Eye size={15} strokeWidth={vars.icon.stroke.base} />
           </button>
 
           <button
@@ -113,9 +114,9 @@ export function HistoryCard({
             className={styles.iconBtn}
           >
             {isCopied ? (
-              <Check size={16} strokeWidth={2.2} />
+              <Check size={16} strokeWidth={vars.icon.stroke.bold} />
             ) : (
-              <Copy size={15} strokeWidth={1.9} />
+              <Copy size={15} strokeWidth={vars.icon.stroke.base} />
             )}
           </button>
 
@@ -129,7 +130,7 @@ export function HistoryCard({
             }}
             className={styles.delBtn}
           >
-            <Trash2 size={15} strokeWidth={1.9} />
+            <Trash2 size={15} strokeWidth={vars.icon.stroke.base} />
           </button>
         </div>
       </div>

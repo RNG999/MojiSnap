@@ -1,2 +1,8 @@
 export { formatSnippetParts, type SnippetParts } from "./lib/snippet";
-export { isJoinSepId, JOIN_SEPS, type HistoryItem, type JoinSepId } from "./model/types";
+export {
+  isJoinSepId,
+  JOIN_SEPS,
+  parseHistoryItems,
+  type HistoryItem,
+  type JoinSepId,
+} from "./model/types";

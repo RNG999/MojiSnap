@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DetectedBox, RecognizedLine } from "../../model/types";
-import { formatRecognizedLines } from "./paragraph";
+import { formatRecognizedLines } from "./format";
 
 function makeBox(x1: number, y1: number, x2: number, y2: number, score = 0.9): DetectedBox {
   return {

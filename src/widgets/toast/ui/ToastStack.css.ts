@@ -1,25 +1,19 @@
 import { style } from "@vanilla-extract/css";
-import { checkDraw, ringSpin, toastIn, vars } from "../../../shared/ui";
+import { DOCK_ANCHOR_NAME } from "../../../shared/config";
+import { animation, checkDraw, toastIn, transitions, vars } from "../../../shared/ui";
 
 export const stack = style({
   position: "fixed",
+  positionAnchor: DOCK_ANCHOR_NAME,
   right: "20px",
-  bottom: "20px",
+  bottom: "calc(anchor(top, 8px) + 12px)",
   zIndex: vars.zIndex.max,
   display: "flex",
   flexDirection: "column",
   alignItems: "flex-end",
   gap: "6px",
   pointerEvents: "none",
-  transition: `bottom 0.2s ${vars.motion.easeOut}`,
-});
-
-export const stackAbovePill = style({
-  bottom: "80px",
-});
-
-export const stackAbovePanel = style({
-  bottom: "148px",
+  transition: transitions([["bottom", "base", "out"]]),
 });
 
 export const stackHidden = style({
@@ -33,24 +27,28 @@ export const toast = style({
   width: "260px",
   padding: "10px 14px",
   borderRadius: vars.radius.md,
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  color: vars.color.textPrimary,
-  fontSize: "13.5px",
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  color: vars.color.text.primary,
+  fontSize: vars.font.size.md,
   fontWeight: 500,
   lineHeight: 1.3,
-  boxShadow: vars.shadow.toast,
+  boxShadow: vars.shadow.sm,
   opacity: 1,
   transform: "translateY(0)",
-  animation: `${toastIn} 0.16s ${vars.motion.easeOut}`,
-  transition: "opacity 0.16s ease, transform 0.16s ease, border-color 0.14s ease",
+  animation: animation(toastIn, "base"),
+  transition: transitions([
+    ["opacity", "fast"],
+    ["transform", "fast"],
+    ["border-color", "fast"],
+  ]),
 });
 
 export const toastClickable = style({
   pointerEvents: "auto",
   cursor: "pointer",
   ":hover": {
-    borderColor: vars.color.borderStrong,
+    borderColor: vars.color.border.strong,
   },
 });
 
@@ -68,22 +66,10 @@ export const iconSlot = style({
   justifyContent: "center",
 });
 
-export const ring = style({
-  transform: "rotate(-90deg)",
-});
-
-export const ringIndeterminate = style({
-  animation: `${ringSpin} 1.2s linear infinite`,
-});
-
-export const ringFill = style({
-  transition: "stroke-dashoffset 0.14s ease-out",
-});
-
 export const checkPath = style({
   strokeDasharray: 14,
   strokeDashoffset: 0,
-  animation: `${checkDraw} 0.18s ease-out`,
+  animation: animation(checkDraw, "base"),
 });
 
 export const msg = style({
@@ -95,8 +81,8 @@ export const msg = style({
 });
 
 export const meta = style({
-  color: vars.color.textMuted,
-  fontSize: "11.5px",
+  color: vars.color.text.muted,
+  fontSize: vars.font.size.xs,
   fontVariantNumeric: "tabular-nums",
   textAlign: "right",
   whiteSpace: "nowrap",
@@ -111,13 +97,16 @@ export const cancelBtn = style({
   height: "24px",
   marginRight: "-4px",
   borderRadius: vars.radius.xs,
-  color: vars.color.textMuted,
+  color: vars.color.text.muted,
   cursor: "pointer",
   pointerEvents: "auto",
   flexShrink: 0,
-  transition: "background-color 0.12s ease, color 0.12s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["color", "fast"],
+  ]),
   ":hover": {
-    backgroundColor: vars.color.surfaceSubtle,
-    color: vars.color.textPrimary,
+    backgroundColor: vars.color.tint.base,
+    color: vars.color.text.primary,
   },
 });

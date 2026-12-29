@@ -1,6 +1,6 @@
 import { fromUndefined, maybe, type Maybe } from "../../../../shared/model";
 import type { RecognizedLine } from "../../model/types";
-import { sanitizeOcrText } from "./sanitize";
+import { sanitizeOcrText } from "../sanitize/text";
 
 interface BlockMetrics {
   readonly charSize: number;
@@ -37,20 +37,15 @@ function collectLineGaps(
   blockLines: readonly RecognizedLine[],
   isVertical: boolean,
   charSize: number,
-): number[] {
-  const gaps: number[] = [];
-  for (let i = 1; i < blockLines.length; i++) {
-    const prev = blockLines[i - 1]?.box;
-    const curr = blockLines[i]?.box;
-    if (!prev || !curr) {
-      continue;
+): readonly number[] {
+  return blockLines.slice(1).flatMap((curr, idx): readonly number[] => {
+    const prev = blockLines[idx]?.box;
+    if (!prev) {
+      return [];
     }
-    const gap = isVertical ? prev.x1 - curr.x2 : curr.y1 - prev.y2;
-    if (gap > -charSize * 0.3) {
-      gaps.push(Math.max(0, gap));
-    }
-  }
-  return gaps;
+    const gap = isVertical ? prev.x1 - curr.box.x2 : curr.box.y1 - prev.y2;
+    return gap > -charSize * 0.3 ? [Math.max(0, gap)] : [];
+  });
 }
 
 function computeBlockMetrics(blockLines: readonly RecognizedLine[]): BlockMetrics {
@@ -63,18 +58,17 @@ function computeBlockMetrics(blockLines: readonly RecognizedLine[]): BlockMetric
   const bodyLines = blockLines.filter((l) => isBodyLineClass(l.box.className));
   const refLines = bodyLines.length >= 2 ? bodyLines : blockLines;
 
-  let blockStart = Infinity;
-  let blockEnd = -Infinity;
-  for (const line of refLines) {
-    const start = isVertical ? line.box.y1 : line.box.x1;
-    const end = isVertical ? line.box.y2 : line.box.x2;
-    if (start < blockStart) {
-      blockStart = start;
-    }
-    if (end > blockEnd) {
-      blockEnd = end;
-    }
-  }
+  const { blockStart, blockEnd } = refLines.reduce(
+    (acc, line) => {
+      const start = isVertical ? line.box.y1 : line.box.x1;
+      const end = isVertical ? line.box.y2 : line.box.x2;
+      return {
+        blockStart: Math.min(acc.blockStart, start),
+        blockEnd: Math.max(acc.blockEnd, end),
+      };
+    },
+    { blockStart: Infinity, blockEnd: -Infinity },
+  );
 
   const gaps = collectLineGaps(blockLines, isVertical, charSize);
 
@@ -154,34 +148,24 @@ function joinWrappedLine(acc: string, next: string): string {
   return acc + next;
 }
 
-function buildMetricsByBlock(lines: readonly RecognizedLine[]): Map<number, BlockMetrics> {
-  const byBlock = new Map<number, RecognizedLine[]>();
-  for (const line of lines) {
-    const list = byBlock.get(line.blockId);
-    if (list) {
-      list.push(line);
-    } else {
-      byBlock.set(line.blockId, [line]);
-    }
-  }
+function buildMetricsByBlock(lines: readonly RecognizedLine[]): ReadonlyMap<number, BlockMetrics> {
+  const grouped = lines.reduce<ReadonlyMap<number, readonly RecognizedLine[]>>((acc, line) => {
+    const existing = acc.get(line.blockId) ?? [];
+    return new Map([...acc, [line.blockId, [...existing, line]]]);
+  }, new Map());
 
-  const metricsByBlock = new Map<number, BlockMetrics>();
-  for (const [blockId, list] of byBlock.entries()) {
-    if (list.length >= 2) {
-      metricsByBlock.set(blockId, computeBlockMetrics(list));
-    }
-  }
-  return metricsByBlock;
+  return new Map(
+    [...grouped.entries()]
+      .filter(([, list]) => list.length >= 2)
+      .map(([blockId, list]) => [blockId, computeBlockMetrics(list)] as const),
+  );
 }
 
 export function formatRecognizedLines(rawLines: readonly RecognizedLine[]): string {
-  const cleaned: RecognizedLine[] = [];
-  for (const line of rawLines) {
+  const cleaned: readonly RecognizedLine[] = rawLines.flatMap((line): readonly RecognizedLine[] => {
     const text = sanitizeOcrText(line.text).replace(JP_SPACE_RE, "$1").trim();
-    if (text) {
-      cleaned.push({ ...line, text });
-    }
-  }
+    return text ? [{ ...line, text }] : [];
+  });
   const firstLine = cleaned[0];
   if (!firstLine) {
     return "";
@@ -191,20 +175,21 @@ export function formatRecognizedLines(rawLines: readonly RecognizedLine[]): stri
   }
 
   const metricsByBlock = buildMetricsByBlock(cleaned);
-  const paragraphs: string[] = [firstLine.text];
-  for (let i = 1; i < cleaned.length; i++) {
-    const prev = cleaned[i - 1];
-    const curr = cleaned[i];
-    if (!prev || !curr) {
-      continue;
-    }
-    if (shouldKeepLineBreak(prev, curr, fromUndefined(metricsByBlock.get(curr.blockId)))) {
-      paragraphs.push(curr.text);
-    } else {
-      const lastIdx = paragraphs.length - 1;
-      paragraphs[lastIdx] = joinWrappedLine(paragraphs[lastIdx] ?? "", curr.text);
-    }
-  }
+  const paragraphs = cleaned.slice(1).reduce<readonly string[]>(
+    (acc, curr, idx) => {
+      const prev = cleaned[idx];
+      if (!prev) {
+        return acc;
+      }
+      if (shouldKeepLineBreak(prev, curr, fromUndefined(metricsByBlock.get(curr.blockId)))) {
+        return [...acc, curr.text];
+      }
+      const head = acc.slice(0, -1);
+      const last = acc[acc.length - 1] ?? "";
+      return [...head, joinWrappedLine(last, curr.text)];
+    },
+    [firstLine.text],
+  );
 
   return paragraphs.join("\n").trim();
 }

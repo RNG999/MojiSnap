@@ -3,9 +3,13 @@ import { vars } from "./tokens.css";
 
 globalStyle(":host", {
   all: "initial",
-  fontFamily: vars.font.sans,
+  position: "fixed",
+  inset: 0,
+  zIndex: vars.zIndex.max,
+  pointerEvents: "none",
+  fontFamily: vars.font.family.sans,
   WebkitFontSmoothing: "antialiased",
-  color: vars.color.textPrimary,
+  color: vars.color.text.primary,
 });
 
 globalStyle("*, *::before, *::after", {
@@ -26,18 +30,13 @@ globalStyle("button:focus", {
 });
 
 globalStyle("button:focus-visible", {
-  outline: "2px solid rgba(96, 165, 250, 0.85)",
+  outline: `2px solid ${vars.color.accent.focus}`,
   outlineOffset: "2px",
 });
 
 export const backdropIn = keyframes({
   from: { opacity: 0 },
   to: { opacity: 1 },
-});
-
-export const panelIn = keyframes({
-  from: { opacity: 0, transform: "translateY(8px) scale(0.985)" },
-  to: { opacity: 1, transform: "translateY(0) scale(1)" },
 });
 
 export const toastIn = keyframes({

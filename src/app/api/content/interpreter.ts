@@ -1,5 +1,5 @@
-import { isJoinSepId, type HistoryItem } from "../../../entities/clip";
-import { isDirMode, type OcrResultResponse, type RunningJob } from "../../../entities/ocr";
+import { isJoinSepId, parseHistoryItems } from "../../../entities/clip";
+import { isDirMode, parseRunningJobs, type OcrResultResponse } from "../../../entities/ocr";
 import {
   isContextInvalidatedError,
   safeSendRuntimeMessage,
@@ -20,7 +20,6 @@ import {
   fromUndefined,
   just,
   nothing,
-  toSafeImageDataUrl,
   type CmdInterpreter,
 } from "../../../shared/model";
 import type { ContentCmd } from "../../model/content/cmd";
@@ -31,6 +30,10 @@ import { hideReaderOverlays, restoreReaderOverlays } from "./reader";
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;
   removeTimer?: ReturnType<typeof setTimeout>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && Boolean(value);
 }
 
 function waitUntilCleanPaint(): Promise<void> {
@@ -71,28 +74,19 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
       ]).then(([localMaybe, sessionMaybe]) => {
         const localRes = fromMaybe<Record<string, unknown>>({}, localMaybe);
         const sessionRes = fromMaybe<Record<string, unknown>>({}, sessionMaybe);
-        const savedSettings = localRes[SETTINGS_STORAGE_KEY] as { dir?: unknown } | undefined;
+        const rawSettings = localRes[SETTINGS_STORAGE_KEY];
+        const savedDir = isRecord(rawSettings) ? rawSettings.dir : undefined;
         dispatch({
           kind: "StorageHydrated",
-          dir: isDirMode(savedSettings?.dir) ? just(savedSettings.dir) : nothing(),
+          dir: isDirMode(savedDir) ? just(savedDir) : nothing(),
           joinSepId: isJoinSepId(localRes[JOIN_SEP_STORAGE_KEY])
             ? just(localRes[JOIN_SEP_STORAGE_KEY])
             : nothing(),
           historyItems: Array.isArray(localRes[HISTORY_STORAGE_KEY])
-            ? just(
-                (localRes[HISTORY_STORAGE_KEY] as HistoryItem[]).map((item) => ({
-                  ...item,
-                  thumb: toSafeImageDataUrl(item.thumb),
-                })),
-              )
+            ? just(parseHistoryItems(localRes[HISTORY_STORAGE_KEY]))
             : nothing(),
           runningJobs: Array.isArray(sessionRes[RUNNING_JOBS_STORAGE_KEY])
-            ? just(
-                (sessionRes[RUNNING_JOBS_STORAGE_KEY] as RunningJob[]).map((job) => ({
-                  ...job,
-                  thumb: toSafeImageDataUrl(job.thumb),
-                })),
-              )
+            ? just(parseRunningJobs(sessionRes[RUNNING_JOBS_STORAGE_KEY]))
             : nothing(),
         });
       });

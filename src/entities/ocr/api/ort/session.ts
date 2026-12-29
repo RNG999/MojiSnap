@@ -80,15 +80,22 @@ export function createOrtTensor(
   return new ort.Tensor(type, data, dims);
 }
 
+function isInputMeta(value: unknown): value is InputMeta {
+  return typeof value === "object" && Boolean(value);
+}
+
 export function getInputMeta(session: OrtSession, inputName: string): Maybe<InputMeta> {
-  const raw = session.inputMetadata;
-  if (!raw || typeof raw !== "object") {
+  const raw: unknown = session.inputMetadata;
+  if (!isInputMeta(raw)) {
     return nothing();
   }
   if (Array.isArray(raw)) {
-    return fromUndefined((raw as InputMeta[]).find((m) => m.name === inputName));
+    return fromUndefined(
+      raw.find((entry): entry is InputMeta => isInputMeta(entry) && entry.name === inputName),
+    );
   }
-  return fromUndefined((raw as Record<string, InputMeta | undefined>)[inputName]);
+  const found = Object.entries(raw).find(([key]) => key === inputName)?.[1];
+  return fromUndefined(isInputMeta(found) ? found : undefined);
 }
 
 export function extractInputHW(

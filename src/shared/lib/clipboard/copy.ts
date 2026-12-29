@@ -24,8 +24,8 @@ export async function copyText(text: string): Promise<boolean> {
     }
     try {
       const res = await chrome.runtime.sendMessage<
-        { type: "clipboard:write"; text: string },
-        { ok?: boolean } | undefined
+        { readonly type: "clipboard:write"; readonly text: string },
+        { readonly ok?: boolean } | undefined
       >({
         type: "clipboard:write",
         text,

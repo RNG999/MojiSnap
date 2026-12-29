@@ -1,31 +1,77 @@
-import { createTheme } from "@vanilla-extract/css";
+import { createGlobalTheme, createThemeContract, style } from "@vanilla-extract/css";
 
-// すべてのサイズを px 固定にすることで、Shadow DOM 内でホストページの html { font-size } 干渉を完全に防ぐ
-export const [themeClass, vars] = createTheme({
+const PALETTE = {
+  white: "255 255 255",
+  black: "0 0 0",
+  gray1: "244 244 245",
+  gray2: "212 212 216",
+  gray3: "161 161 170",
+  gray4: "113 113 122",
+  gray5: "24 24 27",
+  gray6: "9 10 14",
+  blue: "96 165 250",
+  red1: "248 113 113",
+  red2: "239 68 68",
+} as const;
+
+type PaletteChannel = (typeof PALETTE)[keyof typeof PALETTE];
+
+function rgb(channel: PaletteChannel, alpha?: number): string {
+  return alpha === undefined ? `rgb(${channel})` : `rgb(${channel} / ${alpha})`;
+}
+
+export const themeClass = style({});
+
+const THEME_VALUES = {
   color: {
-    surface: "rgba(24, 24, 27, 0.96)",
-    surfaceElevated: "rgba(255, 255, 255, 0.075)",
-    surfaceHover: "rgba(255, 255, 255, 0.05)",
-    surfaceSubtle: "rgba(255, 255, 255, 0.08)",
-    surfacePreview: "rgba(0, 0, 0, 0.4)",
-    backdrop: "rgba(10, 12, 16, 0.35)",
-    border: "rgba(255, 255, 255, 0.1)",
-    borderSubtle: "rgba(255, 255, 255, 0.08)",
-    borderStrong: "rgba(255, 255, 255, 0.22)",
-    textPrimary: "#f4f4f5",
-    textSecondary: "#d4d4d8",
-    textMuted: "#a1a1aa",
-    textSubtle: "#71717a",
-    accentSolid: "#f4f4f5",
-    accentSolidHover: "#ffffff",
-    accentSolidText: "#18181b",
-    selectionBlue: "#60a5fa",
-    danger: "#f87171",
-    dangerBg: "rgba(239, 68, 68, 0.85)",
+    surface: {
+      base: rgb(PALETTE.gray5, 0.96),
+      scrim: rgb(PALETTE.black, 0.4),
+      deep: rgb(PALETTE.gray6),
+    },
+    tint: {
+      subtle: rgb(PALETTE.white, 0.05),
+      base: rgb(PALETTE.white, 0.08),
+      strong: rgb(PALETTE.white, 0.16),
+    },
+    backdrop: {
+      subtle: rgb(PALETTE.gray6, 0.35),
+      strong: rgb(PALETTE.gray6, 0.78),
+    },
+    border: {
+      subtle: rgb(PALETTE.white, 0.08),
+      base: rgb(PALETTE.white, 0.1),
+      strong: rgb(PALETTE.white, 0.24),
+    },
+    text: {
+      primary: rgb(PALETTE.gray1),
+      secondary: rgb(PALETTE.gray2),
+      muted: rgb(PALETTE.gray3),
+      subtle: rgb(PALETTE.gray4),
+      inverse: rgb(PALETTE.gray5),
+    },
+    accent: {
+      solid: rgb(PALETTE.gray1),
+      hover: rgb(PALETTE.white),
+      selection: rgb(PALETTE.blue),
+      focus: rgb(PALETTE.blue, 0.85),
+    },
+    danger: {
+      fg: rgb(PALETTE.red1),
+      bg: rgb(PALETTE.red2, 0.85),
+    },
   },
   font: {
-    sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif',
-    mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    family: {
+      sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif',
+      mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    },
+    size: {
+      xs: "11px",
+      sm: "12px",
+      md: "13px",
+      lg: "14px",
+    },
   },
   radius: {
     xs: "4px",
@@ -35,14 +81,23 @@ export const [themeClass, vars] = createTheme({
     full: "9999px",
   },
   shadow: {
-    toast: "0 4px 16px rgba(0, 0, 0, 0.32)",
-    dock: "0 10px 28px rgba(0, 0, 0, 0.4)",
-    panel: "0 16px 42px rgba(0, 0, 0, 0.48)",
+    sm: `0 4px 16px ${rgb(PALETTE.black, 0.32)}`,
+    md: `0 10px 28px ${rgb(PALETTE.black, 0.4)}`,
+    lg: `0 16px 42px ${rgb(PALETTE.black, 0.48)}`,
+    xl: `0 24px 64px ${rgb(PALETTE.black, 0.65)}`,
   },
-  motion: {
-    easeOut: "cubic-bezier(0.22, 1, 0.36, 1)",
+  icon: {
+    stroke: {
+      thin: "1.6",
+      base: "1.9",
+      bold: "2.2",
+    },
   },
   zIndex: {
     max: "2147483647",
   },
-});
+} as const;
+
+// すべてのサイズを px 固定にし、Shadow DOM の :host と promo 用 themeClass の双方へテーマ変数を定義する
+export const vars = createThemeContract(THEME_VALUES);
+createGlobalTheme(`:host, .${themeClass}`, vars, THEME_VALUES);

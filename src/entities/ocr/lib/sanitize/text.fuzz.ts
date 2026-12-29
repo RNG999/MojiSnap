@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { sanitizeOcrText } from "./sanitize";
+import { sanitizeOcrText } from "./text";
 
 describe("sanitizeOcrText (Fuzz)", () => {
   it("handles arbitrary Unicode/surrogate inputs safely", () => {

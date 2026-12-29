@@ -1,6 +1,7 @@
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
 import { DIR_MODES, type DirMode } from "../../../entities/ocr";
 import { just, maybe, nothing, type Maybe, type Rect } from "../../../shared/model";
+import { vars } from "../../../shared/ui";
 import * as styles from "./SelectionOverlay.css";
 
 export interface GuideState {
@@ -51,9 +52,9 @@ function DirectionIcon({ dir }: { readonly dir: DirMode }) {
       style={{ transform: dir === "v" ? "rotate(90deg)" : "rotate(0deg)" }}
     >
       {dir === "auto" ? (
-        <Compass size={18} strokeWidth={1.9} />
+        <Compass size={18} strokeWidth={vars.icon.stroke.base} />
       ) : (
-        <AlignLeft size={18} strokeWidth={1.9} />
+        <AlignLeft size={18} strokeWidth={vars.icon.stroke.base} />
       )}
     </span>
   );
@@ -71,10 +72,10 @@ function Reticle({ x, y, visible }: GuideState) {
       fill="none"
       style={{ left: x - RETICLE_HALF, top: y - RETICLE_HALF, opacity: visible ? 1 : 0 }}
     >
-      <rect x="8" y="0" width="3" height="19" rx="1" fill="rgba(0, 0, 0, 0.62)" />
-      <rect x="0" y="8" width="19" height="3" rx="1" fill="rgba(0, 0, 0, 0.62)" />
-      <rect x="9" y="1" width="1" height="17" fill="rgba(255, 255, 255, 0.96)" />
-      <rect x="1" y="9" width="17" height="1" fill="rgba(255, 255, 255, 0.96)" />
+      <rect x="8" y="0" width="3" height="19" rx="1" fill={vars.color.backdrop.strong} />
+      <rect x="0" y="8" width="19" height="3" rx="1" fill={vars.color.backdrop.strong} />
+      <rect x="9" y="1" width="1" height="17" fill={vars.color.accent.hover} />
+      <rect x="1" y="9" width="17" height="1" fill={vars.color.accent.hover} />
     </svg>
   );
 }
@@ -200,7 +201,7 @@ export function SelectionOverlay({
               className={styles.chevron}
               style={{ transform: panelOpen ? "rotate(180deg)" : "rotate(0deg)" }}
             >
-              <ChevronUp size={16} strokeWidth={2} />
+              <ChevronUp size={16} strokeWidth={vars.icon.stroke.base} />
             </span>
           </button>
 
@@ -214,7 +215,7 @@ export function SelectionOverlay({
             }}
             className={styles.pillIconBtn}
           >
-            <ClipboardList size={18} strokeWidth={1.8} />
+            <ClipboardList size={18} strokeWidth={vars.icon.stroke.base} />
             {maybe(
               undefined,
               (text) => (
@@ -234,7 +235,7 @@ export function SelectionOverlay({
             }}
             className={styles.pillCloseBtn}
           >
-            <X size={18} strokeWidth={2} />
+            <X size={18} strokeWidth={vars.icon.stroke.base} />
           </button>
         </div>
       </div>

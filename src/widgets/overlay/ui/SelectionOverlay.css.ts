@@ -1,5 +1,6 @@
 import { style } from "@vanilla-extract/css";
-import { backdropIn, vars } from "../../../shared/ui";
+import { DOCK_ANCHOR_NAME } from "../../../shared/config";
+import { animation, backdropIn, transitions, vars } from "../../../shared/ui";
 
 export const root = style({
   position: "fixed",
@@ -11,11 +12,11 @@ export const root = style({
 export const backdrop = style({
   position: "fixed",
   inset: 0,
-  background: vars.color.backdrop,
+  background: vars.color.backdrop.subtle,
   cursor: "none",
   userSelect: "none",
-  animation: `${backdropIn} 0.16s ease-out`,
-  transition: "background-color 0.14s ease",
+  animation: animation(backdropIn, "fast"),
+  transition: transitions([["background-color", "fast"]]),
 });
 
 export const backdropDragging = style({
@@ -27,10 +28,10 @@ export const guideX = style({
   left: 0,
   right: 0,
   height: "1px",
-  background: "rgba(255, 255, 255, 0.28)",
+  background: vars.color.border.strong,
   pointerEvents: "none",
   zIndex: 1,
-  transition: "opacity 0.1s ease",
+  transition: transitions([["opacity", "instant"]]),
 });
 
 export const guideY = style({
@@ -38,10 +39,10 @@ export const guideY = style({
   top: 0,
   bottom: 0,
   width: "1px",
-  background: "rgba(255, 255, 255, 0.28)",
+  background: vars.color.border.strong,
   pointerEvents: "none",
   zIndex: 1,
-  transition: "opacity 0.1s ease",
+  transition: transitions([["opacity", "instant"]]),
 });
 
 export const reticle = style({
@@ -50,14 +51,14 @@ export const reticle = style({
   height: "19px",
   pointerEvents: "none",
   zIndex: 3,
-  transition: "opacity 0.08s ease",
+  transition: transitions([["opacity", "instant"]]),
 });
 
 export const selection = style({
   position: "fixed",
-  border: "1.5px solid rgba(255, 255, 255, 0.94)",
+  border: `1.5px solid ${vars.color.accent.hover}`,
   background: "transparent",
-  boxShadow: "0 0 0 1px rgba(96, 165, 250, 0.9), 0 0 0 9999px rgba(10, 12, 16, 0.42)",
+  boxShadow: `0 0 0 1px ${vars.color.accent.selection}, 0 0 0 9999px ${vars.color.backdrop.subtle}`,
   pointerEvents: "none",
   zIndex: 2,
 });
@@ -66,7 +67,7 @@ const cornerBase = style({
   position: "absolute",
   width: "10px",
   height: "10px",
-  borderColor: vars.color.selectionBlue,
+  borderColor: vars.color.accent.selection,
   borderStyle: "solid",
   borderWidth: 0,
 });
@@ -92,11 +93,11 @@ export const sizeBadge = style({
   position: "absolute",
   right: 0,
   bottom: "-32px",
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  color: vars.color.textPrimary,
-  fontFamily: vars.font.mono,
-  fontSize: "12px",
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  color: vars.color.text.primary,
+  fontFamily: vars.font.family.mono,
+  fontSize: vars.font.size.sm,
   fontWeight: 500,
   lineHeight: 1,
   padding: "5px 9px",
@@ -119,7 +120,10 @@ export const dock = style({
   flexDirection: "column",
   alignItems: "flex-end",
   gap: "8px",
-  transition: "opacity 0.14s ease, transform 0.14s ease",
+  transition: transitions([
+    ["opacity", "fast"],
+    ["transform", "fast"],
+  ]),
 });
 
 export const dockHidden = style({
@@ -134,17 +138,22 @@ export const panel = style({
   width: "258px",
   padding: "8px",
   borderRadius: vars.radius.lg,
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  boxShadow: vars.shadow.panel,
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  boxShadow: vars.shadow.lg,
   opacity: 0,
   visibility: "hidden",
   pointerEvents: "none",
   transform: "translateY(8px)",
-  transition: `opacity 0.18s ${vars.motion.easeOut}, transform 0.2s ${vars.motion.easeOut}, visibility 0.2s`,
+  transition: transitions([
+    ["opacity", "base", "out"],
+    ["transform", "base", "out"],
+    ["visibility", "base"],
+  ]),
 });
 
 export const panelOpen = style({
+  anchorName: DOCK_ANCHOR_NAME,
   opacity: 1,
   visibility: "visible",
   pointerEvents: "auto",
@@ -157,7 +166,7 @@ export const seg = style({
   display: "flex",
   padding: "3px",
   borderRadius: vars.radius.md,
-  background: vars.color.surfaceSubtle,
+  background: vars.color.tint.base,
 });
 
 export const segThumb = style({
@@ -166,13 +175,16 @@ export const segThumb = style({
   bottom: "3px",
   left: "3px",
   borderRadius: vars.radius.sm,
-  background: vars.color.accentSolid,
+  background: vars.color.accent.solid,
   pointerEvents: "none",
   zIndex: 0,
 });
 
 export const segThumbReady = style({
-  transition: `transform 0.26s ${vars.motion.easeOut}, width 0.26s ${vars.motion.easeOut}`,
+  transition: transitions([
+    ["transform", "slow", "out"],
+    ["width", "slow", "out"],
+  ]),
 });
 
 export const segBtn = style({
@@ -181,13 +193,13 @@ export const segBtn = style({
   flex: 1,
   padding: "8px 10px",
   borderRadius: vars.radius.sm,
-  fontSize: "13px",
+  fontSize: vars.font.size.md,
   fontWeight: 600,
-  color: vars.color.textSecondary,
+  color: vars.color.text.secondary,
   cursor: "pointer",
-  transition: "color 0.2s ease",
+  transition: transitions([["color", "base"]]),
   ":hover": {
-    color: vars.color.textPrimary,
+    color: vars.color.text.primary,
   },
   ":focus-visible": {
     outlineOffset: "-2px",
@@ -195,26 +207,28 @@ export const segBtn = style({
 });
 
 export const segBtnActive = style({
-  color: vars.color.accentSolidText,
+  color: vars.color.text.inverse,
   ":hover": {
-    color: vars.color.accentSolidText,
+    color: vars.color.text.inverse,
   },
 });
 
 export const pill = style({
+  anchorName: DOCK_ANCHOR_NAME,
   display: "flex",
   alignItems: "center",
   gap: "6px",
   padding: "6px 8px",
   borderRadius: vars.radius.full,
-  background: vars.color.surface,
-  border: `1px solid ${vars.color.border}`,
-  boxShadow: vars.shadow.dock,
-  transition: "border-color 0.16s ease",
+  background: vars.color.surface.base,
+  border: `1px solid ${vars.color.border.base}`,
+  boxShadow: vars.shadow.md,
+  transition: transitions([["border-color", "fast"]]),
 });
 
 export const pillOpen = style({
-  borderColor: vars.color.borderStrong,
+  anchorName: "none",
+  borderColor: vars.color.border.strong,
 });
 
 export const modeBtn = style({
@@ -223,16 +237,16 @@ export const modeBtn = style({
   gap: "9px",
   padding: "5px 10px",
   borderRadius: vars.radius.full,
-  fontSize: "14px",
+  fontSize: vars.font.size.lg,
   fontWeight: 500,
-  color: vars.color.textPrimary,
+  color: vars.color.text.primary,
   cursor: "pointer",
 });
 
 export const dirIcon = style({
   display: "flex",
-  color: vars.color.textSecondary,
-  transition: `transform 0.28s ${vars.motion.easeOut}`,
+  color: vars.color.text.secondary,
+  transition: transitions([["transform", "slow", "out"]]),
 });
 
 export const summary = style({
@@ -243,8 +257,8 @@ export const summary = style({
 
 export const chevron = style({
   display: "flex",
-  color: vars.color.textMuted,
-  transition: `transform 0.2s ${vars.motion.easeOut}`,
+  color: vars.color.text.muted,
+  transition: transitions([["transform", "base", "out"]]),
 });
 
 export const pillIconBtn = style({
@@ -252,16 +266,19 @@ export const pillIconBtn = style({
   width: "34px",
   height: "34px",
   borderRadius: vars.radius.full,
-  background: vars.color.surfaceSubtle,
-  color: vars.color.textSecondary,
+  background: vars.color.tint.base,
+  color: vars.color.text.secondary,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   cursor: "pointer",
-  transition: "background-color 0.14s ease, color 0.14s ease",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["color", "fast"],
+  ]),
   ":hover": {
-    background: "rgba(255, 255, 255, 0.16)",
-    color: vars.color.textPrimary,
+    background: vars.color.tint.strong,
+    color: vars.color.text.primary,
   },
 });
 
@@ -269,8 +286,8 @@ export const pillCloseBtn = style([
   pillIconBtn,
   {
     ":hover": {
-      background: vars.color.dangerBg,
-      color: "#ffffff",
+      background: vars.color.danger.bg,
+      color: vars.color.accent.hover,
     },
   },
 ]);
@@ -283,9 +300,9 @@ export const countDot = style({
   height: "17px",
   padding: "0 4px",
   borderRadius: vars.radius.full,
-  background: vars.color.accentSolid,
-  color: vars.color.accentSolidText,
-  fontSize: "10.5px",
+  background: vars.color.accent.solid,
+  color: vars.color.text.inverse,
+  fontSize: vars.font.size.xs,
   fontWeight: 700,
   lineHeight: "17px",
   textAlign: "center",

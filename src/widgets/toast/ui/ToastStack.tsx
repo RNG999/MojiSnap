@@ -1,26 +1,16 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { matchKind } from "../../../shared/model";
+import { ProgressRing, vars } from "../../../shared/ui";
 import type { ToastItem } from "../model/types";
 import * as styles from "./ToastStack.css";
-
-export type ToastOffset = "none" | "pill" | "panel";
 
 interface ToastStackProps {
   readonly items: readonly ToastItem[];
   readonly hidden: boolean;
-  readonly offset?: ToastOffset;
   readonly onCancel: (id: string) => void;
   readonly onClickOk: (id: string) => void;
 }
-
-const OFFSET_CLASS: Readonly<Record<ToastOffset, string>> = {
-  none: "",
-  pill: styles.stackAbovePill,
-  panel: styles.stackAbovePanel,
-};
-
-const RING_CIRCUMFERENCE = 2 * Math.PI * 5.5;
 
 function renderToastIcon(item: ToastItem): ReactNode {
   return matchKind<ToastItem, ReactNode>(item, {
@@ -29,8 +19,8 @@ function renderToastIcon(item: ToastItem): ReactNode {
         <path
           className={styles.checkPath}
           d="M2.8 7.3l2.7 2.7 5.7-5.8"
-          stroke="#e4e4e7"
-          strokeWidth="1.6"
+          stroke={vars.color.text.primary}
+          strokeWidth={vars.icon.stroke.thin}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -44,8 +34,8 @@ function renderToastIcon(item: ToastItem): ReactNode {
           width="6.5"
           height="6.5"
           rx="1.6"
-          stroke="#a1a1aa"
-          strokeWidth="1.5"
+          stroke={vars.color.text.muted}
+          strokeWidth={vars.icon.stroke.thin}
         />
       </svg>
     ),
@@ -53,34 +43,13 @@ function renderToastIcon(item: ToastItem): ReactNode {
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
         <path
           d="M3.8 3.8l6.4 6.4M10.2 3.8l-6.4 6.4"
-          stroke="#f87171"
-          strokeWidth="1.5"
+          stroke={vars.color.danger.fg}
+          strokeWidth={vars.icon.stroke.thin}
           strokeLinecap="round"
         />
       </svg>
     ),
-    progress: ({ progress }) => (
-      <svg
-        className={progress > 0 ? styles.ring : `${styles.ring} ${styles.ringIndeterminate}`}
-        width="14"
-        height="14"
-        viewBox="0 0 14 14"
-        fill="none"
-      >
-        <circle cx="7" cy="7" r="5.5" stroke="rgba(255,255,255,0.18)" strokeWidth="1.6" />
-        <circle
-          className={styles.ringFill}
-          cx="7"
-          cy="7"
-          r="5.5"
-          stroke="#e4e4e7"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeDasharray={RING_CIRCUMFERENCE.toFixed(2)}
-          strokeDashoffset={(RING_CIRCUMFERENCE * (progress > 0 ? 1 - progress : 0.72)).toFixed(2)}
-        />
-      </svg>
-    ),
+    progress: ({ progress }) => <ProgressRing progress={progress} size={14} />,
   });
 }
 
@@ -96,23 +65,13 @@ function resolveMetaText(item: ToastItem): string {
   });
 }
 
-export function ToastStack({
-  items,
-  hidden,
-  offset = "none",
-  onCancel,
-  onClickOk,
-}: ToastStackProps) {
+export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackProps) {
   if (items.length === 0) {
     return undefined;
   }
 
-  const stackClass = [styles.stack, OFFSET_CLASS[offset], hidden ? styles.stackHidden : ""]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <div className={stackClass}>
+    <div className={hidden ? `${styles.stack} ${styles.stackHidden}` : styles.stack}>
       {items.map((item) => {
         const isClickable = item.kind === "ok";
         const metaText = resolveMetaText(item);
@@ -149,7 +108,7 @@ export function ToastStack({
                 }}
                 className={styles.cancelBtn}
               >
-                <X size={14} strokeWidth={2} />
+                <X size={14} strokeWidth={vars.icon.stroke.base} />
               </button>
             )}
           </div>

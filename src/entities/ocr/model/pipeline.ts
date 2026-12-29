@@ -1,6 +1,6 @@
 import { err, flatMap, ok, pure, type Result } from "../../../shared/model";
-import { formatRecognizedLines } from "../lib/reading/paragraph";
-import { orderLinesXyCut } from "../lib/reading/xycut";
+import { orderLinesXyCut } from "../lib/order/xycut";
+import { formatRecognizedLines } from "../lib/paragraph/format";
 import { recognizeLineProgram } from "./cascade";
 import { ocrPerform, type OcrEffect } from "./ops";
 import type { DetectedBox, DirMode, OrderedLine, RecognizedLine } from "./types";

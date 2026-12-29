@@ -14,7 +14,7 @@ export interface FetchResourceEnv {
 }
 
 type MovableFileHandle = FileSystemFileHandle & {
-  move: (newName: string) => Promise<void>;
+  readonly move: (newName: string) => Promise<void>;
 };
 
 function assertSafeFileName(fileName: string): void {
@@ -133,6 +133,10 @@ function formatFetchError(fileName: string, err: unknown): Error {
   );
 }
 
+function hasMoveMethod(handle: FileSystemFileHandle): handle is MovableFileHandle {
+  return "move" in handle && typeof handle.move === "function";
+}
+
 async function downloadAndVerify(
   dir: FileSystemDirectoryHandle,
   asset: OcrAssetSpec,
@@ -160,9 +164,9 @@ async function downloadAndVerify(
       }
 
       const total = Number(res.headers.get("content-length")) || 0;
-      const partHandle = (await dir.getFileHandle(partName, {
+      const partHandle = await dir.getFileHandle(partName, {
         create: true,
-      })) as MovableFileHandle;
+      });
       const writable = await partHandle.createWritable();
 
       try {
@@ -181,6 +185,9 @@ async function downloadAndVerify(
         throw new Error(`アセット（${asset.file}）の SHA-256 整合性検証に失敗しました`);
       }
 
+      if (!hasMoveMethod(partHandle)) {
+        throw new Error(`OPFS ファイル移動 API が利用できません (${asset.file})`);
+      }
       await partHandle.move(asset.file);
       return buf;
     } catch (err) {

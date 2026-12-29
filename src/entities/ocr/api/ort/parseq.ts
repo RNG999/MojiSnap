@@ -72,10 +72,10 @@ export async function runParseqInference(params: {
   });
 
   const outTensor = outputs[outputName];
-  if (!outTensor) {
+  if (!outTensor || !(outTensor.data instanceof Float32Array)) {
     throw new Error("PARSeq モデルの推論出力を取得できませんでした");
   }
-  const logits = outTensor.data as Float32Array;
+  const logits = outTensor.data;
   const dims = outTensor.dims;
   const seqLen = dims[dims.length - 2] ?? 0;
   const vocabSize = dims[dims.length - 1] ?? 0;
