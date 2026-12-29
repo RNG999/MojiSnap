@@ -20,7 +20,7 @@ export function checkHandlerBoundary(parsedFiles) {
       }
       const spec = node.source?.value;
       if (typeof spec === "string" && spec.startsWith(".") && /(?:^|\/)api(?:\/|$)/u.test(spec)) {
-        errors.push(`${rel}: 非ハンドラ層から Handler 層 "${spec}" を import できません`);
+        errors.push(`${rel}: non-handler layer cannot import handler layer "${spec}"`);
       }
     });
   }

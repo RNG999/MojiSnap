@@ -1,7 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadExceptionSet } from "../shared/config.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
 
-const MUTABLE_BOUNDARY_FILES = loadExceptionSet(import.meta.url);
+const reportStrictExceptions = createExceptionFilter(import.meta.url);
 
 const GLOBAL_BANNED_ARRAY_METHODS = new Set([
   "sort",
@@ -34,53 +34,50 @@ function isObjectAssignCall(node) {
 
 function checkGlobalImmutability(rel, node, errors) {
   if (node.type === "UnaryExpression" && node.operator === "delete") {
-    errors.push(`${rel}: delete 演算子による破壊的変更は禁止です`);
+    errors.push(`${rel}: mutating "delete" operator is forbidden`);
   }
   if (isObjectAssignCall(node)) {
-    errors.push(
-      `${rel}: Object.assign による破壊的マージは禁止です（スプレッド構文を使ってください）`,
-    );
+    errors.push(`${rel}: mutating Object.assign is forbidden (use object spread)`);
   }
   if (node.type === "CallExpression") {
     const method = getMethodName(node.callee);
     if (GLOBAL_BANNED_ARRAY_METHODS.has(method)) {
-      errors.push(`${rel}: 破壊的メソッド .${method}() は禁止です（非破壊版を使ってください）`);
+      errors.push(`${rel}: mutating array method .${method}() is forbidden`);
     }
   }
 }
 
-function checkStrictImmutability(rel, node, errors) {
+function checkStrictImmutability(rel, node, strictErrors) {
   if (node.type === "VariableDeclaration" && node.kind === "let") {
-    errors.push(`${rel}: let による再代入は禁止です（const を使ってください）`);
+    strictErrors.push(`${rel}: "let" reassignment is forbidden (use "const")`);
   }
   if (node.type === "UpdateExpression") {
-    errors.push(`${rel}: ${node.operator} による破壊的インクリメント/デクリメントは禁止です`);
+    strictErrors.push(`${rel}: mutating update operator "${node.operator}" is forbidden`);
   }
   if (node.type === "AssignmentExpression" && node.left?.type === "MemberExpression") {
-    errors.push(`${rel}: プロパティ/配列への破壊的代入は禁止です`);
+    strictErrors.push(`${rel}: mutating property/element assignment is forbidden`);
   }
   if (node.type === "CallExpression") {
     const method = getMethodName(node.callee);
     if (BOUNDARY_ONLY_ARRAY_METHODS.has(method)) {
-      errors.push(`${rel}: 破壊的メソッド .${method}() は禁止です`);
+      strictErrors.push(`${rel}: mutating array method .${method}() is forbidden`);
     }
   }
   if (node.type === "TSPropertySignature" && !node.readonly) {
     const keyName = node.key?.name ?? "";
-    errors.push(`${rel}: プロパティ "${keyName}" には readonly を付けてください`);
+    strictErrors.push(`${rel}: property "${keyName}" must be marked readonly`);
   }
 }
 
 export function checkImmutability(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    const isBoundary = MUTABLE_BOUNDARY_FILES.has(rel);
+    const strictErrors = [];
     walkAst(program, (node) => {
       checkGlobalImmutability(rel, node, errors);
-      if (!isBoundary) {
-        checkStrictImmutability(rel, node, errors);
-      }
+      checkStrictImmutability(rel, node, strictErrors);
     });
+    reportStrictExceptions(rel, strictErrors, errors);
   }
   return errors;
 }

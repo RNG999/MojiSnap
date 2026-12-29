@@ -25,7 +25,6 @@ import {
 import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import type { RuntimeMessage } from "../../model/messages";
-import { hideKindleOverlays, restoreKindleOverlays } from "./kindle";
 
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;
@@ -98,18 +97,6 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
 
     SendRuntimeMessage: ({ message }) => {
       safeSendRuntimeMessage(message);
-    },
-
-    HideKindleOverlays: () => {
-      try {
-        hideKindleOverlays();
-      } catch {
-        // ページ側の特殊 DOM で失敗しても OCR 本体は続行する
-      }
-    },
-
-    RestoreKindleOverlays: () => {
-      restoreKindleOverlays();
     },
 
     WaitCleanPaint: ({ rect, overlapsToast }, dispatch) => {

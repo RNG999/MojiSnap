@@ -58,9 +58,7 @@ export function checkUnusedEffects(parsedFiles) {
     }
     for (const kind of kinds) {
       if (!emitted.has(kind)) {
-        errors.push(
-          `${spec.path}: ${spec.label} のエフェクト "${kind}" が未使用です（UnusedEffect）`,
-        );
+        errors.push(`${spec.path}: unused ${spec.label} effect "${kind}"`);
       }
     }
   }

@@ -1,20 +1,20 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadExceptionSet } from "../shared/config.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
 
-const ALLOWED_IO_FILES = loadExceptionSet(import.meta.url);
+const reportWithExceptions = createExceptionFilter(import.meta.url);
 
-function checkMemberIo(rel, node, errors) {
+function checkMemberIo(rel, node, fileErrors) {
   if (node.object?.type !== "Identifier") {
     return;
   }
   const obj = node.object.name;
   const prop = node.property?.type === "Identifier" ? node.property.name : "";
   if (obj === "chrome" || obj === "ort") {
-    errors.push(`${rel}: ${obj}.* を直接呼べません（Effect / Cmd / api 境界経由にしてください）`);
+    fileErrors.push(`${rel}: direct ${obj}.* call is forbidden (route through Effect / Cmd / api)`);
   }
   if (obj === "navigator" && prop === "storage") {
-    errors.push(
-      `${rel}: navigator.storage を直接呼べません（Effect / Cmd / api 境界経由にしてください）`,
+    fileErrors.push(
+      `${rel}: direct navigator.storage call is forbidden (route through Effect / Cmd / api)`,
     );
   }
 }
@@ -22,22 +22,21 @@ function checkMemberIo(rel, node, errors) {
 export function checkNoDirectIo(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (ALLOWED_IO_FILES.has(rel)) {
-      continue;
-    }
+    const fileErrors = [];
     walkAst(program, (node) => {
       if (node.type === "MemberExpression") {
-        checkMemberIo(rel, node, errors);
+        checkMemberIo(rel, node, fileErrors);
       } else if (
         node.type === "CallExpression" &&
         node.callee?.type === "Identifier" &&
         node.callee.name === "fetch"
       ) {
-        errors.push(
-          `${rel}: fetch() を直接呼べません（Effect / Cmd / api 境界経由にしてください）`,
+        fileErrors.push(
+          `${rel}: direct fetch() call is forbidden (route through Effect / Cmd / api)`,
         );
       }
     });
+    reportWithExceptions(rel, fileErrors, errors);
   }
   return errors;
 }

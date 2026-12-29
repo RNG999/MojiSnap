@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ROOT_DIR } from "./files.mjs";
 
 function stripComment(line) {
   let inQuotes = false;
@@ -20,7 +21,7 @@ function parseStringLiteral(raw, filePath, lineNo) {
   if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
     return JSON.parse(trimmed);
   }
-  throw new Error(`${filePath}:${lineNo}: サポート外の TOML 値です: ${trimmed}`);
+  throw new Error(`${filePath}:${lineNo}: unsupported TOML value: ${trimmed}`);
 }
 
 function parseArrayItems(inner, filePath, lineNo) {
@@ -66,7 +67,7 @@ function readMultilineArray(lines, startIndex, initialRest, filePath) {
   }
   const endIdx = buf.indexOf("]");
   if (endIdx < 0) {
-    throw new Error(`${filePath}:${startIndex + 1}: 配列の閉じ括弧 ']' がありません`);
+    throw new Error(`${filePath}:${startIndex + 1}: missing closing ']' in TOML array`);
   }
   const inner = buf.slice(1, endIdx);
   return { value: parseArrayItems(inner, filePath, startIndex + 1), nextIndex: i };
@@ -91,7 +92,7 @@ export function parseToml(text, filePath) {
 
     const kvMatch = /^([a-z][a-z0-9_]*)\s*=\s*(.+)$/u.exec(trimmed);
     if (!kvMatch) {
-      throw new Error(`${filePath}:${i + 1}: 不正な TOML 行です: ${trimmed}`);
+      throw new Error(`${filePath}:${i + 1}: invalid TOML line: ${trimmed}`);
     }
     const [, key, rawVal] = kvMatch;
     if (rawVal.startsWith("[")) {
@@ -113,8 +114,23 @@ export function loadRuleConfig(moduleUrl) {
   return parseToml(text, configPath);
 }
 
-export function loadExceptionSet(moduleUrl) {
-  return new Set(loadRuleConfig(moduleUrl).exceptions?.paths ?? []);
+export function createExceptionFilter(moduleUrl) {
+  const scriptPath = fileURLToPath(moduleUrl);
+  const configPath = scriptPath.replace(/\.mjs$/u, ".toml");
+  const configRel = path.relative(ROOT_DIR, configPath);
+  const paths = new Set(
+    parseToml(fs.readFileSync(configPath, "utf8"), configPath).exceptions?.paths ?? [],
+  );
+
+  return function report(rel, fileErrors, errors) {
+    if (paths.has(rel)) {
+      if (fileErrors.length === 0) {
+        errors.push(`${configRel}: stale exception "${rel}" has no violations; remove it`);
+      }
+      return;
+    }
+    errors.push(...fileErrors);
+  };
 }
 
 export function findConfigFiles(dir, acc = []) {

@@ -1,4 +1,0 @@
-# デザイントークンの単一ソース定義元（生カラー・生値を定義する唯一の場所）
-
-[exceptions]
-paths = ["src/shared/ui/tokens.css.ts"]

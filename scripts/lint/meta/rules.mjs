@@ -30,13 +30,13 @@ function checkRuleScriptAst(full, rel, errors) {
     if (node.type === "Literal" && typeof node.value === "string") {
       if (INLINE_PATH_RE.test(node.value)) {
         errors.push(
-          `${rel}: インラインのパス例外 "${node.value}" は禁止です（同名の .toml に外出ししてください）`,
+          `${rel}: inline path literal "${node.value}" is forbidden (move it to sibling .toml)`,
         );
       }
     }
     if (node.type === "Literal" && node.regex && DIR_FILTER_REGEX_RE.test(node.regex.pattern)) {
       errors.push(
-        `${rel}: ディレクトリ制限正規表現 /${node.regex.pattern}/ は禁止です（全体適用＋ .toml 許可方式にしてください）`,
+        `${rel}: directory-filter regex /${node.regex.pattern}/ is forbidden (enforce globally + .toml exceptions)`,
       );
     }
   });
@@ -44,18 +44,18 @@ function checkRuleScriptAst(full, rel, errors) {
 
 function validatePathList(rel, sectionName, paths, errors) {
   if (!Array.isArray(paths)) {
-    errors.push(`${rel} [${sectionName}]: paths は配列で指定してください`);
+    errors.push(`${rel} [${sectionName}]: "paths" must be an array`);
     return;
   }
   const seen = new Set();
   for (const targetPath of paths) {
     if (seen.has(targetPath)) {
-      errors.push(`${rel} [${sectionName}]: 重複したパス "${targetPath}" があります`);
+      errors.push(`${rel} [${sectionName}]: duplicate path "${targetPath}"`);
     }
     seen.add(targetPath);
     if (!fs.existsSync(path.join(ROOT_DIR, targetPath))) {
       errors.push(
-        `${rel} [${sectionName}]: 存在しないパス "${targetPath}" が残っています（死んだ例外を削除してください）`,
+        `${rel} [${sectionName}]: path "${targetPath}" does not exist (remove dead entry)`,
       );
     }
   }
@@ -66,11 +66,11 @@ function validateTargets(rel, targets, errors) {
   for (const target of targets) {
     if (typeof target.path === "string") {
       if (seenPaths.has(target.path)) {
-        errors.push(`${rel} [targets]: 重複した path "${target.path}" があります`);
+        errors.push(`${rel} [targets]: duplicate path "${target.path}"`);
       }
       seenPaths.add(target.path);
       if (!fs.existsSync(path.join(ROOT_DIR, target.path))) {
-        errors.push(`${rel} [targets]: 存在しないパス "${target.path}" があります`);
+        errors.push(`${rel} [targets]: target path "${target.path}" does not exist`);
       }
     }
   }
@@ -83,7 +83,7 @@ function validateOptionDirs(rel, options, errors) {
       typeof val === "string" &&
       !fs.existsSync(path.join(ROOT_DIR, val))
     ) {
-      errors.push(`${rel} [options]: 存在しないディレクトリ ${key}="${val}" があります`);
+      errors.push(`${rel} [options]: directory ${key}="${val}" does not exist`);
     }
   }
 }
@@ -92,9 +92,7 @@ function checkConfigFile(full, errors) {
   const rel = path.relative(ROOT_DIR, full);
   const matchingScript = full.replace(/\.toml$/u, ".mjs");
   if (!fs.existsSync(matchingScript)) {
-    errors.push(
-      `${rel}: 対応する lint スクリプト（${path.basename(matchingScript)}）が存在しません`,
-    );
+    errors.push(`${rel}: missing sibling lint script "${path.basename(matchingScript)}"`);
     return;
   }
 
@@ -102,7 +100,7 @@ function checkConfigFile(full, errors) {
   for (const [sectionName, value] of Object.entries(parsed)) {
     if (!ALLOWED_CONFIG_SECTIONS.has(sectionName)) {
       errors.push(
-        `${rel}: 未許可のセクション名 [${sectionName}] です（許可: ${[...ALLOWED_CONFIG_SECTIONS].join(", ")}）`,
+        `${rel}: disallowed section [${sectionName}] (allowed: ${[...ALLOWED_CONFIG_SECTIONS].join(", ")})`,
       );
       continue;
     }
@@ -125,7 +123,7 @@ function checkNoInlineSuppressions(allSrcFiles, errors) {
     const lines = fs.readFileSync(full, "utf8").split("\n");
     for (let i = 0; i < lines.length; i++) {
       if (INLINE_SUPPRESSION_RE.test(lines[i])) {
-        errors.push(`${rel}:${i + 1}: ソースコード内のインライン lint/型抑制コメントは禁止です`);
+        errors.push(`${rel}:${i + 1}: inline lint/type suppression comment is forbidden`);
       }
     }
   }

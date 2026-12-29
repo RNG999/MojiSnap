@@ -23,7 +23,7 @@ export function checkNoReactHooks(parsedFiles) {
       const calleeName = resolveCalleeName(node.callee);
       if (REACT_HOOK_RE.test(calleeName)) {
         errors.push(
-          `${rel}: React Hook "${calleeName}" は全面禁止です（状態・副作用は TEA model/cmd に集約してください）`,
+          `${rel}: React hook "${calleeName}" is forbidden (keep state/effects in TEA model/cmd)`,
         );
       }
     });

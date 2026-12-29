@@ -162,7 +162,15 @@ export function SelectionOverlay({
   const showGuide = guide.visible && !dragging;
 
   return (
-    <div className={styles.root}>
+    <div
+      className={styles.root}
+      onPointerMove={(e) => e.stopPropagation()}
+      onMouseMove={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onMouseUp={(e) => e.stopPropagation()}
+    >
       <div
         onPointerDown={(e) => {
           if (e.button !== 0) {

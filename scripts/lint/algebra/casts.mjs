@@ -1,7 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadExceptionSet } from "../shared/config.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
 
-const ALLOWED_CAST_FILES = loadExceptionSet(import.meta.url);
+const reportWithExceptions = createExceptionFilter(import.meta.url);
 
 function isConstAssertion(node) {
   return (
@@ -14,19 +14,18 @@ function isConstAssertion(node) {
 export function checkNoTypeCasts(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (ALLOWED_CAST_FILES.has(rel)) {
-      continue;
-    }
+    const fileErrors = [];
     walkAst(program, (node) => {
       if (node.type === "TSAsExpression" && !isConstAssertion(node)) {
-        errors.push(
-          `${rel}: 型キャスト (as) は禁止です（型ガード関数・スマートコンストラクタを使ってください）`,
+        fileErrors.push(
+          `${rel}: type cast (as) is forbidden (use type guards or smart constructors)`,
         );
       }
       if (node.type === "TSTypeAssertion") {
-        errors.push(`${rel}: angle-bracket 型キャストは禁止です（型ガード関数を使ってください）`);
+        fileErrors.push(`${rel}: angle-bracket type cast is forbidden (use type guards)`);
       }
     });
+    reportWithExceptions(rel, fileErrors, errors);
   }
   return errors;
 }

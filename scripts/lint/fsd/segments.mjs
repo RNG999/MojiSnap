@@ -20,13 +20,13 @@ export function checkAppSegments() {
   for (const entry of fs.readdirSync(appDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) {
       errors.push(
-        `src/app/${entry.name}: src/app/ 直下にファイルは置けません（標準セグメント配下に配置してください）`,
+        `src/app/${entry.name}: files cannot be placed directly under src/app/ (use a standard segment)`,
       );
       continue;
     }
     if (!ALLOWED_APP_SEGMENTS.has(entry.name)) {
       errors.push(
-        `src/app/${entry.name}: FSD 標準外のセグメント名です（許可: ${[...ALLOWED_APP_SEGMENTS].join(", ")}）`,
+        `src/app/${entry.name}: non-standard FSD segment (allowed: ${[...ALLOWED_APP_SEGMENTS].join(", ")})`,
       );
     }
   }

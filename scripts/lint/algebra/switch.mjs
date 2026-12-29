@@ -5,7 +5,7 @@ export function checkNoSwitch(parsedFiles) {
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => {
       if (node.type === "SwitchStatement") {
-        errors.push(`${rel}: switch 文は禁止です（matchKind / matchBy を使用してください）`);
+        errors.push(`${rel}: switch statement is forbidden (use matchKind / matchBy)`);
       }
     });
   }

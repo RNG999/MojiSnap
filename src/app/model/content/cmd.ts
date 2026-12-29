@@ -6,8 +6,6 @@ export type ContentCmd =
   | { readonly kind: "HydrateStorage" }
   | { readonly kind: "WriteLocalStorage"; readonly items: Record<string, unknown> }
   | { readonly kind: "SendRuntimeMessage"; readonly message: RuntimeMessage }
-  | { readonly kind: "HideKindleOverlays" }
-  | { readonly kind: "RestoreKindleOverlays" }
   | { readonly kind: "WaitCleanPaint"; readonly rect: Rect; readonly overlapsToast: boolean }
   | {
       readonly kind: "CaptureAndRunOcr";

@@ -11,16 +11,14 @@ const CO_LOCATED_TEST_RE = /\.(test|pbt|fuzz)\.(ts|tsx)$/u;
 export function checkTestColocation(allFiles) {
   const errors = [];
   if (fs.existsSync(path.join(ROOT_DIR, "tests"))) {
-    errors.push(
-      "tests/: トップレベル tests/ は禁止です。対象ファイルの隣に 1対N で配置してください",
-    );
+    errors.push("tests/: top-level tests/ directory is forbidden (co-locate tests beside sources)");
   }
 
   for (const full of allFiles) {
     const rel = path.relative(ROOT_DIR, full);
     if (rel.endsWith(".e2e.ts")) {
       if (!rel.startsWith(E2E_DIR)) {
-        errors.push(`${rel}: E2E テストは ${E2E_DIR} 配下に配置してください`);
+        errors.push(`${rel}: E2E tests must live under ${E2E_DIR}`);
       }
       continue;
     }
@@ -32,7 +30,7 @@ export function checkTestColocation(allFiles) {
     const hasSource = fs.existsSync(`${base}.ts`) || fs.existsSync(`${base}.tsx`);
     if (!hasSource) {
       errors.push(
-        `${rel}: 対応する実装ファイル（${path.relative(ROOT_DIR, base)}.ts{,x}）が存在しません（1対N 対応違反）`,
+        `${rel}: missing co-located implementation file (${path.relative(ROOT_DIR, base)}.ts{,x})`,
       );
     }
   }

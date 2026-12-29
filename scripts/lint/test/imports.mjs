@@ -9,7 +9,7 @@ export function checkTestImports(parsedFiles) {
       }
       const spec = node.source?.value;
       if (typeof spec === "string" && /\.(test|pbt|fuzz|e2e)(?:\.tsx?)?$/u.test(spec)) {
-        errors.push(`${rel}: 本番コードからテストモジュール "${spec}" を import できません`);
+        errors.push(`${rel}: production code cannot import test module "${spec}"`);
       }
     });
   }

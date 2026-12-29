@@ -26,7 +26,6 @@ export function handleSelectRect(
   overlapsToast: boolean,
 ): Transition<ContentModel, ContentCmd> {
   return withCmds({ ...model, panel: "closed", toastHiddenForCapture: overlapsToast }, [
-    { kind: "HideKindleOverlays" },
     { kind: "WaitCleanPaint", rect, overlapsToast },
   ]);
 }
@@ -59,17 +58,15 @@ export function handleOcrCaptured(
   jobId: string,
 ): Transition<ContentModel, ContentCmd> {
   const baseModel: ContentModel = { ...model, toastHiddenForCapture: false };
-  const restoreCmd: ContentCmd = { kind: "RestoreKindleOverlays" };
   const job = baseModel.activeJobs[jobId];
   if (!job || job.cancelled || baseModel.toasts.some((t) => t.id === jobId)) {
-    return withCmds(baseModel, [restoreCmd]);
+    return noCmd(baseModel);
   }
   const activeCount = Object.keys(baseModel.activeJobs).length;
   return showProgressToast(baseModel, {
     id: jobId,
     message: activeCount > 1 ? "待機中..." : "OCRを準備中...",
     progress: 0,
-    extraCmds: [restoreCmd],
   });
 }
 
@@ -101,25 +98,21 @@ export function handleOcrResponse(
     toastHiddenForCapture: false,
     activeJobs: omitJob(model.activeJobs, jobId),
   };
-  const restoreCmd: ContentCmd = { kind: "RestoreKindleOverlays" };
-
   if (job?.cancelled) {
-    return showCancelToast(cleanedModel, jobId, [restoreCmd]);
+    return showCancelToast(cleanedModel, jobId);
   }
   return maybe(
     showErrorToast(cleanedModel, {
       id: jobId,
       message: "OCR失敗: 不明なエラー",
-      extraCmds: [restoreCmd],
     }),
     (res) =>
       matchKind(res, {
-        cancelled: () => showCancelToast(cleanedModel, jobId, [restoreCmd]),
+        cancelled: () => showCancelToast(cleanedModel, jobId),
         error: ({ error }) =>
           showErrorToast(cleanedModel, {
             id: jobId,
             message: `OCR失敗: ${error}`,
-            extraCmds: [restoreCmd],
           }),
         ok: ({ text, copied }) =>
           maybe(
@@ -127,7 +120,6 @@ export function handleOcrResponse(
               id: jobId,
               message: "テキストを認識できませんでした",
               durationMs: 3000,
-              extraCmds: [restoreCmd],
             }),
             (nonEmpty) => {
               if (copied) {
@@ -135,13 +127,9 @@ export function handleOcrResponse(
                   id: jobId,
                   message: "コピーしました",
                   meta: `${nonEmpty.length}文字`,
-                  extraCmds: [restoreCmd],
                 });
               }
-              return withCmds(cleanedModel, [
-                restoreCmd,
-                { kind: "CopyTextFallback", jobId, text: nonEmpty },
-              ]);
+              return withCmds(cleanedModel, [{ kind: "CopyTextFallback", jobId, text: nonEmpty }]);
             },
             toNonEmptyText(text),
           ),
@@ -163,7 +151,6 @@ export function handleOcrRequestFailed(
   return showErrorToast(cleanedModel, {
     id: jobId,
     message,
-    extraCmds: [{ kind: "RestoreKindleOverlays" }],
   });
 }
 

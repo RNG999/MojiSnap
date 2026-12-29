@@ -1,7 +1,4 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadExceptionSet } from "../shared/config.mjs";
-
-const ALLOWED_TOKEN_FILES = loadExceptionSet(import.meta.url);
 
 const RAW_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|oklab)\s*\(/u;
 
@@ -31,16 +28,14 @@ function collectStringText(node) {
   return "";
 }
 
-function checkMotionProps(rel, key, value, errors) {
+function checkMotionProps(rel, key, value, fileErrors) {
   if (key === "transition" && isStringNode(value)) {
-    errors.push(
-      `${rel}: 生の transition 文字列は禁止です（shared/ui の transitions([...]) を使ってください）`,
+    fileErrors.push(
+      `${rel}: raw transition string is forbidden (use shared/ui transitions([...]))`,
     );
   }
   if (key === "animation" && isStringNode(value)) {
-    errors.push(
-      `${rel}: 生の animation 文字列は禁止です（shared/ui の animation(...) を使ってください）`,
-    );
+    fileErrors.push(`${rel}: raw animation string is forbidden (use shared/ui animation(...))`);
   }
 }
 
@@ -51,30 +46,30 @@ function isRawTokenValue(value, allowedLiterals) {
   return value?.type === "TemplateLiteral";
 }
 
-function checkSurfaceProps(rel, key, value, errors) {
+function checkSurfaceProps(rel, key, value, fileErrors) {
   if (key === "borderRadius" && isRawTokenValue(value, [0, "0"])) {
-    errors.push(`${rel}: 生の borderRadius 値は禁止です（vars.radius.* を使ってください）`);
+    fileErrors.push(`${rel}: raw borderRadius is forbidden (use vars.radius.*)`);
   }
   if (key === "boxShadow" && value?.type === "Literal" && value.value !== "none") {
-    errors.push(`${rel}: 生の boxShadow 文字列は禁止です（vars.shadow.* を使ってください）`);
+    fileErrors.push(`${rel}: raw boxShadow string is forbidden (use vars.shadow.*)`);
   }
   if (key === "fontFamily" && isRawTokenValue(value, ["inherit"])) {
-    errors.push(`${rel}: 生の fontFamily 文字列は禁止です（vars.font.family.* を使ってください）`);
+    fileErrors.push(`${rel}: raw fontFamily is forbidden (use vars.font.family.*)`);
   }
   if (key === "fontSize" && isRawTokenValue(value, ["inherit"])) {
-    errors.push(`${rel}: 生の fontSize 値は禁止です（vars.font.size.* を使ってください）`);
+    fileErrors.push(`${rel}: raw fontSize is forbidden (use vars.font.size.*)`);
   }
 }
 
-function checkAnchorAndZIndexProps(rel, key, value, errors) {
+function checkAnchorAndZIndexProps(rel, key, value, fileErrors) {
   if (
     (key === "anchorName" || key === "positionAnchor") &&
     value?.type === "Literal" &&
     typeof value.value === "string" &&
     value.value.startsWith("--")
   ) {
-    errors.push(
-      `${rel}: ${key} に生文字列 "${value.value}" は禁止です（shared/config の定数を使ってください）`,
+    fileErrors.push(
+      `${rel}: raw ${key} "${value.value}" is forbidden (use shared/config constant)`,
     );
   }
   if (
@@ -83,34 +78,30 @@ function checkAnchorAndZIndexProps(rel, key, value, errors) {
     typeof value.value === "number" &&
     value.value > 10
   ) {
-    errors.push(
-      `${rel}: zIndex に大きなマジックナンバー (${value.value}) は禁止です（vars.zIndex.max を使ってください）`,
-    );
+    fileErrors.push(`${rel}: magic zIndex (${value.value}) is forbidden (use vars.zIndex.max)`);
   }
 }
 
-function checkStyleProperty(rel, node, errors) {
+function checkStyleProperty(rel, node, fileErrors) {
   const key = getPropertyKeyName(node);
   const value = node.value;
-  checkMotionProps(rel, key, value, errors);
-  checkSurfaceProps(rel, key, value, errors);
-  checkAnchorAndZIndexProps(rel, key, value, errors);
+  checkMotionProps(rel, key, value, fileErrors);
+  checkSurfaceProps(rel, key, value, fileErrors);
+  checkAnchorAndZIndexProps(rel, key, value, fileErrors);
 
   const rawText = collectStringText(value);
   if (rawText && RAW_COLOR_RE.test(rawText)) {
-    errors.push(
-      `${rel}: ${key} に生カラー "${rawText}" は禁止です（shared/ui/tokens.css.ts の vars.color.* を使ってください）`,
-    );
+    fileErrors.push(`${rel}: raw color "${rawText}" in ${key} is forbidden (use vars.color.*)`);
   }
 }
 
-function checkJsxColorAttr(rel, node, errors) {
+function checkJsxColorAttr(rel, node, fileErrors) {
   const attrName = node.name?.type === "JSXIdentifier" ? node.name.name : "";
   const valueNode =
     node.value?.type === "JSXExpressionContainer" ? node.value.expression : node.value;
   if (attrName === "strokeWidth" && valueNode?.type === "Literal") {
-    errors.push(
-      `${rel}: JSX strokeWidth に生値 (${valueNode.value}) は禁止です（vars.icon.stroke.* を使ってください）`,
+    fileErrors.push(
+      `${rel}: raw JSX strokeWidth (${valueNode.value}) is forbidden (use vars.icon.stroke.*)`,
     );
     return;
   }
@@ -119,8 +110,8 @@ function checkJsxColorAttr(rel, node, errors) {
   }
   const rawText = collectStringText(valueNode);
   if (rawText && RAW_COLOR_RE.test(rawText)) {
-    errors.push(
-      `${rel}: JSX ${attrName}="${rawText}" に生カラーは禁止です（vars.color.* を使ってください）`,
+    fileErrors.push(
+      `${rel}: raw color "${rawText}" in JSX ${attrName} is forbidden (use vars.color.*)`,
     );
   }
 }
@@ -128,7 +119,7 @@ function checkJsxColorAttr(rel, node, errors) {
 export function checkStyleTokens(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (rel.endsWith(".css.ts") && !ALLOWED_TOKEN_FILES.has(rel)) {
+    if (rel.endsWith(".css.ts")) {
       walkAst(program, (node) => {
         if (node.type === "Property") {
           checkStyleProperty(rel, node, errors);
