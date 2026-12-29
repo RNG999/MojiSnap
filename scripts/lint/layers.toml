@@ -1,6 +1,0 @@
-# FSD / TEA レイヤー境界の単一ソース（個別ルール .toml は [exceptions] のみ許可）
-[layers]
-entrypoints_dir = "src/app/entrypoints/"
-content_entrypoint_dir = "src/app/entrypoints/content/"
-components_dir = "src/shared/ui/components/"
-handler_segments = ["api", "entrypoints"]

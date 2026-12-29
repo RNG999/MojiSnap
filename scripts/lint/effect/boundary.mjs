@@ -1,8 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadLayerConfig } from "../shared/config.mjs";
-
-const layers = loadLayerConfig();
-const HANDLER_SEGMENTS = new Set(layers.handler_segments ?? []);
+import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 
 function isHandlerLayer(rel) {
   return rel.split("/").some((part) => HANDLER_SEGMENTS.has(part));

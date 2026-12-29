@@ -1,8 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadLayerConfig } from "../shared/config.mjs";
-
-const layers = loadLayerConfig();
-const SHELL_SEGMENTS = new Set(layers.handler_segments ?? []);
+import { HANDLER_SEGMENTS as SHELL_SEGMENTS } from "../shared/files.mjs";
 const FREER_CONSTRUCTORS = new Set([
   "pure",
   "perform",

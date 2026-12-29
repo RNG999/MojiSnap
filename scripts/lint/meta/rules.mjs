@@ -10,7 +10,6 @@ const INLINE_PATH_RE = /^src\//u;
 const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|shared|app)\\\//u;
 const INLINE_SUPPRESSION_RE =
   /(?:oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|oxfmt-ignore)/u;
-const LAYERS_CONFIG_REL = "scripts/lint/layers.toml";
 const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions"]);
 
 function isRuleScript(rel) {
@@ -67,60 +66,15 @@ function validatePathList(rel, sectionName, paths, errors) {
   }
 }
 
-const FILE_EXT_RE = /\.(?:ts|tsx|js|mjs|cjs)$/u;
-
-function validateOptionString(rel, key, val, errors) {
-  if (FILE_EXT_RE.test(val)) {
-    errors.push(
-      `${rel} [options]: file path "${val}" in "${key}" is forbidden (use [exceptions] with stale detection instead)`,
-    );
-    return;
-  }
-  if (
-    (key.endsWith("_dir") || key.endsWith("_dirs") || INLINE_PATH_RE.test(val)) &&
-    !fs.existsSync(path.join(ROOT_DIR, val))
-  ) {
-    errors.push(`${rel} [options]: directory ${key}="${val}" does not exist`);
-  }
-}
-
-function validateOptionPaths(rel, options, errors) {
-  for (const [key, val] of Object.entries(options)) {
-    const entries = Array.isArray(val) ? val : [val];
-    for (const entry of entries) {
-      if (typeof entry === "string") {
-        validateOptionString(rel, key, entry, errors);
-      }
-    }
-  }
-}
-
-function checkLayersConfig(rel, parsed, errors) {
-  for (const [sectionName, value] of Object.entries(parsed)) {
-    if (sectionName !== "layers") {
-      errors.push(`${rel}: disallowed section [${sectionName}] (only [layers] is allowed)`);
-      continue;
-    }
-    if (value && typeof value === "object") {
-      validateOptionPaths(rel, value, errors);
-    }
-  }
-}
-
 function checkConfigFile(full, errors) {
   const rel = path.relative(ROOT_DIR, full);
-  const parsed = parseToml(fs.readFileSync(full, "utf8"), rel);
-  if (rel === LAYERS_CONFIG_REL) {
-    checkLayersConfig(rel, parsed, errors);
-    return;
-  }
-
   const matchingScript = full.replace(/\.toml$/u, ".mjs");
   if (!fs.existsSync(matchingScript)) {
     errors.push(`${rel}: missing sibling lint script "${path.basename(matchingScript)}"`);
     return;
   }
 
+  const parsed = parseToml(fs.readFileSync(full, "utf8"), rel);
   for (const [sectionName, value] of Object.entries(parsed)) {
     if (!ALLOWED_CONFIG_SECTIONS.has(sectionName)) {
       errors.push(

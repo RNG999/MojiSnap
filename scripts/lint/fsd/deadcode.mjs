@@ -1,7 +1,5 @@
 import path from "node:path";
-import { loadLayerConfig } from "../shared/config.mjs";
-
-const ENTRYPOINTS_DIR = loadLayerConfig().entrypoints_dir ?? "";
+import { ENTRYPOINTS_DIR } from "../shared/files.mjs";
 
 function resolveImportTarget(fromRel, spec, byRel) {
   if (typeof spec !== "string" || !spec.startsWith(".")) {

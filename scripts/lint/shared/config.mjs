@@ -107,13 +107,6 @@ export function parseToml(text, filePath) {
   return root;
 }
 
-const LAYERS_CONFIG_PATH = path.join(ROOT_DIR, "scripts/lint/layers.toml");
-
-export function loadLayerConfig() {
-  const text = fs.readFileSync(LAYERS_CONFIG_PATH, "utf8");
-  return parseToml(text, LAYERS_CONFIG_PATH).layers ?? {};
-}
-
 export function createExceptionFilter(moduleUrl) {
   const scriptPath = fileURLToPath(moduleUrl);
   const configPath = scriptPath.replace(/\.mjs$/u, ".toml");

@@ -1,7 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter, loadLayerConfig } from "../shared/config.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
+import { CONTENT_ENTRYPOINT_DIR } from "../shared/files.mjs";
 
-const CONTENT_ENTRYPOINT_DIR = loadLayerConfig().content_entrypoint_dir ?? "";
 const reportDomExceptions = createExceptionFilter(import.meta.url);
 const FORBIDDEN_DOM_METHODS = new Set(["focus", "blur"]);
 const GLOBAL_DOM_OBJECTS = new Set(["window", "document"]);

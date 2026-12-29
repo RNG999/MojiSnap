@@ -1,8 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadLayerConfig } from "../shared/config.mjs";
+import { UI_COMPONENTS_DIR as COMPONENTS_DIR } from "../shared/files.mjs";
 
 const RAW_INTERACTIVE_TAGS = new Set(["button", "a", "input", "select", "textarea"]);
-const COMPONENTS_DIR = loadLayerConfig().components_dir ?? "";
 
 export function checkUiPrimitives(parsedFiles) {
   const errors = [];
