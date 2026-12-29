@@ -1,10 +1,11 @@
+import { just, nothing, type Maybe } from "../../../../shared/model";
 import { PARSEQ_LABELS } from "../../config/assets";
 import { cropLineCanvas, getCtx2d } from "../../lib/image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { buildParseqTensorData } from "../../lib/parseq/tensor";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction, ProgressCb } from "../../model/types";
-import { getCharset } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
+import { getCharset } from "../cache/vocab";
 import { createOrtTensor, extractInputHW, getSession } from "./session";
 
 const PARSEQ_FALLBACK_WIDTH: Record<ParseqModelKey, number> = {
@@ -13,19 +14,28 @@ const PARSEQ_FALLBACK_WIDTH: Record<ParseqModelKey, number> = {
   parseq100: 768,
 };
 
-let scratchCanvas: HTMLCanvasElement | undefined;
-let scratchCtx: CanvasRenderingContext2D | undefined;
+interface ScratchCanvas {
+  readonly canvas: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
+}
+
+let scratch: Maybe<ScratchCanvas> = nothing();
 
 function getScratchCtx(inW: number, inH: number): CanvasRenderingContext2D {
-  if (!scratchCanvas || !scratchCtx) {
-    scratchCanvas = document.createElement("canvas");
-    scratchCtx = getCtx2d(scratchCanvas, true);
+  let current: ScratchCanvas;
+  if (scratch.kind === "nothing") {
+    const canvas = document.createElement("canvas");
+    current = { canvas, ctx: getCtx2d(canvas, true) };
+    scratch = just(current);
+  } else {
+    current = scratch.value;
   }
-  if (scratchCanvas.width !== inW || scratchCanvas.height !== inH) {
-    scratchCanvas.width = inW;
-    scratchCanvas.height = inH;
+  const { canvas, ctx } = current;
+  if (canvas.width !== inW || canvas.height !== inH) {
+    canvas.width = inW;
+    canvas.height = inH;
   }
-  return scratchCtx;
+  return ctx;
 }
 
 export async function runParseqInference(params: {
@@ -36,8 +46,8 @@ export async function runParseqInference(params: {
   readonly pad: number;
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
-  readonly onProgress?: ProgressCb | undefined;
-  readonly fetchEnv?: FetchResourceEnv | undefined;
+  readonly onProgress?: ProgressCb;
+  readonly fetchEnv?: FetchResourceEnv;
 }): Promise<ParseqPrediction> {
   const {
     sourceCanvas,

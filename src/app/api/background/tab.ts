@@ -1,6 +1,7 @@
+import { just, nothing, type Maybe } from "../../../shared/model";
 import type { BgToContentMsg, BgToContentResponses } from "../../model/messages";
 
-let activeOverlayTabId: number | undefined;
+let activeOverlayTabId: Maybe<number> = nothing();
 
 export function sendToTab<M extends BgToContentMsg>(
   tabId: number,
@@ -35,8 +36,12 @@ async function ensureContentScript(tab?: chrome.tabs.Tab): Promise<boolean> {
 }
 
 export function clearActiveOverlayTab(tabId?: number): void {
-  if (tabId !== undefined && activeOverlayTabId === tabId) {
-    activeOverlayTabId = undefined;
+  if (
+    tabId !== undefined &&
+    activeOverlayTabId.kind === "just" &&
+    activeOverlayTabId.value === tabId
+  ) {
+    activeOverlayTabId = nothing();
   }
 }
 
@@ -45,14 +50,14 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
     return;
   }
 
-  if (activeOverlayTabId !== undefined && activeOverlayTabId !== tab.id) {
-    void sendToTab(activeOverlayTabId, { type: "ocr:close" }).catch(() => {});
-    activeOverlayTabId = undefined;
+  if (activeOverlayTabId.kind === "just" && activeOverlayTabId.value !== tab.id) {
+    void sendToTab(activeOverlayTabId.value, { type: "ocr:close" }).catch(() => {});
+    activeOverlayTabId = nothing();
   }
 
   try {
     const res = await sendToTab(tab.id, { type: "ocr:toggle" });
-    activeOverlayTabId = res?.open ? tab.id : undefined;
+    activeOverlayTabId = res?.open ? just(tab.id) : nothing();
   } catch {
     // 保護ページ等ではスキップ
   }

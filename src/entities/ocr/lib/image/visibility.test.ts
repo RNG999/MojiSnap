@@ -1,15 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DetectedBox } from "../../model/types";
 import { hasVisibleCanvasContrast, hasVisibleContrast } from "./visibility";
 
 let activeRgba: Uint8ClampedArray = new Uint8ClampedArray(32 * 32 * 4);
+const drawImageSpy = vi.fn();
 
 function installMockCanvas(rgba: Uint8ClampedArray) {
   activeRgba = rgba;
   if (!(globalThis as unknown as { document?: unknown }).document) {
     const ctx = {
       clearRect() {},
-      drawImage() {},
+      drawImage: drawImageSpy,
       getImageData: () => ({ data: activeRgba }),
     };
     (globalThis as unknown as { document: unknown }).document = {
@@ -52,33 +53,38 @@ const box: DetectedBox = {
 
 afterEach(() => {
   activeRgba = new Uint8ClampedArray(32 * 32 * 4);
+  drawImageSpy.mockClear();
 });
 
 describe("visibility", () => {
-  it("rejects blank and stealth low-contrast regions", () => {
+  it("enforces exact contrast threshold (17 rejected, 18 accepted)", () => {
     installMockCanvas(makeRgba(255, 255, 0));
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(false);
 
-    installMockCanvas(makeRgba(255, 240, 0.2));
+    installMockCanvas(makeRgba(255, 238, 0.2)); // diff = 17 < 18
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(false);
-  });
 
-  it("accepts light gray and normal contrast regions", () => {
-    installMockCanvas(makeRgba(255, 237, 0.2));
+    installMockCanvas(makeRgba(255, 237, 0.2)); // diff = 18 >= 18
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(true);
 
     installMockCanvas(makeRgba(255, 160, 0.2));
     expect(hasVisibleCanvasContrast(dummyCanvas)).toBe(true);
   });
 
-  it("returns false for out-of-bounds empty box", () => {
+  it("clamps negative and oversized coordinates and rejects out-of-bounds x or y boxes", () => {
     installMockCanvas(makeRgba(255, 0, 0.5));
     expect(
       hasVisibleContrast(dummyCanvas, {
         ...box,
-        x1: 250,
-        x2: 260,
+        x1: -10.4,
+        y1: -5.2,
+        x2: 250.3,
+        y2: 60.8,
       }),
-    ).toBe(false);
+    ).toBe(true);
+    expect(drawImageSpy).toHaveBeenCalledWith(dummyCanvas, 0, 0, 200, 40, 0, 0, 32, 32);
+
+    expect(hasVisibleContrast(dummyCanvas, { ...box, x1: 250, x2: 260 })).toBe(false);
+    expect(hasVisibleContrast(dummyCanvas, { ...box, y1: 50, y2: 60 })).toBe(false);
   });
 });

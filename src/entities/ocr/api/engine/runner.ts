@@ -26,8 +26,8 @@ export async function recognizeNdlOcr(
     canvas,
     fetchTimeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
     jobTimeoutMs: DEFAULT_JOB_TIMEOUT_MS,
-    onProgress,
-    isCancelled,
+    ...(onProgress ? { onProgress } : {}),
+    ...(isCancelled ? { isCancelled } : {}),
   });
   const result = await interpretAsync(program, interpreter);
   if (!result.ok) {

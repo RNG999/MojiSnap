@@ -12,8 +12,8 @@ export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
   readonly fetchTimeoutMs: number;
   readonly jobTimeoutMs: number;
-  readonly onProgress?: ProgressCb | undefined;
-  readonly isCancelled?: (() => boolean) | undefined;
+  readonly onProgress?: ProgressCb;
+  readonly isCancelled?: () => boolean;
 }
 
 const fetchCoeffect = needing<OcrRuntimeEnv>()(["fetchTimeoutMs"], ({ fetchTimeoutMs }) => ({
@@ -64,7 +64,7 @@ export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp,
           pad: op.pad,
           invertDark: op.invertDark,
           normalizeContrast: op.normalizeContrast,
-          onProgress,
+          ...(onProgress ? { onProgress } : {}),
           fetchEnv,
         }),
       ),

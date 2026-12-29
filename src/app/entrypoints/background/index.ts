@@ -37,18 +37,18 @@ chrome.commands.onCommand.addListener((command, tab) => {
     return;
   }
   void (async (): Promise<void> => {
-    let targetTab: chrome.tabs.Tab | undefined = tab;
-    if (!targetTab?.id) {
+    let targetTab = fromUndefined(tab);
+    if (targetTab.kind === "nothing" || !targetTab.value.id) {
       const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
-      targetTab = active;
+      targetTab = fromUndefined(active);
     }
-    if (!targetTab) {
+    if (targetTab.kind === "nothing") {
       return;
     }
     if (command === "start_ocr") {
-      await triggerOcrOnTab(targetTab);
+      await triggerOcrOnTab(targetTab.value);
     } else {
-      await toggleClipboardOnTab(targetTab);
+      await toggleClipboardOnTab(targetTab.value);
     }
   })();
 });
