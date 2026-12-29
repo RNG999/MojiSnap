@@ -89,9 +89,9 @@ export const highlight = style({
   background: vars.color.highlight.bg,
   color: vars.color.highlight.fg,
   borderRadius: vars.radius.xs,
-  padding: "0 3px",
+  padding: "2px 3px 0",
   fontWeight: 600,
-  boxShadow: `inset 0 0 0 1px ${vars.color.highlight.border}`,
+  boxDecorationBreak: "clone",
 });
 
 export const headLeft = style({
@@ -333,8 +333,9 @@ export const snip = style({
   alignItems: "baseline",
   overflow: "hidden",
   whiteSpace: "nowrap",
+  paddingTop: "2px",
   fontSize: vars.font.size.sm,
-  lineHeight: 1.35,
+  lineHeight: 1.4,
   color: vars.color.text.secondary,
 });
 
