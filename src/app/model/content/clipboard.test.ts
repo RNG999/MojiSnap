@@ -3,19 +3,23 @@ import type { ClipItem } from "../../../entities/clip";
 import { asClipId, just, nothing } from "../../../shared/model";
 import {
   batchCopyClipboard,
+  blurClipboardSearch,
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
+  clearClipboardSearch,
   clearClipboardSelection,
   closeClipboardPreview,
   closeClipboardZoom,
   commitDeleteClip,
   copyClipboardOne,
+  focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
+  setClipboardSearch,
   startDeleteClip,
   toggleClipboardPreview,
   toggleClipboardSelect,
-  zoomClipboardImage,
+  zoomClipboardThumbnail,
 } from "./clipboard";
 import { INITIAL_CLIPBOARD_PANEL, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 
@@ -92,12 +96,12 @@ describe("content clipboard transitions", () => {
       mBatchCleared.panel.kind === "clipboard" && mBatchCleared.panel.batchCopiedChars,
     ).toEqual(nothing());
 
-    const [mZoom] = zoomClipboardImage(openClipboardModel, "data:image/png;base64,AA==");
-    expect(mZoom.panel.kind === "clipboard" && mZoom.panel.zoomedImg).toEqual(
+    const [mZoom] = zoomClipboardThumbnail(openClipboardModel, "data:image/png;base64,AA==");
+    expect(mZoom.panel.kind === "clipboard" && mZoom.panel.zoomedThumbnail).toEqual(
       just("data:image/png;base64,AA=="),
     );
     const [mZoomClosed] = closeClipboardZoom(mZoom);
-    expect(mZoomClosed.panel.kind === "clipboard" && mZoomClosed.panel.zoomedImg).toEqual(
+    expect(mZoomClosed.panel.kind === "clipboard" && mZoomClosed.panel.zoomedThumbnail).toEqual(
       nothing(),
     );
   });
@@ -134,8 +138,25 @@ describe("content clipboard transitions", () => {
     ]);
   });
 
+  it("updates and clears clipboard searchQuery while preserving selection", () => {
+    const [mSel] = toggleClipboardSelect(openClipboardModel, c1);
+    const [mSearch] = setClipboardSearch(mSel, "最初");
+    expect(mSearch.panel.kind === "clipboard" && mSearch.panel.searchQuery).toBe("最初");
+    expect(mSearch.panel.kind === "clipboard" && mSearch.panel.selectedIds).toEqual([c1]);
+
+    const [mCleared] = clearClipboardSearch(mSearch);
+    expect(mCleared.panel.kind === "clipboard" && mCleared.panel.searchQuery).toBe("");
+    expect(mCleared.panel.kind === "clipboard" && mCleared.panel.selectedIds).toEqual([c1]);
+    // Clearing already-empty search returns same model
+    expect(clearClipboardSearch(mCleared)[0]).toBe(mCleared);
+  });
+
   it("returns unchanged model with no commands when clipboard panel is closed", () => {
     const closed = INITIAL_CONTENT_MODEL;
+    expect(setClipboardSearch(closed, "q")).toEqual([closed, []]);
+    expect(clearClipboardSearch(closed)).toEqual([closed, []]);
+    expect(focusClipboardSearch(closed)).toEqual([closed, []]);
+    expect(blurClipboardSearch(closed)).toEqual([closed, []]);
     expect(toggleClipboardSelect(closed, c1)).toEqual([closed, []]);
     expect(clearClipboardSelection(closed)).toEqual([closed, []]);
     expect(toggleClipboardPreview(closed, c1)).toEqual([closed, []]);
@@ -146,7 +167,7 @@ describe("content clipboard transitions", () => {
     expect(markClipboardBatchCopied(closed, 5)).toEqual([closed, []]);
     expect(clearClipboardBatchCopied(closed)).toEqual([closed, []]);
     expect(startDeleteClip(closed, c1)).toEqual([closed, []]);
-    expect(zoomClipboardImage(closed, "x")).toEqual([closed, []]);
+    expect(zoomClipboardThumbnail(closed, "x")).toEqual([closed, []]);
     expect(closeClipboardZoom(closed)).toEqual([closed, []]);
   });
 });

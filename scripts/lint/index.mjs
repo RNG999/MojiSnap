@@ -10,6 +10,7 @@ import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
+import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
 import { checkPrivacyNoninterference } from "./effect/privacy.mjs";
@@ -60,6 +61,7 @@ const errors = [
   ...checkEffectSignatures(parsedFiles),
   ...checkRightAssocFlatMap(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),
+  ...checkContentEntrypointBoundary(parsedFiles),
   ...checkWiringBoundary(parsedFiles),
   ...checkUnusedEffects(parsedFiles),
   ...checkNoSwitch(parsedFiles),

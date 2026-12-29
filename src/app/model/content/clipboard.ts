@@ -11,6 +11,37 @@ import {
 import type { ContentCmd } from "./cmd";
 import type { ContentModel } from "./state";
 
+export function setClipboardSearch(
+  model: ContentModel,
+  query: string,
+): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  return noCmd({ ...model, panel: { ...model.panel, searchQuery: query } });
+}
+
+export function clearClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard" || model.panel.searchQuery.length === 0) {
+    return noCmd(model);
+  }
+  return noCmd({ ...model, panel: { ...model.panel, searchQuery: "" } });
+}
+
+export function focusClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  return withCmds(model, [{ kind: "FocusClipboardSearch" }]);
+}
+
+export function blurClipboardSearch(model: ContentModel): Transition<ContentModel, ContentCmd> {
+  if (model.panel.kind !== "clipboard") {
+    return noCmd(model);
+  }
+  return withCmds(model, [{ kind: "BlurClipboardSearch" }]);
+}
+
 export function toggleClipboardSelect(
   model: ContentModel,
   id: ClipId,
@@ -162,19 +193,19 @@ export function commitDeleteClip(
   );
 }
 
-export function zoomClipboardImage(
+export function zoomClipboardThumbnail(
   model: ContentModel,
   src: string,
 ): Transition<ContentModel, ContentCmd> {
   if (model.panel.kind !== "clipboard") {
     return noCmd(model);
   }
-  return noCmd({ ...model, panel: { ...model.panel, zoomedImg: just(src) } });
+  return noCmd({ ...model, panel: { ...model.panel, zoomedThumbnail: just(src) } });
 }
 
 export function closeClipboardZoom(model: ContentModel): Transition<ContentModel, ContentCmd> {
   if (model.panel.kind !== "clipboard") {
     return noCmd(model);
   }
-  return noCmd({ ...model, panel: { ...model.panel, zoomedImg: nothing() } });
+  return noCmd({ ...model, panel: { ...model.panel, zoomedThumbnail: nothing() } });
 }

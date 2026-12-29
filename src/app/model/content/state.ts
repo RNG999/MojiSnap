@@ -29,12 +29,13 @@ export interface OverlayPanelState {
 
 export interface ClipboardPanelState {
   readonly kind: "clipboard";
+  readonly searchQuery: string;
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
   readonly batchCopiedChars: Maybe<number>;
-  readonly zoomedImg: Maybe<string>;
+  readonly zoomedThumbnail: Maybe<string>;
 }
 
 export type PanelState = ClosedPanelState | OverlayPanelState | ClipboardPanelState;
@@ -61,12 +62,13 @@ export const INITIAL_OVERLAY_PANEL: OverlayPanelState = {
 
 export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
   kind: "clipboard",
+  searchQuery: "",
   selectedIds: [],
   previewId: nothing(),
   removingIds: [],
   copiedId: nothing(),
   batchCopiedChars: nothing(),
-  zoomedImg: nothing(),
+  zoomedThumbnail: nothing(),
 };
 
 export const INITIAL_CONTENT_MODEL: ContentModel = {

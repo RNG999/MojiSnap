@@ -229,8 +229,26 @@ describe("TEA updateContent", () => {
       { kind: "OpenClipboard" },
     );
     expect(resolveKeydownMsg(cb, "s", false)).toEqual(just({ kind: "OpenOverlay" }));
+    expect(resolveKeydownMsg(cb, "s", false, true)).toEqual(nothing());
+    expect(resolveKeydownMsg(cb, "/", false)).toEqual(just({ kind: "ClipboardFocusSearch" }));
+    expect(resolveKeydownMsg(cb, "/", false, true)).toEqual(nothing());
     expect(resolveKeydownMsg(cb, "Escape", false)).toEqual(just({ kind: "CloseClipboard" }));
-    const [cbPrev] = updateContent(cb, { kind: "ClipboardTogglePreview", id: c1 });
+    expect(resolveKeydownMsg(cb, "Escape", false, true)).toEqual(
+      just({ kind: "ClipboardBlurSearch" }),
+    );
+    expect(updateContent(cb, { kind: "ClipboardFocusSearch" })[1]).toEqual([
+      { kind: "FocusClipboardSearch" },
+    ]);
+    expect(updateContent(cb, { kind: "ClipboardBlurSearch" })[1]).toEqual([
+      { kind: "BlurClipboardSearch" },
+    ]);
+    const [cbSearch] = updateContent(cb, { kind: "ClipboardSearchChanged", query: "猫" });
+    expect(resolveKeydownMsg(cbSearch, "Escape", false, true)).toEqual(
+      just({ kind: "ClipboardClearSearch" }),
+    );
+    const [cbCleared] = updateContent(cbSearch, { kind: "ClipboardClearSearch" });
+    expect(cbCleared.panel.kind === "clipboard" && cbCleared.panel.searchQuery).toBe("");
+    const [cbPrev] = updateContent(cbSearch, { kind: "ClipboardTogglePreview", id: c1 });
     expect(resolveKeydownMsg(cbPrev, "Escape", false)).toEqual(
       just({ kind: "ClipboardClosePreview" }),
     );

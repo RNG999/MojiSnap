@@ -12,7 +12,7 @@ export const anchor = style({
   gap: "10px",
 });
 
-export const previewPane = style({
+export const previewPanel = style({
   pointerEvents: "auto",
   width: "min(360px, calc(100vw - 446px))",
   minWidth: "240px",
@@ -80,6 +80,20 @@ export const head = style({
   borderBottom: `1px solid ${vars.color.border.subtle}`,
 });
 
+export const searchRow = style({
+  padding: "8px 12px",
+  borderBottom: `1px solid ${vars.color.border.subtle}`,
+});
+
+export const highlight = style({
+  background: vars.color.highlight.bg,
+  color: vars.color.highlight.fg,
+  borderRadius: vars.radius.xs,
+  padding: "2px 3px 0",
+  fontWeight: 600,
+  boxDecorationBreak: "clone",
+});
+
 export const headLeft = style({
   display: "flex",
   alignItems: "center",
@@ -106,10 +120,11 @@ export const count = style({
   justifyContent: "center",
   minWidth: "22px",
   height: "20px",
-  padding: "0 7px",
+  padding: "1px 7px 0",
   borderRadius: vars.radius.full,
   background: vars.color.tint.strong,
   fontSize: vars.font.size.sm,
+  lineHeight: 1,
   fontWeight: 600,
   fontVariantNumeric: "tabular-nums",
   color: vars.color.text.primary,
@@ -320,7 +335,7 @@ export const snip = style({
   overflow: "hidden",
   whiteSpace: "nowrap",
   fontSize: vars.font.size.sm,
-  lineHeight: 1.35,
+  lineHeight: 1.4,
   color: vars.color.text.secondary,
 });
 

@@ -56,6 +56,10 @@ const THEME_VALUES = {
       selection: rgb(PALETTE.blue),
       focus: rgb(PALETTE.blue, 0.85),
     },
+    highlight: {
+      bg: rgb(PALETTE.blue, 0.3),
+      fg: rgb(PALETTE.white),
+    },
     danger: {
       fg: rgb(PALETTE.red1),
       bg: rgb(PALETTE.red2, 0.85),

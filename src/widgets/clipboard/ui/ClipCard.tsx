@@ -72,14 +72,12 @@ export function ClipCard({
 
         <div className={styles.itemBody}>
           <div className={isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip}>
-            {truncated ? (
+            <span className={styles.snipHead}>{head}</span>
+            {truncated && (
               <>
-                <span className={styles.snipHead}>{head}</span>
                 <span className={styles.snipDots}>…</span>
                 <span className={styles.snipTail}>{tail}</span>
               </>
-            ) : (
-              <span className={styles.snipHead}>{head}</span>
             )}
           </div>
           <div className={styles.itemMeta}>

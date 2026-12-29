@@ -13,7 +13,7 @@ import {
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
 import { maybe } from "../../../shared/model";
-import { createContentInterpreter } from "../../api/content/interpreter";
+import { createContentInterpreter, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
 import { resolveKeydownMsg, updateContent } from "../../model/content/update";
@@ -61,7 +61,10 @@ function handleRuntimeMessage(
   return { ok: true };
 }
 
-function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): void {
+function bindSubscriptions(
+  program: RunningProgram<ContentModel, ContentMsg>,
+  shadow: ShadowRoot,
+): void {
   chrome.runtime.onMessage.addListener((msg: BgToContentMsg, sender, sendResponse) => {
     if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
       return false;
@@ -95,14 +98,31 @@ function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): v
     }
   });
 
-  bindGlobalKeydown(program);
+  bindGlobalKeydown(program, shadow);
 }
 
-function bindGlobalKeydown(program: RunningProgram<ContentModel, ContentMsg>): void {
+function isEditableElement(el: unknown): boolean {
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    (el instanceof HTMLElement && el.isContentEditable)
+  );
+}
+
+function bindGlobalKeydown(
+  program: RunningProgram<ContentModel, ContentMsg>,
+  shadow: ShadowRoot,
+): void {
   window.addEventListener(
     "keydown",
     (e) => {
-      const msg = resolveKeydownMsg(program.getState(), e.key, e.metaKey || e.ctrlKey || e.altKey);
+      if (e.isComposing) {
+        return;
+      }
+      const hasModifier = e.metaKey || e.ctrlKey || e.altKey;
+      const isEditing =
+        isEditableElement(shadow.activeElement) || isEditableElement(document.activeElement);
+      const msg = resolveKeydownMsg(program.getState(), e.key, hasModifier, isEditing);
       maybe(
         undefined,
         (action) => {
@@ -120,13 +140,6 @@ function bindGlobalKeydown(program: RunningProgram<ContentModel, ContentMsg>): v
 if (!window.mojisnapMounted) {
   window.mojisnapMounted = true;
 
-  const program = startProgram({
-    init: [INITIAL_CONTENT_MODEL, [{ kind: "HydrateStorage" }]],
-    update: updateContent,
-    interpreter: createContentInterpreter(),
-  });
-  bindSubscriptions(program);
-
   // 拡張機能のリロード・更新後に再注入された場合、古い孤立ホストが残らないよう除去する
   document.getElementById("mojisnap-root-host")?.remove();
 
@@ -134,6 +147,13 @@ if (!window.mojisnapMounted) {
   host.id = "mojisnap-root-host";
 
   const shadow = host.attachShadow({ mode: "closed" });
+
+  const program = startProgram({
+    init: [INITIAL_CONTENT_MODEL, [{ kind: "HydrateStorage" }]],
+    update: updateContent,
+    interpreter: createContentInterpreter(createShadowDomHandles(shadow)),
+  });
+  bindSubscriptions(program, shadow);
 
   const styleEl = document.createElement("style");
   styleEl.textContent = INLINE_CSS;

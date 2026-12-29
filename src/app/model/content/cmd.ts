@@ -19,4 +19,6 @@ export type ContentCmd =
   | { readonly kind: "ScheduleDeleteClip"; readonly id: ClipId; readonly delayMs: number }
   | { readonly kind: "ScheduleToastFade"; readonly id: string; readonly delayMs: number }
   | { readonly kind: "ScheduleToastRemove"; readonly id: string; readonly delayMs: number }
-  | { readonly kind: "CancelToastTimers"; readonly id: string };
+  | { readonly kind: "CancelToastTimers"; readonly id: string }
+  | { readonly kind: "FocusClipboardSearch" }
+  | { readonly kind: "BlurClipboardSearch" };

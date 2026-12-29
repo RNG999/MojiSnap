@@ -48,7 +48,27 @@ function waitUntilCleanPaint(): Promise<void> {
   });
 }
 
-export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMsg> {
+export interface ContentDomHandles {
+  readonly focusSearch: () => void;
+  readonly blurActive: () => void;
+}
+
+export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
+  return {
+    focusSearch: () => {
+      shadow.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+    },
+    blurActive: () => {
+      if (shadow.activeElement instanceof HTMLElement) {
+        shadow.activeElement.blur();
+      }
+    },
+  };
+}
+
+export function createContentInterpreter(
+  dom?: ContentDomHandles,
+): CmdInterpreter<ContentCmd, ContentMsg> {
   const toastTimers = new Map<string, ToastTimerEntry>();
 
   const clearTimers = (id: string): void => {
@@ -173,6 +193,14 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
 
     CancelToastTimers: ({ id }) => {
       clearTimers(id);
+    },
+
+    FocusClipboardSearch: () => {
+      dom?.focusSearch();
+    },
+
+    BlurClipboardSearch: () => {
+      dom?.blurActive();
     },
   };
 }

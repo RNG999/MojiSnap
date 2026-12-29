@@ -1,19 +1,31 @@
 import { Check, Copy, X } from "lucide-react";
-import type { ClipItem } from "../../../entities/clip";
+import { findMatchSpans, sliceHighlightSegments, type ClipItem } from "../../../entities/clip";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
-interface PreviewPaneProps {
+interface PreviewPanelProps {
   readonly item: ClipItem;
+  readonly searchQuery?: string;
   readonly isCopied: boolean;
   readonly onCopy: (item: ClipItem) => void;
   readonly onZoom: (src: string) => void;
   readonly onClose: () => void;
 }
 
-export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: PreviewPaneProps) {
+export function PreviewPanel({
+  item,
+  searchQuery = "",
+  isCopied,
+  onCopy,
+  onZoom,
+  onClose,
+}: PreviewPanelProps) {
+  const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
+  const segments =
+    matchSpans.length > 0 ? sliceHighlightSegments(item.text, matchSpans) : undefined;
+
   return (
-    <div className={styles.previewPane}>
+    <div className={styles.previewPanel}>
       <div className={styles.head}>
         <div className={styles.headLeft}>
           <span className={styles.headTitle}>プレビュー</span>
@@ -45,7 +57,19 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
 
       <div className={styles.previewBody}>
         {item.thumb && <Thumbnail src={item.thumb} onZoom={onZoom} className={styles.previewImg} />}
-        <div className={styles.fullText}>{item.text}</div>
+        <div className={styles.fullText}>
+          {segments
+            ? segments.map((seg, idx) =>
+                seg.matched ? (
+                  <mark key={idx} className={styles.highlight}>
+                    {seg.text}
+                  </mark>
+                ) : (
+                  <span key={idx}>{seg.text}</span>
+                ),
+              )
+            : item.text}
+        </div>
       </div>
     </div>
   );
