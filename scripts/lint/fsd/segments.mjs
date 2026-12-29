@@ -11,13 +11,9 @@ const ALLOWED_APP_SEGMENTS = new Set([
   "styles",
 ]);
 
-export function checkAppSegments() {
+export function checkAppSegmentEntries(entries) {
   const errors = [];
-  const appDir = path.join(SRC_DIR, "app");
-  if (!fs.existsSync(appDir)) {
-    return errors;
-  }
-  for (const entry of fs.readdirSync(appDir, { withFileTypes: true })) {
+  for (const entry of entries) {
     if (!entry.isDirectory()) {
       errors.push(
         `src/app/${entry.name}: files cannot be placed directly under src/app/ (use a standard segment)`,
@@ -31,4 +27,12 @@ export function checkAppSegments() {
     }
   }
   return errors;
+}
+
+export function checkAppSegments() {
+  const appDir = path.join(SRC_DIR, "app");
+  if (!fs.existsSync(appDir)) {
+    return [];
+  }
+  return checkAppSegmentEntries(fs.readdirSync(appDir, { withFileTypes: true }));
 }
