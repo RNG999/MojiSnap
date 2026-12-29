@@ -86,12 +86,12 @@ export const searchRow = style({
 });
 
 export const highlight = style({
-  background: vars.color.tint.strong,
-  color: vars.color.text.primary,
+  background: vars.color.highlight.bg,
+  color: vars.color.highlight.fg,
   borderRadius: vars.radius.xs,
-  padding: "0 2px",
+  padding: "0 3px",
   fontWeight: 600,
-  boxShadow: `inset 0 -1px 0 ${vars.color.accent.selection}`,
+  boxShadow: `inset 0 0 0 1px ${vars.color.highlight.border}`,
 });
 
 export const headLeft = style({

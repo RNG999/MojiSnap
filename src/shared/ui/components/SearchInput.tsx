@@ -8,6 +8,7 @@ export interface SearchInputProps {
   readonly "aria-label": string;
   readonly value: string;
   readonly placeholder?: string;
+  readonly matchSummary?: string;
   readonly clearLabel?: string;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string;
@@ -19,6 +20,7 @@ export function SearchInput({
   "aria-label": ariaLabel,
   value,
   placeholder,
+  matchSummary,
   clearLabel = "検索をクリア",
   inputRef,
   className,
@@ -41,6 +43,7 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         className={styles.input}
       />
+      {matchSummary && <span className={styles.summary}>{matchSummary}</span>}
       {value.length > 0 && (
         <Button
           aria-label={clearLabel}

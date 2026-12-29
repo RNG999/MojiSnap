@@ -147,6 +147,36 @@ function ClipboardListBody({
   );
 }
 
+function ClipboardSearchBar({
+  visible,
+  searchQuery,
+  matchSummary,
+  onChangeSearch,
+  onClearSearch,
+}: {
+  readonly visible: boolean;
+  readonly searchQuery: string;
+  readonly matchSummary: string;
+  readonly onChangeSearch: (query: string) => void;
+  readonly onClearSearch: () => void;
+}) {
+  if (!visible) {
+    return undefined;
+  }
+  return (
+    <div className={styles.searchRow}>
+      <SearchInput
+        aria-label="クリップボードを検索"
+        placeholder="履歴を検索… ( / )"
+        value={searchQuery}
+        matchSummary={matchSummary}
+        onChange={onChangeSearch}
+        onClear={onClearSearch}
+      />
+    </div>
+  );
+}
+
 export function ClipboardPanel({
   items,
   runningJobs,
@@ -214,25 +244,19 @@ export function ClipboardPanel({
       <div className={visible ? `${styles.panel} ${styles.panelVisible}` : styles.panel}>
         <ClipboardHeader
           totalCount={orderedItems.length}
-          visibleCount={visibleItems.length}
-          hasSearchTokens={hasSearchTokens}
           showClearAll={orderedItems.length > 0 && searchQuery.length === 0}
           onClearAll={onClearAll}
           onStartOcr={onStartOcr}
           onClose={onClose}
         />
 
-        {(orderedItems.length > 0 || searchQuery.length > 0) && (
-          <div className={styles.searchRow}>
-            <SearchInput
-              aria-label="クリップボードを検索"
-              placeholder="履歴を検索… ( / )"
-              value={searchQuery}
-              onChange={(q) => onChangeSearch?.(q)}
-              onClear={() => onClearSearch?.()}
-            />
-          </div>
-        )}
+        <ClipboardSearchBar
+          visible={orderedItems.length > 0 || searchQuery.length > 0}
+          searchQuery={searchQuery}
+          matchSummary={hasSearchTokens ? `${visibleItems.length}件` : ""}
+          onChangeSearch={(q) => onChangeSearch?.(q)}
+          onClearSearch={() => onClearSearch?.()}
+        />
 
         <div className={styles.list}>
           <ClipboardListBody

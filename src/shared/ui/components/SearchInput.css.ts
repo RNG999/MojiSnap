@@ -52,6 +52,15 @@ export const input = style({
   },
 });
 
+export const summary = style({
+  flexShrink: 0,
+  fontSize: vars.font.size.xs,
+  fontVariantNumeric: "tabular-nums",
+  color: vars.color.text.muted,
+  padding: "0 2px",
+  userSelect: "none",
+});
+
 export const clearBtn = style({
   width: "22px",
   height: "22px",

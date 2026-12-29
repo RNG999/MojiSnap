@@ -5,8 +5,6 @@ import * as styles from "./ClipboardPanel.css";
 
 interface ClipboardHeaderProps {
   readonly totalCount: number;
-  readonly visibleCount: number;
-  readonly hasSearchTokens: boolean;
   readonly showClearAll: boolean;
   readonly onClearAll: () => void;
   readonly onStartOcr: () => void;
@@ -15,20 +13,11 @@ interface ClipboardHeaderProps {
 
 export function ClipboardHeader({
   totalCount,
-  visibleCount,
-  hasSearchTokens,
   showClearAll,
   onClearAll,
   onStartOcr,
   onClose,
 }: ClipboardHeaderProps) {
-  const countLabel = hasSearchTokens
-    ? `${visibleCount} / ${totalCount}`
-    : `${totalCount} / ${CLIP_MAX_ITEMS}`;
-  const countTitle = hasSearchTokens
-    ? `${totalCount}件中${visibleCount}件が一致`
-    : `最新${CLIP_MAX_ITEMS}件まで保存（古いものから自動で削除されます）`;
-
   return (
     <div className={styles.head}>
       <div className={styles.headLeft}>
@@ -36,8 +25,11 @@ export function ClipboardHeader({
           <Icon icon={ClipboardList} size={16} />
         </span>
         <span className={styles.headTitle}>クリップボード</span>
-        <span className={styles.count} title={countTitle}>
-          {countLabel}
+        <span
+          className={styles.count}
+          title={`最新${CLIP_MAX_ITEMS}件まで保存（古いものから自動で削除されます）`}
+        >
+          {totalCount} / {CLIP_MAX_ITEMS}
         </span>
       </div>
 
