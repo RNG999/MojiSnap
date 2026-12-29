@@ -18,6 +18,7 @@ import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
+import { checkNoRawHtmlInjection } from "./effect/xss.mjs";
 import { checkModuleCohesion } from "./fsd/cohesion.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
@@ -63,6 +64,7 @@ const errors = [
   ...checkInterpreterBoundary(parsedFiles),
   ...checkContentEntrypointBoundary(parsedFiles),
   ...checkWiringBoundary(parsedFiles),
+  ...checkNoRawHtmlInjection(parsedFiles),
   ...checkUnusedEffects(parsedFiles),
   ...checkNoSwitch(parsedFiles),
   ...checkSumStateModeling(parsedFiles),

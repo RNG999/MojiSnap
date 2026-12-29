@@ -1,6 +1,3 @@
-# Effect / TEA のインタプリタ実行境界
-[options]
-entrypoints_dir = "src/app/entrypoints/"
-
+# Effect / TEA のインタプリタ実行境界例外
 [exceptions]
 paths = ["src/entities/ocr/api/engine/runner.ts"]

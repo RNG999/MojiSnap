@@ -1,9 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadRuleConfig } from "../shared/config.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
 
 const BANNED_EGRESS_GLOBALS = new Set(["XMLHttpRequest", "WebSocket", "EventSource"]);
-const { options } = loadRuleConfig(import.meta.url);
-const ALLOWED_FETCH_FILES = new Set(options.allowed_fetch_files ?? []);
+const reportFetchExceptions = createExceptionFilter(import.meta.url);
 
 function getObjectProp(objExpr, propName) {
   if (objExpr?.type !== "ObjectExpression") {
@@ -17,11 +16,7 @@ function getObjectProp(objExpr, propName) {
   );
 }
 
-function checkFetchCall(rel, node, errors) {
-  if (!ALLOWED_FETCH_FILES.has(rel)) {
-    errors.push(`${rel}: fetch() is forbidden outside allowed asset fetcher (noninterference)`);
-    return;
-  }
+function checkFetchOptions(rel, node, errors) {
   const initArg = node.arguments?.[1];
   if (initArg?.type !== "ObjectExpression") {
     errors.push(`${rel}: fetch() must pass an explicit options object with credentials: "omit"`);
@@ -50,6 +45,7 @@ function checkFetchCall(rel, node, errors) {
 export function checkPrivacyNoninterference(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
+    const fetchLocationErrors = [];
     walkAst(program, (node) => {
       if (node.type === "NewExpression" && node.callee?.type === "Identifier") {
         if (BANNED_EGRESS_GLOBALS.has(node.callee.name)) {
@@ -61,7 +57,10 @@ export function checkPrivacyNoninterference(parsedFiles) {
         return;
       }
       if (node.callee?.type === "Identifier" && node.callee.name === "fetch") {
-        checkFetchCall(rel, node, errors);
+        fetchLocationErrors.push(
+          `${rel}: fetch() is forbidden outside allowed asset fetcher (noninterference)`,
+        );
+        checkFetchOptions(rel, node, errors);
         return;
       }
       if (
@@ -72,6 +71,7 @@ export function checkPrivacyNoninterference(parsedFiles) {
         errors.push(`${rel}: sendBeacon() is forbidden (noninterference: no data egress)`);
       }
     });
+    reportFetchExceptions(rel, fetchLocationErrors, errors);
   }
   return errors;
 }

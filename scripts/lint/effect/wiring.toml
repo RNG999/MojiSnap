@@ -1,3 +1,0 @@
-# Handler / shell layer segments that must interpret, not build, Freer programs
-[options]
-shell_segments = ["api", "entrypoints"]

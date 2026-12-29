@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 const sharedDir = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(sharedDir, "../../..");
 export const SRC_DIR = path.join(ROOT_DIR, "src");
+export const ENTRYPOINTS_DIR = "src/app/entrypoints/";
+export const CONTENT_ENTRYPOINT_DIR = "src/app/entrypoints/content/";
+export const UI_COMPONENTS_DIR = "src/shared/ui/components/";
+export const HANDLER_SEGMENTS = new Set(["api", "entrypoints"]);
 export const ANY_TEST_RE = /\.(test|pbt|fuzz|e2e)\.(ts|tsx)$/u;
 
 export function walkFiles(dir, acc = []) {

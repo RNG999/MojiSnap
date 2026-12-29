@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": [
+    "src/shared/config/**/*.ts",
+    "src/shared/lib/**/*.ts",
+    "src/shared/model/**/*.ts",
+    "src/entities/*/config/**/*.ts",
+    "src/entities/*/lib/**/*.ts",
+    "src/entities/*/model/**/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.pbt.ts",
+    "**/*.fuzz.ts",
+    "src/shared/lib/id/**/*.ts",
+    "src/entities/ocr/lib/image/canvas.ts",
+    "src/entities/ocr/lib/image/visibility.ts"
+  ]
+}

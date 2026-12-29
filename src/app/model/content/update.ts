@@ -42,7 +42,6 @@ import {
   handleOcrProgress,
   handleOcrRequestFailed,
   handleOcrResponse,
-  handleSelectRect,
 } from "./ocr";
 import {
   overlayHideGuide,
@@ -166,8 +165,6 @@ export function updateContent(
     ClipboardClearBatchCopied: () => clearClipboardBatchCopied(model),
     ClipboardZoom: ({ src }) => zoomClipboardThumbnail(model, src),
     ClipboardCloseZoom: () => closeClipboardZoom(model),
-
-    SelectRect: ({ rect, overlapsToast }) => handleSelectRect(model, rect, overlapsToast),
 
     CleanPaintReady: ({ jobId, rect, overlapsToast }) =>
       handleCleanPaintReady(model, jobId, rect, overlapsToast),

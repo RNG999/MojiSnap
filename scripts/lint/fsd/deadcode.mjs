@@ -1,8 +1,5 @@
 import path from "node:path";
-import { loadRuleConfig } from "../shared/config.mjs";
-
-const config = loadRuleConfig(import.meta.url);
-const ENTRYPOINTS_DIR = config.options?.entrypoints_dir ?? "";
+import { ENTRYPOINTS_DIR } from "../shared/files.mjs";
 
 function resolveImportTarget(fromRel, spec, byRel) {
   if (typeof spec !== "string" || !spec.startsWith(".")) {

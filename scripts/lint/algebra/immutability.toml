@@ -24,7 +24,6 @@ paths = [
   "src/app/api/background/offscreen.ts",
   "src/app/api/content/interpreter.ts",
   "src/entities/ocr/api/engine/interpreter.ts",
-  "src/app/entrypoints/background/index.ts",
   "src/app/entrypoints/content/index.tsx",
   "src/app/entrypoints/offscreen/index.ts",
 ]

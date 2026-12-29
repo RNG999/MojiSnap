@@ -1,0 +1,3 @@
+# chrome.storage.onChanged.addListener の生呼び出しを許可する SSOT ラッパーのみ明示
+[exceptions]
+paths = ["src/shared/api/chrome/storage.ts"]

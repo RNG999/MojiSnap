@@ -1,7 +1,7 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../shared/api";
 import { createId } from "../../../shared/lib/id";
-import { asJobId, fromUndefined, isValidRect, type JobId } from "../../../shared/model";
+import { asJobId, fromUndefined, isValidRect, just, type JobId } from "../../../shared/model";
 import { clearClips, deleteClip } from "../../api/background/clip";
 import { createBackgroundInterpreter } from "../../api/background/interpreter";
 import { ensureOffscreenDocument } from "../../api/background/offscreen";
@@ -30,11 +30,9 @@ chrome.commands.onCommand.addListener((command, tab) => {
     return;
   }
   void (async (): Promise<void> => {
-    let targetTab = fromUndefined(tab);
-    if (targetTab.kind === "nothing" || !targetTab.value.id) {
-      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
-      targetTab = fromUndefined(active);
-    }
+    const targetTab = tab?.id
+      ? just(tab)
+      : fromUndefined((await chrome.tabs.query({ active: true, currentWindow: true }))[0]);
     if (targetTab.kind === "nothing") {
       return;
     }

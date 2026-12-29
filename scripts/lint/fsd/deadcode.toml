@@ -1,3 +1,0 @@
-# Reachability root directory for dead-code analysis
-[options]
-entrypoints_dir = "src/app/entrypoints/"

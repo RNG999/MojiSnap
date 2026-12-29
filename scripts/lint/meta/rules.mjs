@@ -10,7 +10,7 @@ const INLINE_PATH_RE = /^src\//u;
 const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|shared|app)\\\//u;
 const INLINE_SUPPRESSION_RE =
   /(?:oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|oxfmt-ignore)/u;
-const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions", "options"]);
+const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions"]);
 
 function isRuleScript(rel) {
   if (!rel.endsWith(".mjs") || rel.endsWith(".test.mjs")) {
@@ -66,18 +66,6 @@ function validatePathList(rel, sectionName, paths, errors) {
   }
 }
 
-function validateOptionDirs(rel, options, errors) {
-  for (const [key, val] of Object.entries(options)) {
-    if (
-      key.endsWith("_dir") &&
-      typeof val === "string" &&
-      !fs.existsSync(path.join(ROOT_DIR, val))
-    ) {
-      errors.push(`${rel} [options]: directory ${key}="${val}" does not exist`);
-    }
-  }
-}
-
 function checkConfigFile(full, errors) {
   const rel = path.relative(ROOT_DIR, full);
   const matchingScript = full.replace(/\.toml$/u, ".mjs");
@@ -90,15 +78,16 @@ function checkConfigFile(full, errors) {
   for (const [sectionName, value] of Object.entries(parsed)) {
     if (!ALLOWED_CONFIG_SECTIONS.has(sectionName)) {
       errors.push(
-        `${rel}: disallowed section [${sectionName}] (allowed: ${[...ALLOWED_CONFIG_SECTIONS].join(", ")})`,
+        `${rel}: disallowed section [${sectionName}] (only [exceptions] is allowed in rule configs)`,
       );
       continue;
     }
-    if (sectionName === "exceptions") {
-      validatePathList(rel, sectionName, value?.paths, errors);
-    } else if (sectionName === "options" && value && typeof value === "object") {
-      validateOptionDirs(rel, value, errors);
+    for (const key of Object.keys(value ?? {})) {
+      if (key !== "paths") {
+        errors.push(`${rel} [${sectionName}]: disallowed key "${key}" (only "paths" is allowed)`);
+      }
     }
+    validatePathList(rel, sectionName, value?.paths, errors);
   }
 }
 
