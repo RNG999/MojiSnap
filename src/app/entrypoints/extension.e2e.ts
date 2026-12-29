@@ -297,6 +297,17 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       clipboardInvariant.thumbAligned,
       `sepThumb mismatch dx=${clipboardInvariant.dx}, dw=${clipboardInvariant.dw}`,
     ).toBe(true);
+
+    // Invariant 4: Escape closes the clipboard panel cleanly
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(160);
+    const clipboardClosed = await page.evaluate(() => {
+      const shadow = (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow;
+      return !Array.from(shadow?.querySelectorAll("button") ?? []).some(
+        (el) => el.textContent === "空行",
+      );
+    });
+    expect(clipboardClosed).toBe(true);
   } finally {
     await context.close();
     await fixture.close();

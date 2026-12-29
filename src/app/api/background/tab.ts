@@ -1,6 +1,13 @@
-import type { BgToContentMsg } from "../../model/messages";
+import type { BgToContentMsg, BgToContentResponses } from "../../model/messages";
 
 let activeOverlayTabId: number | undefined;
+
+export function sendToTab<M extends BgToContentMsg>(
+  tabId: number,
+  msg: M,
+): Promise<BgToContentResponses[M["type"]]> {
+  return chrome.tabs.sendMessage<M, BgToContentResponses[M["type"]]>(tabId, msg);
+}
 
 function isInjectableUrl(url?: string): boolean {
   if (!url) {
@@ -39,17 +46,12 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
   }
 
   if (activeOverlayTabId !== undefined && activeOverlayTabId !== tab.id) {
-    void chrome.tabs
-      .sendMessage<BgToContentMsg>(activeOverlayTabId, { type: "ocr:close" })
-      .catch(() => {});
+    void sendToTab(activeOverlayTabId, { type: "ocr:close" }).catch(() => {});
     activeOverlayTabId = undefined;
   }
 
   try {
-    const res = await chrome.tabs.sendMessage<BgToContentMsg, { open?: boolean } | undefined>(
-      tab.id,
-      { type: "ocr:toggle" },
-    );
+    const res = await sendToTab(tab.id, { type: "ocr:toggle" });
     activeOverlayTabId = res?.open ? tab.id : undefined;
   } catch {
     // 保護ページ等ではスキップ
@@ -61,7 +63,7 @@ export async function toggleClipboardOnTab(tab: chrome.tabs.Tab): Promise<void> 
     return;
   }
   try {
-    await chrome.tabs.sendMessage<BgToContentMsg>(tab.id, { type: "clipboard:toggle" });
+    await sendToTab(tab.id, { type: "clipboard:toggle" });
   } catch {
     // 保護ページ等ではスキップ
   }

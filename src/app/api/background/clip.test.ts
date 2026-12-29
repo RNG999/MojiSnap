@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClipItem } from "../../../entities/clip";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { appendClip } from "./clip";
+import { appendClip, clearClips, deleteClip } from "./clip";
 
 interface FakeStorage {
   readonly data: Record<string, unknown>;
@@ -60,5 +60,24 @@ describe("appendClip", () => {
     expect(saved[0]?.thumb).toBe(validThumb);
     expect(saved[1]?.thumb).toBe("");
     expect(saved[2]?.thumb).toBe("");
+  });
+
+  it("serializes deleteClip and clearClips on the same write queue as appendClip", async () => {
+    const store = installFakeChromeStorage();
+
+    await appendClip("keep");
+    await appendClip("drop");
+    const before = store.data[CLIP_STORAGE_KEY] as ClipItem[];
+    const dropId = before[1]?.id;
+    expect(dropId).toBeDefined();
+
+    if (dropId) {
+      await Promise.all([deleteClip(dropId), appendClip("after-delete")]);
+    }
+    const afterDelete = store.data[CLIP_STORAGE_KEY] as ClipItem[];
+    expect(afterDelete.map((item) => item.text)).toEqual(["keep", "after-delete"]);
+
+    await clearClips();
+    expect(store.data[CLIP_STORAGE_KEY]).toEqual([]);
   });
 });

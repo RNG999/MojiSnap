@@ -1,5 +1,5 @@
 import { isCopySepId, parseClipItems } from "../../../entities/clip";
-import { isDirMode, parseRunningJobs, type OcrResultResponse } from "../../../entities/ocr";
+import { isDirMode, parseRunningJobs } from "../../../entities/ocr";
 import {
   copyText,
   isContextInvalidatedError,
@@ -24,7 +24,7 @@ import {
 } from "../../../shared/model";
 import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
-import type { ContentToBgMsg } from "../../model/messages";
+import { sendToBackground } from "../channels";
 
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;
@@ -108,10 +108,7 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
     CaptureAndRunOcr: ({ jobId, rect, dir }, dispatch) => {
       void (async () => {
         try {
-          const response = await chrome.runtime.sendMessage<
-            ContentToBgMsg,
-            OcrResultResponse | undefined
-          >({
+          const response = await sendToBackground({
             type: "ocr:capture",
             jobId,
             rect,

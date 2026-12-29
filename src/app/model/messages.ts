@@ -1,4 +1,4 @@
-import type { DirMode } from "../../entities/ocr";
+import type { DirMode, OcrResultResponse } from "../../entities/ocr";
 import type { ClipId, Rect } from "../../shared/model";
 
 /** Content -> Background 間のローカルセッション型 */
@@ -16,6 +16,15 @@ export type ContentToBgMsg =
   | { readonly type: "clips:delete"; readonly id: ClipId }
   | { readonly type: "clips:clear" };
 
+export interface ContentToBgResponses {
+  readonly "ocr:warm": { readonly ok: boolean };
+  readonly "ocr:cancel": { readonly ok: boolean; readonly cancelledCount: number };
+  readonly "ocr:capture": OcrResultResponse;
+  readonly "clipboard:write": { readonly ok?: boolean; readonly error?: string };
+  readonly "clips:delete": { readonly ok: boolean };
+  readonly "clips:clear": { readonly ok: boolean };
+}
+
 /** Background -> Content 間のローカルセッション型 */
 export type BgToContentMsg =
   | { readonly type: "ocr:toggle" }
@@ -28,6 +37,14 @@ export type BgToContentMsg =
       readonly status: string;
       readonly progress: number;
     };
+
+export interface BgToContentResponses {
+  readonly "ocr:toggle": { readonly ok: boolean; readonly open?: boolean };
+  readonly "ocr:close": { readonly ok: boolean };
+  readonly "clipboard:toggle": { readonly ok: boolean };
+  readonly "ocr:captured": { readonly ok: boolean };
+  readonly "ocr:progress": { readonly ok: boolean };
+}
 
 /** Background -> Offscreen 間のローカルセッション型（target: "offscreen" 必須） */
 export type BgToOffscreenMsg =
@@ -45,6 +62,13 @@ export type BgToOffscreenMsg =
     }
   | { readonly target: "offscreen"; readonly type: "clipboard:write"; readonly text: string };
 
+export interface BgToOffscreenResponses {
+  readonly "ocr:warm": { readonly ok: boolean };
+  readonly "ocr:cancel": { readonly ok: boolean };
+  readonly "ocr:run": OcrResultResponse;
+  readonly "clipboard:write": { readonly ok?: boolean };
+}
+
 /** Offscreen -> Background 間のローカルセッション型（target: "background" 必須） */
 export type OffscreenToBgMsg = {
   readonly target: "background";
@@ -55,6 +79,10 @@ export type OffscreenToBgMsg = {
   readonly progress: number;
   readonly thumb?: string;
 };
+
+export interface OffscreenToBgResponses {
+  readonly "ocr:progress": { readonly ok: boolean };
+}
 
 /** Background が受信し得るメッセージの直和 */
 export type BackgroundInboundMsg = ContentToBgMsg | OffscreenToBgMsg;

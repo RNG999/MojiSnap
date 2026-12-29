@@ -14,9 +14,10 @@ import {
   type JobId,
   type Rect,
 } from "../../../shared/model";
+import { sendOffscreenToBg } from "../../api/channels";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
-import type { BgToOffscreenMsg, OffscreenToBgMsg } from "../../model/messages";
+import type { BgToOffscreenMsg } from "../../model/messages";
 import type { OffscreenCmd } from "../../model/offscreen/cmd";
 import type { OffscreenMsg } from "../../model/offscreen/msg";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../../model/offscreen/state";
@@ -30,7 +31,7 @@ let jobQueue: Promise<unknown> = Promise.resolve();
 function executeOffscreenCmd(cmd: OffscreenCmd): void {
   matchKind(cmd, {
     SendProgressToBg: ({ message }) => {
-      void chrome.runtime.sendMessage<OffscreenToBgMsg>(message).catch(() => {});
+      void sendOffscreenToBg(message).catch(() => {});
     },
   });
 }
