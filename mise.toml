@@ -1,6 +1,8 @@
 [tools]
+actionlint = "latest"
 node = "26"
 "npm:pnpm" = "11.5.0"
+zizmor = "latest"
 
 [tasks.build]
 description = "Build Chrome extension into dist/"
@@ -13,3 +15,7 @@ run = "pnpm run dev"
 [tasks.check]
 description = "Run typecheck, oxlint, Steiger FSD check, and oxfmt check"
 run = "pnpm run check"
+
+[tasks."gha:lint"]
+description = "Run actionlint and zizmor (pedantic) on GitHub Actions workflows"
+run = "actionlint && zizmor --persona pedantic .github/"

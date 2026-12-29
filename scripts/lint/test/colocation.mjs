@@ -1,10 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadRuleConfig } from "../shared/config.mjs";
 import { ROOT_DIR } from "../shared/files.mjs";
-
-const config = loadRuleConfig(import.meta.url);
-const E2E_DIR = config.options?.e2e_dir ?? "";
 
 const CO_LOCATED_TEST_RE = /\.(test|pbt|fuzz)\.(ts|tsx)$/u;
 
@@ -17,9 +13,7 @@ export function checkTestColocation(allFiles) {
   for (const full of allFiles) {
     const rel = path.relative(ROOT_DIR, full);
     if (rel.endsWith(".e2e.ts")) {
-      if (!rel.startsWith(E2E_DIR)) {
-        errors.push(`${rel}: E2E tests must live under ${E2E_DIR}`);
-      }
+      errors.push(`${rel}: E2E tests must live under top-level e2e/`);
       continue;
     }
 

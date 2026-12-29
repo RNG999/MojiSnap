@@ -1,3 +1,0 @@
-# E2E テストの配置ディレクトリ規約
-[options]
-e2e_dir = "src/app/entrypoints/"

@@ -14,6 +14,7 @@ import {
   RUNNING_JOBS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
+import { isRecord } from "../../../shared/lib/guard";
 import { createId } from "../../../shared/lib/id";
 import {
   fromMaybe,
@@ -29,10 +30,6 @@ import { sendToBackground } from "../channels";
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;
   removeTimer?: ReturnType<typeof setTimeout>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && Boolean(value);
 }
 
 function waitUntilCleanPaint(): Promise<void> {

@@ -1,3 +1,4 @@
+import { median } from "../../../../shared/lib/math";
 import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
 import type { DirMode } from "../../model/direction";
 import type { DetectedBox, OrderedLine } from "../../model/types";
@@ -13,14 +14,6 @@ interface LeafGroup {
 }
 
 const MAX_XY_CUT_DEPTH = 12;
-
-function median(values: readonly number[], fallback: number): number {
-  if (values.length === 0) {
-    return fallback;
-  }
-  const sorted = values.toSorted((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] || fallback;
-}
 
 function findLargestGap(boxes: readonly DetectedBox[], axis: "x" | "y"): Maybe<GapCut> {
   if (boxes.length < 2) {

@@ -7,6 +7,14 @@ import { chromium, expect, test } from "@playwright/test";
 const DIST_DIR = path.resolve("dist");
 const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
 
+interface E2eGlobal {
+  ort?: { readonly InferenceSession?: { readonly create?: unknown } };
+  mojisnapShadow?: ShadowRoot;
+  mojisnapSend: (msg: unknown) => unknown;
+  mojisnapSentMsgs: unknown[];
+  chrome: unknown;
+}
+
 function startFixtureServer(): Promise<{
   readonly url: string;
   readonly close: () => Promise<void>;
@@ -72,9 +80,8 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       waitUntil: "domcontentloaded",
     });
     const hasOrt = await offscreenPage.evaluate(() => {
-      const ort = (globalThis as unknown as { ort?: { InferenceSession?: { create?: unknown } } })
-        .ort;
-      return typeof ort?.InferenceSession?.create === "function";
+      const g = globalThis as unknown as E2eGlobal;
+      return typeof g.ort?.InferenceSession?.create === "function";
     });
     expect(hasOrt).toBe(true);
 
@@ -98,20 +105,20 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     // Verify built dist/content.js mounts closed Shadow DOM host and handles runtime messages
     await page.evaluate(() => {
+      const g = globalThis as unknown as E2eGlobal;
       const origAttachShadow = Element.prototype.attachShadow;
       Element.prototype.attachShadow = function (init: ShadowRootInit): ShadowRoot {
         const root = origAttachShadow.call(this, init);
         if (this.id === "mojisnap-root-host") {
-          (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow = root;
+          g.mojisnapShadow = root;
         }
         return root;
       };
 
       type Listener = (msg: unknown, sender: unknown, sendResponse: (r?: unknown) => void) => void;
       const listeners: Listener[] = [];
-      (globalThis as unknown as { mojisnapSend: (m: unknown) => unknown }).mojisnapSend = (
-        msg: unknown,
-      ) => {
+      g.mojisnapSentMsgs = [];
+      g.mojisnapSend = (msg: unknown) => {
         let reply: unknown;
         for (const fn of listeners) {
           fn(msg, { id: "test-ext" }, (res) => {
@@ -120,19 +127,28 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
         }
         return reply;
       };
-      (globalThis as unknown as { chrome: unknown }).chrome = {
+      const seedClips = [
+        { id: "clip-e2e-1", text: "サンプル1", thumb: "", createdAt: Date.now() - 1000 },
+        { id: "clip-e2e-2", text: "サンプル2", thumb: "", createdAt: Date.now() },
+      ];
+      g.chrome = {
         runtime: {
           id: "test-ext",
           lastError: undefined,
           onMessage: { addListener: (fn: Listener) => listeners.push(fn) },
-          sendMessage: (msg: { readonly type?: string }) =>
-            msg?.type === "ocr:capture" ? new Promise(() => {}) : Promise.resolve({ ok: true }),
+          sendMessage: (msg: { readonly type?: string }) => {
+            g.mojisnapSentMsgs.push(msg);
+            return msg?.type === "ocr:capture"
+              ? new Promise(() => {})
+              : Promise.resolve({ ok: true });
+          },
         },
         storage: {
           local: {
             get: (_keys: unknown, cb?: (res: Record<string, unknown>) => void) => {
-              cb?.({});
-              return Promise.resolve({});
+              const data = { mojisnap_history: seedClips };
+              cb?.(data);
+              return Promise.resolve(data);
             },
             set: () => Promise.resolve(),
           },
@@ -155,14 +171,10 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     const shadowClosed = await host.evaluate((el) => el.shadowRoot === null);
     expect(shadowClosed).toBe(true);
 
-    // Toggle overlay open -> drag a selection to start an in-flight OCR toast -> re-open overlay
-    const opened = await page.evaluate(() =>
-      (globalThis as unknown as { mojisnapSend: (m: unknown) => unknown }).mojisnapSend({
-        type: "ocr:toggle",
-      }),
-    );
-    expect(opened).toEqual({ ok: true, open: true });
+    const sendMsg = (msg: unknown) =>
+      page.evaluate((m) => (globalThis as unknown as E2eGlobal).mojisnapSend(m), msg);
 
+    expect(await sendMsg({ type: "ocr:toggle" })).toEqual({ ok: true, open: true });
     await page.mouse.move(100, 100);
     await page.mouse.down();
     await page.mouse.move(220, 220);
@@ -170,104 +182,65 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     await page.waitForTimeout(120);
 
     // Re-open overlay while OCR progress toast ("OCRを準備中...") is active
-    const reopened = await page.evaluate(() =>
-      (globalThis as unknown as { mojisnapSend: (m: unknown) => unknown }).mojisnapSend({
-        type: "ocr:toggle",
-      }),
-    );
-    expect(reopened).toEqual({ ok: true, open: true });
+    expect(await sendMsg({ type: "ocr:toggle" })).toEqual({ ok: true, open: true });
     await page.waitForTimeout(260);
 
     // Invariant 1: Toast never overlaps closed dock pill (CSS Anchor Positioning)
     const pillInvariant = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow;
-      const closeBtn = shadow?.querySelector('button[aria-label="終了"]');
-      const pill = closeBtn?.parentElement;
-      const toastMsg = Array.from(shadow?.querySelectorAll("span") ?? []).find(
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const pill = shadow?.querySelector('button[aria-label="終了"]')?.parentElement;
+      const toast = Array.from(shadow?.querySelectorAll("span") ?? []).find(
         (el) => el.textContent === "OCRを準備中...",
-      );
-      const toast = toastMsg?.parentElement;
+      )?.parentElement;
       if (!pill || !toast) {
-        return {
-          ok: false,
-          gap: -999,
-          debug: `pill=${Boolean(pill)} toast=${Boolean(toast)} text=${shadow?.textContent ?? "none"}`,
-        };
+        return { ok: false, gap: -999 };
       }
-      const pRect = pill.getBoundingClientRect();
-      const tRect = toast.getBoundingClientRect();
-      return { ok: tRect.bottom <= pRect.top - 8, gap: pRect.top - tRect.bottom, debug: "" };
+      const gap = pill.getBoundingClientRect().top - toast.getBoundingClientRect().bottom;
+      return { ok: gap >= 8, gap };
     });
-    expect(
-      pillInvariant.ok,
-      `pill-toast gap was ${pillInvariant.gap}px (${pillInvariant.debug})`,
-    ).toBe(true);
+    expect(pillInvariant.ok, `pill-toast gap was ${pillInvariant.gap}px`).toBe(true);
 
-    // Open mode panel -> verify Toast shifts above panel & segThumb aligns with active button
+    // Invariant 2: Mode panel shifts Toast above panel & segThumb aligns with active button
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow;
-      const modeBtn = shadow?.querySelector<HTMLButtonElement>(
-        'button[title="読み取りモードを切替 (V)"]',
-      );
-      modeBtn?.click();
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      shadow?.querySelector<HTMLButtonElement>('button[title="読み取りモードを切替 (V)"]')?.click();
     });
     await page.waitForTimeout(260);
 
     const panelInvariant = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow;
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
       const autoBtn = Array.from(shadow?.querySelectorAll("button") ?? []).find(
         (el) => el.textContent === "自動",
       );
       const seg = autoBtn?.parentElement;
       const panel = seg?.parentElement;
       const thumb = seg?.firstElementChild;
-      const toastMsg = Array.from(shadow?.querySelectorAll("span") ?? []).find(
+      const toast = Array.from(shadow?.querySelectorAll("span") ?? []).find(
         (el) => el.textContent === "OCRを準備中...",
-      );
-      const toast = toastMsg?.parentElement;
+      )?.parentElement;
       if (!autoBtn || !panel || !thumb || !toast) {
-        return { toastAbovePanel: false, thumbAligned: false, gap: -999, dx: 999, dw: 999 };
+        return { toastAbovePanel: false, thumbAligned: false };
       }
-      const panelRect = panel.getBoundingClientRect();
-      const toastRect = toast.getBoundingClientRect();
-      const btnRect = autoBtn.getBoundingClientRect();
-      const thumbRect = thumb.getBoundingClientRect();
-      const dx = Math.abs(thumbRect.left - btnRect.left);
-      const dw = Math.abs(thumbRect.width - btnRect.width);
+      const pRect = panel.getBoundingClientRect();
+      const tRect = toast.getBoundingClientRect();
+      const bRect = autoBtn.getBoundingClientRect();
+      const thRect = thumb.getBoundingClientRect();
       return {
-        toastAbovePanel: toastRect.bottom <= panelRect.top - 8,
-        thumbAligned: dx <= 1 && dw <= 1,
-        gap: panelRect.top - toastRect.bottom,
-        dx,
-        dw,
+        toastAbovePanel: tRect.bottom <= pRect.top - 8,
+        thumbAligned:
+          Math.abs(thRect.left - bRect.left) <= 1 && Math.abs(thRect.width - bRect.width) <= 1,
       };
     });
-    expect(panelInvariant.toastAbovePanel, `panel-toast gap was ${panelInvariant.gap}px`).toBe(
-      true,
-    );
-    expect(
-      panelInvariant.thumbAligned,
-      `segThumb mismatch dx=${panelInvariant.dx}, dw=${panelInvariant.dw}`,
-    ).toBe(true);
+    expect(panelInvariant.toastAbovePanel).toBe(true);
+    expect(panelInvariant.thumbAligned).toBe(true);
 
-    const closed = await page.evaluate(() =>
-      (globalThis as unknown as { mojisnapSend: (m: unknown) => unknown }).mojisnapSend({
-        type: "ocr:toggle",
-      }),
-    );
-    expect(closed).toEqual({ ok: true, open: false });
-
-    const clipboard = await page.evaluate(() =>
-      (globalThis as unknown as { mojisnapSend: (m: unknown) => unknown }).mojisnapSend({
-        type: "clipboard:toggle",
-      }),
-    );
-    expect(clipboard).toEqual({ ok: true });
+    expect(await sendMsg({ type: "ocr:toggle" })).toEqual({ ok: true, open: false });
+    expect(await sendMsg({ type: "clipboard:toggle" })).toEqual({ ok: true });
     await page.waitForTimeout(240);
 
-    // Invariant 3: Clipboard panel transitions to opacity 1 (@starting-style) & sepThumb aligns
+    // Invariant 3: Clipboard panel transitions to opacity 1 & sepThumb aligns
     const clipboardInvariant = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow;
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
       const blankBtn = Array.from(shadow?.querySelectorAll("button") ?? []).find(
         (el) => el.textContent === "空行",
       );
@@ -275,39 +248,61 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       const thumb = sepGroup?.firstElementChild;
       const panel = sepGroup?.closest("div")?.parentElement?.parentElement;
       if (!blankBtn || !thumb || !panel) {
-        return { visible: false, thumbAligned: false, opacity: "0", dx: 999, dw: 999 };
+        return { visible: false, thumbAligned: false };
       }
-      const opacity = getComputedStyle(panel).opacity;
-      const btnRect = blankBtn.getBoundingClientRect();
-      const thumbRect = thumb.getBoundingClientRect();
-      const dx = Math.abs(thumbRect.left - btnRect.left);
-      const dw = Math.abs(thumbRect.width - btnRect.width);
+      const bRect = blankBtn.getBoundingClientRect();
+      const thRect = thumb.getBoundingClientRect();
       return {
-        visible: opacity === "1",
-        thumbAligned: dx <= 1 && dw <= 1,
-        opacity,
-        dx,
-        dw,
+        visible: getComputedStyle(panel).opacity === "1",
+        thumbAligned:
+          Math.abs(thRect.left - bRect.left) <= 1 && Math.abs(thRect.width - bRect.width) <= 1,
       };
     });
-    expect(clipboardInvariant.visible, `clipboard opacity=${clipboardInvariant.opacity}`).toBe(
-      true,
-    );
-    expect(
-      clipboardInvariant.thumbAligned,
-      `sepThumb mismatch dx=${clipboardInvariant.dx}, dw=${clipboardInvariant.dw}`,
-    ).toBe(true);
+    expect(clipboardInvariant.visible).toBe(true);
+    expect(clipboardInvariant.thumbAligned).toBe(true);
 
-    // Invariant 4: Escape closes the clipboard panel cleanly
+    // Invariant 4: Keyboard Enter selects a clip card, and Escape closes the clipboard panel
+    const selectedByKeyboard = await page.evaluate(() => {
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const card = shadow?.querySelector<HTMLElement>('[role="button"][tabindex="0"]');
+      if (!card) {
+        return false;
+      }
+      card.focus();
+      card.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      return true;
+    });
+    expect(selectedByKeyboard).toBe(true);
+    await page.waitForTimeout(100);
+    const hasBatchButton = await page.evaluate(() => {
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      return Array.from(shadow?.querySelectorAll("button") ?? []).some((el) =>
+        (el.textContent ?? "").includes("まとめてコピー"),
+      );
+    });
+    expect(hasBatchButton).toBe(true);
+
     await page.keyboard.press("Escape");
     await page.waitForTimeout(160);
     const clipboardClosed = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as { mojisnapShadow?: ShadowRoot }).mojisnapShadow;
+      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
       return !Array.from(shadow?.querySelectorAll("button") ?? []).some(
         (el) => el.textContent === "空行",
       );
     });
     expect(clipboardClosed).toBe(true);
+
+    // Invariant 5: Escape while panel is closed cancels the active in-flight OCR job
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(120);
+    const cancelSent = await page.evaluate(() => {
+      const msgs = (globalThis as unknown as E2eGlobal).mojisnapSentMsgs;
+      return msgs.some(
+        (m) =>
+          typeof m === "object" && m !== null && (m as { type?: string }).type === "ocr:cancel",
+      );
+    });
+    expect(cancelSent).toBe(true);
   } finally {
     await context.close();
     await fixture.close();

@@ -2,7 +2,7 @@ import { just, nothing, type Maybe } from "../../../../shared/model";
 import { ALLOWED_ASSET_HOSTS, type OcrAssetSpec } from "../../config/assets";
 
 const CACHE_DIR_NAME = "mojisnap-ndlocr-v2";
-const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
+export const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
 const MAX_ASSET_BYTES = 80 * 1024 * 1024;
 const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]+$/u;
 

@@ -1,3 +1,4 @@
+import { isRecord } from "../../../shared/lib/guard";
 import {
   asJobId,
   clampRatio,
@@ -11,10 +12,6 @@ export interface RunningJob {
   readonly status: string;
   readonly progress: Ratio;
   readonly thumb: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && Boolean(value);
 }
 
 export function parseRunningJobs(raw: unknown): readonly RunningJob[] {

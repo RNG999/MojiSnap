@@ -17,46 +17,124 @@ function pred(text: string, geo = 0.96, min = 0.9): ParseqPrediction {
 }
 
 describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
-  it("uses parseq30 directly for short high-confidence lines", async () => {
-    const calls: ParseqModelKey[] = [];
-    const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+  it("routes by aspect ratio (<=13 -> parseq30, >13 -> parseq50, >36 -> parseq100) including vertical lines", async () => {
+    // Short horizontal (aspect 6 <= 13) -> parseq30
+    const cShort: ParseqModelKey[] = [];
+    const rShort = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ modelKey }) => {
-        calls.push(modelKey);
+        cShort.push(modelKey);
         return ok(pred("短い行"));
       },
       CheckAbort: async () => undefined,
     });
-    expect(res).toEqual(ok("短い行"));
-    expect(calls).toEqual(["parseq30"]);
-  });
+    expect(rShort).toEqual(ok("短い行"));
+    expect(cShort).toEqual(["parseq30"]);
 
-  it("escalates from parseq30 to parseq50 when charCount >= 22 and degrades gracefully on offline error", async () => {
-    const long25 = "あ".repeat(25);
-    const calls: ParseqModelKey[] = [];
-    const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    // Medium vertical (aspect 300/20 = 15 > 13) -> parseq50 -> escalates to parseq100 when >= 45 chars
+    const long46 = "あ".repeat(46);
+    const cMed: ParseqModelKey[] = [];
+    const rMed = await interpretAsync(recognizeLineProgram(makeBox(20, 300), true, false), {
       RunParseq: async ({ modelKey }) => {
-        calls.push(modelKey);
-        if (modelKey === "parseq30") {
-          return ok(pred(long25));
-        }
-        return err("offline");
+        cMed.push(modelKey);
+        return modelKey === "parseq50" ? ok(pred(long46)) : ok(pred("確定長文"));
       },
       CheckAbort: async () => undefined,
     });
-    expect(res).toEqual(ok(long25));
-    expect(calls).toEqual(["parseq30", "parseq50"]);
+    expect(rMed).toEqual(ok("確定長文"));
+    expect(cMed).toEqual(["parseq50", "parseq100"]);
+
+    // Very wide (aspect 740/20 = 37 > 36) -> parseq100 directly
+    const cWide: ParseqModelKey[] = [];
+    const rWide = await interpretAsync(recognizeLineProgram(makeBox(740, 20), false, false), {
+      RunParseq: async ({ modelKey }) => {
+        cWide.push(modelKey);
+        return ok(pred("超長文"));
+      },
+      CheckAbort: async () => undefined,
+    });
+    expect(rWide).toEqual(ok("超長文"));
+    expect(cWide).toEqual(["parseq100"]);
+
+    // Primary error propagates cleanly
+    const rErr = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+      RunParseq: async () => err("model load failed"),
+      CheckAbort: async () => undefined,
+    });
+    expect(rErr).toEqual(err("model load failed"));
   });
 
-  it("triggers selective TTA contrast normalization on low confidence and keeps better candidate", async () => {
+  it("escalates parseq30 -> parseq50 -> parseq100 and degrades gracefully on offline error", async () => {
+    const long25 = "あ".repeat(25);
+    const callsOffline: ParseqModelKey[] = [];
+    const resOffline = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+      RunParseq: async ({ modelKey }) => {
+        callsOffline.push(modelKey);
+        return modelKey === "parseq30" ? ok(pred(long25)) : err("offline");
+      },
+      CheckAbort: async () => undefined,
+    });
+    expect(resOffline).toEqual(ok(long25));
+    expect(callsOffline).toEqual(["parseq30", "parseq50"]);
+
+    const long46 = "い".repeat(46);
+    const calls3Stage: ParseqModelKey[] = [];
+    const res3Stage = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+      RunParseq: async ({ modelKey }) => {
+        calls3Stage.push(modelKey);
+        if (modelKey === "parseq30") {
+          return ok(pred(long25));
+        }
+        if (modelKey === "parseq50") {
+          return ok(pred(long46));
+        }
+        return ok(pred("100結果"));
+      },
+      CheckAbort: async () => undefined,
+    });
+    expect(res3Stage).toEqual(ok("100結果"));
+    expect(calls3Stage).toEqual(["parseq30", "parseq50", "parseq100"]);
+  });
+
+  it("runs selective TTA stages (contrast -> wide pad -> wider model fallback) and keeps best candidate", async () => {
+    // Stage 1 recovers immediately
     const modes: boolean[] = [];
-    const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const r1 = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ normalizeContrast }) => {
         modes.push(normalizeContrast);
         return normalizeContrast ? ok(pred("改善済み", 0.97, 0.92)) : ok(pred("曖昧", 0.7, 0.4));
       },
       CheckAbort: async () => undefined,
     });
-    expect(res).toEqual(ok("改善済み"));
+    expect(r1).toEqual(ok("改善済み"));
     expect(modes).toEqual([false, true]);
+
+    // Stage 1 & 2 stay low confidence -> Stage 3 falls back from parseq30 to parseq50 (aspect 6 >= 5)
+    const trace: string[] = [];
+    const r3 = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+      RunParseq: async ({ modelKey, pad, normalizeContrast }) => {
+        trace.push(`${modelKey}:p${pad}:n${normalizeContrast ? 1 : 0}`);
+        if (modelKey === "parseq50") {
+          return ok(pred("幅広確定", 0.96, 0.9));
+        }
+        return ok(pred("低確信", 0.7, 0.4));
+      },
+      CheckAbort: async () => undefined,
+    });
+    expect(r3).toEqual(ok("幅広確定"));
+    expect(trace).toEqual(["parseq30:p2:n0", "parseq30:p2:n1", "parseq30:p5:n0", "parseq50:p2:n0"]);
+
+    // Stage 3 fallback from parseq50 to parseq100 when aspect >= 18
+    const trace50: ParseqModelKey[] = [];
+    const r50 = await interpretAsync(recognizeLineProgram(makeBox(400, 20), false, false), {
+      RunParseq: async ({ modelKey }) => {
+        trace50.push(modelKey);
+        return modelKey === "parseq100"
+          ? ok(pred("100確定", 0.95, 0.9))
+          : ok(pred("低確信", 0.65, 0.4));
+      },
+      CheckAbort: async () => undefined,
+    });
+    expect(r50).toEqual(ok("100確定"));
+    expect(trace50).toEqual(["parseq50", "parseq50", "parseq50", "parseq100"]);
   });
 });

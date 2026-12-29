@@ -1,3 +1,4 @@
+import { isRecord } from "../../../shared/lib/guard";
 import { asClipId, toSafeImageDataUrl, type ClipId } from "../../../shared/model";
 
 export interface ClipItem {
@@ -5,10 +6,6 @@ export interface ClipItem {
   readonly text: string;
   readonly thumb: string;
   readonly createdAt: number;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && Boolean(value);
 }
 
 export function parseClipItems(raw: unknown): readonly ClipItem[] {

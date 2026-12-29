@@ -1,3 +1,4 @@
+import { median } from "../../../../shared/lib/math";
 import { fromUndefined, maybe, type Maybe } from "../../../../shared/model";
 import type { RecognizedLine } from "../../model/types";
 import { sanitizeOcrText } from "../sanitize/text";
@@ -20,14 +21,6 @@ const SOFT_HYPHEN_END_RE = /[A-Za-z]-$/u;
 const LOWER_ASCII_START_RE = /^[a-z]/u;
 const ASCII_WORD_END_RE = /[A-Za-z0-9,.;:!?)]$/u;
 const ASCII_WORD_START_RE = /^[A-Za-z0-9(]/u;
-
-function median(values: readonly number[], fallback: number): number {
-  if (values.length === 0) {
-    return fallback;
-  }
-  const sorted = values.toSorted((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] || fallback;
-}
 
 function isBodyLineClass(className?: string): boolean {
   return !className || className === "line_main";
