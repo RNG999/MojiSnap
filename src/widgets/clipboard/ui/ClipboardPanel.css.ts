@@ -345,6 +345,11 @@ export const orderBadgeSelected = style({
   background: vars.color.accent.solid,
   borderColor: vars.color.accent.solid,
   color: vars.color.text.inverse,
+  ":hover": {
+    background: vars.color.accent.hover,
+    borderColor: vars.color.accent.hover,
+    color: vars.color.text.inverse,
+  },
 });
 
 export const thumb = style({
