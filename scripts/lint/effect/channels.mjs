@@ -2,7 +2,6 @@ import { walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter } from "../shared/config.mjs";
 
 const reportStorageExceptions = createExceptionFilter(import.meta.url);
-const CHROME_MESSAGE_NS = new Set(["runtime", "tabs"]);
 const SENDER_GUARDS = new Set(["isOwnExtensionSender", "isOffscreenSender"]);
 
 function isMemberChain(node, parts) {
@@ -22,20 +21,9 @@ function isMemberChain(node, parts) {
 }
 
 function isChromeSendMessage(callee) {
-  if (
-    callee?.type !== "MemberExpression" ||
-    callee.property?.type !== "Identifier" ||
-    callee.property.name !== "sendMessage"
-  ) {
-    return false;
-  }
-  const obj = callee.object;
   return (
-    obj?.type === "MemberExpression" &&
-    obj.object?.type === "Identifier" &&
-    obj.object.name === "chrome" &&
-    obj.property?.type === "Identifier" &&
-    CHROME_MESSAGE_NS.has(obj.property.name)
+    isMemberChain(callee, ["chrome", "runtime", "sendMessage"]) ||
+    isMemberChain(callee, ["chrome", "tabs", "sendMessage"])
   );
 }
 

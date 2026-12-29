@@ -82,6 +82,11 @@ function checkConfigFile(full, errors) {
       );
       continue;
     }
+    for (const key of Object.keys(value ?? {})) {
+      if (key !== "paths") {
+        errors.push(`${rel} [${sectionName}]: disallowed key "${key}" (only "paths" is allowed)`);
+      }
+    }
     validatePathList(rel, sectionName, value?.paths, errors);
   }
 }

@@ -37,20 +37,10 @@ function parseArrayItems(inner, filePath, lineNo) {
 }
 
 function resolveSectionHeader(root, trimmed) {
-  const arrayTableMatch = /^\[\[([a-z][a-z0-9_]*)\]\]$/u.exec(trimmed);
-  if (arrayTableMatch) {
-    const key = arrayTableMatch[1];
-    if (!Array.isArray(root[key])) {
-      root[key] = [];
-    }
-    const entry = {};
-    root[key].push(entry);
-    return entry;
-  }
   const tableMatch = /^\[([a-z][a-z0-9_]*)\]$/u.exec(trimmed);
   if (tableMatch) {
     const key = tableMatch[1];
-    if (!root[key] || Array.isArray(root[key])) {
+    if (!root[key]) {
       root[key] = {};
     }
     return root[key];
