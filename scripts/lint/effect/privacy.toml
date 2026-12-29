@@ -1,0 +1,4 @@
+# Noninterference boundary: only verified asset fetcher may call GET-only fetch() with credentials: "omit"
+
+[options]
+allowed_fetch_files = ["src/entities/ocr/api/cache/opfs.ts"]

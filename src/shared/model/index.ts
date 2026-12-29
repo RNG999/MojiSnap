@@ -1,4 +1,12 @@
-export { asClipId, asJobId, type Brand, type ClipId, type JobId } from "./brand";
+export {
+  asClipId,
+  asDevicePx,
+  asJobId,
+  type Brand,
+  type ClipId,
+  type DevicePx,
+  type JobId,
+} from "./brand";
 export { needing, type Coeffect } from "./coeffect";
 export {
   composeWire,
@@ -32,7 +40,7 @@ export {
   nothing,
   type Maybe,
 } from "./maybe";
-export { isValidRect, type Rect } from "./rect";
+export { isValidRect, scaleCssRectToDevice, type DeviceRect, type Rect } from "./rect";
 export {
   clampRatio,
   ONE_RATIO,

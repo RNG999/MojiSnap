@@ -1,8 +1,18 @@
+import { asDevicePx, type DevicePx } from "./brand";
+import { just, nothing, type Maybe } from "./maybe";
+
 export interface Rect {
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+export interface DeviceRect {
+  readonly x: DevicePx;
+  readonly y: DevicePx;
+  readonly width: DevicePx;
+  readonly height: DevicePx;
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -24,4 +34,26 @@ export function isValidRect(raw: unknown): raw is Rect {
     isFiniteNumber(raw.height) &&
     raw.height > 0
   );
+}
+
+/** CSS px 座標を DPR スケーリングで物理 px（DeviceRect）へ変換し、画像境界内へ収める */
+export function scaleCssRectToDevice(
+  rect: Rect,
+  dpr: number,
+  bounds: { readonly width: number; readonly height: number },
+): Maybe<DeviceRect> {
+  const scale = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  const x = Math.max(0, Math.round(rect.x * scale));
+  const y = Math.max(0, Math.round(rect.y * scale));
+  const width = Math.min(bounds.width - x, Math.round(rect.width * scale));
+  const height = Math.min(bounds.height - y, Math.round(rect.height * scale));
+  if (width <= 0 || height <= 0) {
+    return nothing();
+  }
+  return just({
+    x: asDevicePx(x),
+    y: asDevicePx(y),
+    width: asDevicePx(width),
+    height: asDevicePx(height),
+  });
 }
