@@ -151,6 +151,9 @@ jobs:
       - name: Check release bundle
         run: pnpm run check:release
 
+      - name: Install Japanese fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install chromium
 
