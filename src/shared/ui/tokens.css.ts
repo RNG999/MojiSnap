@@ -10,7 +10,6 @@ const PALETTE = {
   gray5: "24 24 27",
   gray6: "9 10 14",
   blue: "96 165 250",
-  amber: "250 204 21",
   red1: "248 113 113",
   red2: "239 68 68",
 } as const;
@@ -58,8 +57,8 @@ const THEME_VALUES = {
       focus: rgb(PALETTE.blue, 0.85),
     },
     highlight: {
-      bg: rgb(PALETTE.amber, 0.92),
-      fg: rgb(PALETTE.gray6),
+      bg: rgb(PALETTE.blue, 0.3),
+      fg: rgb(PALETTE.white),
     },
     danger: {
       fg: rgb(PALETTE.red1),
