@@ -16,7 +16,8 @@ import { maybe } from "../../../shared/model";
 import { createContentInterpreter, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
-import { resolveKeydownMsg, updateContent } from "../../model/content/update";
+import { keydownToMsg } from "../../model/content/keymap";
+import { updateContent } from "../../model/content/update";
 import type { BgToContentMsg } from "../../model/messages";
 import { ContentApp } from "./ContentApp";
 
@@ -122,7 +123,7 @@ function bindGlobalKeydown(
       const hasModifier = e.metaKey || e.ctrlKey || e.altKey;
       const isEditing =
         isEditableElement(shadow.activeElement) || isEditableElement(document.activeElement);
-      const msg = resolveKeydownMsg(program.getState(), e.key, hasModifier, isEditing);
+      const msg = keydownToMsg(program.getState(), e.key, hasModifier, isEditing);
       maybe(
         undefined,
         (action) => {

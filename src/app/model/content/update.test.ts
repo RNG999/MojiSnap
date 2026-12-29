@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
 import { asClipId, asJobId, clampRatio, just, nothing } from "../../../shared/model";
+import { keydownToMsg } from "./keymap";
 import { INITIAL_CONTENT_MODEL } from "./state";
-import { resolveKeydownMsg, updateContent } from "./update";
+import { updateContent } from "./update";
 
 const c1 = asClipId("clip-1");
 const j1 = asJobId("job-1");
@@ -218,52 +219,48 @@ describe("TEA updateContent", () => {
 
   it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job states", () => {
     const [ov] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenOverlay" });
-    expect(resolveKeydownMsg(ov, "Escape", false)).toEqual(just({ kind: "CloseOverlay" }));
-    expect(resolveKeydownMsg(ov, "v", false)).toEqual(just({ kind: "ChangeDir", dir: "h" }));
-    expect(resolveKeydownMsg(ov, "c", false)).toEqual(just({ kind: "OpenClipboard" }));
-    expect(resolveKeydownMsg(ov, "c", true)).toEqual(nothing());
+    expect(keydownToMsg(ov, "Escape", false)).toEqual(just({ kind: "CloseOverlay" }));
+    expect(keydownToMsg(ov, "v", false)).toEqual(just({ kind: "ChangeDir", dir: "h" }));
+    expect(keydownToMsg(ov, "c", false)).toEqual(just({ kind: "OpenClipboard" }));
+    expect(keydownToMsg(ov, "c", true)).toEqual(nothing());
 
     const [ovPanel] = updateContent(ov, { kind: "OverlayTogglePanel" });
-    expect(resolveKeydownMsg(ovPanel, "Escape", false)).toEqual(
-      just({ kind: "OverlayTogglePanel" }),
-    );
+    expect(keydownToMsg(ovPanel, "Escape", false)).toEqual(just({ kind: "OverlayTogglePanel" }));
 
     const [cb] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
       { kind: "OpenClipboard" },
     );
-    expect(resolveKeydownMsg(cb, "ArrowDown", false)).toEqual(
+    expect(keydownToMsg(cb, "ArrowDown", false)).toEqual(
       just({ kind: "ClipboardMoveFocus", delta: 1 }),
     );
-    expect(resolveKeydownMsg(cb, "ArrowUp", false, true)).toEqual(
+    expect(keydownToMsg(cb, "ArrowUp", false, true)).toEqual(
       just({ kind: "ClipboardMoveFocus", delta: -1 }),
     );
-    expect(resolveKeydownMsg(cb, "Enter", false)).toEqual(nothing());
+    expect(keydownToMsg(cb, "Enter", false)).toEqual(nothing());
     const [cbFocused] = updateContent(cb, { kind: "ClipboardMoveFocus", delta: 1 });
-    expect(resolveKeydownMsg(cbFocused, "Enter", false)).toEqual(
+    expect(keydownToMsg(cbFocused, "Enter", false)).toEqual(
       just({ kind: "ClipboardActivateFocused", mode: "copy" }),
     );
-    expect(resolveKeydownMsg(cbFocused, " ", false)).toEqual(
+    expect(keydownToMsg(cbFocused, " ", false)).toEqual(
       just({ kind: "ClipboardActivateFocused", mode: "select" }),
     );
-    expect(resolveKeydownMsg(cbFocused, " ", false, true)).toEqual(nothing());
-    expect(resolveKeydownMsg(cbFocused, "p", false)).toEqual(
+    expect(keydownToMsg(cbFocused, " ", false, true)).toEqual(nothing());
+    expect(keydownToMsg(cbFocused, "p", false)).toEqual(
       just({ kind: "ClipboardActivateFocused", mode: "preview" }),
     );
-    expect(resolveKeydownMsg(cbFocused, "p", false, true)).toEqual(nothing());
+    expect(keydownToMsg(cbFocused, "p", false, true)).toEqual(nothing());
     const [cbSel] = updateContent(cbFocused, { kind: "ClipboardActivateFocused", mode: "select" });
-    expect(resolveKeydownMsg(cbSel, "Enter", false)).toEqual(just({ kind: "ClipboardBatchCopy" }));
+    expect(keydownToMsg(cbSel, "Enter", false)).toEqual(just({ kind: "ClipboardBatchCopy" }));
     expect(updateContent(cbFocused, { kind: "ClipboardActivateFocused", mode: "copy" })[1]).toEqual(
       [{ kind: "CopyClipItem", id: c1, text: "hello" }],
     );
-    expect(resolveKeydownMsg(cb, "s", false)).toEqual(just({ kind: "OpenOverlay" }));
-    expect(resolveKeydownMsg(cb, "s", false, true)).toEqual(nothing());
-    expect(resolveKeydownMsg(cb, "/", false)).toEqual(just({ kind: "ClipboardFocusSearch" }));
-    expect(resolveKeydownMsg(cb, "/", false, true)).toEqual(nothing());
-    expect(resolveKeydownMsg(cb, "Escape", false)).toEqual(just({ kind: "CloseClipboard" }));
-    expect(resolveKeydownMsg(cb, "Escape", false, true)).toEqual(
-      just({ kind: "ClipboardBlurSearch" }),
-    );
+    expect(keydownToMsg(cb, "s", false)).toEqual(just({ kind: "OpenOverlay" }));
+    expect(keydownToMsg(cb, "s", false, true)).toEqual(nothing());
+    expect(keydownToMsg(cb, "/", false)).toEqual(just({ kind: "ClipboardFocusSearch" }));
+    expect(keydownToMsg(cb, "/", false, true)).toEqual(nothing());
+    expect(keydownToMsg(cb, "Escape", false)).toEqual(just({ kind: "CloseClipboard" }));
+    expect(keydownToMsg(cb, "Escape", false, true)).toEqual(just({ kind: "ClipboardBlurSearch" }));
     expect(updateContent(cb, { kind: "ClipboardFocusSearch" })[1]).toEqual([
       { kind: "FocusClipboardSearch" },
     ]);
@@ -271,20 +268,16 @@ describe("TEA updateContent", () => {
       { kind: "BlurClipboardSearch" },
     ]);
     const [cbSearch] = updateContent(cb, { kind: "ClipboardSearchChanged", query: "猫" });
-    expect(resolveKeydownMsg(cbSearch, "Escape", false, true)).toEqual(
+    expect(keydownToMsg(cbSearch, "Escape", false, true)).toEqual(
       just({ kind: "ClipboardClearSearch" }),
     );
     const [cbCleared] = updateContent(cbSearch, { kind: "ClipboardClearSearch" });
     expect(cbCleared.panel.kind === "clipboard" && cbCleared.panel.searchQuery).toBe("");
     const [cbPrev] = updateContent(cbSearch, { kind: "ClipboardTogglePreview", id: c1 });
-    expect(resolveKeydownMsg(cbPrev, "Escape", false)).toEqual(
-      just({ kind: "ClipboardClosePreview" }),
-    );
+    expect(keydownToMsg(cbPrev, "Escape", false)).toEqual(just({ kind: "ClipboardClosePreview" }));
     const [cbZoom] = updateContent(cbPrev, { kind: "ClipboardZoom", src: "img" });
-    expect(resolveKeydownMsg(cbZoom, "Escape", false)).toEqual(
-      just({ kind: "ClipboardCloseZoom" }),
-    );
-    expect(resolveKeydownMsg(cbZoom, "s", false)).toEqual(nothing());
+    expect(keydownToMsg(cbZoom, "Escape", false)).toEqual(just({ kind: "ClipboardCloseZoom" }));
+    expect(keydownToMsg(cbZoom, "s", false)).toEqual(nothing());
 
     const [active] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "CleanPaintReady",
@@ -292,9 +285,7 @@ describe("TEA updateContent", () => {
       rect: { x: 0, y: 0, width: 40, height: 40 },
       overlapsToast: false,
     });
-    expect(resolveKeydownMsg(active, "Escape", false)).toEqual(
-      just({ kind: "CancelLatestActiveJob" }),
-    );
-    expect(resolveKeydownMsg(INITIAL_CONTENT_MODEL, "Escape", false)).toEqual(nothing());
+    expect(keydownToMsg(active, "Escape", false)).toEqual(just({ kind: "CancelLatestActiveJob" }));
+    expect(keydownToMsg(INITIAL_CONTENT_MODEL, "Escape", false)).toEqual(nothing());
   });
 });

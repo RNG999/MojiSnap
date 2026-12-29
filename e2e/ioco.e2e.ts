@@ -5,7 +5,8 @@ import path from "node:path";
 import { chromium, expect, test } from "@playwright/test";
 import type { ContentMsg } from "../src/app/model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/app/model/content/state";
-import { resolveKeydownMsg, updateContent } from "../src/app/model/content/update";
+import { keydownToMsg } from "../src/app/model/content/keymap";
+import { updateContent } from "../src/app/model/content/update";
 import { maybe } from "../src/shared/model";
 
 const DIST_DIR = path.resolve("dist");
@@ -47,11 +48,7 @@ function stepSpecModel(model: ContentModel, input: IocoInput): ContentModel {
     };
     return updateContent(model, msgMap[input.type])[0];
   }
-  return maybe(
-    model,
-    (msg) => updateContent(model, msg)[0],
-    resolveKeydownMsg(model, input.key, false),
-  );
+  return maybe(model, (msg) => updateContent(model, msg)[0], keydownToMsg(model, input.key, false));
 }
 
 function startBlankServer(): Promise<{

@@ -1,4 +1,5 @@
 import {
+  filterClips,
   getVisibleClips,
   tokenizeSearchQuery,
   type ClipItem,
@@ -91,7 +92,7 @@ function deriveClipboardView(
 ) {
   const orderedItems = getVisibleClips(items, "");
   const hasSearchTokens = tokenizeSearchQuery(searchQuery).length > 0;
-  const visibleItems = hasSearchTokens ? getVisibleClips(items, searchQuery) : orderedItems;
+  const visibleItems = hasSearchTokens ? filterClips(orderedItems, searchQuery) : orderedItems;
   const validIds = new Set(orderedItems.map((it) => it.id));
   const activeSelectedIds = selectedIds.filter((id) => validIds.has(id));
   const orderMap = new Map<ClipId, number>();

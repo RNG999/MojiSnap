@@ -1,16 +1,5 @@
-import { DIR_MODES } from "../../../entities/ocr";
 import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
-import {
-  fromMaybe,
-  just,
-  matchKind,
-  maybe,
-  noCmd,
-  nothing,
-  withCmds,
-  type Maybe,
-  type Transition,
-} from "../../../shared/model";
+import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
 import {
   activateFocusedClip,
   batchCopyClipboard,
@@ -27,6 +16,7 @@ import {
   markClipboardBatchCopied,
   markClipboardCopiedOne,
   moveClipboardFocus,
+  reconcileFocusedId,
   setClipboardSearch,
   startDeleteClip,
   toggleClipboardPreview,
@@ -75,7 +65,22 @@ export function updateContent(
         runningJobs: fromMaybe(model.runningJobs, runningJobs),
       }),
 
-    ClipsChanged: ({ items }) => noCmd({ ...model, clips: items }),
+    ClipsChanged: ({ items }) =>
+      noCmd({
+        ...model,
+        clips: items,
+        panel:
+          model.panel.kind === "clipboard"
+            ? {
+                ...model.panel,
+                focusedId: reconcileFocusedId(
+                  items,
+                  model.panel.searchQuery,
+                  model.panel.focusedId,
+                ),
+              }
+            : model.panel,
+      }),
 
     CopySepChanged: ({ copySepId }) => noCmd({ ...model, copySepId }),
 
@@ -193,125 +198,5 @@ export function updateContent(
     ToastRemoved: ({ id }) => removeToast(model, id),
 
     ClickOkToast: ({ id }) => clickOkToast(model, id),
-  });
-}
-
-function resolveOverlayKey(
-  key: string,
-  hasModifier: boolean,
-  panel: Extract<ContentModel["panel"], { readonly kind: "overlay" }>,
-  dir: ContentModel["dir"],
-): Maybe<ContentMsg> {
-  if (key === "Escape") {
-    return just(panel.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
-  }
-  if (panel.drag.kind === "dragging" || hasModifier) {
-    return nothing();
-  }
-  const lower = key.toLowerCase();
-  if (lower === "v") {
-    const idx = DIR_MODES.findIndex((m) => m.id === dir);
-    const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length]?.id ?? "auto";
-    return just({ kind: "ChangeDir", dir: nextDir });
-  }
-  if (lower === "c") {
-    return just({ kind: "OpenClipboard" });
-  }
-  return nothing();
-}
-
-function resolveClipboardEscapeFallback(
-  searchQuery: string,
-  isEditing: boolean,
-): Maybe<ContentMsg> {
-  if (searchQuery.length > 0) {
-    return just({ kind: "ClipboardClearSearch" });
-  }
-  return just(isEditing ? { kind: "ClipboardBlurSearch" } : { kind: "CloseClipboard" });
-}
-
-function resolveClipboardNavKey(
-  key: string,
-  panel: Extract<ContentModel["panel"], { readonly kind: "clipboard" }>,
-): Maybe<ContentMsg> {
-  if (key === "ArrowDown") {
-    return just({ kind: "ClipboardMoveFocus", delta: 1 });
-  }
-  if (key === "ArrowUp") {
-    return just({ kind: "ClipboardMoveFocus", delta: -1 });
-  }
-  if (key === "Enter") {
-    if (panel.selectedIds.length > 0) {
-      return just({ kind: "ClipboardBatchCopy" });
-    }
-    return panel.focusedId.kind === "just"
-      ? just({ kind: "ClipboardActivateFocused", mode: "copy" })
-      : nothing();
-  }
-  return nothing();
-}
-
-function resolveClipboardKey(
-  key: string,
-  hasModifier: boolean,
-  panel: Extract<ContentModel["panel"], { readonly kind: "clipboard" }>,
-  isEditing: boolean,
-  hasSearchInput: boolean,
-): Maybe<ContentMsg> {
-  if (key === "Escape") {
-    const closeOrClearSearch = resolveClipboardEscapeFallback(panel.searchQuery, isEditing);
-    return maybe<string, Maybe<ContentMsg>>(
-      maybe<string, Maybe<ContentMsg>>(
-        closeOrClearSearch,
-        () => just({ kind: "ClipboardClosePreview" }),
-        panel.previewId,
-      ),
-      () => just({ kind: "ClipboardCloseZoom" }),
-      panel.zoomedThumbnail,
-    );
-  }
-  if (panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {
-    return nothing();
-  }
-  const nav = resolveClipboardNavKey(key, panel);
-  if (nav.kind === "just" || isEditing) {
-    return nav;
-  }
-  if (key === " " && panel.focusedId.kind === "just") {
-    return just({ kind: "ClipboardActivateFocused", mode: "select" });
-  }
-  const lower = key.toLowerCase();
-  if (lower === "p" && panel.focusedId.kind === "just") {
-    return just({ kind: "ClipboardActivateFocused", mode: "preview" });
-  }
-  if (lower === "s") {
-    return just({ kind: "OpenOverlay" });
-  }
-  if (key === "/" && hasSearchInput) {
-    return just({ kind: "ClipboardFocusSearch" });
-  }
-  return nothing();
-}
-
-export function resolveKeydownMsg(
-  model: ContentModel,
-  key: string,
-  hasModifier: boolean,
-  isEditing = false,
-): Maybe<ContentMsg> {
-  return matchKind(model.panel, {
-    overlay: (panel) => resolveOverlayKey(key, hasModifier, panel, model.dir),
-    clipboard: (panel) =>
-      resolveClipboardKey(
-        key,
-        hasModifier,
-        panel,
-        isEditing,
-        model.clips.length > 0 || panel.searchQuery.length > 0,
-      ),
-    closed: () =>
-      key === "Escape" && Object.values(model.activeJobs).some((j) => !j.cancelled)
-        ? just({ kind: "CancelLatestActiveJob" })
-        : nothing(),
   });
 }
