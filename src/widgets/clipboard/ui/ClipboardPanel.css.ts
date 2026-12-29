@@ -1,7 +1,5 @@
-import { createVar, style } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 import { animation, backdropIn, thinScrollbar, transitions, vars } from "../../../shared/ui";
-
-export const sepPadVar = createVar();
 
 export const anchor = style({
   position: "fixed",
@@ -511,60 +509,6 @@ export const sepLabel = style({
   fontSize: vars.font.size.xs,
   fontWeight: 500,
   color: vars.color.text.muted,
-});
-
-export const sepGroup = style({
-  position: "relative",
-  display: "inline-flex",
-  vars: { [sepPadVar]: "2px" },
-  padding: sepPadVar,
-  borderRadius: vars.radius.md,
-  background: vars.color.tint.base,
-});
-
-export const sepThumb = style({
-  position: "absolute",
-  top: sepPadVar,
-  bottom: sepPadVar,
-  left: sepPadVar,
-  borderRadius: vars.radius.sm,
-  background: vars.color.accent.solid,
-  pointerEvents: "none",
-  zIndex: 0,
-});
-
-export const sepThumbReady = style({
-  transition: transitions([
-    ["transform", "slow", "out"],
-    ["width", "slow", "out"],
-  ]),
-});
-
-export const sepBtn = style({
-  position: "relative",
-  zIndex: 1,
-  flex: 1,
-  padding: "4px 12px",
-  borderRadius: vars.radius.sm,
-  fontSize: vars.font.size.xs,
-  fontWeight: 600,
-  whiteSpace: "nowrap",
-  color: vars.color.text.muted,
-  cursor: "pointer",
-  transition: transitions([["color", "fast"]]),
-  ":hover": {
-    color: vars.color.text.primary,
-  },
-  ":focus-visible": {
-    outlineOffset: "-2px",
-  },
-});
-
-export const sepBtnActive = style({
-  color: vars.color.text.inverse,
-  ":hover": {
-    color: vars.color.text.inverse,
-  },
 });
 
 export const footActions = style({

@@ -1,7 +1,7 @@
 import { Check, Layers } from "lucide-react";
 import { COPY_SEPS, type CopySepId } from "../../../entities/clip";
 import { maybe, type Maybe } from "../../../shared/model";
-import { Button, vars } from "../../../shared/ui";
+import { Button, Icon, SegmentedControl } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipboardFooterProps {
@@ -21,38 +21,19 @@ export function ClipboardFooter({
   onClearSelection,
   onBatchCopy,
 }: ClipboardFooterProps) {
-  const activeIdx = Math.max(
-    0,
-    COPY_SEPS.findIndex((sep) => sep.id === copySepId),
-  );
   const copyLabel = selectedCount > 0 ? `まとめてコピー (${selectedCount}件)` : "まとめてコピー";
 
   return (
     <div className={styles.foot}>
       <div className={styles.sepRow}>
         <span className={styles.sepLabel}>区切り</span>
-        <div className={styles.sepGroup}>
-          <div
-            className={`${styles.sepThumb} ${styles.sepThumbReady}`}
-            style={{
-              width: `calc((100% - 2 * ${styles.sepPadVar}) / ${COPY_SEPS.length})`,
-              transform: `translateX(${activeIdx * 100}%)`,
-            }}
-          />
-          {COPY_SEPS.map((sep) => {
-            const active = sep.id === copySepId;
-            return (
-              <Button
-                key={sep.id}
-                aria-label={`区切り: ${sep.label}`}
-                onClick={() => onChangeCopySep(sep.id)}
-                className={active ? `${styles.sepBtn} ${styles.sepBtnActive}` : styles.sepBtn}
-              >
-                {sep.label}
-              </Button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          options={COPY_SEPS}
+          value={copySepId}
+          ariaLabelPrefix="区切り"
+          size="sm"
+          onChange={onChangeCopySep}
+        />
       </div>
 
       <div className={styles.footActions}>
@@ -72,12 +53,12 @@ export function ClipboardFooter({
         >
           {maybe(
             <>
-              <Layers size={16} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={Layers} size={16} />
               <span>{copyLabel}</span>
             </>,
             (chars) => (
               <>
-                <Check size={16} strokeWidth={vars.icon.stroke.bold} />
+                <Icon icon={Check} size={16} stroke="bold" />
                 <span>コピーしました · {chars}文字</span>
               </>
             ),

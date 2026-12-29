@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { matchKind } from "../../../shared/model";
-import { Button, ProgressRing, vars } from "../../../shared/ui";
+import { Button, Icon, ProgressRing, vars } from "../../../shared/ui";
 import type { ToastItem } from "../model/types";
 import * as styles from "./ToastStack.css";
 
@@ -109,7 +109,7 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
                 }}
                 className={styles.cancelBtn}
               >
-                <X size={14} strokeWidth={vars.icon.stroke.base} />
+                <Icon icon={X} size={14} />
               </Button>
             )}
           </div>

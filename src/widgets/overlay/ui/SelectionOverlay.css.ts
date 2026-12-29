@@ -1,4 +1,4 @@
-import { createVar, style } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 import { DOCK_ANCHOR_NAME } from "../../../shared/config";
 import { animation, backdropIn, transitions, vars } from "../../../shared/ui";
 
@@ -12,8 +12,6 @@ const LAYER = {
 const CORNER_SIZE = "10px";
 const CORNER_OFFSET = "-2px";
 const CORNER_STROKE = "2.5px";
-
-export const segPadVar = createVar();
 
 export const root = style({
   position: "fixed",
@@ -189,60 +187,6 @@ export const panelOpen = style({
   visibility: "visible",
   pointerEvents: "auto",
   transform: "translateY(0)",
-});
-
-export const seg = style({
-  position: "relative",
-  flex: 1,
-  display: "flex",
-  vars: { [segPadVar]: "3px" },
-  padding: segPadVar,
-  borderRadius: vars.radius.md,
-  background: vars.color.tint.base,
-});
-
-export const segThumb = style({
-  position: "absolute",
-  top: segPadVar,
-  bottom: segPadVar,
-  left: segPadVar,
-  borderRadius: vars.radius.sm,
-  background: vars.color.accent.solid,
-  pointerEvents: "none",
-  zIndex: 0,
-});
-
-export const segThumbReady = style({
-  transition: transitions([
-    ["transform", "slow", "out"],
-    ["width", "slow", "out"],
-  ]),
-});
-
-export const segBtn = style({
-  position: "relative",
-  zIndex: 1,
-  flex: 1,
-  padding: "8px 10px",
-  borderRadius: vars.radius.sm,
-  fontSize: vars.font.size.md,
-  fontWeight: 600,
-  color: vars.color.text.secondary,
-  cursor: "pointer",
-  transition: transitions([["color", "base"]]),
-  ":hover": {
-    color: vars.color.text.primary,
-  },
-  ":focus-visible": {
-    outlineOffset: "-2px",
-  },
-});
-
-export const segBtnActive = style({
-  color: vars.color.text.inverse,
-  ":hover": {
-    color: vars.color.text.inverse,
-  },
 });
 
 export const pill = style({

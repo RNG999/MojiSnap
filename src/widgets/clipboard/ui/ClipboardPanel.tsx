@@ -10,7 +10,7 @@ import {
   type JobId,
   type Maybe,
 } from "../../../shared/model";
-import { Button, vars } from "../../../shared/ui";
+import { Button, Icon } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 import { ClipCard } from "./ClipCard";
 import { ImageLightbox } from "./ImageLightbox";
@@ -108,7 +108,7 @@ export function ClipboardPanel({
         <div className={styles.head}>
           <div className={styles.headLeft}>
             <span className={styles.headIcon}>
-              <ClipboardList size={16} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={ClipboardList} size={16} />
             </span>
             <span className={styles.headTitle}>クリップボード</span>
             <span
@@ -131,7 +131,7 @@ export function ClipboardPanel({
               onClick={onStartOcr}
               className={styles.iconBtn}
             >
-              <ScanText size={16} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={ScanText} size={16} />
             </Button>
             <Button
               title="閉じる (Esc)"
@@ -139,7 +139,7 @@ export function ClipboardPanel({
               onClick={onClose}
               className={styles.iconBtn}
             >
-              <X size={16} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={X} size={16} />
             </Button>
           </div>
         </div>

@@ -1,4 +1,11 @@
 export { Button, type ButtonProps } from "./Button";
+export { Icon, type IconProps, type IconStroke } from "./Icon";
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from "./SegmentedControl";
+export { ZoomImage, type ZoomImageProps } from "./ZoomImage";
 export {
   animation,
   transitions,

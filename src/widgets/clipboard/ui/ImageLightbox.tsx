@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { Button, vars } from "../../../shared/ui";
+import { Button, Icon } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ImageLightboxProps {
@@ -24,7 +24,7 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
         }}
         className={styles.lightboxClose}
       >
-        <X size={18} strokeWidth={vars.icon.stroke.base} />
+        <Icon icon={X} size={18} />
       </Button>
       <img
         src={src}

@@ -1,6 +1,6 @@
 import { Check, Copy, X } from "lucide-react";
 import type { ClipItem } from "../../../entities/clip";
-import { Button, vars } from "../../../shared/ui";
+import { Button, Icon, ZoomImage } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface PreviewPaneProps {
@@ -27,9 +27,9 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
             className={styles.iconBtn}
           >
             {isCopied ? (
-              <Check size={16} strokeWidth={vars.icon.stroke.bold} />
+              <Icon icon={Check} size={16} stroke="bold" />
             ) : (
-              <Copy size={15} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={Copy} size={15} />
             )}
           </Button>
           <Button
@@ -38,23 +38,13 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
             onClick={onClose}
             className={styles.iconBtn}
           >
-            <X size={16} strokeWidth={vars.icon.stroke.base} />
+            <Icon icon={X} size={16} />
           </Button>
         </div>
       </div>
 
       <div className={styles.previewBody}>
-        {item.thumb && (
-          <img
-            src={item.thumb}
-            alt=""
-            title="クリックして拡大"
-            aria-label="画像を拡大"
-            draggable={false}
-            onClick={() => onZoom(item.thumb)}
-            className={styles.previewImg}
-          />
-        )}
+        {item.thumb && <ZoomImage src={item.thumb} onZoom={onZoom} className={styles.previewImg} />}
         <div className={styles.fullText}>{item.text}</div>
       </div>
     </div>

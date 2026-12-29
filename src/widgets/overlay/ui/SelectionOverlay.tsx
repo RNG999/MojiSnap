@@ -1,7 +1,7 @@
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
 import { DIR_MODES, type DirMode } from "../../../entities/ocr";
 import { just, maybe, nothing, type Maybe, type Rect } from "../../../shared/model";
-import { Button, vars } from "../../../shared/ui";
+import { Button, Icon, SegmentedControl, vars } from "../../../shared/ui";
 import * as styles from "./SelectionOverlay.css";
 
 export interface GuideState {
@@ -58,11 +58,7 @@ function DirectionIcon({ dir }: { readonly dir: DirMode }) {
       className={styles.dirIcon}
       style={{ transform: dir === "v" ? "rotate(90deg)" : "rotate(0deg)" }}
     >
-      {dir === "auto" ? (
-        <Compass size={18} strokeWidth={vars.icon.stroke.base} />
-      ) : (
-        <AlignLeft size={18} strokeWidth={vars.icon.stroke.base} />
-      )}
+      {dir === "auto" ? <Icon icon={Compass} size={18} /> : <Icon icon={AlignLeft} size={18} />}
     </span>
   );
 }
@@ -214,28 +210,14 @@ export function SelectionOverlay({
         className={cx(styles.dock, dragging, styles.dockHidden)}
       >
         <div className={cx(styles.panel, panelOpen, styles.panelOpen)}>
-          <div className={styles.seg}>
-            <div
-              className={`${styles.segThumb} ${styles.segThumbReady}`}
-              style={{
-                width: `calc((100% - 2 * ${styles.segPadVar}) / ${DIR_MODES.length})`,
-                transform: `translateX(${activeIdx * 100}%)`,
-              }}
-            />
-            {DIR_MODES.map((opt) => (
-              <Button
-                key={opt.id}
-                aria-label={`読み取りモード: ${opt.label}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onChangeDir(opt.id);
-                }}
-                className={cx(styles.segBtn, opt.id === dir, styles.segBtnActive)}
-              >
-                {opt.label}
-              </Button>
-            ))}
-          </div>
+          <SegmentedControl
+            options={DIR_MODES}
+            value={dir}
+            ariaLabelPrefix="読み取りモード"
+            size="md"
+            stopPropagation
+            onChange={onChangeDir}
+          />
         </div>
 
         <div className={cx(styles.pill, panelOpen, styles.pillOpen)}>
@@ -254,7 +236,7 @@ export function SelectionOverlay({
               className={styles.chevron}
               style={{ transform: panelOpen ? "rotate(180deg)" : "rotate(0deg)" }}
             >
-              <ChevronUp size={16} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={ChevronUp} size={16} />
             </span>
           </Button>
 
@@ -267,7 +249,7 @@ export function SelectionOverlay({
             }}
             className={styles.pillIconBtn}
           >
-            <ClipboardList size={18} strokeWidth={vars.icon.stroke.base} />
+            <Icon icon={ClipboardList} size={18} />
             {maybe(
               undefined,
               (text) => (
@@ -286,7 +268,7 @@ export function SelectionOverlay({
             }}
             className={styles.pillCloseBtn}
           >
-            <X size={18} strokeWidth={vars.icon.stroke.base} />
+            <Icon icon={X} size={18} />
           </Button>
         </div>
       </div>

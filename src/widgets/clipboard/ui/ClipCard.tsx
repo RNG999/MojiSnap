@@ -2,7 +2,7 @@ import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type ClipItem } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import type { ClipId } from "../../../shared/model";
-import { Button, vars } from "../../../shared/ui";
+import { Button, Icon, ZoomImage } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipCardProps {
@@ -60,18 +60,7 @@ export function ClipCard({
         </span>
 
         {item.thumb && (
-          <img
-            src={item.thumb}
-            alt=""
-            title="クリックして拡大"
-            aria-label="画像を拡大"
-            draggable={false}
-            onClick={(e) => {
-              e.stopPropagation();
-              onZoom(item.thumb);
-            }}
-            className={styles.thumb}
-          />
+          <ZoomImage src={item.thumb} stopPropagation onZoom={onZoom} className={styles.thumb} />
         )}
 
         <div className={styles.itemBody}>
@@ -107,7 +96,7 @@ export function ClipCard({
             }}
             className={isPreviewing ? styles.iconBtnActive : styles.iconBtn}
           >
-            <Eye size={15} strokeWidth={vars.icon.stroke.base} />
+            <Icon icon={Eye} size={15} />
           </Button>
 
           <Button
@@ -120,9 +109,9 @@ export function ClipCard({
             className={styles.iconBtn}
           >
             {isCopied ? (
-              <Check size={16} strokeWidth={vars.icon.stroke.bold} />
+              <Icon icon={Check} size={16} stroke="bold" />
             ) : (
-              <Copy size={15} strokeWidth={vars.icon.stroke.base} />
+              <Icon icon={Copy} size={15} />
             )}
           </Button>
 
@@ -135,7 +124,7 @@ export function ClipCard({
             }}
             className={styles.delBtn}
           >
-            <Trash2 size={15} strokeWidth={vars.icon.stroke.base} />
+            <Icon icon={Trash2} size={15} />
           </Button>
         </div>
       </div>
