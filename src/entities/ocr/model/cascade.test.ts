@@ -16,20 +16,14 @@ function pred(text: string, geo = 0.96, min = 0.9): ParseqPrediction {
   };
 }
 
-describe("recognizeLineProgram (cascade + TTA)", () => {
+describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
   it("uses parseq30 directly for short high-confidence lines", async () => {
     const calls: ParseqModelKey[] = [];
     const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
-      DetectDarkBackground: async () => false,
-      HasVisibleContent: async () => true,
-      EnsureVocab: async () => ok(undefined),
-      DetectLines: async () => ok([]),
       RunParseq: async ({ modelKey }) => {
         calls.push(modelKey);
         return ok(pred("短い行"));
       },
-      ReportProgress: async () => undefined,
-      YieldFrame: async () => undefined,
       CheckAbort: async () => undefined,
     });
     expect(res).toEqual(ok("短い行"));
@@ -40,10 +34,6 @@ describe("recognizeLineProgram (cascade + TTA)", () => {
     const long25 = "あ".repeat(25);
     const calls: ParseqModelKey[] = [];
     const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
-      DetectDarkBackground: async () => false,
-      HasVisibleContent: async () => true,
-      EnsureVocab: async () => ok(undefined),
-      DetectLines: async () => ok([]),
       RunParseq: async ({ modelKey }) => {
         calls.push(modelKey);
         if (modelKey === "parseq30") {
@@ -51,8 +41,6 @@ describe("recognizeLineProgram (cascade + TTA)", () => {
         }
         return err("offline");
       },
-      ReportProgress: async () => undefined,
-      YieldFrame: async () => undefined,
       CheckAbort: async () => undefined,
     });
     expect(res).toEqual(ok(long25));
@@ -62,16 +50,10 @@ describe("recognizeLineProgram (cascade + TTA)", () => {
   it("triggers selective TTA contrast normalization on low confidence and keeps better candidate", async () => {
     const modes: boolean[] = [];
     const res = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
-      DetectDarkBackground: async () => false,
-      HasVisibleContent: async () => true,
-      EnsureVocab: async () => ok(undefined),
-      DetectLines: async () => ok([]),
       RunParseq: async ({ normalizeContrast }) => {
         modes.push(normalizeContrast);
         return normalizeContrast ? ok(pred("改善済み", 0.97, 0.92)) : ok(pred("曖昧", 0.7, 0.4));
       },
-      ReportProgress: async () => undefined,
-      YieldFrame: async () => undefined,
       CheckAbort: async () => undefined,
     });
     expect(res).toEqual(ok("改善済み"));

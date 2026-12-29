@@ -1,0 +1,28 @@
+# Runtime / DOM / async / clock / random boundary files
+
+[exceptions]
+paths = [
+  "src/app/api/background/offscreen.ts",
+  "src/app/api/background/store.ts",
+  "src/app/api/background/tab.ts",
+  "src/app/api/content/interpreter.ts",
+  "src/app/api/offscreen/canvas.ts",
+  "src/app/api/offscreen/clipboard.ts",
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/ContentApp.tsx",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+  "src/entities/ocr/api/cache/opfs.ts",
+  "src/entities/ocr/api/cache/vocab.ts",
+  "src/entities/ocr/api/engine/interpreter.ts",
+  "src/entities/ocr/api/engine/runner.ts",
+  "src/entities/ocr/api/ort/deim.ts",
+  "src/entities/ocr/api/ort/parseq.ts",
+  "src/entities/ocr/api/ort/session.ts",
+  "src/entities/ocr/lib/image/canvas.ts",
+  "src/entities/ocr/lib/image/visibility.ts",
+  "src/shared/api/chrome/storage.ts",
+  "src/shared/api/clipboard/copy.ts",
+  "src/shared/lib/id/create.ts",
+  "src/shared/model/effect.ts",
+]

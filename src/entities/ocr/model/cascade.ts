@@ -8,9 +8,16 @@ import {
   pure,
   type Maybe,
   type Result,
+  type Wire,
 } from "../../../shared/model";
 import { isBetterPrediction, isLowConfidence } from "../lib/parseq/decoder";
-import { ocrPerform, type OcrEffect } from "./ops";
+import {
+  parseqPerform,
+  type ParseqAnswers,
+  type ParseqEffect,
+  type ParseqOp,
+  type RecognizeLineOp,
+} from "./ops";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
 interface PrimaryResult {
@@ -44,16 +51,16 @@ function runParseqStep(params: {
   readonly pad: number;
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
-}): OcrEffect<Result<ParseqPrediction, string>> {
-  return flatMap(ocrPerform({ kind: "CheckAbort" }), () =>
-    ocrPerform({ kind: "RunParseq", ...params }),
+}): ParseqEffect<Result<ParseqPrediction, string>> {
+  return flatMap(parseqPerform({ kind: "CheckAbort" }), () =>
+    parseqPerform({ kind: "RunParseq", ...params }),
   );
 }
 
 function okPrimary(
   prediction: ParseqPrediction,
   modelKey: ParseqModelKey,
-): OcrEffect<Result<PrimaryResult, string>> {
+): ParseqEffect<Result<PrimaryResult, string>> {
   return pure(ok({ prediction, modelKey }));
 }
 
@@ -62,8 +69,8 @@ function runPrimaryCascadeProgram(
   isVertical: boolean,
   aspect: number,
   invertDark: boolean,
-): OcrEffect<Result<PrimaryResult, string>> {
-  const runModel = (modelKey: ParseqModelKey): OcrEffect<Result<ParseqPrediction, string>> =>
+): ParseqEffect<Result<PrimaryResult, string>> {
+  const runModel = (modelKey: ParseqModelKey): ParseqEffect<Result<ParseqPrediction, string>> =>
     runParseqStep({
       modelKey,
       box,
@@ -125,7 +132,7 @@ interface WiderFallbackParams {
   readonly useNormalized: boolean;
 }
 
-function runWiderFallbackProgram(params: WiderFallbackParams): OcrEffect<string> {
+function runWiderFallbackProgram(params: WiderFallbackParams): ParseqEffect<string> {
   const { box, isVertical, aspect, invertDark, modelKey, best, useNormalized } = params;
   return maybe(
     pure(best.text),
@@ -156,7 +163,7 @@ function runSelectiveTtaProgram(
   aspect: number,
   invertDark: boolean,
   primary: PrimaryResult,
-): OcrEffect<string> {
+): ParseqEffect<string> {
   // 選択的 TTA 1: 連続階調コントラスト正規化（失敗しても一次結果を保持）
   return flatMap(
     runParseqStep({
@@ -214,7 +221,7 @@ export function recognizeLineProgram(
   box: DetectedBox,
   isVertical: boolean,
   invertDark: boolean,
-): OcrEffect<Result<string, string>> {
+): ParseqEffect<Result<string, string>> {
   const aspect = lineAspectRatio(box, isVertical);
   return flatMap(runPrimaryCascadeProgram(box, isVertical, aspect, invertDark), (primaryRes) => {
     if (!primaryRes.ok) {
@@ -229,3 +236,11 @@ export function recognizeLineProgram(
     );
   });
 }
+
+/** 抽象エフェクト RecognizeLineOp を最小権限の ParseqOp 上のプログラムへ配線する Kleisli 射 */
+export const lineRecognitionWire: Wire<
+  RecognizeLineOp,
+  { readonly RecognizeLine: Result<string, string> },
+  ParseqOp,
+  ParseqAnswers
+> = (op) => recognizeLineProgram(op.box, op.isVertical, op.invertDark);

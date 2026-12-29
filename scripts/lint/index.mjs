@@ -4,10 +4,17 @@ import { checkImmutability } from "./algebra/immutability.mjs";
 import { checkNoNullable } from "./algebra/nullable.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
+import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
+import { checkNoDiscardedEffects } from "./effect/discard.mjs";
+import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
+import { checkEffectPurity } from "./effect/purity.mjs";
+import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
+import { checkWiringBoundary } from "./effect/wiring.mjs";
+import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
@@ -24,11 +31,18 @@ const errors = [
   ...checkMetaLint(allFiles),
   ...checkAppSegments(),
   ...checkNaming(allFiles),
+  ...checkNoHomonymTypes(parsedFiles),
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
   ...checkHandlerBoundary(parsedFiles),
   ...checkNoDirectIo(parsedFiles),
+  ...checkEffectPurity(parsedFiles),
+  ...checkFreerEncapsulation(parsedFiles),
+  ...checkNoDiscardedEffects(parsedFiles),
+  ...checkEffectSignatures(parsedFiles),
+  ...checkRightAssocFlatMap(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),
+  ...checkWiringBoundary(parsedFiles),
   ...checkUnusedEffects(parsedFiles),
   ...checkNoSwitch(parsedFiles),
   ...checkNoThrow(parsedFiles),

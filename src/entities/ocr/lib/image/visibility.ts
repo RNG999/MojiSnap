@@ -1,3 +1,4 @@
+import { just, nothing, type Maybe } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { getCtx2d } from "./canvas";
 
@@ -5,17 +6,18 @@ const MIN_LINE_THICKNESS_PX = 6;
 const MIN_VISIBLE_CONTRAST = 18;
 const SAMPLE_SIZE = 32;
 
-let sampleCanvas: HTMLCanvasElement | undefined;
-let sampleCtx: CanvasRenderingContext2D | undefined;
+let sampleCtx: Maybe<CanvasRenderingContext2D> = nothing();
 
 function getSampleCtx(): CanvasRenderingContext2D {
-  if (!sampleCanvas || !sampleCtx) {
-    sampleCanvas = document.createElement("canvas");
-    sampleCanvas.width = SAMPLE_SIZE;
-    sampleCanvas.height = SAMPLE_SIZE;
-    sampleCtx = getCtx2d(sampleCanvas, true);
+  if (sampleCtx.kind === "just") {
+    return sampleCtx.value;
   }
-  return sampleCtx;
+  const sampleCanvas = document.createElement("canvas");
+  sampleCanvas.width = SAMPLE_SIZE;
+  sampleCanvas.height = SAMPLE_SIZE;
+  const ctx = getCtx2d(sampleCanvas, true);
+  sampleCtx = just(ctx);
+  return ctx;
 }
 
 export function isVisibleBoxSize(width: number, height: number): boolean {

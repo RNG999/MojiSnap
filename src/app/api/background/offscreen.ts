@@ -1,6 +1,8 @@
+import { just, nothing, type Maybe } from "../../../shared/model";
+
 const OFFSCREEN_PATH = "offscreen.html";
 
-let creatingOffscreen: Promise<void> | undefined;
+let creatingOffscreen: Maybe<Promise<void>> = nothing();
 
 export async function ensureOffscreenDocument(): Promise<void> {
   const url = chrome.runtime.getURL(OFFSCREEN_PATH);
@@ -12,12 +14,12 @@ export async function ensureOffscreenDocument(): Promise<void> {
     return;
   }
 
-  if (creatingOffscreen) {
-    await creatingOffscreen;
+  if (creatingOffscreen.kind === "just") {
+    await creatingOffscreen.value;
     return;
   }
 
-  creatingOffscreen = chrome.offscreen
+  const pending = chrome.offscreen
     .createDocument({
       url: OFFSCREEN_PATH,
       reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.CLIPBOARD],
@@ -29,10 +31,11 @@ export async function ensureOffscreenDocument(): Promise<void> {
         throw err;
       }
     });
+  creatingOffscreen = just(pending);
 
   try {
-    await creatingOffscreen;
+    await pending;
   } finally {
-    creatingOffscreen = undefined;
+    creatingOffscreen = nothing();
   }
 }

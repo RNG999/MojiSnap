@@ -7,10 +7,11 @@ import type { ContentModel } from "../../model/content/state";
 
 interface ContentAppProps {
   readonly model: ContentModel;
+  readonly now: number;
   readonly dispatch: (msg: ContentMsg) => void;
 }
 
-export function ContentApp({ model, dispatch }: ContentAppProps) {
+export function ContentApp({ model, now, dispatch }: ContentAppProps) {
   return (
     <div className={themeClass}>
       {model.panel === "overlay" && (
@@ -21,6 +22,7 @@ export function ContentApp({ model, dispatch }: ContentAppProps) {
           dragging={model.overlay.dragging}
           guide={model.overlay.guide}
           rect={model.overlay.rect}
+          viewportHeight={window.innerHeight}
           onChangeDir={(dir) => dispatch({ kind: "ChangeDir", dir })}
           onTogglePanel={() => dispatch({ kind: "OverlayTogglePanel" })}
           onPointerDown={(x, y) => dispatch({ kind: "OverlayPointerDown", x, y })}
@@ -53,6 +55,7 @@ export function ContentApp({ model, dispatch }: ContentAppProps) {
           items={model.clips}
           runningJobs={model.runningJobs}
           copySepId={model.copySepId}
+          now={now}
           visible
           selectedIds={model.clipboard.selectedIds}
           previewId={model.clipboard.previewId}

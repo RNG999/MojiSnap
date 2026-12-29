@@ -17,6 +17,7 @@ interface SelectionOverlayProps {
   readonly dragging?: boolean;
   readonly guide?: GuideState;
   readonly rect?: Maybe<Rect>;
+  readonly viewportHeight?: number;
   readonly onChangeDir: (next: DirMode) => void;
   readonly onTogglePanel?: () => void;
   readonly onPointerDown?: (x: number, y: number) => void;
@@ -37,9 +38,9 @@ function cx(base: string, active: boolean, extra: string): string {
 const SIZE_BADGE_BOTTOM_CLEARANCE = 34;
 const SIZE_BADGE_MIN_INSIDE_HEIGHT = 36;
 
-function isNearBottom(activeRect: Rect): boolean {
+function isNearBottom(activeRect: Rect, viewportHeight: number): boolean {
   return (
-    activeRect.y + activeRect.height + SIZE_BADGE_BOTTOM_CLEARANCE > window.innerHeight &&
+    activeRect.y + activeRect.height + SIZE_BADGE_BOTTOM_CLEARANCE > viewportHeight &&
     activeRect.height > SIZE_BADGE_MIN_INSIDE_HEIGHT
   );
 }
@@ -117,8 +118,14 @@ function Reticle({ x, y, visible }: GuideState) {
   );
 }
 
-function SelectionBox({ rect }: { readonly rect: Rect }) {
-  const nearBottom = isNearBottom(rect);
+function SelectionBox({
+  rect,
+  viewportHeight,
+}: {
+  readonly rect: Rect;
+  readonly viewportHeight: number;
+}) {
+  const nearBottom = isNearBottom(rect, viewportHeight);
   return (
     <div
       className={styles.selection}
@@ -142,6 +149,7 @@ export function SelectionOverlay({
   dragging = false,
   guide = DEFAULT_GUIDE,
   rect = nothing(),
+  viewportHeight = 0,
   onChangeDir,
   onTogglePanel,
   onPointerDown,
@@ -193,7 +201,7 @@ export function SelectionOverlay({
       {maybe(
         undefined,
         (activeRect) => (
-          <SelectionBox rect={activeRect} />
+          <SelectionBox rect={activeRect} viewportHeight={viewportHeight} />
         ),
         rect,
       )}

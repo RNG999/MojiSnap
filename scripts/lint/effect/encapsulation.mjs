@@ -1,0 +1,45 @@
+import { walkAst } from "../shared/ast.mjs";
+import { createExceptionFilter } from "../shared/config.mjs";
+
+const reportWithExceptions = createExceptionFilter(import.meta.url);
+const FREER_TAGS = new Set(["pure", "impure"]);
+
+function isFreerTagProperty(node) {
+  return (
+    node.type === "Property" &&
+    node.key?.type === "Identifier" &&
+    node.key.name === "tag" &&
+    node.value?.type === "Literal" &&
+    typeof node.value.value === "string" &&
+    FREER_TAGS.has(node.value.value)
+  );
+}
+
+function isFreerContAccess(node) {
+  return (
+    node.type === "MemberExpression" &&
+    !node.computed &&
+    node.property?.type === "Identifier" &&
+    node.property.name === "cont"
+  );
+}
+
+export function checkFreerEncapsulation(parsedFiles) {
+  const errors = [];
+  for (const { rel, program } of parsedFiles) {
+    const fileErrors = [];
+    walkAst(program, (node) => {
+      if (isFreerTagProperty(node)) {
+        fileErrors.push(
+          `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / flatMap)`,
+        );
+      } else if (isFreerContAccess(node)) {
+        fileErrors.push(
+          `${rel}: direct Freer ".cont" access is forbidden (interpret via interpretSync / interpretAsync)`,
+        );
+      }
+    });
+    reportWithExceptions(rel, fileErrors, errors);
+  }
+  return errors;
+}

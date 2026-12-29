@@ -1,17 +1,17 @@
-import { fromUndefined, ok, type Maybe, type Result } from "../../../../shared/model";
+import { fromMaybe, just, nothing, ok, type Maybe, type Result } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import { parseMojiYaml, parseNdlYaml } from "../../lib/yaml/parse";
 import { getOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
-let classNames: ReadonlyMap<number, string> | undefined;
-let charset: readonly string[] | undefined;
+let classNames: Maybe<ReadonlyMap<number, string>> = nothing();
+let charset: Maybe<readonly string[]> = nothing();
 
 export function getClassNames(): Maybe<ReadonlyMap<number, string>> {
-  return fromUndefined(classNames);
+  return classNames;
 }
 
 export function getCharset(): readonly string[] {
-  return charset ?? [];
+  return fromMaybe([], charset);
 }
 
 async function loadAndParseWithSelfHeal<T>(
@@ -32,14 +32,12 @@ async function loadAndParseWithSelfHeal<T>(
 }
 
 export async function ensureVocab(env?: FetchResourceEnv): Promise<void> {
-  if (!classNames) {
-    classNames = await loadAndParseWithSelfHeal(
-      NDLOCR_ASSETS.ndlYaml,
-      (text) => ok(parseNdlYaml(text)),
-      env,
+  if (classNames.kind === "nothing") {
+    classNames = just(
+      await loadAndParseWithSelfHeal(NDLOCR_ASSETS.ndlYaml, (text) => ok(parseNdlYaml(text)), env),
     );
   }
-  if (!charset) {
-    charset = await loadAndParseWithSelfHeal(NDLOCR_ASSETS.mojiYaml, parseMojiYaml, env);
+  if (charset.kind === "nothing") {
+    charset = just(await loadAndParseWithSelfHeal(NDLOCR_ASSETS.mojiYaml, parseMojiYaml, env));
   }
 }

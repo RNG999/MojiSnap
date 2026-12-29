@@ -1,5 +1,5 @@
-export function formatRelativeTime(ts: number): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+export function formatRelativeTime(ts: number, now: number): string {
+  const diffSec = Math.max(0, Math.floor((now - ts) / 1000));
   if (diffSec < 10) {
     return "たった今";
   }

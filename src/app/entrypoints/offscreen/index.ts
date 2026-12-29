@@ -5,15 +5,23 @@ import {
   type OcrResultResponse,
 } from "../../../entities/ocr";
 import { isOwnExtensionSender } from "../../../shared/api";
-import { isValidRect, maybe, toNonEmptyText, type Rect } from "../../../shared/model";
+import {
+  isValidRect,
+  just,
+  maybe,
+  nothing,
+  toNonEmptyText,
+  type Maybe,
+  type Rect,
+} from "../../../shared/model";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
 import type { RuntimeMessage } from "../../model/messages";
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 
-let currentTabId: number | undefined;
-let currentJobId: string | undefined;
+let currentTabId: Maybe<number> = nothing();
+let currentJobId: Maybe<string> = nothing();
 const cancelledJobIds = new Set<string>();
 let lastProgressSentAt = 0;
 let lastProgressStatus = "";
@@ -21,9 +29,9 @@ let jobQueue: Promise<unknown> = Promise.resolve();
 
 function reportProgress(status: string, progress: number): void {
   if (
-    currentTabId === undefined ||
-    currentJobId === undefined ||
-    cancelledJobIds.has(currentJobId)
+    currentTabId.kind === "nothing" ||
+    currentJobId.kind === "nothing" ||
+    cancelledJobIds.has(currentJobId.value)
   ) {
     return;
   }
@@ -44,8 +52,8 @@ function reportProgress(status: string, progress: number): void {
     .sendMessage({
       target: "background",
       type: "ocr:progress",
-      jobId: currentJobId,
-      tabId: currentTabId,
+      jobId: currentJobId.value,
+      tabId: currentTabId.value,
       status: nextStatus,
       progress,
     })
@@ -61,8 +69,8 @@ async function runOcrJob(params: {
   readonly tabId: number;
 }): Promise<OcrResultResponse> {
   const { jobId, dataUrl, rect, dpr, dir, tabId } = params;
-  currentTabId = tabId;
-  currentJobId = jobId;
+  currentTabId = just(tabId);
+  currentJobId = just(jobId);
   lastProgressSentAt = 0;
   lastProgressStatus = "";
   const isCancelled = (): boolean => cancelledJobIds.has(jobId);
@@ -110,8 +118,8 @@ async function runOcrJob(params: {
     return { kind: "error", error: err instanceof Error ? err.message : String(err) };
   } finally {
     cancelledJobIds.delete(jobId);
-    currentTabId = undefined;
-    currentJobId = undefined;
+    currentTabId = nothing();
+    currentJobId = nothing();
   }
 }
 

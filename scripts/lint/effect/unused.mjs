@@ -1,23 +1,34 @@
 import { walkAst } from "../shared/ast.mjs";
-import { loadRuleConfig } from "../shared/config.mjs";
 
-const config = loadRuleConfig(import.meta.url);
-const EFFECT_SPECS = config.targets ?? [];
+const EFFECT_TYPE_NAME_RE = /(?:Op|Cmd)$/u;
 
-function collectDeclaredKinds(program) {
-  const kinds = new Set();
+function collectDeclaredEffects(program) {
+  const specs = [];
   walkAst(program, (node) => {
     if (
-      node.type === "TSPropertySignature" &&
-      node.key?.type === "Identifier" &&
-      node.key.name === "kind" &&
-      node.typeAnnotation?.typeAnnotation?.type === "TSLiteralType" &&
-      typeof node.typeAnnotation.typeAnnotation.literal?.value === "string"
+      node.type !== "TSTypeAliasDeclaration" ||
+      node.id?.type !== "Identifier" ||
+      !EFFECT_TYPE_NAME_RE.test(node.id.name)
     ) {
-      kinds.add(node.typeAnnotation.typeAnnotation.literal.value);
+      return;
+    }
+    const kinds = new Set();
+    walkAst(node.typeAnnotation, (inner) => {
+      if (
+        inner.type === "TSPropertySignature" &&
+        inner.key?.type === "Identifier" &&
+        inner.key.name === "kind" &&
+        inner.typeAnnotation?.typeAnnotation?.type === "TSLiteralType" &&
+        typeof inner.typeAnnotation.typeAnnotation.literal?.value === "string"
+      ) {
+        kinds.add(inner.typeAnnotation.typeAnnotation.literal.value);
+      }
+    });
+    if (kinds.size > 0) {
+      specs.push({ label: node.id.name, kinds: [...kinds] });
     }
   });
-  return [...kinds];
+  return specs;
 }
 
 function extractStringLiteral(node) {
@@ -38,28 +49,24 @@ function collectEmittedKinds(program) {
   return values;
 }
 
+function checkSpecKinds(fileRel, spec, parsedFiles, emittedByFile, errors) {
+  for (const kind of spec.kinds) {
+    const isUsed = parsedFiles.some(
+      (other) => other.rel !== fileRel && emittedByFile.get(other.rel)?.has(kind),
+    );
+    if (!isUsed) {
+      errors.push(`${fileRel}: unused ${spec.label} effect "${kind}"`);
+    }
+  }
+}
+
 export function checkUnusedEffects(parsedFiles) {
   const errors = [];
-  const byRel = new Map(parsedFiles.map((f) => [f.rel, f]));
-  for (const spec of EFFECT_SPECS) {
-    const defFile = byRel.get(spec.path);
-    if (!defFile) {
-      continue;
-    }
-    const kinds = collectDeclaredKinds(defFile.program);
-    const emitted = new Set();
-    for (const file of parsedFiles) {
-      if (file.rel === spec.path) {
-        continue;
-      }
-      for (const kind of collectEmittedKinds(file.program)) {
-        emitted.add(kind);
-      }
-    }
-    for (const kind of kinds) {
-      if (!emitted.has(kind)) {
-        errors.push(`${spec.path}: unused ${spec.label} effect "${kind}"`);
-      }
+  const emittedByFile = new Map(parsedFiles.map((f) => [f.rel, collectEmittedKinds(f.program)]));
+
+  for (const file of parsedFiles) {
+    for (const spec of collectDeclaredEffects(file.program)) {
+      checkSpecKinds(file.rel, spec, parsedFiles, emittedByFile, errors);
     }
   }
   return errors;

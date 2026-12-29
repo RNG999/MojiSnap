@@ -22,6 +22,7 @@ interface ClipboardPanelProps {
   readonly items: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly copySepId: CopySepId;
+  readonly now?: number;
   readonly visible?: boolean;
   readonly selectedIds?: readonly ClipId[];
   readonly previewId?: Maybe<ClipId>;
@@ -49,6 +50,7 @@ export function ClipboardPanel({
   items,
   runningJobs,
   copySepId,
+  now = 0,
   visible = true,
   selectedIds = [],
   previewId = nothing(),
@@ -156,6 +158,7 @@ export function ClipboardPanel({
                 <ClipCard
                   key={item.id}
                   item={item}
+                  now={now > 0 ? now : item.createdAt}
                   order={orderMap.get(item.id) ?? 0}
                   isPreviewing={previewItemId === item.id}
                   isRemoving={removingSet.has(item.id)}

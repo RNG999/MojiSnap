@@ -1,9 +1,9 @@
-import { err, flatMap, ok, pure, type Result } from "../../../shared/model";
+import { err, flatMap, ok, pure, subst, type Result } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
-import { recognizeLineProgram } from "./cascade";
-import { ocrPerform, type OcrEffect } from "./ops";
+import { pipelinePerform, type OcrEffect, type PipelineEffect } from "./ops";
 import type { DetectedBox, DirMode, OrderedLine, RecognizedLine } from "./types";
+import { pipelineWire } from "./wiring";
 
 function createFullImageBox(width: number, height: number): DetectedBox {
   return {
@@ -24,7 +24,7 @@ function recognizeLinesSequentially(
   index: number,
   invertDark: boolean,
   acc: readonly RecognizedLine[],
-): OcrEffect<Result<readonly RecognizedLine[], string>> {
+): PipelineEffect<Result<readonly RecognizedLine[], string>> {
   const line = ordered[index];
   if (!line) {
     return pure(ok(acc));
@@ -32,20 +32,22 @@ function recognizeLinesSequentially(
   const { box, blockId, isVertical } = line;
   const progress = 0.15 + (0.85 * index) / ordered.length;
 
-  return flatMap(ocrPerform({ kind: "CheckAbort" }), () =>
-    flatMap(ocrPerform({ kind: "ReportProgress", status: "OCR認識中...", progress }), () =>
-      flatMap(ocrPerform({ kind: "YieldFrame" }), () =>
-        flatMap(ocrPerform({ kind: "CheckAbort" }), () =>
-          flatMap(recognizeLineProgram(box, isVertical, invertDark), (lineRes) =>
-            flatMap(ocrPerform({ kind: "CheckAbort" }), () => {
-              if (!lineRes.ok) {
-                return pure(err(lineRes.error));
-              }
-              const nextAcc = lineRes.value
-                ? [...acc, { box, blockId, isVertical, text: lineRes.value }]
-                : acc;
-              return recognizeLinesSequentially(ordered, index + 1, invertDark, nextAcc);
-            }),
+  return flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
+    flatMap(pipelinePerform({ kind: "ReportProgress", status: "OCR認識中...", progress }), () =>
+      flatMap(pipelinePerform({ kind: "YieldFrame" }), () =>
+        flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
+          flatMap(
+            pipelinePerform({ kind: "RecognizeLine", box, isVertical, invertDark }),
+            (lineRes) =>
+              flatMap(pipelinePerform({ kind: "CheckAbort" }), () => {
+                if (!lineRes.ok) {
+                  return pure(err(lineRes.error));
+                }
+                const nextAcc = lineRes.value
+                  ? [...acc, { box, blockId, isVertical, text: lineRes.value }]
+                  : acc;
+                return recognizeLinesSequentially(ordered, index + 1, invertDark, nextAcc);
+              }),
           ),
         ),
       ),
@@ -53,27 +55,28 @@ function recognizeLinesSequentially(
   );
 }
 
-export function recognizeOcrProgram(
+/** 抽象エフェクト PipelineOp のみで記述した OCR パイプライン（PARSeq 実装を知らない） */
+export function buildOcrPipelineProgram(
   dirMode: DirMode,
   imageWidth: number,
   imageHeight: number,
-): OcrEffect<Result<string, string>> {
-  return flatMap(ocrPerform({ kind: "DetectDarkBackground" }), (invertDark) =>
-    flatMap(ocrPerform({ kind: "EnsureVocab" }), (cfgRes) => {
+): PipelineEffect<Result<string, string>> {
+  return flatMap(pipelinePerform({ kind: "DetectDarkBackground" }), (invertDark) =>
+    flatMap(pipelinePerform({ kind: "EnsureVocab" }), (cfgRes) => {
       if (!cfgRes.ok) {
         return pure(err(cfgRes.error));
       }
-      return flatMap(ocrPerform({ kind: "CheckAbort" }), () =>
+      return flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
         flatMap(
-          ocrPerform({ kind: "ReportProgress", status: "レイアウト解析中...", progress: 0 }),
+          pipelinePerform({ kind: "ReportProgress", status: "レイアウト解析中...", progress: 0 }),
           () =>
-            flatMap(ocrPerform({ kind: "YieldFrame" }), () =>
-              flatMap(ocrPerform({ kind: "CheckAbort" }), () =>
-                flatMap(ocrPerform({ kind: "DetectLines", invertDark }), (detectRes) => {
+            flatMap(pipelinePerform({ kind: "YieldFrame" }), () =>
+              flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
+                flatMap(pipelinePerform({ kind: "DetectLines", invertDark }), (detectRes) => {
                   if (!detectRes.ok) {
                     return pure(err(detectRes.error));
                   }
-                  return flatMap(ocrPerform({ kind: "CheckAbort" }), () => {
+                  return flatMap(pipelinePerform({ kind: "CheckAbort" }), () => {
                     if (detectRes.value.length > 0) {
                       const { lines: ordered } = orderLinesXyCut(detectRes.value, dirMode);
                       return flatMap(
@@ -84,7 +87,7 @@ export function recognizeOcrProgram(
                             : pure(err(linesRes.error)),
                       );
                     }
-                    return flatMap(ocrPerform({ kind: "HasVisibleContent" }), (visible) => {
+                    return flatMap(pipelinePerform({ kind: "HasVisibleContent" }), (visible) => {
                       if (!visible) {
                         return pure(ok(""));
                       }
@@ -108,4 +111,13 @@ export function recognizeOcrProgram(
       );
     }),
   );
+}
+
+/** 自由モナドの Kleisli 拡張 subst(pipelineWire, ...) で外部 OcrOp へ配線した実行可能プログラム */
+export function recognizeOcrProgram(
+  dirMode: DirMode,
+  imageWidth: number,
+  imageHeight: number,
+): OcrEffect<Result<string, string>> {
+  return subst(pipelineWire, buildOcrPipelineProgram(dirMode, imageWidth, imageHeight));
 }

@@ -1,17 +1,24 @@
 export { asClipId, asJobId, type Brand, type ClipId, type JobId } from "./brand";
 export { needing, type Coeffect } from "./coeffect";
 export {
+  composeWire,
+  createWire,
   flatMap,
   interpretAsync,
   interpretSync,
   map,
   perform,
   pure,
+  subst,
   type AnswersOf,
   type AsyncHandler,
   type Effect,
   type Kinded,
+  type LawfulAnswers,
+  type NonPromise,
   type SyncHandler,
+  type Wire,
+  type WireMap,
 } from "./effect";
 export { matchBy, matchKind } from "./match";
 export {

@@ -3,17 +3,17 @@ import path from "node:path";
 import { parseSync } from "oxc-parser";
 import { walkAst } from "../shared/ast.mjs";
 import { findConfigFiles, parseToml } from "../shared/config.mjs";
-import { ROOT_DIR, walkFiles } from "../shared/files.mjs";
+import { ANY_TEST_RE, ROOT_DIR, walkFiles } from "../shared/files.mjs";
 
 const LINT_DIR = path.join(ROOT_DIR, "scripts/lint");
 const INLINE_PATH_RE = /^src\//u;
 const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|shared|app)\\\//u;
 const INLINE_SUPPRESSION_RE =
   /(?:oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|oxfmt-ignore)/u;
-const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions", "options", "targets"]);
+const ALLOWED_CONFIG_SECTIONS = new Set(["exceptions", "options"]);
 
 function isRuleScript(rel) {
-  if (!rel.endsWith(".mjs")) {
+  if (!rel.endsWith(".mjs") || rel.endsWith(".test.mjs")) {
     return false;
   }
   return (
@@ -53,25 +53,15 @@ function validatePathList(rel, sectionName, paths, errors) {
       errors.push(`${rel} [${sectionName}]: duplicate path "${targetPath}"`);
     }
     seen.add(targetPath);
+    if (ANY_TEST_RE.test(targetPath)) {
+      errors.push(
+        `${rel} [${sectionName}]: test file "${targetPath}" cannot be listed as an exception`,
+      );
+    }
     if (!fs.existsSync(path.join(ROOT_DIR, targetPath))) {
       errors.push(
         `${rel} [${sectionName}]: path "${targetPath}" does not exist (remove dead entry)`,
       );
-    }
-  }
-}
-
-function validateTargets(rel, targets, errors) {
-  const seenPaths = new Set();
-  for (const target of targets) {
-    if (typeof target.path === "string") {
-      if (seenPaths.has(target.path)) {
-        errors.push(`${rel} [targets]: duplicate path "${target.path}"`);
-      }
-      seenPaths.add(target.path);
-      if (!fs.existsSync(path.join(ROOT_DIR, target.path))) {
-        errors.push(`${rel} [targets]: target path "${target.path}" does not exist`);
-      }
     }
   }
 }
@@ -106,8 +96,6 @@ function checkConfigFile(full, errors) {
     }
     if (sectionName === "exceptions") {
       validatePathList(rel, sectionName, value?.paths, errors);
-    } else if (sectionName === "targets" && Array.isArray(value)) {
-      validateTargets(rel, value, errors);
     } else if (sectionName === "options" && value && typeof value === "object") {
       validateOptionDirs(rel, value, errors);
     }

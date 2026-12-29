@@ -1,9 +1,0 @@
-# 未使用エフェクト検出の対象定義ファイル
-
-[[targets]]
-label = "OcrOp"
-path = "src/entities/ocr/model/ops.ts"
-
-[[targets]]
-label = "ContentCmd"
-path = "src/app/model/content/cmd.ts"

@@ -1,0 +1,4 @@
+# Only the Freer monad kernel may construct or inspect raw Effect nodes
+
+[exceptions]
+paths = ["src/shared/model/effect.ts"]

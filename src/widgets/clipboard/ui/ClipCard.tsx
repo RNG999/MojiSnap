@@ -7,6 +7,7 @@ import * as styles from "./ClipboardPanel.css";
 
 interface ClipCardProps {
   readonly item: ClipItem;
+  readonly now: number;
   readonly order: number;
   readonly isPreviewing: boolean;
   readonly isRemoving: boolean;
@@ -20,6 +21,7 @@ interface ClipCardProps {
 
 export function ClipCard({
   item,
+  now,
   order,
   isPreviewing,
   isRemoving,
@@ -79,7 +81,7 @@ export function ClipCard({
             )}
           </div>
           <div className={styles.itemMeta}>
-            {item.text.length}文字 · {formatRelativeTime(item.createdAt)}
+            {item.text.length}文字 · {formatRelativeTime(item.createdAt, now)}
           </div>
         </div>
 
