@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { asClipId } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
-  buildSearchSnippet,
   filterClips,
   findMatchSpans,
   matchesSearchQuery,
@@ -116,11 +115,6 @@ describe("clip search algebraic laws (PBT)", () => {
         } else {
           expect(spans).toEqual([]);
         }
-
-        // KWIC snippet text is always a contiguous substring of the original text
-        const snippet = buildSearchSnippet(text, spans);
-        const snippetText = snippet.segments.map((s) => s.text).join("");
-        expect(text.includes(snippetText)).toBe(true);
       }),
     );
   });

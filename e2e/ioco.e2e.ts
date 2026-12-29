@@ -234,18 +234,46 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
         () =>
           page.evaluate(() => {
             const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
-            const marks = Array.from(shadow?.querySelectorAll("mark") ?? []).map(
-              (el) => el.textContent,
-            );
+            const marks = shadow?.querySelectorAll("mark").length ?? 0;
             const hasClearAll = Boolean(shadow?.querySelector('button[aria-label="すべて削除"]'));
             const rows = shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0;
             return { marks, hasClearAll, rows };
           }),
         { timeout: 500 },
       )
-      .toEqual({ marks: ["ネコ"], hasClearAll: false, rows: 1 });
+      .toEqual({ marks: 0, hasClearAll: false, rows: 1 });
 
-    // Typing "s" inside focused search input must NOT trigger OpenOverlay
+    // Opening preview highlights matched text inside PreviewPane only
+    await page.evaluate(() => {
+      const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+      shadow?.querySelector<HTMLButtonElement>('button[aria-label="プレビュー"]')?.click();
+    });
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            return Array.from(shadow?.querySelectorAll("mark") ?? []).map((el) => el.textContent);
+          }),
+        { timeout: 500 },
+      )
+      .toEqual(["ネコ"]);
+
+    // Close preview via Escape before verifying typing "s" and clearing search
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            return shadow?.querySelectorAll("mark").length ?? 0;
+          }),
+        { timeout: 500 },
+      )
+      .toBe(0);
+
+    // Re-focus search input; typing "s" inside focused search input must NOT trigger OpenOverlay
+    await page.keyboard.press("/");
     await page.keyboard.type("s");
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 

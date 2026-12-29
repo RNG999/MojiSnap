@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { asClipId } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
-  buildSearchSnippet,
   filterClips,
   findMatchSpans,
   matchesSearchQuery,
@@ -72,23 +71,5 @@ describe("clip search engine", () => {
     expect(filterClips(items, "").map((c) => c.id)).toEqual(["1", "2", "3"]);
     expect(filterClips(items, "ねこ").map((c) => c.id)).toEqual(["3"]);
     expect(filterClips(items, "メモ").map((c) => c.id)).toEqual(["1"]);
-  });
-
-  it("builds a KWIC snippet centered around the first match with ellipses", () => {
-    const longText =
-      "あいうえおかきくけこさしすせそたちつてと吾輩は猫であるなにぬねのはひふへほまみむめも";
-    const spans = findMatchSpans(longText, "猫");
-    const snippet = buildSearchSnippet(longText, spans, 5, 14);
-    expect(snippet.prefixEllipsis).toBe(true);
-    expect(snippet.suffixEllipsis).toBe(true);
-    expect(snippet.segments.some((s) => s.matched && s.text === "猫")).toBe(true);
-    expect(snippet.segments.map((s) => s.text).join("")).toContain("吾輩は猫である");
-  });
-
-  it("returns unellipsized full segments when buildSearchSnippet has no spans", () => {
-    const snippet = buildSearchSnippet("短いテキスト", []);
-    expect(snippet.prefixEllipsis).toBe(false);
-    expect(snippet.suffixEllipsis).toBe(false);
-    expect(snippet.segments).toEqual([{ text: "短いテキスト", matched: false }]);
   });
 });

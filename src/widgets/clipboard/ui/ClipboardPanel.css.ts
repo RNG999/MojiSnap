@@ -346,7 +346,6 @@ export const snipHead = style({
   minWidth: 0,
   overflow: "hidden",
   textOverflow: "ellipsis",
-  paddingBlock: "2px",
 });
 
 export const snipDots = style({

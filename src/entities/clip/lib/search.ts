@@ -10,12 +10,6 @@ export interface HighlightSegment {
   readonly matched: boolean;
 }
 
-export interface SearchSnippet {
-  readonly prefixEllipsis: boolean;
-  readonly suffixEllipsis: boolean;
-  readonly segments: readonly HighlightSegment[];
-}
-
 interface SearchProjection {
   readonly skeleton: string;
   readonly origStarts: readonly number[];
@@ -190,50 +184,4 @@ export function sliceHighlightSegments(
   return cursor < text.length
     ? [...segments, { text: text.slice(cursor), matched: false }]
     : segments;
-}
-
-/**
- * Query-Biased Snippet (KWIC: Tombros & Sanderson, SIGIR 1998)。
- * 先頭の一致区間を中心に書記素境界で窓を切り出し、ハイライトセグメントを返す。
- */
-export function buildSearchSnippet(
-  text: string,
-  spans: readonly TextSpan[],
-  leadGraphemes = 10,
-  windowGraphemes = 34,
-): SearchSnippet {
-  const merged = mergeSpans(spans);
-  const first = merged[0];
-  if (!first) {
-    return {
-      prefixEllipsis: false,
-      suffixEllipsis: false,
-      segments: sliceHighlightSegments(text, []),
-    };
-  }
-
-  const boundaries = [
-    ...Array.from(GRAPHEME_SEGMENTER.segment(text), ({ index }) => index),
-    text.length,
-  ];
-  const matchStartIdx = boundaries.findIndex((b) => b >= first.start);
-  const anchorIdx = matchStartIdx === -1 ? 0 : matchStartIdx;
-  const winStartIdx = Math.max(0, anchorIdx - leadGraphemes);
-  const winEndIdx = Math.min(boundaries.length - 1, winStartIdx + windowGraphemes);
-
-  const winStart = boundaries[winStartIdx] ?? 0;
-  const winEnd = boundaries[winEndIdx] ?? text.length;
-  const slicedText = text.slice(winStart, winEnd);
-  const relativeSpans = merged
-    .filter((s) => s.end > winStart && s.start < winEnd)
-    .map((s) => ({
-      start: Math.max(0, s.start - winStart),
-      end: Math.min(slicedText.length, s.end - winStart),
-    }));
-
-  return {
-    prefixEllipsis: winStart > 0,
-    suffixEllipsis: winEnd < text.length,
-    segments: sliceHighlightSegments(slicedText, relativeSpans),
-  };
 }

@@ -1,5 +1,4 @@
 export {
-  buildSearchSnippet,
   filterClips,
   findMatchSpans,
   matchesSearchQuery,
@@ -8,7 +7,6 @@ export {
   sliceHighlightSegments,
   tokenizeSearchQuery,
   type HighlightSegment,
-  type SearchSnippet,
   type TextSpan,
 } from "./lib/search";
 export { formatSnippetParts, type SnippetParts } from "./lib/snippet";

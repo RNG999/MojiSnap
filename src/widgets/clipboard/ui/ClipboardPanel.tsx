@@ -73,7 +73,6 @@ interface ClipboardListBodyProps {
   readonly visibleItems: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly hasSearchTokens: boolean;
-  readonly searchQuery: string;
   readonly now: number;
   readonly orderMap: ReadonlyMap<ClipId, number>;
   readonly previewItemId: string;
@@ -92,7 +91,6 @@ function ClipboardListBody({
   visibleItems,
   runningJobs,
   hasSearchTokens,
-  searchQuery,
   now,
   orderMap,
   previewItemId,
@@ -129,7 +127,6 @@ function ClipboardListBody({
           item={item}
           now={now > 0 ? now : item.createdAt}
           order={orderMap.get(item.id) ?? 0}
-          searchQuery={searchQuery}
           isPreviewing={previewItemId === item.id}
           isRemoving={removingSet.has(item.id)}
           isCopied={copiedIdValue === item.id}
@@ -264,7 +261,6 @@ export function ClipboardPanel({
             visibleItems={visibleItems}
             runningJobs={runningJobs}
             hasSearchTokens={hasSearchTokens}
-            searchQuery={searchQuery}
             now={now}
             orderMap={orderMap}
             previewItemId={previewItemId}
