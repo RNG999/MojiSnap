@@ -2,7 +2,7 @@ import type { OcrResultResponse } from "../../../entities/ocr";
 import { isOffscreenSender, isOwnExtensionSender } from "../../../shared/api";
 import { createId } from "../../../shared/lib/id";
 import { asJobId, fromUndefined, isValidRect, matchKind, type JobId } from "../../../shared/model";
-import { appendClip } from "../../api/background/clip";
+import { appendClip, clearClips, deleteClip } from "../../api/background/clip";
 import { ensureOffscreenDocument } from "../../api/background/offscreen";
 import { initBackgroundSessionAccess, saveRunningJobs } from "../../api/background/session";
 import {
@@ -14,7 +14,13 @@ import type { BackgroundCmd } from "../../model/background/cmd";
 import type { BackgroundMsg } from "../../model/background/msg";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
-import type { RuntimeMessage } from "../../model/messages";
+import type {
+  BackgroundInboundMsg,
+  BgToContentMsg,
+  BgToOffscreenMsg,
+  ContentToBgMsg,
+  OffscreenToBgMsg,
+} from "../../model/messages";
 
 let bgModel: BackgroundModel = INITIAL_BACKGROUND_MODEL;
 const pendingReplies = new Map<string, (response: OcrResultResponse) => void>();
@@ -29,9 +35,11 @@ async function runCaptureFlow(
   }
   const tabId = cmd.tabId.value;
   const dataUrl = await chrome.tabs.captureVisibleTab(cmd.windowId.value, { format: "png" });
-  void chrome.tabs.sendMessage(tabId, { type: "ocr:captured", jobId: cmd.jobId }).catch(() => {});
+  void chrome.tabs
+    .sendMessage<BgToContentMsg>(tabId, { type: "ocr:captured", jobId: cmd.jobId })
+    .catch(() => {});
   await ensureOffscreenDocument();
-  return await chrome.runtime.sendMessage<RuntimeMessage, OcrResultResponse>({
+  return await chrome.runtime.sendMessage<BgToOffscreenMsg, OcrResultResponse>({
     target: "offscreen",
     type: "ocr:run",
     jobId: cmd.jobId,
@@ -68,12 +76,12 @@ function executeBackgroundCmd(cmd: BackgroundCmd): void {
     },
     ForwardProgressToTab: ({ tabId, jobId, status, progress }) => {
       void chrome.tabs
-        .sendMessage(tabId, { type: "ocr:progress", jobId, status, progress })
+        .sendMessage<BgToContentMsg>(tabId, { type: "ocr:progress", jobId, status, progress })
         .catch(() => {});
     },
     ForwardCancelToOffscreen: ({ jobId }) => {
       void chrome.runtime
-        .sendMessage({ target: "offscreen", type: "ocr:cancel", jobId })
+        .sendMessage<BgToOffscreenMsg>({ target: "offscreen", type: "ocr:cancel", jobId })
         .catch(() => {});
     },
     ReplyCapture: ({ jobId, response, clip }) => {
@@ -128,7 +136,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 function handleCaptureMessage(
-  msg: Extract<RuntimeMessage, { readonly type: "ocr:capture" }>,
+  msg: Extract<ContentToBgMsg, { readonly type: "ocr:capture" }>,
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: OcrResultResponse) => void,
 ): boolean {
@@ -151,7 +159,7 @@ function handleCaptureMessage(
 }
 
 function handleProgressMessage(
-  msg: Extract<RuntimeMessage, { readonly type: "ocr:progress" }>,
+  msg: OffscreenToBgMsg,
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: { readonly ok: boolean }) => void,
 ): boolean {
@@ -171,7 +179,7 @@ function handleProgressMessage(
 }
 
 function handleCancelMessage(
-  msg: Extract<RuntimeMessage, { readonly type: "ocr:cancel" }>,
+  msg: Extract<ContentToBgMsg, { readonly type: "ocr:cancel" }>,
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: { readonly ok: boolean; readonly cancelledCount: number }) => void,
 ): boolean {
@@ -185,24 +193,24 @@ function handleCancelMessage(
   return false;
 }
 
-chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
-  if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
-    return false;
-  }
-  if (msg.type === "ocr:progress" && msg.target === "background") {
-    return handleProgressMessage(msg, sender, sendResponse);
-  }
-  if (msg.type === "ocr:warm" && !msg.target) {
+function handleContentMessage(
+  msg: ContentToBgMsg,
+  sender: chrome.runtime.MessageSender,
+  sendResponse: (response: unknown) => void,
+): boolean {
+  if (msg.type === "ocr:warm") {
     void ensureOffscreenDocument()
-      .then(() => chrome.runtime.sendMessage({ target: "offscreen", type: "ocr:warm" }))
+      .then(() =>
+        chrome.runtime.sendMessage<BgToOffscreenMsg>({ target: "offscreen", type: "ocr:warm" }),
+      )
       .catch(() => {});
     sendResponse({ ok: true });
     return false;
   }
-  if (msg.type === "clipboard:write" && !msg.target) {
+  if (msg.type === "clipboard:write") {
     void ensureOffscreenDocument()
       .then(() =>
-        chrome.runtime.sendMessage<RuntimeMessage, { ok?: boolean } | undefined>({
+        chrome.runtime.sendMessage<BgToOffscreenMsg, { ok?: boolean } | undefined>({
           target: "offscreen",
           type: "clipboard:write",
           text: msg.text,
@@ -214,11 +222,31 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
       );
     return true;
   }
-  if (msg.type === "ocr:cancel" && !msg.target) {
+  if (msg.type === "clips:delete") {
+    void deleteClip(msg.id);
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (msg.type === "clips:clear") {
+    void clearClips();
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (msg.type === "ocr:cancel") {
     return handleCancelMessage(msg, sender, sendResponse);
   }
   if (msg.type === "ocr:capture") {
     return handleCaptureMessage(msg, sender, sendResponse);
   }
   return false;
+}
+
+chrome.runtime.onMessage.addListener((msg: BackgroundInboundMsg, sender, sendResponse) => {
+  if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
+    return false;
+  }
+  if ("target" in msg) {
+    return msg.target === "background" ? handleProgressMessage(msg, sender, sendResponse) : false;
+  }
+  return handleContentMessage(msg, sender, sendResponse);
 });

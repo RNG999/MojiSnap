@@ -16,7 +16,7 @@ import {
 } from "../../../shared/model";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
-import type { RuntimeMessage } from "../../model/messages";
+import type { BgToOffscreenMsg, OffscreenToBgMsg } from "../../model/messages";
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 
@@ -49,7 +49,7 @@ function reportProgress(status: string, progress: number): void {
   lastProgressStatus = nextStatus;
 
   void chrome.runtime
-    .sendMessage({
+    .sendMessage<OffscreenToBgMsg>({
       target: "background",
       type: "ocr:progress",
       jobId: currentJobId.value,
@@ -86,7 +86,7 @@ async function runOcrJob(params: {
     const thumb = createThumbnailDataUrl(canvas);
     if (thumb) {
       void chrome.runtime
-        .sendMessage({
+        .sendMessage<OffscreenToBgMsg>({
           target: "background",
           type: "ocr:progress",
           jobId,
@@ -123,18 +123,16 @@ async function runOcrJob(params: {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg: BgToOffscreenMsg, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
     return false;
   }
-  if (!("target" in msg) || msg.target !== "offscreen") {
+  if (msg.target !== "offscreen") {
     return false;
   }
 
   if (msg.type === "ocr:cancel") {
-    if (msg.jobId) {
-      cancelledJobIds.add(msg.jobId);
-    }
+    cancelledJobIds.add(msg.jobId);
     sendResponse({ ok: true });
     return false;
   }

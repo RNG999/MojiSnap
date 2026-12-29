@@ -1,8 +1,4 @@
-import {
-  COPY_SEP_STORAGE_KEY,
-  CLIP_STORAGE_KEY,
-  SETTINGS_STORAGE_KEY,
-} from "../../../shared/config";
+import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
 import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
 import {
   batchCopyClipboard,
@@ -128,7 +124,7 @@ export function updateContent(
           clips: [],
           panel: model.panel.kind === "clipboard" ? INITIAL_CLIPBOARD_PANEL : model.panel,
         },
-        [{ kind: "WriteLocalStorage", items: { [CLIP_STORAGE_KEY]: [] } }],
+        [{ kind: "SendRuntimeMessage", message: { type: "clips:clear" } }],
       ),
 
     OverlayTogglePanel: () => toggleOverlayPanel(model),

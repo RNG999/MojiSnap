@@ -1,5 +1,4 @@
 import { COPY_SEPS, type ClipItem } from "../../../entities/clip";
-import { CLIP_STORAGE_KEY } from "../../../shared/config";
 import {
   just,
   noCmd,
@@ -163,7 +162,7 @@ export function commitDeleteClip(
       clips: nextItems,
       panel: nextPanel,
     },
-    [{ kind: "WriteLocalStorage", items: { [CLIP_STORAGE_KEY]: nextItems } }],
+    [{ kind: "SendRuntimeMessage", message: { type: "clips:delete", id } }],
   );
 }
 

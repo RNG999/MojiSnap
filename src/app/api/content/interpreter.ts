@@ -24,7 +24,7 @@ import {
 } from "../../../shared/model";
 import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
-import type { RuntimeMessage } from "../../model/messages";
+import type { ContentToBgMsg } from "../../model/messages";
 
 interface ToastTimerEntry {
   fadeTimer?: ReturnType<typeof setTimeout>;
@@ -109,7 +109,7 @@ export function createContentInterpreter(): CmdInterpreter<ContentCmd, ContentMs
       void (async () => {
         try {
           const response = await chrome.runtime.sendMessage<
-            RuntimeMessage,
+            ContentToBgMsg,
             OcrResultResponse | undefined
           >({
             type: "ocr:capture",

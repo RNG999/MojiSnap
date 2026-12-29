@@ -1,11 +1,11 @@
 import type { DirMode } from "../../../entities/ocr";
 import type { ClipId, Rect } from "../../../shared/model";
-import type { RuntimeMessage } from "../messages";
+import type { ContentToBgMsg } from "../messages";
 
 export type ContentCmd =
   | { readonly kind: "HydrateStorage" }
   | { readonly kind: "WriteLocalStorage"; readonly items: Record<string, unknown> }
-  | { readonly kind: "SendRuntimeMessage"; readonly message: RuntimeMessage }
+  | { readonly kind: "SendRuntimeMessage"; readonly message: ContentToBgMsg }
   | { readonly kind: "WaitCleanPaint"; readonly rect: Rect; readonly overlapsToast: boolean }
   | {
       readonly kind: "CaptureAndRunOcr";

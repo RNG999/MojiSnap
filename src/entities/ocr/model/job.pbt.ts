@@ -1,0 +1,38 @@
+import * as fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { asJobId, clampRatio } from "../../../shared/model";
+import { parseRunningJobs, type RunningJob } from "./job";
+
+const arbSafeThumb = fc.constantFrom("", "data:image/jpeg;base64,AA==");
+
+const arbRunningJob: fc.Arbitrary<RunningJob> = fc.record({
+  id: fc.string({ minLength: 1, maxLength: 24 }).map((s) => asJobId(s)),
+  status: fc.string({ maxLength: 40 }),
+  progress: fc.double({ min: 0, max: 1, noNaN: true }).map((n) => clampRatio(n)),
+  thumb: arbSafeThumb,
+});
+
+describe("parseRunningJobs Lens laws (PutGet & PutPut idempotence)", () => {
+  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", () => {
+    fc.assert(
+      fc.property(fc.array(arbRunningJob, { maxLength: 10 }), (jobs) => {
+        const serialized: unknown = JSON.parse(JSON.stringify(jobs));
+        expect(parseRunningJobs(serialized)).toEqual(jobs);
+      }),
+      { numRuns: 100 },
+    );
+
+    fc.assert(
+      fc.property(fc.anything(), (raw) => {
+        const once = parseRunningJobs(raw);
+        expect(parseRunningJobs(once)).toEqual(once);
+        for (const job of once) {
+          expect(job.progress).toBeGreaterThanOrEqual(0);
+          expect(job.progress).toBeLessThanOrEqual(1);
+          expect(job.thumb === "" || job.thumb.startsWith("data:image/")).toBe(true);
+        }
+      }),
+      { numRuns: 100 },
+    );
+  });
+});

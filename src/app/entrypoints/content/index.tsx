@@ -21,7 +21,7 @@ import {
   type OverlayPanelState,
 } from "../../model/content/state";
 import { updateContent } from "../../model/content/update";
-import type { RuntimeMessage } from "../../model/messages";
+import type { BgToContentMsg } from "../../model/messages";
 import { ContentApp } from "./ContentApp";
 
 // scripts/build.mjs の inlineContentCssPlugin が vanilla-extract 出力 CSS へ置換する
@@ -35,7 +35,7 @@ declare global {
 
 function handleRuntimeMessage(
   program: RunningProgram<ContentModel, ContentMsg>,
-  msg: RuntimeMessage,
+  msg: BgToContentMsg,
 ): { readonly ok: boolean; readonly open?: boolean } {
   if (msg.type === "ocr:toggle") {
     program.dispatch({ kind: "ToggleOverlay" });
@@ -66,7 +66,7 @@ function handleRuntimeMessage(
 }
 
 function bindSubscriptions(program: RunningProgram<ContentModel, ContentMsg>): void {
-  chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((msg: BgToContentMsg, sender, sendResponse) => {
     if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
       return false;
     }
