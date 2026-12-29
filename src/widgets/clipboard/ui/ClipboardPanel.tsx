@@ -10,7 +10,7 @@ import {
   type JobId,
   type Maybe,
 } from "../../../shared/model";
-import { vars } from "../../../shared/ui";
+import { Button, vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 import { ClipCard } from "./ClipCard";
 import { ImageLightbox } from "./ImageLightbox";
@@ -121,28 +121,26 @@ export function ClipboardPanel({
 
           <div className={styles.headRight}>
             {orderedItems.length > 0 && (
-              <button type="button" onClick={onClearAll} className={styles.textBtn}>
+              <Button aria-label="すべて削除" onClick={onClearAll} className={styles.textBtn}>
                 すべて削除
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              title="範囲選択OCRを開始 (S / Alt+Shift+C)"
-              aria-label="範囲選択OCRを開始"
+            <Button
+              title="範囲を選択して文字を認識 (S / Alt+Shift+C)"
+              aria-label="範囲を選択して文字を認識"
               onClick={onStartOcr}
               className={styles.iconBtn}
             >
               <ScanText size={16} strokeWidth={vars.icon.stroke.base} />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               title="閉じる (Esc)"
               aria-label="閉じる"
               onClick={onClose}
               className={styles.iconBtn}
             >
               <X size={16} strokeWidth={vars.icon.stroke.base} />
-            </button>
+            </Button>
           </div>
         </div>
 

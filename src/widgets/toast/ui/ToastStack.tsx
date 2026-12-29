@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { matchKind } from "../../../shared/model";
-import { ProgressRing, vars } from "../../../shared/ui";
+import { Button, ProgressRing, vars } from "../../../shared/ui";
 import type { ToastItem } from "../model/types";
 import * as styles from "./ToastStack.css";
 
@@ -86,6 +86,8 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
         return (
           <div
             key={item.id}
+            role="status"
+            aria-label={item.message}
             onClick={() => {
               if (isClickable) {
                 onClickOk(item.id);
@@ -98,8 +100,7 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
             <span className={styles.msg}>{item.message}</span>
             {metaText && <span className={styles.meta}>{metaText}</span>}
             {item.kind === "progress" && item.cancellable && (
-              <button
-                type="button"
+              <Button
                 title="このOCRをキャンセル"
                 aria-label="キャンセル"
                 onClick={(e) => {
@@ -109,7 +110,7 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
                 className={styles.cancelBtn}
               >
                 <X size={14} strokeWidth={vars.icon.stroke.base} />
-              </button>
+              </Button>
             )}
           </div>
         );

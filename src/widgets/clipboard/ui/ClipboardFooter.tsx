@@ -1,7 +1,7 @@
 import { Check, Layers } from "lucide-react";
 import { COPY_SEPS, type CopySepId } from "../../../entities/clip";
 import { maybe, type Maybe } from "../../../shared/model";
-import { vars } from "../../../shared/ui";
+import { Button, vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipboardFooterProps {
@@ -42,30 +42,30 @@ export function ClipboardFooter({
           {COPY_SEPS.map((sep) => {
             const active = sep.id === copySepId;
             return (
-              <button
+              <Button
                 key={sep.id}
-                type="button"
+                aria-label={`区切り: ${sep.label}`}
                 onClick={() => onChangeCopySep(sep.id)}
                 className={active ? `${styles.sepBtn} ${styles.sepBtnActive}` : styles.sepBtn}
               >
                 {sep.label}
-              </button>
+              </Button>
             );
           })}
         </div>
       </div>
 
       <div className={styles.footActions}>
-        <button
-          type="button"
+        <Button
+          aria-label="選択解除"
           disabled={selectedCount === 0}
           onClick={onClearSelection}
           className={styles.textBtn}
         >
           選択解除
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          aria-label="まとめてコピー"
           disabled={selectedCount === 0}
           onClick={onBatchCopy}
           className={styles.batchCopyBtn}
@@ -83,7 +83,7 @@ export function ClipboardFooter({
             ),
             batchCopiedChars,
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

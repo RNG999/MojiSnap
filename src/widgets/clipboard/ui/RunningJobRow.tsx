@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import type { RunningJob } from "../../../entities/ocr";
 import type { JobId } from "../../../shared/model";
-import { vars, ProgressRing } from "../../../shared/ui";
+import { Button, ProgressRing, vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface RunningJobRowProps {
@@ -23,6 +23,7 @@ export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
           src={job.thumb}
           alt=""
           title="クリックして拡大"
+          aria-label="画像を拡大"
           draggable={false}
           onClick={() => onZoom(job.thumb)}
           className={styles.thumb}
@@ -30,15 +31,14 @@ export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
       )}
       <span className={styles.runningStatus}>{job.status}</span>
       {pct > 0 && <span className={styles.runningPct}>{pct}%</span>}
-      <button
-        type="button"
+      <Button
         title="このOCRをキャンセル"
         aria-label="キャンセル"
         onClick={() => onCancel(job.id)}
         className={styles.iconBtn}
       >
         <X size={15} strokeWidth={vars.icon.stroke.base} />
-      </button>
+      </Button>
     </div>
   );
 }

@@ -16,7 +16,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "MojiSnap — 範囲選択してOCRコピー (Alt+Shift+C)",
+    "default_title": "MojiSnap — 範囲を選択して文字をコピー (Alt+Shift+C)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -29,13 +29,13 @@
       "suggested_key": {
         "default": "Alt+Shift+C"
       },
-      "description": "範囲選択OCRを開始"
+      "description": "範囲を選択して文字を認識"
     },
     "open_clipboard": {
       "suggested_key": {
         "default": "Alt+Shift+V"
       },
-      "description": "クリップボード履歴・連結パネルを開閉"
+      "description": "クリップボードパネルを開閉"
     }
   },
   "content_security_policy": {

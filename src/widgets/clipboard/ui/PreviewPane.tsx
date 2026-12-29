@@ -1,6 +1,6 @@
 import { Check, Copy, X } from "lucide-react";
 import type { ClipItem } from "../../../entities/clip";
-import { vars } from "../../../shared/ui";
+import { Button, vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface PreviewPaneProps {
@@ -20,8 +20,7 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
           <span className={styles.count}>{item.text.length}文字</span>
         </div>
         <div className={styles.headRight}>
-          <button
-            type="button"
+          <Button
             title="このテキストをコピー"
             aria-label="コピー"
             onClick={() => onCopy(item)}
@@ -32,16 +31,15 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
             ) : (
               <Copy size={15} strokeWidth={vars.icon.stroke.base} />
             )}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             title="プレビューを閉じる (Esc)"
             aria-label="プレビューを閉じる"
             onClick={onClose}
             className={styles.iconBtn}
           >
             <X size={16} strokeWidth={vars.icon.stroke.base} />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -51,6 +49,7 @@ export function PreviewPane({ item, isCopied, onCopy, onZoom, onClose }: Preview
             src={item.thumb}
             alt=""
             title="クリックして拡大"
+            aria-label="画像を拡大"
             draggable={false}
             onClick={() => onZoom(item.thumb)}
             className={styles.previewImg}

@@ -1,0 +1,4 @@
+# Only the shared/ui Button primitive may render raw <button>
+
+[exceptions]
+paths = ["src/shared/ui/Button.tsx"]

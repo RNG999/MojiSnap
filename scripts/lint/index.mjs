@@ -25,6 +25,8 @@ import { checkAppSegments } from "./fsd/segments.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { parseSourceFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
+import { checkAriaAttributes } from "./style/aria.mjs";
+import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
@@ -65,6 +67,8 @@ const errors = [
   ...checkNoTypeCasts(parsedFiles),
   ...checkImmutability(parsedFiles),
   ...checkStyleTokens(parsedFiles),
+  ...checkAriaAttributes(parsedFiles),
+  ...checkUiPrimitives(parsedFiles),
 ];
 
 if (errors.length > 0) {

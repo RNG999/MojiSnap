@@ -1,7 +1,7 @@
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
 import { DIR_MODES, type DirMode } from "../../../entities/ocr";
 import { just, maybe, nothing, type Maybe, type Rect } from "../../../shared/model";
-import { vars } from "../../../shared/ui";
+import { Button, vars } from "../../../shared/ui";
 import * as styles from "./SelectionOverlay.css";
 
 export interface GuideState {
@@ -223,9 +223,9 @@ export function SelectionOverlay({
               }}
             />
             {DIR_MODES.map((opt) => (
-              <button
+              <Button
                 key={opt.id}
-                type="button"
+                aria-label={`読み取りモード: ${opt.label}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onChangeDir(opt.id);
@@ -233,15 +233,15 @@ export function SelectionOverlay({
                 className={cx(styles.segBtn, opt.id === dir, styles.segBtnActive)}
               >
                 {opt.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
         <div className={cx(styles.pill, panelOpen, styles.pillOpen)}>
-          <button
-            type="button"
+          <Button
             title="読み取りモードを切替 (V)"
+            aria-label="読み取りモードを切替"
             onClick={(e) => {
               e.stopPropagation();
               onTogglePanel?.();
@@ -256,10 +256,9 @@ export function SelectionOverlay({
             >
               <ChevronUp size={16} strokeWidth={vars.icon.stroke.base} />
             </span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
             title="クリップボード (C / Alt+Shift+V)"
             aria-label="クリップボード"
             onClick={(e) => {
@@ -276,10 +275,9 @@ export function SelectionOverlay({
               ),
               badgeText,
             )}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
             title="終了 (Esc)"
             aria-label="終了"
             onClick={(e) => {
@@ -289,7 +287,7 @@ export function SelectionOverlay({
             className={styles.pillCloseBtn}
           >
             <X size={18} strokeWidth={vars.icon.stroke.base} />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

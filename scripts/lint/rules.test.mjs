@@ -22,6 +22,8 @@ import { checkModuleCohesion } from "./fsd/cohesion.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
+import { checkAriaAttributes } from "./style/aria.mjs";
+import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkMealyTestObligation } from "./test/mealytest.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
@@ -254,5 +256,26 @@ describe("Algebra & Style lint rules (fixture tests)", () => {
     expect(checkSumStateModeling([parallelTag]).length).toBe(1);
     expect(checkSumStateModeling([boolExplosion]).length).toBe(1);
     expect(checkSumStateModeling([sumOk])).toEqual([]);
+  });
+
+  it("aria: requires aria-label on interactive JSX elements", () => {
+    const missing = parseFixture("src/widgets/x/A.tsx", "<button onClick={f}>Go</button>");
+    const okBtn = parseFixture(
+      "src/widgets/x/B.tsx",
+      '<button aria-label="Go" onClick={f}>Go</button>',
+    );
+    const stopPropOnly = parseFixture(
+      "src/widgets/x/C.tsx",
+      "<img onClick={(e) => e.stopPropagation()} />",
+    );
+    expect(checkAriaAttributes([missing]).length).toBe(1);
+    expect(checkAriaAttributes([okBtn, stopPropOnly])).toEqual([]);
+  });
+
+  it("primitives: forbids raw <button> outside shared/ui/Button.tsx", () => {
+    const rawBtn = parseFixture("src/widgets/x/A.tsx", '<button aria-label="Go">Go</button>');
+    const ssotBtn = parseFixture("src/widgets/x/B.tsx", '<Button aria-label="Go">Go</Button>');
+    expect(checkUiPrimitives([rawBtn]).length).toBe(1);
+    expect(checkUiPrimitives([ssotBtn])).toEqual([]);
   });
 });

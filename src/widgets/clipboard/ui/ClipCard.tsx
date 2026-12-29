@@ -2,7 +2,7 @@ import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type ClipItem } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import type { ClipId } from "../../../shared/model";
-import { vars } from "../../../shared/ui";
+import { Button, vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipCardProps {
@@ -45,7 +45,12 @@ export function ClipCard({
 
   return (
     <div className={cardClass}>
-      <div onClick={() => onToggleSelect(item.id)} className={styles.itemRow}>
+      <div
+        role="button"
+        aria-label="クリップを選択"
+        onClick={() => onToggleSelect(item.id)}
+        className={styles.itemRow}
+      >
         <span
           className={
             isSelected ? `${styles.orderBadge} ${styles.orderBadgeSelected}` : styles.orderBadge
@@ -59,6 +64,7 @@ export function ClipCard({
             src={item.thumb}
             alt=""
             title="クリックして拡大"
+            aria-label="画像を拡大"
             draggable={false}
             onClick={(e) => {
               e.stopPropagation();
@@ -92,8 +98,7 @@ export function ClipCard({
               : styles.itemActions
           }
         >
-          <button
-            type="button"
+          <Button
             title="プレビュー・全文を表示"
             aria-label="プレビュー"
             onClick={(e) => {
@@ -103,10 +108,9 @@ export function ClipCard({
             className={isPreviewing ? styles.iconBtnActive : styles.iconBtn}
           >
             <Eye size={15} strokeWidth={vars.icon.stroke.base} />
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
             title="このテキストをコピー"
             aria-label="コピー"
             onClick={(e) => {
@@ -120,10 +124,9 @@ export function ClipCard({
             ) : (
               <Copy size={15} strokeWidth={vars.icon.stroke.base} />
             )}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
             title="削除"
             aria-label="削除"
             onClick={(e) => {
@@ -133,7 +136,7 @@ export function ClipCard({
             className={styles.delBtn}
           >
             <Trash2 size={15} strokeWidth={vars.icon.stroke.base} />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

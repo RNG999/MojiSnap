@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { vars } from "../../../shared/ui";
+import { Button, vars } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ImageLightboxProps {
@@ -9,9 +9,13 @@ interface ImageLightboxProps {
 
 export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
   return (
-    <div onClick={onClose} className={styles.lightboxBackdrop}>
-      <button
-        type="button"
+    <div
+      role="dialog"
+      aria-label="画像プレビューを閉じる"
+      onClick={onClose}
+      className={styles.lightboxBackdrop}
+    >
+      <Button
         title="閉じる (Esc)"
         aria-label="閉じる"
         onClick={(e) => {
@@ -21,7 +25,7 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
         className={styles.lightboxClose}
       >
         <X size={18} strokeWidth={vars.icon.stroke.base} />
-      </button>
+      </Button>
       <img
         src={src}
         alt=""
