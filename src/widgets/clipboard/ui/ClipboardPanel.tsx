@@ -57,13 +57,13 @@ interface ClipboardPanelProps {
 function ClipboardSearchBar({
   visible,
   searchQuery,
-  matchSummary,
+  matchCountLabel,
   onChangeSearch,
   onClearSearch,
 }: {
   readonly visible: boolean;
   readonly searchQuery: string;
-  readonly matchSummary: string;
+  readonly matchCountLabel: string;
   readonly onChangeSearch: (query: string) => void;
   readonly onClearSearch: () => void;
 }) {
@@ -73,10 +73,11 @@ function ClipboardSearchBar({
   return (
     <div className={styles.searchRow}>
       <SearchInput
-        aria-label="クリップボードを検索"
-        placeholder="履歴を検索… ( / )"
+        aria-label="読み取った文字を検索"
+        placeholder="読み取った文字を検索…"
+        shortcutHint="/"
         value={searchQuery}
-        matchSummary={matchSummary}
+        matchCountLabel={matchCountLabel}
         onChange={onChangeSearch}
         onClear={onClearSearch}
       />
@@ -170,7 +171,7 @@ export function ClipboardPanel({
         previewItem,
       )}
 
-      <div className={getPanelClass(visible, previewItem.kind === "just")}>
+      <div data-panel="clipboard" className={getPanelClass(visible, previewItem.kind === "just")}>
         <ClipboardHeader
           totalCount={orderedItems.length}
           showClearAll={orderedItems.length > 0 && searchQuery.length === 0}
@@ -182,7 +183,7 @@ export function ClipboardPanel({
         <ClipboardSearchBar
           visible={orderedItems.length > 0 || searchQuery.length > 0}
           searchQuery={searchQuery}
-          matchSummary={hasSearchTokens ? `${visibleItems.length}件` : ""}
+          matchCountLabel={hasSearchTokens ? `${visibleItems.length}件` : ""}
           onChangeSearch={(q) => onChangeSearch?.(q)}
           onClearSearch={() => onClearSearch?.()}
         />

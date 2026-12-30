@@ -60,6 +60,7 @@ export const previewBody = style([
 ]);
 
 export const panel = style({
+  position: "relative",
   pointerEvents: "auto",
   width: "min(396px, calc(100vw - 24px))",
   height: "min(560px, 76dvh)",
@@ -323,28 +324,36 @@ export const itemRow = style({
 });
 
 export const orderBadge = style({
-  width: "22px",
-  height: "22px",
-  flex: "0 0 22px",
+  width: "18px",
+  height: "18px",
+  flex: "0 0 18px",
   borderRadius: vars.radius.full,
-  border: `1px solid ${vars.color.border.strong}`,
+  border: `1.5px solid ${vars.color.border.base}`,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   fontSize: vars.font.size.xs,
-  fontWeight: 700,
+  fontWeight: 600,
   lineHeight: 1,
-  letterSpacing: "-0.02em",
   fontVariantNumeric: "tabular-nums",
   color: "transparent",
   cursor: "pointer",
   transition: transitions([
     ["background-color", "fast"],
     ["border-color", "fast"],
+    ["transform", "instant"],
   ]),
+  selectors: {
+    [`${item}:hover &`]: {
+      borderColor: vars.color.border.strong,
+    },
+  },
   ":hover": {
-    borderColor: vars.color.accent.hover,
+    borderColor: vars.color.accent.solid,
     background: vars.color.tint.base,
+  },
+  ":active": {
+    transform: "scale(0.92)",
   },
 });
 
@@ -352,6 +361,11 @@ export const orderBadgeSelected = style({
   background: vars.color.accent.solid,
   borderColor: vars.color.accent.solid,
   color: vars.color.text.inverse,
+  selectors: {
+    [`${item}:hover &`]: {
+      borderColor: vars.color.accent.solid,
+    },
+  },
   ":hover": {
     background: vars.color.accent.hover,
     borderColor: vars.color.accent.hover,
@@ -565,35 +579,112 @@ export const fullText = style([
   },
 ]);
 
-export const foot = style({
+export const footWrap = style({
+  flexShrink: 0,
   borderTop: `1px solid ${vars.color.border.subtle}`,
-  padding: "10px 12px",
-  display: "flex",
-  flexDirection: "column",
-  gap: "10px",
 });
 
-export const sepRow = style({
+export const footDrawer = style({
+  display: "grid",
+  gridTemplateRows: "0fr",
+  opacity: 0,
+  pointerEvents: "none",
+  transition: transitions([["grid-template-rows", "base", "out"]]),
+});
+
+export const footDrawerOpen = style({
+  gridTemplateRows: "1fr",
+  opacity: 1,
+  pointerEvents: "auto",
+  transition: transitions([
+    ["grid-template-rows", "base", "out"],
+    ["opacity", "fast", "out"],
+  ]),
+});
+
+export const footDrawerInner = style({
+  overflow: "hidden",
+  minHeight: 0,
+});
+
+export const footHint = style({
+  padding: "8px 12px",
   display: "flex",
   alignItems: "center",
-  justifyContent: "space-between",
-  gap: "8px",
+  justifyContent: "center",
+  gap: "12px",
+  fontSize: vars.font.size.xs,
+  color: vars.color.text.subtle,
+  userSelect: "none",
+  "@media": {
+    "(hover: none)": {
+      display: "none",
+    },
+  },
+});
+
+export const hintItem = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "4px",
+  whiteSpace: "nowrap",
+});
+
+export const hintKbd = style({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minWidth: "18px",
+  height: "18px",
+  padding: "0 5px",
+  borderRadius: vars.radius.xs,
+  background: vars.color.tint.base,
+  border: `1px solid ${vars.color.border.base}`,
+  fontFamily: vars.font.family.mono,
+  fontSize: vars.font.size.xs,
+  lineHeight: 1,
+  color: vars.color.text.secondary,
+});
+
+export const foot = style({
+  padding: "10px 12px",
+  display: "grid",
+  gridTemplateColumns: "auto 1fr",
+  alignItems: "center",
+  columnGap: "10px",
+  rowGap: "8px",
+  background: vars.color.tint.subtle,
 });
 
 export const sepLabel = style({
+  padding: "0 10px",
   fontSize: vars.font.size.xs,
   fontWeight: 500,
   color: vars.color.text.muted,
+  whiteSpace: "nowrap",
 });
 
-export const footActions = style({
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
+export const clearSelBtn = style({
+  borderRadius: vars.radius.md,
+  padding: "8px 10px",
+  color: vars.color.text.muted,
+  fontSize: vars.font.size.xs,
+  fontWeight: 500,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+  textAlign: "left",
+  transition: transitions([
+    ["background-color", "fast"],
+    ["color", "fast"],
+  ]),
+  ":hover": {
+    backgroundColor: vars.color.tint.base,
+    color: vars.color.text.primary,
+  },
 });
 
 export const batchCopyBtn = style({
-  flex: 1,
+  width: "100%",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",

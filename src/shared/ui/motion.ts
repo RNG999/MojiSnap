@@ -21,6 +21,7 @@ export type TransitionProperty =
   | "border-color"
   | "bottom"
   | "width"
+  | "grid-template-rows"
   | "stroke-dashoffset";
 
 export type MotionDuration = keyof typeof MOTION_DURATION;

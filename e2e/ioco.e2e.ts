@@ -110,9 +110,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
           // MTL Safety monitor: Box !(overlayVisible && clipboardVisible) across all intermediate DOM mutations
           const observer = new MutationObserver(() => {
             const hasOverlay = Boolean(root.querySelector('button[aria-label="終了"]'));
-            const hasClipboard = Array.from(root.querySelectorAll("button")).some(
-              (el) => el.textContent === "空行",
-            );
+            const hasClipboard = root.querySelector('[data-panel="clipboard"]') !== null;
             if (hasOverlay && hasClipboard) {
               g.mojisnapSafetyViolations += 1;
             }
@@ -173,10 +171,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
         if (shadow?.querySelector('button[aria-label="終了"]')) {
           return "overlay";
         }
-        const hasClipboardBtn = Array.from(shadow?.querySelectorAll("button") ?? []).some(
-          (el) => el.textContent === "空行",
-        );
-        return hasClipboardBtn ? "clipboard" : "closed";
+        return shadow?.querySelector('[data-panel="clipboard"]') ? "clipboard" : "closed";
       });
 
     // Timed ioco (Briones & Brinksma 2004) + MTL (Koymans 1990):
@@ -223,7 +218,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
           }),
         { timeout: 500 },
       )
-      .toBe("クリップボードを検索");
+      .toBe("読み取った文字を検索");
 
     await page.keyboard.type("ねこ");
     await expect

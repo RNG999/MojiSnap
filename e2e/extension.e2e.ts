@@ -238,30 +238,15 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     expect(await sendMsg({ type: "clipboard:toggle" })).toEqual({ ok: true });
     await page.waitForTimeout(240);
 
-    // Invariant 3: Clipboard panel transitions to opacity 1 & sepThumb aligns
-    const clipboardInvariant = await page.evaluate(() => {
+    // Invariant 3: Clipboard panel transitions to opacity 1
+    const clipboardVisible = await page.evaluate(() => {
       const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
-      const blankBtn = Array.from(shadow?.querySelectorAll("button") ?? []).find(
-        (el) => el.textContent === "空行",
-      );
-      const sepGroup = blankBtn?.parentElement;
-      const thumb = sepGroup?.firstElementChild;
-      const panel = sepGroup?.closest("div")?.parentElement?.parentElement;
-      if (!blankBtn || !thumb || !panel) {
-        return { visible: false, thumbAligned: false };
-      }
-      const bRect = blankBtn.getBoundingClientRect();
-      const thRect = thumb.getBoundingClientRect();
-      return {
-        visible: getComputedStyle(panel).opacity === "1",
-        thumbAligned:
-          Math.abs(thRect.left - bRect.left) <= 1 && Math.abs(thRect.width - bRect.width) <= 1,
-      };
+      const panel = shadow?.querySelector<HTMLElement>('[data-panel="clipboard"]');
+      return Boolean(panel && getComputedStyle(panel).opacity === "1");
     });
-    expect(clipboardInvariant.visible).toBe(true);
-    expect(clipboardInvariant.thumbAligned).toBe(true);
+    expect(clipboardVisible).toBe(true);
 
-    // Invariant 4: Keyboard Space selects a clip card, and Escape closes the clipboard panel
+    // Invariant 4: Keyboard Space selects a clip card (revealing batch footer & sepThumb), and Escape closes the panel
     const selectedByKeyboard = await page.evaluate(() => {
       const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
       const card = shadow?.querySelector<HTMLElement>('[role="button"][tabindex="0"]');
@@ -274,21 +259,34 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     });
     expect(selectedByKeyboard).toBe(true);
     await page.waitForTimeout(100);
-    const hasBatchButton = await page.evaluate(() => {
+    const batchFooterState = await page.evaluate(() => {
       const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
-      return Array.from(shadow?.querySelectorAll("button") ?? []).some((el) =>
+      const hasBatchButton = Array.from(shadow?.querySelectorAll("button") ?? []).some((el) =>
         (el.textContent ?? "").includes("まとめてコピー"),
       );
+      const blankBtn = Array.from(shadow?.querySelectorAll("button") ?? []).find(
+        (el) => el.textContent === "空行",
+      );
+      const thumb = blankBtn?.parentElement?.firstElementChild;
+      if (!blankBtn || !thumb) {
+        return { hasBatchButton, thumbAligned: false };
+      }
+      const bRect = blankBtn.getBoundingClientRect();
+      const thRect = thumb.getBoundingClientRect();
+      return {
+        hasBatchButton,
+        thumbAligned:
+          Math.abs(thRect.left - bRect.left) <= 1 && Math.abs(thRect.width - bRect.width) <= 1,
+      };
     });
-    expect(hasBatchButton).toBe(true);
+    expect(batchFooterState.hasBatchButton).toBe(true);
+    expect(batchFooterState.thumbAligned).toBe(true);
 
     await page.keyboard.press("Escape");
     await page.waitForTimeout(160);
     const clipboardClosed = await page.evaluate(() => {
       const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
-      return !Array.from(shadow?.querySelectorAll("button") ?? []).some(
-        (el) => el.textContent === "空行",
-      );
+      return shadow?.querySelector('[data-panel="clipboard"]') === null;
     });
     expect(clipboardClosed).toBe(true);
 

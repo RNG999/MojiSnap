@@ -52,13 +52,42 @@ export const input = style({
   },
 });
 
-export const summary = style({
+export const matchCount = style({
   flexShrink: 0,
   fontSize: vars.font.size.xs,
   fontVariantNumeric: "tabular-nums",
   color: vars.color.text.muted,
   padding: "0 2px",
   userSelect: "none",
+});
+
+export const shortcut = style({
+  flexShrink: 0,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minWidth: "20px",
+  height: "20px",
+  padding: "0 5px",
+  borderRadius: vars.radius.xs,
+  background: vars.color.tint.base,
+  border: `1px solid ${vars.color.border.base}`,
+  fontFamily: vars.font.family.mono,
+  fontSize: vars.font.size.xs,
+  lineHeight: 1,
+  color: vars.color.text.subtle,
+  userSelect: "none",
+  pointerEvents: "none",
+  selectors: {
+    [`${root}:focus-within &`]: {
+      display: "none",
+    },
+  },
+  "@media": {
+    "(hover: none)": {
+      display: "none",
+    },
+  },
 });
 
 export const clearBtn = style({

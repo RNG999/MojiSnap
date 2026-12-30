@@ -7,7 +7,8 @@ export interface SearchInputProps {
   readonly "aria-label": string;
   readonly value: string;
   readonly placeholder?: string;
-  readonly matchSummary?: string;
+  readonly shortcutHint?: string;
+  readonly matchCountLabel?: string;
   readonly clearLabel?: string;
   readonly className?: string;
   readonly onChange: (value: string) => void;
@@ -18,7 +19,8 @@ export function SearchInput({
   "aria-label": ariaLabel,
   value,
   placeholder,
-  matchSummary,
+  shortcutHint,
+  matchCountLabel,
   clearLabel = "検索をクリア",
   className,
   onChange,
@@ -39,7 +41,12 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         className={styles.input}
       />
-      {matchSummary && <span className={styles.summary}>{matchSummary}</span>}
+      {matchCountLabel && <span className={styles.matchCount}>{matchCountLabel}</span>}
+      {shortcutHint && value.length === 0 && (
+        <kbd className={styles.shortcut} aria-hidden="true">
+          {shortcutHint}
+        </kbd>
+      )}
       {value.length > 0 && (
         <Button
           aria-label={clearLabel}

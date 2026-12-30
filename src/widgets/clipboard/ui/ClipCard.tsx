@@ -128,7 +128,7 @@ export function ClipCard({
         className={styles.itemRow}
       >
         <Button
-          title="連結コピーの対象に追加 / 解除 (Space)"
+          title="まとめてコピーの対象に追加 / 解除 (Space)"
           aria-label="クリップを選択"
           aria-pressed={isSelected}
           onClick={(e) => {
