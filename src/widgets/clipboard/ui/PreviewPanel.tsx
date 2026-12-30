@@ -1,5 +1,6 @@
 import { Check, Copy, X } from "lucide-react";
 import { findMatchSpans, sliceHighlightSegments, type ClipItem } from "../../../entities/clip";
+import { fromNonEmpty, maybe } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -23,6 +24,7 @@ export function PreviewPanel({
   const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
   const segments =
     matchSpans.length > 0 ? sliceHighlightSegments(item.text, matchSpans) : undefined;
+  const thumb = fromNonEmpty(item.thumb);
 
   return (
     <div className={styles.previewPanel}>
@@ -56,7 +58,13 @@ export function PreviewPanel({
       </div>
 
       <div className={styles.previewBody}>
-        {item.thumb && <Thumbnail src={item.thumb} onZoom={onZoom} className={styles.previewImg} />}
+        {maybe(
+          undefined,
+          (src) => (
+            <Thumbnail src={src} onZoom={onZoom} className={styles.previewImg} />
+          ),
+          thumb,
+        )}
         <div className={styles.fullText}>
           {segments
             ? segments.map((seg, idx) =>

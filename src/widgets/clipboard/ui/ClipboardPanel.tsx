@@ -14,10 +14,10 @@ import {
   type JobId,
   type Maybe,
 } from "../../../shared/model";
-import { SearchInput } from "../../../shared/ui";
+import { SearchInput, when } from "../../../shared/ui";
 import { ClipboardFooter } from "./ClipboardFooter";
 import { ClipboardHeader } from "./ClipboardHeader";
-import { ClipboardList } from "./ClipboardList";
+import { ClipboardList, type ClipboardListView } from "./ClipboardList";
 import * as styles from "./ClipboardPanel.css";
 import { ImageLightbox } from "./ImageLightbox";
 import { PreviewPanel } from "./PreviewPanel";
@@ -54,39 +54,24 @@ interface ClipboardPanelProps {
   readonly onCloseZoom?: () => void;
 }
 
-function ClipboardSearchBar({
-  visible,
-  searchQuery,
-  matchCountLabel,
-  onChangeSearch,
-  onClearSearch,
-}: {
-  readonly visible: boolean;
-  readonly searchQuery: string;
-  readonly matchCountLabel: string;
-  readonly onChangeSearch: (query: string) => void;
-  readonly onClearSearch: () => void;
-}) {
-  if (!visible) {
-    return undefined;
+function deriveListView(
+  totalCount: number,
+  visibleItems: readonly ClipItem[],
+  runningJobs: readonly RunningJob[],
+  hasSearchTokens: boolean,
+): ClipboardListView {
+  if (totalCount === 0 && runningJobs.length === 0) {
+    return { kind: "empty" };
   }
-  return (
-    <div className={styles.searchRow}>
-      <SearchInput
-        aria-label="読み取った文字を検索"
-        placeholder="読み取った文字を検索…"
-        shortcutHint="/"
-        value={searchQuery}
-        matchCountLabel={matchCountLabel}
-        onChange={onChangeSearch}
-        onClear={onClearSearch}
-      />
-    </div>
-  );
+  if (hasSearchTokens && visibleItems.length === 0) {
+    return { kind: "no-match" };
+  }
+  return { kind: "items", visibleItems, runningJobs };
 }
 
 function deriveClipboardView(
   items: readonly ClipItem[],
+  runningJobs: readonly RunningJob[],
   searchQuery: string,
   selectedIds: readonly ClipId[],
   previewId: Maybe<ClipId>,
@@ -103,7 +88,18 @@ function deriveClipboardView(
     (id) => fromUndefined(orderedItems.find((it) => it.id === id)),
     previewId,
   );
-  return { orderedItems, hasSearchTokens, visibleItems, activeSelectedIds, orderMap, previewItem };
+  const listView = deriveListView(orderedItems.length, visibleItems, runningJobs, hasSearchTokens);
+  const showSearchBar = orderedItems.length > 0 || searchQuery.length > 0;
+  const matchCountLabel = hasSearchTokens ? `${visibleItems.length}件` : "";
+  return {
+    orderedItems,
+    activeSelectedIds,
+    orderMap,
+    previewItem,
+    listView,
+    showSearchBar,
+    matchCountLabel,
+  };
 }
 
 function getPanelClass(visible: boolean, hasPreview: boolean): string {
@@ -147,8 +143,15 @@ export function ClipboardPanel({
   onZoom,
   onCloseZoom,
 }: ClipboardPanelProps) {
-  const { orderedItems, hasSearchTokens, visibleItems, activeSelectedIds, orderMap, previewItem } =
-    deriveClipboardView(items, searchQuery, selectedIds, previewId);
+  const {
+    orderedItems,
+    activeSelectedIds,
+    orderMap,
+    previewItem,
+    listView,
+    showSearchBar,
+    matchCountLabel,
+  } = deriveClipboardView(items, runningJobs, searchQuery, selectedIds, previewId);
   const removingSet = new Set(removingIds);
   const focusedIdValue = maybe<ClipId, string>("", (id) => id, focusedId);
   const copiedIdValue = maybe<ClipId, string>("", (id) => id, copiedId);
@@ -180,20 +183,23 @@ export function ClipboardPanel({
           onClose={onClose}
         />
 
-        <ClipboardSearchBar
-          visible={orderedItems.length > 0 || searchQuery.length > 0}
-          searchQuery={searchQuery}
-          matchCountLabel={hasSearchTokens ? `${visibleItems.length}件` : ""}
-          onChangeSearch={(q) => onChangeSearch?.(q)}
-          onClearSearch={() => onClearSearch?.()}
-        />
+        {when(showSearchBar, () => (
+          <div className={styles.searchRow}>
+            <SearchInput
+              aria-label="読み取った文字を検索"
+              placeholder="読み取った文字を検索…"
+              shortcutHint="/"
+              value={searchQuery}
+              matchCountLabel={matchCountLabel}
+              onChange={(q) => onChangeSearch?.(q)}
+              onClear={() => onClearSearch?.()}
+            />
+          </div>
+        ))}
 
         <div className={styles.list}>
           <ClipboardList
-            totalCount={orderedItems.length}
-            visibleItems={visibleItems}
-            runningJobs={runningJobs}
-            hasSearchTokens={hasSearchTokens}
+            view={listView}
             now={now}
             orderMap={orderMap}
             focusedIdValue={focusedIdValue}

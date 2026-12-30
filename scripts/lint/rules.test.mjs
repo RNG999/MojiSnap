@@ -1,7 +1,6 @@
 import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 import { checkNoTypeCasts } from "./algebra/casts.mjs";
-import { checkNoReactHooks } from "./algebra/hooks.mjs";
 import { checkImmutability } from "./algebra/immutability.mjs";
 import { checkNoNullable } from "./algebra/nullable.mjs";
 import { checkSumStateModeling } from "./algebra/sumstate.mjs";
@@ -23,6 +22,7 @@ import { checkModuleCohesion } from "./fsd/cohesion.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
+import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
 import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";

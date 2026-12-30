@@ -1,6 +1,6 @@
 import { ClipboardList, ScanText, X } from "lucide-react";
 import { CLIP_MAX_ITEMS } from "../../../shared/config";
-import { Button, Icon } from "../../../shared/ui";
+import { Button, Icon, when } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipboardHeaderProps {
@@ -34,11 +34,11 @@ export function ClipboardHeader({
       </div>
 
       <div className={styles.headRight}>
-        {showClearAll && (
+        {when(showClearAll, () => (
           <Button aria-label="すべて削除" onClick={onClearAll} className={styles.textBtn}>
             すべて削除
           </Button>
-        )}
+        ))}
         <Button
           title="範囲を選択して文字を認識 (S / Alt+Shift+C)"
           aria-label="範囲を選択して文字を認識"

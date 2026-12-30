@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import type { RunningJob } from "../../../entities/ocr";
-import type { JobId } from "../../../shared/model";
+import { fromNonEmpty, just, maybe, nothing, type JobId, type Maybe } from "../../../shared/model";
 import { Button, Icon, ProgressRing, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -10,17 +10,35 @@ interface RunningJobRowProps {
   readonly onZoom: (src: string) => void;
 }
 
+function formatProgressPct(progress: number): Maybe<string> {
+  const pct = Math.round(progress * 100);
+  return pct > 0 ? just(`${pct}%`) : nothing();
+}
+
 export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
-  const pct = Math.round(job.progress * 100);
+  const thumb = fromNonEmpty(job.thumb);
+  const pctLabel = formatProgressPct(job.progress);
 
   return (
     <div className={styles.runningRow}>
       <span className={styles.runningIconSlot}>
         <ProgressRing progress={job.progress} size={16} />
       </span>
-      {job.thumb && <Thumbnail src={job.thumb} onZoom={onZoom} className={styles.thumb} />}
+      {maybe(
+        undefined,
+        (src) => (
+          <Thumbnail src={src} onZoom={onZoom} className={styles.thumb} />
+        ),
+        thumb,
+      )}
       <span className={styles.runningStatus}>{job.status}</span>
-      {pct > 0 && <span className={styles.runningPct}>{pct}%</span>}
+      {maybe(
+        undefined,
+        (label) => (
+          <span className={styles.runningPct}>{label}</span>
+        ),
+        pctLabel,
+      )}
       <Button
         title="このOCRをキャンセル"
         aria-label="キャンセル"

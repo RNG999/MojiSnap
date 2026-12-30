@@ -1,5 +1,4 @@
 import { checkNoTypeCasts } from "./algebra/casts.mjs";
-import { checkNoReactHooks } from "./algebra/hooks.mjs";
 import { checkImmutability } from "./algebra/immutability.mjs";
 import { checkNoNullable } from "./algebra/nullable.mjs";
 import { checkSumStateModeling } from "./algebra/sumstate.mjs";
@@ -26,6 +25,8 @@ import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
+import { checkNoReactHooks } from "./react/hooks.mjs";
+import { checkJsxProjection } from "./react/jsx.mjs";
 import { parseSourceFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
@@ -71,6 +72,7 @@ const errors = [
   ...checkNoThrow(parsedFiles),
   ...checkNoNullable(parsedFiles),
   ...checkNoReactHooks(parsedFiles),
+  ...checkJsxProjection(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkImmutability(parsedFiles),
   ...checkStyleTokens(parsedFiles),
@@ -86,4 +88,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log("[lint:structure] OK (meta, fsd, test, effect, algebra & style checks verified)");
+console.log(
+  "[lint:structure] OK (meta, fsd, test, effect, algebra, react & style checks verified)",
+);
