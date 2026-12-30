@@ -46,6 +46,7 @@ interface ClipboardPanelProps {
   readonly onClearSearch?: () => void;
   readonly onToggleSelect?: (id: ClipId) => void;
   readonly onClearSelection?: () => void;
+  readonly onFocusItem?: (id: ClipId) => void;
   readonly onTogglePreview?: (id: ClipId) => void;
   readonly onClosePreview?: () => void;
   readonly onCopyOne?: (item: ClipItem) => void;
@@ -136,6 +137,7 @@ export function ClipboardPanel({
   onClearSearch,
   onToggleSelect,
   onClearSelection,
+  onFocusItem,
   onTogglePreview,
   onClosePreview,
   onCopyOne,
@@ -207,6 +209,7 @@ export function ClipboardPanel({
             removingSet={removingSet}
             copiedIdValue={copiedIdValue}
             onToggleSelect={(id) => onToggleSelect?.(id)}
+            onFocusItem={(id) => onFocusItem?.(id)}
             onTogglePreview={(id) => onTogglePreview?.(id)}
             onCopyOne={(it) => onCopyOne?.(it)}
             onDeleteItem={onDeleteItem}

@@ -77,6 +77,7 @@ function renderPanel({
         onClose={() => dispatch({ kind: "CloseClipboard" })}
         onToggleSelect={(id) => dispatch({ kind: "ClipboardToggleSelect", id })}
         onClearSelection={() => dispatch({ kind: "ClipboardClearSelection" })}
+        onFocusItem={(id) => dispatch({ kind: "ClipboardFocusItem", id })}
         onTogglePreview={(id) => dispatch({ kind: "ClipboardTogglePreview", id })}
         onClosePreview={() => dispatch({ kind: "ClipboardClosePreview" })}
         onCopyOne={(item) => dispatch({ kind: "ClipboardCopyOne", item })}

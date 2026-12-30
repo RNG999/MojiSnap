@@ -40,6 +40,8 @@ export type ContentMsg =
   | { readonly kind: "ClipboardClearSearch" }
   | { readonly kind: "ClipboardFocusSearch" }
   | { readonly kind: "ClipboardBlurSearch" }
+  | { readonly kind: "ClipboardConfirmSearch" }
+  | { readonly kind: "ClipboardFocusItem"; readonly id: ClipId }
   | { readonly kind: "ClipboardMoveFocus"; readonly delta: -1 | 1 }
   | { readonly kind: "ClipboardActivateFocused"; readonly mode: "copy" | "preview" | "select" }
   | { readonly kind: "ClipboardToggleSelect"; readonly id: ClipId }

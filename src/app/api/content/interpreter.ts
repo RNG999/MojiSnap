@@ -51,6 +51,7 @@ function waitUntilCleanPaint(): Promise<void> {
 export interface ContentDomHandles {
   readonly focusSearch: () => void;
   readonly blurActive: () => void;
+  readonly scrollFocusedIntoView: (delayMs?: number) => void;
 }
 
 export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
@@ -61,6 +62,22 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
     blurActive: () => {
       if (shadow.activeElement instanceof HTMLElement) {
         shadow.activeElement.blur();
+      }
+    },
+    scrollFocusedIntoView: (delayMs) => {
+      const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth";
+      const run = (): void => {
+        shadow.querySelector<HTMLElement>('[data-focused="true"]')?.scrollIntoView({
+          block: "nearest",
+          behavior,
+        });
+      };
+      if (delayMs && delayMs > 0) {
+        setTimeout(() => requestAnimationFrame(run), delayMs);
+      } else {
+        requestAnimationFrame(run);
       }
     },
   };
@@ -204,6 +221,10 @@ export function createContentInterpreter(
 
     BlurClipboardSearch: () => {
       dom?.blurActive();
+    },
+
+    ScrollFocusedClipIntoView: ({ delayMs }) => {
+      dom?.scrollFocusedIntoView(delayMs);
     },
   };
 }

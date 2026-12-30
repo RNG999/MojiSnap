@@ -277,9 +277,10 @@ export const item = style({
   borderRadius: vars.radius.md,
   border: "1px solid transparent",
   background: "transparent",
+  scrollMarginBlock: "8px",
   transition: transitions([
-    ["background-color", "fast"],
-    ["border-color", "fast"],
+    ["background-color", "instant", "out"],
+    ["border-color", "instant", "out"],
     ["opacity", "fast"],
     ["transform", "fast"],
   ]),

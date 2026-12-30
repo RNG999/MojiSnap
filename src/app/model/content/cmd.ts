@@ -21,4 +21,5 @@ export type ContentCmd =
   | { readonly kind: "ScheduleToastRemove"; readonly id: string; readonly delayMs: number }
   | { readonly kind: "CancelToastTimers"; readonly id: string }
   | { readonly kind: "FocusClipboardSearch" }
-  | { readonly kind: "BlurClipboardSearch" };
+  | { readonly kind: "BlurClipboardSearch" }
+  | { readonly kind: "ScrollFocusedClipIntoView"; readonly delayMs?: number };

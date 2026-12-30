@@ -39,6 +39,7 @@ interface ClipboardListProps {
   readonly removingSet: ReadonlySet<ClipId>;
   readonly copiedIdValue: string;
   readonly onToggleSelect: (id: ClipId) => void;
+  readonly onFocusItem: (id: ClipId) => void;
   readonly onTogglePreview: (id: ClipId) => void;
   readonly onCopyOne: (item: ClipItem) => void;
   readonly onDeleteItem: (id: ClipId) => void;
@@ -55,6 +56,7 @@ export function ClipboardList({
   removingSet,
   copiedIdValue,
   onToggleSelect,
+  onFocusItem,
   onTogglePreview,
   onCopyOne,
   onDeleteItem,
@@ -87,6 +89,7 @@ export function ClipboardList({
             isRemoving={removingSet.has(item.id)}
             isCopied={copiedIdValue === item.id}
             onToggleSelect={onToggleSelect}
+            onFocus={onFocusItem}
             onTogglePreview={onTogglePreview}
             onCopy={onCopyOne}
             onDelete={onDeleteItem}

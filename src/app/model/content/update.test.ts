@@ -238,6 +238,15 @@ describe("TEA updateContent", () => {
       just({ kind: "ClipboardMoveFocus", delta: -1 }),
     );
     expect(keydownToMsg(cb, "Enter", false)).toEqual(nothing());
+    expect(keydownToMsg(cb, "Enter", false, true)).toEqual(
+      just({ kind: "ClipboardConfirmSearch" }),
+    );
+    const [cbConfirmed, confirmCmds] = updateContent(cb, { kind: "ClipboardConfirmSearch" });
+    expect(cbConfirmed.panel.kind === "clipboard" && cbConfirmed.panel.focusedId).toEqual(just(c1));
+    expect(confirmCmds).toEqual([
+      { kind: "BlurClipboardSearch" },
+      { kind: "ScrollFocusedClipIntoView" },
+    ]);
     const [cbFocused] = updateContent(cb, { kind: "ClipboardMoveFocus", delta: 1 });
     expect(keydownToMsg(cbFocused, "Enter", false)).toEqual(
       just({ kind: "ClipboardActivateFocused", mode: "copy" }),

@@ -15,6 +15,7 @@ interface ClipCardProps {
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
   readonly onToggleSelect: (id: ClipId) => void;
+  readonly onFocus: (id: ClipId) => void;
   readonly onTogglePreview: (id: ClipId) => void;
   readonly onCopy: (item: ClipItem) => void;
   readonly onDelete: (id: ClipId) => void;
@@ -105,6 +106,7 @@ export function ClipCard({
   isRemoving,
   isCopied,
   onToggleSelect,
+  onFocus,
   onTogglePreview,
   onCopy,
   onDelete,
@@ -128,9 +130,10 @@ export function ClipCard({
       <div
         role="button"
         tabIndex={0}
-        aria-label="クリップをプレビュー"
+        aria-label="クリップにフォーカス"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => onTogglePreview(item.id)}
+        onClick={() => onFocus(item.id)}
+        onDoubleClick={() => onTogglePreview(item.id)}
         onKeyDown={(e) => {
           if (e.key === " ") {
             e.preventDefault();
