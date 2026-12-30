@@ -8,7 +8,7 @@ import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/app/model/conte
 import { keydownToMsg } from "../src/app/model/content/keymap";
 import { updateContent } from "../src/app/model/content/update";
 import { maybe } from "../src/shared/model";
-import { stubExtensionApis, type ContentPageGlobal } from "./stubs";
+import { installContentHarness, type ContentHarness } from "./harness";
 
 const DIST_DIR = path.resolve("dist");
 const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
@@ -108,14 +108,14 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     const page = await context.newPage();
     await page.goto(fixture.url, { waitUntil: "domcontentloaded" });
 
-    await stubExtensionApis(page, STORED_HISTORY);
+    await installContentHarness(page, STORED_HISTORY);
 
     await page.addScriptTag({ path: path.join(DIST_DIR, "content.js") });
     await expect(page.locator("#mojisnap-root-host")).toBeAttached({ timeout: 5_000 });
 
     const observeBrowserPanel = (): Promise<ObservedPanel> =>
       page.evaluate(() => {
-        const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+        const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
         if (shadow?.querySelector('button[aria-label="終了"]')) {
           return "overlay";
         }
@@ -132,7 +132,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       specModel = stepSpecModel(specModel, input);
       if (input.kind === "msg") {
         await page.evaluate(
-          (kind) => (globalThis as unknown as ContentPageGlobal).mojisnapSend({ kind }),
+          (kind) => (globalThis as unknown as ContentHarness).mojisnapSend({ kind }),
           input.message,
         );
       } else {
@@ -152,7 +152,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     // 3. Pressing "s" while focused in search input does NOT open overlay
     // 4. First Escape clears search query; second Escape closes clipboard panel
     await page.evaluate(() =>
-      (globalThis as unknown as ContentPageGlobal).mojisnapSend({ kind: "clipboard:toggle" }),
+      (globalThis as unknown as ContentHarness).mojisnapSend({ kind: "clipboard:toggle" }),
     );
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 
@@ -163,7 +163,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       readonly sources: readonly string[];
     }> =>
       page.evaluate(() => {
-        const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+        const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
         return {
           rows: shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0,
           sources: Array.from(shadow?.querySelectorAll("img") ?? []).map((img) => img.src),
@@ -175,7 +175,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
 
     // Clicking the thumbnail opens the lightbox with the same image; Escape closes it.
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+      const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
       shadow?.querySelector<HTMLImageElement>('img[aria-label="画像を拡大"]')?.click();
     });
     await expect
@@ -192,7 +192,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
             return shadow?.activeElement?.getAttribute("aria-label") ?? "";
           }),
         { timeout: 500 },
@@ -204,7 +204,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
             const marks = shadow?.querySelectorAll("mark").length ?? 0;
             const hasClearAll = Boolean(shadow?.querySelector('button[aria-label="すべて削除"]'));
             const rows = shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0;
@@ -216,14 +216,14 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
 
     // Opening preview highlights matched text inside PreviewPanel only
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+      const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
       shadow?.querySelector<HTMLButtonElement>('button[aria-label="プレビュー"]')?.click();
     });
     await expect
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
             return Array.from(shadow?.querySelectorAll("mark") ?? []).map((el) => el.textContent);
           }),
         { timeout: 500 },
@@ -236,7 +236,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
             return shadow?.querySelectorAll("mark").length ?? 0;
           }),
         { timeout: 500 },
@@ -254,7 +254,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
             const input = shadow?.querySelector<HTMLInputElement>('input[type="search"]');
             return input?.value ?? "missing";
           }),
@@ -269,7 +269,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
             return shadow?.activeElement === null;
           }),
         { timeout: 500 },
@@ -282,7 +282,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("closed");
 
     const safetyViolations = await page.evaluate(
-      () => (globalThis as unknown as ContentPageGlobal).mojisnapSafetyViolations,
+      () => (globalThis as unknown as ContentHarness).mojisnapSafetyViolations,
     );
     expect(safetyViolations).toBe(0);
   } finally {

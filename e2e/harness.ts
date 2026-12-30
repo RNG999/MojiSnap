@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
-/** What the stubbed page exposes to a test: the content script's shadow root and a way to message it. */
-export interface ContentPageGlobal {
+/** What the harnessed page exposes to a test: the content script's shadow root and a way to message it. */
+export interface ContentHarness {
   mojisnapShadow?: ShadowRoot;
   mojisnapSend: (msg: unknown) => unknown;
   mojisnapSafetyViolations: number;
@@ -12,9 +12,12 @@ export interface ContentPageGlobal {
  * Prepares an ordinary page to run dist/content.js without the extension: stubs the chrome APIs
  * the content script uses, serves `storedHistory` as the saved clips, and keeps the shadow root.
  */
-export function stubExtensionApis(page: Page, storedHistory: readonly unknown[]): Promise<void> {
+export function installContentHarness(
+  page: Page,
+  storedHistory: readonly unknown[],
+): Promise<void> {
   return page.evaluate((history) => {
-    const g = globalThis as unknown as ContentPageGlobal;
+    const g = globalThis as unknown as ContentHarness;
     g.mojisnapSafetyViolations = 0;
     const origAttachShadow = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init: ShadowRootInit): ShadowRoot {

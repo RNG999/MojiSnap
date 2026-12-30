@@ -20,22 +20,22 @@ const broken = async (): Promise<boolean> => {
 };
 
 describe("copyText", () => {
-  it("does not ask elsewhere when the page can copy", async () => {
+  it("does not use the fallback when the page can copy", async () => {
     stubPage({ writeText: async () => {}, legacy: false });
-    const elsewhere = vi.fn(async () => false);
-    await expect(copyText("t", elsewhere)).resolves.toBe(true);
-    expect(elsewhere).not.toHaveBeenCalled();
+    const fallback = vi.fn(async () => false);
+    await expect(copyText("t", fallback)).resolves.toBe(true);
+    expect(fallback).not.toHaveBeenCalled();
   });
 
-  it("asks elsewhere when the page cannot copy, and reports that answer", async () => {
+  it("uses the fallback when the page cannot copy, and reports that answer", async () => {
     stubPage({ writeText: denied, legacy: false });
-    const elsewhere = vi.fn(async () => true);
-    await expect(copyText("t", elsewhere)).resolves.toBe(true);
-    expect(elsewhere).toHaveBeenCalledWith("t");
+    const fallback = vi.fn(async () => true);
+    await expect(copyText("t", fallback)).resolves.toBe(true);
+    expect(fallback).toHaveBeenCalledWith("t");
     await expect(copyText("t", async () => false)).resolves.toBe(false);
   });
 
-  it("reports failure when asking elsewhere throws", async () => {
+  it("reports failure when the fallback throws", async () => {
     stubPage({ writeText: denied, legacy: false });
     await expect(copyText("t", broken)).resolves.toBe(false);
   });

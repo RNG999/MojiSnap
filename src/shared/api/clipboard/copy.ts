@@ -15,12 +15,12 @@ function legacyCopy(text: string): boolean {
 }
 
 /**
- * Copies from the page itself; where the page forbids both ways (no focus, no permission), asks
- * `copyElsewhere` to do it, which the caller supplies because only it knows another page to ask.
+ * navigator.clipboard is missing on plain-HTTP pages and rejects without focus; execCommand works
+ * in both. `copyFallback` is for when both fail.
  */
 export async function copyText(
   text: string,
-  copyElsewhere: (text: string) => Promise<boolean>,
+  copyFallback: (text: string) => Promise<boolean>,
 ): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -30,7 +30,7 @@ export async function copyText(
       return true;
     }
     try {
-      return await copyElsewhere(text);
+      return await copyFallback(text);
     } catch {
       return false;
     }
