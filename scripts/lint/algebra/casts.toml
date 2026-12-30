@@ -3,14 +3,19 @@
 [[exceptions]]
 files = ["src/shared/api/tea.ts", "src/shared/model/effect.ts", "src/shared/model/match.ts"]
 what = ["as"]
-reason = "kind から対応するハンドラを引く箇所で、TypeScript が対応関係を推論できない"
+reason = "kind から対応するハンドラを引く箇所と、unknown で受けた応答にその操作の応答型を付ける箇所（effect.ts）で、TypeScript が対応関係を推論できない"
 
 [[exceptions]]
-files = ["src/shared/model/brand.ts", "src/shared/model/refinement.ts"]
+files = ["src/shared/model/brand.ts"]
 what = ["as"]
-reason = "検証を通った値に Brand 型を付ける（smart constructor の内部）"
+reason = "検証せずに、種類や単位の印として Brand 型を付ける（asJobId、asDevicePx など）"
 
 [[exceptions]]
 files = ["src/shared/model/parse.ts"]
 what = ["as"]
-reason = "フィールドごとの検査を通った値に、その variant の型を付ける（parseKind の内部）"
+reason = "parseKind の内部で、guards にあると確かめた kind で検査表を引き、検査を通った値にその variant の型を付ける"
+
+[[exceptions]]
+files = ["src/shared/model/refinement.ts"]
+what = ["as"]
+reason = "範囲や空でないことを確かめた値に Brand 型を付ける（smart constructor の内部）"

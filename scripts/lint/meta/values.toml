@@ -8,8 +8,8 @@ what = ["algebra/casts.mjs: const"]
 reason = "as const は型を狭めるだけで、キャストではない（ルールの定義）"
 
 [[allow]]
-what = ["effect/channels.mjs: call", "effect/io.mjs: typeof"]
-reason = "shared/globals.mjs が返す参照の種類（語彙）"
+what = ["effect/channels.mjs: call"]
+reason = "直接呼び出すことを求める条件であり、見逃すものではない"
 
 [[allow]]
 what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label"]
@@ -21,11 +21,15 @@ what = [
   "effect/purity.mjs: document",
   "effect/purity.mjs: window",
 ]
-reason = "違反の種類に付ける名前"
+reason = "違反の種類に付ける名前。toml の例外がこの名前で照合するので、変えると例外が外れるだけで、検出する範囲は変わらない"
+
+[[allow]]
+what = ["effect/io.mjs: typeof"]
+reason = "typeof は存在を調べるだけで I/O を行わない（ルールの定義）"
 
 [[allow]]
 what = ["effect/signature.mjs: 0", "effect/signature.mjs: 1", "effect/signature.mjs: 8"]
-reason = "型をたどる深さの上限（無限再帰を防ぐ）"
+reason = "import と再 export をたどる深さの初期値・増分・上限。循環で止まらなくなるのを防ぐ（循環のテストはまだない）"
 
 [[allow]]
 what = ["effect/unused.mjs: kind"]
@@ -33,7 +37,7 @@ reason = "判別共用体のタグ名（ルールの定義）"
 
 [[allow]]
 what = ["fsd/direction.mjs: 0", "fsd/direction.mjs: 2"]
-reason = "配列の先頭と、探索済みを表す印（別の値にしても結果は変わらない）"
+reason = "slice の開始位置と、探索済みを表す印。印は 0 と 1 以外なら同じ結果になる（入れ子のディレクトリの循環はテストがまだない）"
 
 [[allow]]
 what = ["fsd/direction.mjs: src"]
@@ -41,7 +45,7 @@ reason = "循環を調べる起点のディレクトリ名。通常は各ファ�
 
 [[allow]]
 what = ["fsd/direction.mjs: type"]
-reason = "型だけの import は実行時の依存を作らない（ルールの定義）"
+reason = "型だけの import / export は実行時の依存を作らない（ルールの定義）。export 側はテストがまだない"
 
 [[allow]]
 what = ["fsd/segments.mjs: app"]
@@ -61,7 +65,7 @@ reason = "パーサーに渡す種別（.ts / .tsx は拡張子で判定され�
 
 [[allow]]
 what = ["shared/files.mjs: api", "shared/files.mjs: entrypoints"]
-reason = "副作用を書いてよい層の名前（FSD の層の定義。層の中の個々の操作は各ルールの例外で絞る）"
+reason = "副作用を実行する側とみなす segment の名前（effect/boundary と effect/wiring が使う）。副作用そのものの許可は各ルールの例外で決める"
 
 [[allow]]
 what = ["shared/files.mjs: src", "shared/files.mjs: src/app/entrypoints/"]
@@ -69,11 +73,11 @@ reason = "検査するコードの置き場所と、到達できるコードの�
 
 [[allow]]
 what = ["shared/globals.mjs: 0", "shared/globals.mjs: 1"]
-reason = "グローバル参照のパスをたどる位置"
+reason = "先頭のグローバルオブジェクト名を読み飛ばす位置と、カンマ式の最後以外を取り出す範囲（カンマ式のテストはまだない）"
 
 [[allow]]
 what = ["shared/globals.mjs: call", "shared/globals.mjs: typeof"]
-reason = "参照の種類の語彙（呼び出し、typeof）"
+reason = "参照の種類を表す名前。変えると各ルールが呼び出しや typeof を見分けられなくなる。何を許すかは各ルールが決める"
 
 [[allow]]
 what = ["shared/tests.mjs: assert", "shared/tests.mjs: expect", "shared/tests.mjs: fc"]

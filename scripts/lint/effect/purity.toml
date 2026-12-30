@@ -18,12 +18,12 @@ reason = "OCR ジョブの制限時間を判定する"
 [[exceptions]]
 files = ["src/shared/api/id/create.ts"]
 what = ["Date.now"]
-reason = "ID に生成時刻を含める"
+reason = "crypto.randomUUID が使えない環境で、ID に生成時刻を含める"
 
 [[exceptions]]
 files = ["src/shared/api/id/create.ts"]
 what = ["Math.random"]
-reason = "ID の衝突を避ける乱数"
+reason = "crypto.randomUUID が使えない環境で、ID の衝突を避ける乱数を足す"
 
 [[exceptions]]
 files = [
@@ -46,7 +46,7 @@ files = [
   "src/shared/api/clipboard/copy.ts",
 ]
 what = ["async"]
-reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・Canvas）の完了を待つ"
+reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・クリップボード・SHA-256 の計算・画像の読み込み）の完了を待つ"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
@@ -77,7 +77,7 @@ reason = "execCommand の copy でクリップボードに書き込む"
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["document"]
-reason = "Shadow DOM のホスト要素を作り、ページに取り付ける"
+reason = "Shadow DOM のホスト要素を作り直してページに取り付け、ページ側で入力中かを調べる"
 
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
@@ -97,12 +97,12 @@ reason = "処理の合間に制御を返し、中断を受け付ける"
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
 what = ["requestAnimationFrame"]
-reason = "描画のタイミングに合わせて処理する"
+reason = "撮影の前に画面の描き直しを 2 フレーム待ち、スクロールを次の描画に合わせる"
 
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
 what = ["setTimeout"]
-reason = "コピー済みの表示・トースト・削除の演出を、一定時間後に進める"
+reason = "コピー済みの表示・トースト・削除の演出を一定時間後に進め、描画待ちの打ち切りとスクロールの遅延にも使う"
 
 [[exceptions]]
 files = ["src/features/ocr/api/engine/interpreter.ts"]

@@ -9,30 +9,37 @@ files = [
   "src/app/api/background/tab.ts",
 ]
 what = ["chrome"]
-reason = "background の副作用（保存、撮影、offscreen 文書、タブとのメッセージ）を実行する"
+reason = "background の副作用（保存、session 領域の公開設定、撮影、offscreen 文書、content script の注入、タブとのメッセージ）を実行する"
 
 [[exceptions]]
-files = [
-  "src/app/api/channels.ts",
-  "src/shared/api/chrome/runtime.ts",
-  "src/shared/api/chrome/storage.ts",
-]
+files = ["src/app/api/channels.ts"]
 what = ["chrome"]
-reason = "chrome API を型付きの関数で包む"
+reason = "メッセージの送信を型付きの関数で包む"
 
 [[exceptions]]
-files = [
-  "src/app/entrypoints/background/index.ts",
-  "src/app/entrypoints/content/index.tsx",
-  "src/app/entrypoints/offscreen/index.ts",
-]
+files = ["src/app/entrypoints/background/index.ts"]
 what = ["chrome"]
-reason = "拡張機能のイベントとメッセージを購読する"
+reason = "拡張機能のイベントとメッセージを購読し、ショートカットの対象タブを問い合わせる"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx", "src/app/entrypoints/offscreen/index.ts"]
+what = ["chrome"]
+reason = "拡張機能のメッセージを購読する"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
 what = ["chrome"]
 reason = "同梱した WASM の URL を得る"
+
+[[exceptions]]
+files = ["src/shared/api/chrome/runtime.ts"]
+what = ["chrome"]
+reason = "拡張機能がまだ有効かと、メッセージの送信元を確かめる"
+
+[[exceptions]]
+files = ["src/shared/api/chrome/storage.ts"]
+what = ["chrome"]
+reason = "保存領域の読み書きと購読を包み、拡張機能が無効になった後の失敗を握りつぶす"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
@@ -42,9 +49,9 @@ reason = "モデルなどのアセットをダウンロードする"
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["navigator.storage"]
-reason = "ダウンロードしたアセットを OPFS に保存する"
+reason = "アセットのキャッシュ置き場（OPFS）を開く。読み書きと削除に使う"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
 what = ["ort"]
-reason = "ONNX Runtime の設定と、推論セッションの生成"
+reason = "ONNX Runtime の設定と、推論セッションと入力テンソルの生成"

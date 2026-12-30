@@ -2,14 +2,14 @@
 
 [[allow]]
 what = ["Boolean", "Map", "Math", "Set", "String", "undefined"]
-reason = "ページの状態を読まず、同じ引数に同じ結果を返す組み込み"
+reason = "ページの状態を読まない組み込み（Math.random は effect/purity が止める）"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["document"]
-reason = "Shadow DOM のホスト要素を作り、ページに取り付ける"
+reason = "Shadow DOM のホスト要素を作り直してページに取り付け、ページ側で入力中かを調べる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["window"]
-reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得、要素の種類の判定、chrome.runtime の呼び出し"
+reason = "キー入力と拡張機能のメッセージの購読、二重起動の防止、入力欄かどうかの判定、現在時刻と表示領域の大きさの取得"

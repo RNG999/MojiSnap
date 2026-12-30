@@ -10,7 +10,7 @@ reason = "アンカーにしない指定で、新しい名前を持ち込まな�
 
 [[allow]]
 what = ["animation: animation()", "transition: transitions()"]
-reason = "shared/ui の関数で、時間とイージングをトークンから組み立てる"
+reason = "shared/ui の関数で、時間とイージングを motion.ts の候補からしか選べない（vars にはまだない）"
 
 [[allow]]
 what = ["background: transparent", "backgroundColor: transparent", "color: transparent"]
@@ -34,7 +34,7 @@ reason = "線の種類（実線）。色と並べて書く一括指定の一部�
 
 [[allow]]
 what = ["boxShadow: 0", "boxShadow: 1px", "boxShadow: 9999px"]
-reason = "選択範囲の外を暗くする影の寸法（SelectionOverlay の 1 か所だけで使う）"
+reason = "選択枠の縁取り（1px）と、選択範囲の外を暗くする影（9999px）の寸法（SelectionOverlay の 1 か所だけで使う）"
 
 [[allow]]
 what = ["color: inherit", "fontFamily: inherit"]

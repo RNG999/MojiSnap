@@ -12,7 +12,7 @@ what = [
   "chrome.runtime.ContextType",
   "chrome.runtime.getContexts",
 ]
-reason = "offscreen 文書の生成と、その存在確認"
+reason = "同梱の offscreen.html を開き、すでにあるかを確かめる。外部のページは開かない"
 
 [[allow]]
 what = ["chrome.runtime.getURL", "chrome.runtime.id"]
@@ -20,12 +20,16 @@ reason = "自分の拡張機能の情報を読むだけで、送信しない"
 
 [[allow]]
 what = ["chrome.runtime.onMessage", "chrome.runtime.sendMessage", "chrome.tabs.sendMessage"]
-reason = "拡張機能の内部だけのメッセージ（送信元は effect/channels が検証する）"
+reason = "拡張機能の内部だけのメッセージ（受け取る側が最初に送信元を確かめることを effect/channels が強制する）"
 
 [[allow]]
-what = ["chrome.scripting.executeScript", "chrome.tabs.captureVisibleTab", "chrome.tabs.query"]
-reason = "ユーザーが操作したタブへの注入と撮影"
+what = ["chrome.scripting.executeScript", "chrome.tabs.captureVisibleTab"]
+reason = "ユーザーが操作したタブに同梱の content.js を入れ、見えている範囲を撮る。外部には送らない"
 
 [[allow]]
 what = ["chrome.storage.local", "chrome.storage.onChanged", "chrome.storage.session"]
-reason = "端末内だけに保存され、外部へ同期されない"
+reason = "端末内だけに保存され、外部へ同期されない（session は content script にも読ませる設定にしている）"
+
+[[allow]]
+what = ["chrome.tabs.query"]
+reason = "ショートカットがタブを渡さないときに、表示中のタブを調べるだけで、データを送らない"
