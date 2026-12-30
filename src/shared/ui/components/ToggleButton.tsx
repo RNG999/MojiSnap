@@ -2,7 +2,6 @@ import type { MouseEvent, ReactNode } from "react";
 
 export interface ToggleButtonProps {
   readonly "aria-label": string;
-  /** Whether the button is on; a toggle button always states it (WAI-ARIA aria-pressed). */
   readonly pressed: boolean;
   readonly children: ReactNode;
   readonly title: string;

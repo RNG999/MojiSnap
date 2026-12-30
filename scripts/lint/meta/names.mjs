@@ -17,7 +17,6 @@ const TYPING_PACKAGES = ["@types/chrome", "@types/react", "@types/react-dom"];
 const CONFIG_PATH = fileURLToPath(import.meta.url).replace(/\.mjs$/u, ".toml");
 const CONFIG_REL = path.relative(ROOT_DIR, CONFIG_PATH);
 
-/** Every identifier, property name and string that appears in a program. */
 function addWords(words, program) {
   walkAst(program, (node) => {
     const text = node.type === "TemplateElement" ? node.value.cooked : (node.name ?? node.value);
@@ -53,7 +52,6 @@ function tryPackageDir(require, name) {
   }
 }
 
-/** Names the platform defines: JavaScript syntax, the AST vocabulary, and the typings in use. */
 function collectPlatformWords() {
   const require = createRequire(path.join(ROOT_DIR, "package.json"));
   const words = new Set([
@@ -81,7 +79,6 @@ function collectProjectWords(parsed, allFiles) {
   return words;
 }
 
-/** String literals of a script, minus import sources and the kinds it gives its violations. */
 function stringLiterals(rel, code) {
   const { program } = parseSync(rel, code, { sourceType: "module" });
   const skipped = new Set();

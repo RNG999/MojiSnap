@@ -3,14 +3,12 @@ import path from "node:path";
 import { parseSync } from "oxc-parser";
 import { ANY_TEST_RE, ROOT_DIR } from "./files.mjs";
 
-/** Every node type that is a function with parameters and a body. */
 export const FUNCTION_NODES = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
   "ArrowFunctionExpression",
 ]);
 
-/** One parsed module, in the shape every rule takes. */
 export function parseModule(rel, code) {
   const { program, comments } = parseSync(rel, code, { sourceType: "module" });
   return { rel, program, comments };
@@ -28,12 +26,10 @@ function readModule(full) {
   return parseModule(path.relative(ROOT_DIR, full), fs.readFileSync(full, "utf8"));
 }
 
-/** Every module under src that is not a test: what the rules call `parsedFiles`. */
 export function parseFiles(allFiles) {
   return allFiles.filter((full) => isTypeScript(full) && !isTest(full)).map(readModule);
 }
 
-/** Every test module under src: what the rules call `parsedTestFiles`. */
 export function parseTestFiles(allFiles) {
   return allFiles.filter((full) => isTypeScript(full) && isTest(full)).map(readModule);
 }
@@ -66,7 +62,6 @@ export function walkAst(node, visit) {
 const MODULE_BINDING_NODES = new Set(["ImportDeclaration", "ExportSpecifier"]);
 const DECLARATION_NODES = new Set(["FunctionDeclaration", "ClassDeclaration"]);
 
-/** A slot that holds a name and not a value: `a.name`, `{ name: … }`, `function name() {}`. */
 function isNameSlot(parent, key) {
   if (key === "property" || key === "key") {
     return !parent.computed;

@@ -37,7 +37,6 @@ function keyName(node) {
   return node.key?.name ?? node.key?.value;
 }
 
-/** Type name → keys that a destructured parameter of that type gives a default value. */
 function collectDefaultedKeys(program) {
   const defaulted = new Map();
   walkAst(program, (node) => {

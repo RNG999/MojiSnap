@@ -4,7 +4,6 @@ import { checkEffectPurity } from "./purity.mjs";
 
 const MODEL = "src/entities/x/model/a.ts";
 
-/** [code, text the reported error must contain] */
 const FORBIDDEN = [
   ["const d = new Date();", "new Date()"],
   ["const p = new Promise(run);", "new Promise()"],
@@ -34,7 +33,6 @@ const FORBIDDEN = [
   ["frames.length;", '"window.*"'],
 ];
 
-/** Uses that only look like the forbidden ones. */
 const ALLOWED = [
   "function f(document) { return document.title; }",
   "const window = { innerWidth: 1 }; window.innerWidth;",

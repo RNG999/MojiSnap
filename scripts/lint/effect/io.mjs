@@ -6,7 +6,6 @@ const reportWithExceptions = createExceptionFilter(import.meta.url);
 const ORT_MODULE_RE = /^onnxruntime-/u;
 const HINT = "is forbidden (route through Effect / Cmd / api)";
 
-/** The kind of I/O a global path performs, as written in io.toml. */
 function ioKind([root, member]) {
   if (root === "chrome" || root === "ort" || root === "fetch") {
     return root;

@@ -10,7 +10,6 @@ function referencedType(typeNode) {
     : undefined;
 }
 
-/** `Effect` and every alias of it (`type OcrEffect<A> = Effect<…>`), to any depth. */
 function effectTypeNames(parsedFiles) {
   const aliases = [];
   for (const { program } of parsedFiles) {
@@ -34,7 +33,6 @@ function effectTypeNames(parsedFiles) {
   return names;
 }
 
-/** Names of the functions declared to return an effect; calling one only builds a description. */
 function effectFunctionNames(parsedFiles) {
   const effectTypes = effectTypeNames(parsedFiles);
   const names = new Set();

@@ -4,7 +4,6 @@
  * so a config cannot say something this reader does not understand.
  */
 
-/** One lexeme per alternative: blanks, comment, line end, basic string, bare key, punctuation. */
 const TOKEN_SOURCE = String.raw`[ \t]+|#[^\n]*|\r?\n|"(?:[^"\\\n]|\\.)*"|[A-Za-z0-9_-]+|[[\]=,]`;
 const SKIPPED_RE = /^[ \t#]/u;
 const PUNCTUATION = new Set(["[", "]", "=", ","]);
@@ -63,7 +62,6 @@ function describeToken(token) {
   return token.kind === "newline" || token.kind === "end" ? "the end of the line" : token.kind;
 }
 
-/** Reads tokens in order; every `take` names what the grammar expects at that point. */
 function createReader(tokens, filePath) {
   let index = 0;
   const fail = (token, message) => {
@@ -86,7 +84,6 @@ function createReader(tokens, filePath) {
   return { fail, peek, take, skipNewlines };
 }
 
-/** `[` string (`,` string)* `,`? `]`, with line breaks allowed between the items. */
 function readArray(reader) {
   const items = [];
   reader.take("[", "'['");
@@ -119,7 +116,6 @@ function readKeyValue(reader, table) {
   }
 }
 
-/** `[name]` opens a table; `[[name]]` appends one entry to an array of tables. */
 function readHeader(reader, root) {
   const open = reader.take("[", "'['");
   const second = reader.peek();

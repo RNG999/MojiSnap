@@ -40,7 +40,6 @@ const SCOPES = new Set([
   "ClassExpression",
 ]);
 
-/** `fetch(...)` as written: not `fetch.call`, `window.fetch`, an alias or a value. */
 export function isBareCall({ path, role }) {
   const [, ...members] = path;
   return role === "call" && members.length === 0;
@@ -73,7 +72,6 @@ export function staticString(node) {
   return undefined;
 }
 
-/** Name of a member access or object/pattern key; undefined when it is computed at runtime. */
 export function keyName(node) {
   const key = node.type === "MemberExpression" ? node.property : node.key;
   if (!node.computed && key.type === "Identifier") {
@@ -174,7 +172,6 @@ function destructuredPaths(pattern, base) {
   );
 }
 
-/** [pattern, source] when the node assigns or destructures one expression into a target. */
 function bindingOf(node) {
   if (node.type === "VariableDeclarator" && node.init) {
     return [node.id, node.init];

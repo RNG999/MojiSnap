@@ -18,7 +18,6 @@ process.once("exit", () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A rule script's URL whose sibling .toml holds `toml`. */
 function ruleWith(name, toml) {
   fs.writeFileSync(path.join(dir, `${name}.toml`), toml);
   return pathToFileURL(path.join(dir, `${name}.mjs`)).href;

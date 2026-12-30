@@ -19,7 +19,6 @@ function expectAllRejected(codes, rel) {
   }
 }
 
-/** [code, text the reported error must contain] */
 const FORBIDDEN = [
   ...["XMLHttpRequest", "WebSocketStream", "EventSource", "webkitRTCPeerConnection"].map((name) => [
     `const c = new ${name}(url);`,

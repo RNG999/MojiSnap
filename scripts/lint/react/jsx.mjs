@@ -35,7 +35,6 @@ function isEmptyBranch(node, otherIsJsx) {
   return false;
 }
 
-/** JSX that shows something: `<></>` is an empty branch, not content. */
 function isRenderedJsx(node) {
   return isJsxNode(node) && !isEmptyBranch(node, false);
 }

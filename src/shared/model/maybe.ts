@@ -16,7 +16,6 @@ export function fromUndefined<T>(value: T | undefined): Maybe<T> {
   return value === undefined ? NOTHING : just(value);
 }
 
-/** A guard for a Maybe that arrived from outside the type system, given the guard of its value. */
 export function isMaybeOf<T>(isValue: (value: unknown) => value is T) {
   return (value: unknown): value is Maybe<T> =>
     isRecord(value) &&

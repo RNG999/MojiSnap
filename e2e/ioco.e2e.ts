@@ -156,8 +156,6 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     );
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 
-    // Thumbnails: all four stored clips are listed, and only the raster data URL becomes an <img>.
-    // The clip stored with "" and the one stored with an SVG data URL show no image at all.
     const observeThumbnails = (): Promise<{
       readonly rows: number;
       readonly sources: readonly string[];
@@ -173,7 +171,6 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(observeThumbnails, { timeout: 500 })
       .toEqual({ rows: 4, sources: [SAFE_THUMB] });
 
-    // Clicking the thumbnail opens the lightbox with the same image; Escape closes it.
     await page.evaluate(() => {
       const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
       shadow?.querySelector<HTMLImageElement>('img[aria-label="画像を拡大"]')?.click();

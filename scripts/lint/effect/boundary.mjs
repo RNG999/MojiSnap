@@ -23,7 +23,6 @@ function declaredNames(stmt) {
   return [...declared, ...stmt.specifiers.map((spec) => spec.exported.name)];
 }
 
-/** Where the re-exports of `stmt` take `name`: [file, name there], or undefined if they do not. */
 function forwardOf(rel, stmt, name, byRel) {
   if (!stmt.source) {
     return undefined;
@@ -47,7 +46,6 @@ function forwardOf(rel, stmt, name, byRel) {
   return spec ? [target, spec.local.name] : undefined;
 }
 
-/** The files that actually define `name` as seen from `rel`, following barrels to the end. */
 function definingFiles(rel, name, byRel, seen = new Set()) {
   const key = `${rel}::${name}`;
   if (seen.has(key)) {
@@ -67,9 +65,6 @@ function definingFiles(rel, name, byRel, seen = new Set()) {
   return origins;
 }
 
-/** Importing and re-exporting both make this file depend on the source. */
-
-/** Files that only forward names; whoever imports through them is checked instead. */
 const barrelNames = loadAllow(import.meta.url);
 
 function importedNames(node) {

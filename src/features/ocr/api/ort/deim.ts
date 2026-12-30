@@ -59,10 +59,8 @@ function placeByName(found: FoundDeimOutputs, name: string, t: OrtTensor): Found
   return found;
 }
 
-/** Element types an ONNX export may give the class-label output. */
 const LABEL_TENSOR_TYPES: ReadonlySet<string> = new Set(["int64", "int32"]);
 
-/** 名前で決まらなかった枠だけを、テンソルの形と型から埋める。 */
 function placeByShape(found: FoundDeimOutputs, t: OrtTensor): FoundDeimOutputs {
   if (found.boxesTensor.kind === "nothing" && t.dims[t.dims.length - 1] === 4) {
     return { ...found, boxesTensor: just(t) };

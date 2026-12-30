@@ -1,6 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
 
-/** Every React hook is named `use` or `useSomething`; new ones are banned without a list. */
 const REACT_HOOK_RE = /^use(?:[A-Z]|$)/u;
 const REACT_PACKAGES = new Set(["react", "react-dom"]);
 

@@ -33,7 +33,6 @@ function readProgram(file) {
 
 const importsByModule = new Map();
 
-/** The lint modules a module imports. Asked for every test file of every rule, so it is kept. */
 function importsOf(module) {
   const known = importsByModule.get(module);
   if (known) {
@@ -57,7 +56,6 @@ function dependenciesOf(module, seen = new Set()) {
   return seen;
 }
 
-/** The rules index.mjs runs, with the arguments it passes: meta checks judge the lint itself. */
 function registeredRules() {
   const rules = new Map();
   for (const { module, name, args } of listRegisteredCalls(readProgram(INDEX_PATH))) {
@@ -69,7 +67,6 @@ function registeredRules() {
   return rules;
 }
 
-/** Each module to judge, with the rules its text can affect: itself, or every rule importing it. */
 function modulesToJudge(rules) {
   const users = new Map([...rules.keys()].map((rule) => [rule, [rule]]));
   for (const rule of rules.keys()) {
@@ -83,7 +80,6 @@ function modulesToJudge(rules) {
   return users;
 }
 
-/** The lint tests that exercise `target`, directly or through a rule that imports it. */
 function testsOf(target) {
   if (SELF_TESTED_MODULES.has(target)) {
     return [target.replace(/\.mjs$/u, ".test.mjs")];
@@ -93,7 +89,6 @@ function testsOf(target) {
     .filter((module) => module.endsWith(".test.mjs") && dependenciesOf(module).has(target));
 }
 
-/** Whether some lint test fails in this generation: the only thing that guards a ban. */
 async function failsATest(load, testModules, generation) {
   try {
     await Promise.all(testModules.map((module) => load(module, generation)));
