@@ -32,8 +32,8 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
 );
 
 describe("Offscreen Mealy machine invariants (subcoalgebra & cancellation PBT)", () => {
-  it("enforces idle/cancelled progress suppression, deduplicated cancellations, and clean finish", () => {
-    fc.assert(
+  it("enforces idle/cancelled progress suppression, deduplicated cancellations, and clean finish", async () => {
+    await fc.assert(
       fc.property(fc.array(arbOffscreenMsg, { minLength: 1, maxLength: 50 }), (msgs) => {
         msgs.reduce<OffscreenModel>((model, msg) => {
           const [nextModel, cmds] = updateOffscreen(model, msg);

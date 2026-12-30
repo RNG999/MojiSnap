@@ -25,8 +25,8 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
   }));
 
 describe("formatRecognizedLines (PBT)", () => {
-  it("always produces sanitized text", () => {
-    fc.assert(
+  it("always produces sanitized text", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(detectedBoxArb, fc.string({ maxLength: 40 })), { maxLength: 15 }),
         (pairs) => {

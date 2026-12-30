@@ -24,8 +24,8 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
   }));
 
 describe("orderLinesXyCut (PBT)", () => {
-  it("is a strict permutation (never drops or duplicates boxes)", () => {
-    fc.assert(
+  it("is a strict permutation (never drops or duplicates boxes)", async () => {
+    await fc.assert(
       fc.property(
         fc.array(detectedBoxArb, { maxLength: 40 }),
         fc.constantFrom("auto" as const, "h" as const, "v" as const),

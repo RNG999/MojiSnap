@@ -13,8 +13,8 @@ const arbRunningJob: fc.Arbitrary<RunningJob> = fc.record({
 });
 
 describe("parseRunningJobs Lens laws (PutGet & PutPut idempotence)", () => {
-  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", () => {
-    fc.assert(
+  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", async () => {
+    await fc.assert(
       fc.property(fc.array(arbRunningJob, { maxLength: 10 }), (jobs) => {
         const serialized: unknown = JSON.parse(JSON.stringify(jobs));
         expect(parseRunningJobs(serialized)).toEqual(jobs);
@@ -22,7 +22,7 @@ describe("parseRunningJobs Lens laws (PutGet & PutPut idempotence)", () => {
       { numRuns: 100 },
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.anything(), (raw) => {
         const once = parseRunningJobs(raw);
         expect(parseRunningJobs(once)).toEqual(once);

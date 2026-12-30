@@ -4,8 +4,8 @@ import { isValidRect } from "./rect";
 import { toSafeImageDataUrl } from "./refinement";
 
 describe("refinement guards (Fuzz)", () => {
-  it("safely rejects arbitrary unknown inputs", () => {
-    fc.assert(
+  it("safely rejects arbitrary unknown inputs", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (value) => {
         expect(typeof isValidRect(value)).toBe("boolean");
         const safeUrl = toSafeImageDataUrl(value);

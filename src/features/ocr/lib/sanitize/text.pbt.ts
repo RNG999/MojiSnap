@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { sanitizeOcrText } from "./text";
 
 describe("sanitizeOcrText (PBT)", () => {
-  it("is idempotent and strips all disallowed control/BiDi chars", () => {
-    fc.assert(
+  it("is idempotent and strips all disallowed control/BiDi chars", async () => {
+    await fc.assert(
       fc.property(fc.string(), (raw) => {
         const clean = sanitizeOcrText(raw);
         expect(sanitizeOcrText(clean)).toBe(clean);

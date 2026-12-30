@@ -6,8 +6,8 @@ const halveIfEven = (n: number): Maybe<number> => (n % 2 === 0 ? just(n / 2) : n
 const inc = (n: number): Maybe<number> => just(n + 1);
 
 describe("Maybe Monad & Functor laws (PBT)", () => {
-  it("satisfies Functor identity, Monad laws, and Maybe.gen equivalence with bind", () => {
-    fc.assert(
+  it("satisfies Functor identity, Monad laws, and Maybe.gen equivalence with bind", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -1000, max: 1000 }),
         fc.integer({ min: -1000, max: 1000 }),

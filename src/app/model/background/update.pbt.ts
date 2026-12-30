@@ -119,8 +119,8 @@ function assertCancellationRaceSafety(
 }
 
 describe("Background Mealy machine invariants (subcoalgebra & race-safety PBT)", () => {
-  it("preserves job lifecycle, cancellation dominance, and SyncRunningJobs consistency", () => {
-    fc.assert(
+  it("preserves job lifecycle, cancellation dominance, and SyncRunningJobs consistency", async () => {
+    await fc.assert(
       fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 50 }), (msgs) => {
         msgs.reduce<BackgroundModel>((model, msg) => {
           const [nextModel, cmds] = updateBackground(model, msg);

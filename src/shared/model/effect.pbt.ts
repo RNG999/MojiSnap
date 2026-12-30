@@ -43,8 +43,8 @@ const stepSub = (x: number) =>
 const stepPlusFive = (x: number) => perform<OpA, AnsA, OpA>({ kind: "Inc", n: x + 5 });
 
 describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
-  it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", () => {
-    fc.assert(
+  it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (a) => {
         expect(interpretSync(flatMap(pure<OpA, AnsA, number>(a), stepDouble), handlerA)).toBe(
           interpretSync(stepDouble(a), handlerA),
@@ -66,8 +66,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("satisfies Monad-of-Free-Monads laws (subst_send, subst_send_op, subst_bind, subst_comp, LawfulCategory Wire)", () => {
-    fc.assert(
+  it("satisfies Monad-of-Free-Monads laws (subst_send, subst_send_op, subst_bind, subst_comp, LawfulCategory Wire)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
         const op: OpA = { kind: "Inc", n };
         const prog = flatMap(perform<OpA, AnsA, OpA>(op), (x) =>

@@ -11,8 +11,8 @@ const arbRect: fc.Arbitrary<Rect> = fc.record({
 });
 
 describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () => {
-  it("always produces a positive DeviceRect strictly within image bounds", () => {
-    fc.assert(
+  it("always produces a positive DeviceRect strictly within image bounds", async () => {
+    await fc.assert(
       fc.property(
         arbRect,
         fc.double({ min: -2, max: 4, noNaN: true }),
@@ -39,8 +39,8 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
     );
   });
 
-  it("satisfies dimensional scaling proportionality for integer in-bounds rects", () => {
-    fc.assert(
+  it("satisfies dimensional scaling proportionality for integer in-bounds rects", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 300 }),
         fc.integer({ min: 0, max: 300 }),
@@ -69,8 +69,8 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
     );
   });
 
-  it("maps any in-viewport rect strictly within image bounds for viewport scale", () => {
-    fc.assert(
+  it("maps any in-viewport rect strictly within image bounds for viewport scale", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           vw: fc.integer({ min: 200, max: 1200 }),
@@ -107,8 +107,8 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
     );
   });
 
-  it("scaleDeviceToModel always produces positive ModelPx <= modelSize for px <= paddedSize", () => {
-    fc.assert(
+  it("scaleDeviceToModel always produces positive ModelPx <= modelSize for px <= paddedSize", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 2000 }),
         fc.integer({ min: 1, max: 2000 }),

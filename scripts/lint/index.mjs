@@ -38,6 +38,7 @@ import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
 import { checkMealyTestObligation } from "./test/mealytest.mjs";
+import { checkAwaitedProperties } from "./test/unawaited.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
@@ -57,6 +58,7 @@ const errors = [
   ...checkReachableModules(parsedFiles, parsedTestFiles),
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
+  ...checkAwaitedProperties(parsedTestFiles),
   ...checkWireTestObligation(parsedFiles),
   ...checkMealyTestObligation(parsedFiles),
   ...checkHandlerBoundary(parsedFiles),

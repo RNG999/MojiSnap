@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseMojiYaml } from "./moji";
 
 describe("parseMojiYaml (Fuzz)", () => {
-  it("always returns ok(string[]) or err(string) without throwing", () => {
-    fc.assert(
+  it("always returns ok(string[]) or err(string) without throwing", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 500 }), (input) => {
         const res = parseMojiYaml(input);
         if (res.ok) {

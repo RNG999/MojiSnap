@@ -189,8 +189,8 @@ function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): voi
 }
 
 describe("Content TEA state-machine invariants (subcoalgebra PBT)", () => {
-  it("preserves all panel, overlay, clipboard, toast, and job invariants across arbitrary message sequences", () => {
-    fc.assert(
+  it("preserves all panel, overlay, clipboard, toast, and job invariants across arbitrary message sequences", async () => {
+    await fc.assert(
       fc.property(fc.array(arbContentMsg, { minLength: 1, maxLength: 60 }), (msgs) => {
         msgs.reduce<ContentModel>((model, msg) => {
           const [nextModel] = updateContent(model, msg);

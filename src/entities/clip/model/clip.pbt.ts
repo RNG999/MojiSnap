@@ -18,8 +18,8 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
 });
 
 describe("parseClipItems Lens laws (PutGet & PutPut idempotence)", () => {
-  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", () => {
-    fc.assert(
+  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", async () => {
+    await fc.assert(
       fc.property(fc.array(arbClipItem, { maxLength: 10 }), (items) => {
         const serialized: unknown = JSON.parse(JSON.stringify(items));
         expect(parseClipItems(serialized)).toEqual(items);
@@ -27,7 +27,7 @@ describe("parseClipItems Lens laws (PutGet & PutPut idempotence)", () => {
       { numRuns: 100 },
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.anything(), (raw) => {
         const once = parseClipItems(raw);
         expect(parseClipItems(once)).toEqual(once);

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { decodeParseqLogits } from "./decoder";
 
 describe("decodeParseqLogits (Fuzz)", () => {
-  it("never crashes on arbitrary logits", () => {
-    fc.assert(
+  it("never crashes on arbitrary logits", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 20 }),
         fc.integer({ min: 2, max: 16 }),

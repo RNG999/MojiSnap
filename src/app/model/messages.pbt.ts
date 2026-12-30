@@ -186,8 +186,8 @@ function stepSystem(state: ComposedState, ev: SystemEvent): ComposedState {
 }
 
 describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", () => {
-  it("never saves clips for cancelled jobs and leaves zero ghost jobs after all inflight jobs drain", () => {
-    fc.assert(
+  it("never saves clips for cancelled jobs and leaves zero ghost jobs after all inflight jobs drain", async () => {
+    await fc.assert(
       fc.property(fc.array(arbSystemEvent, { minLength: 1, maxLength: 40 }), (events) => {
         const initial: ComposedState = {
           content: INITIAL_CONTENT_MODEL,

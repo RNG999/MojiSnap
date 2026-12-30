@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { buildParseqTensorData } from "./tensor";
 
 describe("buildParseqTensorData (PBT)", () => {
-  it("always produces finite values in [-1, 1] of length 3 * planeSize", () => {
-    fc.assert(
+  it("always produces finite values in [-1, 1] of length 3 * planeSize", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 32 }),
         fc.boolean(),

@@ -24,8 +24,8 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
   }));
 
 describe("nms (PBT)", () => {
-  it("is idempotent, score-descending, and returns a subset", () => {
-    fc.assert(
+  it("is idempotent, score-descending, and returns a subset", async () => {
+    await fc.assert(
       fc.property(fc.array(detectedBoxArb, { maxLength: 40 }), (boxes) => {
         const once = nms(boxes);
         const twice = nms(once);
