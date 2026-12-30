@@ -5,7 +5,6 @@ import { collectGlobalUses } from "../shared/globals.mjs";
 
 const reportDomExceptions = createExceptionFilter(import.meta.url);
 const FORBIDDEN_DOM_METHODS = new Set(["focus", "blur"]);
-/** Globals a view may use: anything else reaches the page, however it is spelled. */
 const viewGlobals = loadAllow(import.meta.url);
 
 function isKeyPropertyAccess(node) {

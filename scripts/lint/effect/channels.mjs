@@ -8,7 +8,6 @@ const SEND_MESSAGE_RE = /^chrome\.(?:runtime|tabs)\.sendMessage(?:\.|$)/u;
 const ON_MESSAGE_RE = /^chrome\.runtime\.onMessage(?:\.|$)/u;
 const UNTYPED_REQUESTS = new Set(["TSUnknownKeyword", "TSAnyKeyword", "TSObjectKeyword"]);
 
-/** Local names of the real guards; a same-named local function does not count. */
 function importedGuards(program) {
   return new Set(
     program.body
@@ -33,7 +32,6 @@ function isFailedGuard(node, senderName, guards) {
   return guards.has(call?.callee?.name) && arg?.type === "Identifier" && arg.name === senderName;
 }
 
-/** The listener must open with `if (!guard(sender) || …) return …;` so nothing runs unverified. */
 function rejectsForeignSenderFirst(callback, guards) {
   const fn = unwrapExpr(callback);
   const first = fn?.body?.type === "BlockStatement" ? fn.body.body[0] : undefined;

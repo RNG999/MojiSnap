@@ -5,7 +5,6 @@ import { checkImmutability } from "./immutability.mjs";
 const MODEL = "src/entities/x/model/a.ts";
 const mutationErrors = (code) => checkImmutability([parseModule(MODEL, code)]);
 
-/** [code, text the reported error must contain] */
 const FORBIDDEN = [
   ...["sort", "reverse", "splice", "pop", "shift", "unshift", "push", "fill", "copyWithin"].map(
     (method) => [`xs.${method}(1);`, `.${method}()`],

@@ -19,10 +19,6 @@ export function matchKind<U extends Kinded, R>(
   return matchBy("kind", value, handlers);
 }
 
-/**
- * matchKind for a message that is answered: each handler gets a `reply` that accepts only the
- * response of its own kind, as listed in `Responses`.
- */
 export function matchKindWithReply<
   U extends Kinded,
   Responses extends { readonly [K in U["kind"]]: unknown },

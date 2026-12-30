@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 
-/** What the harnessed page exposes to a test: the content script's shadow root and a way to message it. */
 export interface ContentHarness {
   mojisnapShadow?: ShadowRoot;
   mojisnapSend: (msg: unknown) => unknown;
@@ -8,10 +7,6 @@ export interface ContentHarness {
   chrome: unknown;
 }
 
-/**
- * Prepares an ordinary page to run dist/content.js without the extension: stubs the chrome APIs
- * the content script uses, serves `storedHistory` as the saved clips, and keeps the shadow root.
- */
 export function installContentHarness(
   page: Page,
   storedHistory: readonly unknown[],

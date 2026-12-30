@@ -1,7 +1,6 @@
 import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 
-/** Methods an onClick may call, alone, without making its element interactive. */
 const passiveHandlers = loadAllow(import.meta.url);
 
 const INTERACTIVE_TAGS = new Set(["button", "a", "input", "select", "textarea"]);

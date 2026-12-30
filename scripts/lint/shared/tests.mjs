@@ -36,7 +36,6 @@ export function coLocatedTests(rel, parsedTestFiles, suffixes, isAssertion) {
   );
 }
 
-/** `fc.assert(...)`: a property that is actually checked. */
 export function isPropertyAssertion(callee) {
   return (
     callee?.type === "MemberExpression" &&
@@ -45,7 +44,6 @@ export function isPropertyAssertion(callee) {
   );
 }
 
-/** `expect(...)`. */
 export function isExpectation(callee) {
   return callee?.type === "Identifier" && callee.name === "expect";
 }

@@ -186,14 +186,11 @@ test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 
 
     assertCoreAndMetamorphicResults(results);
 
-    // The reply carries the thumbnail as a Maybe: present with recognised text, absent without.
     const withText = results.get("vertical")?.thumb;
     expect(withText?.kind).toBe("just");
     expect(withText?.value).toMatch(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/u);
     expect(results.get("blank-region")?.thumb).toEqual({ kind: "nothing" });
 
-    // A request the offscreen page cannot use: a rect without an area is answered with an error,
-    // and a message that is not one of the channel (an empty job id) is not answered at all.
     const shot = `data:image/png;base64,${(await page.screenshot({ type: "png" })).toString("base64")}`;
     const noArea = await runOcrViaOffscreen(sw, {
       jobId: "e2e-no-area",

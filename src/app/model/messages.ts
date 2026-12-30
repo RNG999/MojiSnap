@@ -174,11 +174,6 @@ export function parseOffscreenToBgMsg(raw: unknown): Maybe<OffscreenToBgMsg> {
   return parseKind(raw, OFFSCREEN_TO_BG_GUARDS);
 }
 
-/*
- * A response arrives as `unknown` too: no listener may have answered (undefined), or another build
- * may have. The sender parses it with the guard of the message's kind before reading it.
- */
-
 type ResponseGuards<R> = { readonly [K in keyof R]: (value: unknown) => value is R[K] };
 
 const isAck = isRecordOf<{ readonly ok: boolean }>({ ok: isBoolean });

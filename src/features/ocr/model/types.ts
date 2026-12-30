@@ -14,7 +14,6 @@ export interface DetectedBox {
   readonly cx: number;
   readonly cy: number;
   readonly score: number;
-  /** The detector's class for the box; nothing when the box did not come from a known class. */
   readonly className: Maybe<string>;
 }
 

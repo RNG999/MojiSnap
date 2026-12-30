@@ -13,10 +13,8 @@ const GLOBAL_BANNED_ARRAY_METHODS = new Set([
 ]);
 
 const BOUNDARY_ONLY_ARRAY_METHODS = new Set(["push", "fill", "copyWithin"]);
-/** Map and Set change in place through these; build a new one from entries instead. */
 const COLLECTION_MUTATORS = new Set(["set", "add", "delete", "clear"]);
 
-/** Objects whose `.set()` and the like are not a Map or Set changing in place. */
 const otherReceivers = loadAllow(import.meta.url);
 
 function isOtherReceiver(callee) {

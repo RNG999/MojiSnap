@@ -12,7 +12,6 @@ function returnsTransition(fnNode) {
   );
 }
 
-/** `export function updateX(): Transition` and `export const updateX = (): Transition => …`. */
 function isMealyUpdate(stmt) {
   if (stmt.type !== "ExportNamedDeclaration" || !stmt.declaration) {
     return false;

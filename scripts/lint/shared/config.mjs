@@ -59,7 +59,6 @@ export function loadAllow(moduleUrl) {
   };
 }
 
-/** Runs `fn` as if one allowance ({ configPath, value }) had been deleted from its .toml. */
 export function withoutAllowance(allowance, fn) {
   withheld = allowance;
   try {

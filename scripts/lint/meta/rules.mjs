@@ -12,7 +12,6 @@ const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|share
 const INLINE_SUPPRESSION_RE =
   /(?:oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|oxfmt-ignore)/u;
 
-/** A rule that judges src: a rule module outside meta/, which judges the lint itself. */
 export function isRuleScript(rel) {
   return isRuleModule(rel) && !rel.startsWith("scripts/lint/meta/");
 }
@@ -90,7 +89,6 @@ function validateEntry(label, section, entry, { exists, today }, errors) {
   }
 }
 
-/** What one entry grants: each value for [[allow]], each file + kind pair for [[exceptions]]. */
 function grantsOf(entry) {
   const what = isNonEmptyStrings(entry.what) ? entry.what : [];
   const files = isNonEmptyStrings(entry.files) ? entry.files : [undefined];

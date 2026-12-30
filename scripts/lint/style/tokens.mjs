@@ -3,11 +3,9 @@ import { loadAllow } from "../shared/config.mjs";
 
 const allowedValues = loadAllow(import.meta.url);
 
-/** The theme contract. Every design value is read from it. */
 const TOKEN_ROOT = "vars";
 const CONTRACT_FACTORY = "createThemeContract";
 
-/** Properties whose value is a design decision: a color, a radius, a shadow, a font, a motion, an anchor. */
 const TOKEN_KEY_RE =
   /[cC]olor$|^(?:background|fill|stroke|boxShadow|textShadow|borderRadius|fontFamily|fontSize|transition|animation|anchorName|positionAnchor)$|^(?:border|outline)(?:Top|Right|Bottom|Left|Block|Inline)?$/u;
 const RAW_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|oklab)\s*\(/u;
@@ -33,7 +31,6 @@ function isTokenRead(node) {
   return node.type === "MemberExpression" && rootName(node) === TOKEN_ROOT;
 }
 
-/** Why the words written between the tokens of a template are not allowed, or undefined. */
 function templateReason(key, node) {
   if (node.expressions.length === 0) {
     const text = node.quasis.map((quasi) => quasi.value.cooked).join("");
@@ -87,7 +84,6 @@ function rawReason(key, node, constants) {
   return `cannot be checked (${node.type})`;
 }
 
-/** Top-level `const NAME = …`: a value moved into a constant is still the same value. */
 function localConstants(program) {
   const constants = new Map();
   const declarators = program.body
@@ -102,7 +98,6 @@ function localConstants(program) {
   return constants;
 }
 
-/** The color written as text in a value, if any. */
 function rawColorIn(node) {
   if (node.type === "Literal") {
     return RAW_COLOR_RE.exec(String(node.value))?.[0];
@@ -132,7 +127,6 @@ function checkStyleProperty(rel, node, fileErrors, constants) {
   }
 }
 
-/** An inline style is a style sheet written in the view, so the same rules apply to it. */
 function checkInlineStyle(rel, valueNode, fileErrors, constants) {
   if (valueNode?.type !== "ObjectExpression") {
     fileErrors.push(
@@ -199,7 +193,6 @@ function isContractDeclarator(node) {
   );
 }
 
-/** Why a declaration, parameter list or import/export specifier misuses the name, or undefined. */
 function tokenRootMisuse(node) {
   if (node.type === "VariableDeclarator") {
     return !isContractDeclarator(node) && patternNames(node.id).includes(TOKEN_ROOT)

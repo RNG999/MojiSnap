@@ -3,7 +3,6 @@ import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 const TAG_PROPERTIES = new Set(["kind", "type", "tag"]);
 const EQUALITY = new Set(["===", "!=="]);
 
-/** `msg.type` in `msg.type === "a"`, with the literal it is compared to. */
 function tagTest(node) {
   if (node.type !== "BinaryExpression" || !EQUALITY.has(node.operator)) {
     return undefined;
@@ -24,7 +23,6 @@ function tagTest(node) {
   return undefined;
 }
 
-/** `a.b.kind` as text; an expression that cannot be named never matches another one. */
 function subjectOf(node) {
   if (node.type === "Identifier") {
     return node.name;

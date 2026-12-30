@@ -4,7 +4,6 @@ export interface ButtonProps {
   readonly "aria-label": string;
   readonly children: ReactNode;
   readonly type?: "button" | "submit" | "reset";
-  /** Tooltip text; empty for a button whose visible label already says it. */
   readonly title?: string;
   readonly disabled?: boolean;
   readonly className: string;

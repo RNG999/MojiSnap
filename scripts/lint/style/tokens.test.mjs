@@ -8,7 +8,6 @@ const STYLE = "src/widgets/x/ui/a.css.ts";
 const css = (code) => checkStyleTokens([parseModule(STYLE, code)]);
 const view = (code) => checkStyleTokens([parseModule(VIEW, code)]);
 
-/** [file, code, text the reported error must contain] */
 const FORBIDDEN = [
   [STYLE, 'style({ color: "#fff" });', 'color is the raw value "#fff"'],
   [STYLE, 'style({ transition: "opacity 1s" });', "transition is the raw value"],

@@ -17,7 +17,6 @@ function isAllowedNamespace(source) {
   return allowedNamespaces.some((suffix) => spec.endsWith(suffix));
 }
 
-/** Why a statement gives a binding a second name, or undefined. */
 function aliasReason(node) {
   if (node.type === "ImportSpecifier" && specifierName(node.imported) !== node.local.name) {
     return `import renames "${specifierName(node.imported)}" to "${node.local.name}"`;

@@ -4,7 +4,6 @@ import { checkAriaAttributes } from "./aria.mjs";
 
 const VIEW = "src/widgets/x/ui/A.tsx";
 
-/** [code, text the reported error must contain] */
 const FORBIDDEN = [
   ["<div onClick={() => go()} />", "<div>"],
   ...["a", "button", "input", "select", "textarea"].map((tag) => [`<${tag} />`, `<${tag}>`]),

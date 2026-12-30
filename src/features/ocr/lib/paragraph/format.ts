@@ -22,7 +22,6 @@ const LOWER_ASCII_START_RE = /^[a-z]/u;
 const ASCII_WORD_END_RE = /[A-Za-z0-9,.;:!?)]$/u;
 const ASCII_WORD_START_RE = /^[A-Za-z0-9(]/u;
 
-/** 分類名のない行（""）は本文として扱う。 */
 function isBodyLineClass(className: Maybe<string>): boolean {
   return maybe(true, (name) => name === "line_main", className);
 }

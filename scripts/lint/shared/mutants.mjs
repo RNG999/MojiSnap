@@ -6,12 +6,10 @@ const NEVER = JSON.stringify("\0never");
 const HAS_WORD_RE = /[\p{L}\p{N}]/u;
 /** Text with spaces or parentheses is a message for people, not a name a rule matches on. */
 const PROSE_RE = /[\s()]/u;
-/** Node types and their field names describe syntax, not the code a rule tolerates. */
 const AST_VOCABULARY = new Set([...Object.keys(visitorKeys), ...Object.values(visitorKeys).flat()]);
 const SIZE_PROPERTIES = new Set(["length", "size"]);
 const LOOPS = new Set(["ForStatement", "WhileStatement", "DoWhileStatement"]);
 
-/** `{ kind, message }` names a violation; whether it is tolerated is decided in the .toml. */
 export function violationKind(node) {
   if (node.type !== "ObjectExpression") {
     return undefined;
@@ -24,7 +22,6 @@ function isLengthAccess(node) {
   return node.type === "MemberExpression" && SIZE_PROPERTIES.has(node.property.name);
 }
 
-/** Positions whose value is structure rather than a judgement about the linted code. */
 function structuralNodes(program) {
   const nodes = new Set();
   walkAst(program, (node) => {
@@ -72,7 +69,6 @@ function replacementsFor(node) {
   return isName && !AST_VOCABULARY.has(node.value) ? [NEVER] : [];
 }
 
-/** Every way to make one value in a rule script match nothing. AST node names are exempt. */
 export function listMutants(rel, code) {
   const { program } = parseSync(rel, code, { sourceType: "module" });
   const structural = structuralNodes(program);

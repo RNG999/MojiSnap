@@ -7,15 +7,10 @@ type FieldGuards<V> = {
   readonly [F in Exclude<keyof V, "kind">]-?: (value: unknown) => value is V[F];
 };
 
-/** The guards of every variant of a union, keyed by `kind`. */
 export type KindGuards<U extends Kinded> = {
   readonly [K in U["kind"]]: FieldGuards<Extract<U, { readonly kind: K }>>;
 };
 
-/**
- * Turns a value from outside the type system (a runtime message, storage) into a variant of `U`,
- * or nothing() if its `kind` is unknown or a field fails its guard.
- */
 export function parseKind<U extends Kinded>(raw: unknown, guards: KindGuards<U>): Maybe<U> {
   if (!isRecord(raw)) {
     return nothing();
@@ -30,12 +25,10 @@ export function parseKind<U extends Kinded>(raw: unknown, guards: KindGuards<U>)
   return isValid ? just(raw as U) : nothing();
 }
 
-/** A guard for a union of variants, for a place that needs a yes or no and not the parsed value. */
 export function isKindOf<U extends Kinded>(guards: KindGuards<U>) {
   return (raw: unknown): raw is U => parseKind(raw, guards).kind === "just";
 }
 
-/** A guard for a record without a `kind`, given the guard of each of its fields. */
 export function isRecordOf<T>(guards: {
   readonly [F in keyof T]-?: (value: unknown) => value is T[F];
 }) {

@@ -2,11 +2,9 @@ import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 import { importedFile } from "../shared/imports.mjs";
 
-/** `f: () => A`, `f(): A` and `new (): A` all let a capability escape through an effect. */
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
 const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Answers)$/u;
 
-/** Utility types permitted anywhere in the type graph of an effect signature (*Op / *Cmd / *Answers). */
 const allowedUtilityTypes = loadAllow(import.meta.url);
 
 function indexImports(fromRel, stmt, byRel, imports) {
@@ -136,7 +134,6 @@ function checkTypeBody(ctx, fileRel, declNode, trace) {
     checkTypeBody(ctx, definition.fileRel, definition.node, `${trace} -> ${refName}`);
   };
 
-  // What an interface inherits is part of the signature too.
   for (const heritage of declNode.extends ?? []) {
     if (heritage.expression?.type === "Identifier") {
       follow(heritage.expression.name);

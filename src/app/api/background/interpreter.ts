@@ -8,7 +8,6 @@ import { ensureOffscreenDocument } from "./offscreen";
 import { saveRunningJobs } from "./session";
 import { clearActiveOverlayTab, sendToTab } from "./tab";
 
-/** Shown when the offscreen page gave no answer, or one that is not an OCR result. */
 const NO_OCR_RESPONSE = "OCR処理から応答がありません";
 
 async function runCaptureFlow(

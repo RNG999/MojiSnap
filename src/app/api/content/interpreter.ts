@@ -29,7 +29,6 @@ import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import { sendToBackground } from "../channels";
 
-/** The offscreen page can write to the clipboard when this page cannot. */
 function copyViaBackground(text: string): Promise<boolean> {
   return sendToBackground({ kind: "clipboard:write", text }).then((response) =>
     maybe(false, ({ ok }) => ok, response),

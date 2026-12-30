@@ -17,7 +17,6 @@ const HTML_SINKS = new Set([
 const FORBIDDEN_DOC_METHODS = new Set(["write", "writeln"]);
 const allowedExecCommands = loadAllow(import.meta.url);
 
-/** The sink named by a node, whether as a property, object key, JSX attribute or plain string. */
 function sinkName(node) {
   switch (node.type) {
     case "MemberExpression":

@@ -17,7 +17,6 @@ export interface RunningJob {
   readonly thumb: Maybe<SafeImageDataUrl>;
 }
 
-/** A job as chrome.storage.session keeps it; a job without a thumbnail stores "". */
 interface StoredRunningJob {
   readonly id: string;
   readonly status: string;

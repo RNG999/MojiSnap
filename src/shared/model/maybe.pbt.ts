@@ -5,7 +5,6 @@ import { just, Maybe, nothing } from "./maybe";
 const halveIfEven = (n: number): Maybe<number> => (n % 2 === 0 ? just(n / 2) : nothing());
 const inc = (n: number): Maybe<number> => just(n + 1);
 
-/** Reference model, Haskell `(>>=) :: Maybe a -> (a -> Maybe b) -> Maybe b`: the oracle for Maybe.gen. */
 function bind<A, B>(ma: Maybe<A>, f: (a: A) => Maybe<B>): Maybe<B> {
   return ma.kind === "just" ? f(ma.value) : nothing();
 }

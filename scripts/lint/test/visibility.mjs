@@ -4,7 +4,6 @@ import { collectExportUsage } from "../shared/usage.mjs";
 
 const MARK_RE = /@visibleForTesting\b/u;
 
-/** The doc comment directly above a statement: no other statement sits between the two. */
 function docCommentOf(stmt, program, comments) {
   const previous = program.body.findLast((other) => other.end <= stmt.start);
   return comments.findLast(
@@ -23,7 +22,6 @@ function isMarked(stmt, program, comments) {
 
 const BINDING_TYPES = new Set(["VariableDeclarator", "FunctionDeclaration", "ClassDeclaration"]);
 
-/** True when the file itself uses the name, apart from declaring and exporting it. */
 function isUsedInFile(name, program) {
   const declarations = new Set();
   walkAst(program, (node) => {

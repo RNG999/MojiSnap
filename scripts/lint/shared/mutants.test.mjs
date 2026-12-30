@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findHiddenAllowances, listMutants } from "./mutants.mjs";
 
-/** Rules under test see plain names instead of parsed files. */
 const NAMES = ["CardProps", "clip", "eval", "z5"];
 
 async function load(source) {

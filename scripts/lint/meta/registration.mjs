@@ -8,7 +8,6 @@ const INDEX_REL = "scripts/lint/index.mjs";
 const SHARED_DIR = "scripts/lint/shared/";
 const CHECK_NAME_RE = /^check[A-Z]/u;
 
-/** A module of the lint that must export a check: everything but the index, shared code and tests. */
 export function isRuleModule(rel) {
   return (
     rel.endsWith(".mjs") &&
@@ -55,7 +54,6 @@ function calledNames(node) {
   return names;
 }
 
-/** Functions of a module that actually run when `roots` are called. */
 function reachableFunctions(program, roots) {
   const bodies = new Map(program.body.flatMap(declaredFunctions));
   const reached = new Set();
@@ -70,7 +68,6 @@ function reachableFunctions(program, roots) {
   return reached;
 }
 
-/** `checkX(…)` or `(await checkX(…))`. */
 function spreadCall(element) {
   const inner = (node) =>
     node?.type === "ParenthesizedExpression" ? inner(node.expression) : (node?.argument ?? node);
@@ -79,7 +76,6 @@ function spreadCall(element) {
   return call?.type === "CallExpression" ? call : undefined;
 }
 
-/** Every `...checkX(a, b)` in the `errors` array of index.mjs, with the module checkX comes from. */
 export function listRegisteredCalls(indexProgram) {
   const sourceOf = new Map();
   for (const statement of indexProgram.body.filter((s) => s.type === "ImportDeclaration")) {

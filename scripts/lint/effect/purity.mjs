@@ -5,7 +5,6 @@ import { collectGlobalUses, unwrapExpr } from "../shared/globals.mjs";
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 
 const TIMERS = new Set(["setTimeout", "setInterval", "requestAnimationFrame"]);
-/** Globals that give a different answer on every call. */
 const NONDETERMINISTIC = new Set([
   "Date.now",
   "Math.random",
@@ -13,13 +12,10 @@ const NONDETERMINISTIC = new Set([
   "crypto.randomUUID",
   "performance.now",
 ]);
-/** Constructing one of these reads the clock or starts work that finishes later. */
 const IMPURE_CONSTRUCTORS = new Set(["Date", "Promise"]);
-/** Objects whose impure members can be reached later through an alias (`const D = Date`). */
 const IMPURE_OWNERS = new Set(["Date", "Math", "crypto", "performance"]);
 const WINDOW_NAMES = new Set(["window", "self", "globalThis", "frames", "parent", "top"]);
 
-/** The identifier an access starts from: `window` in `window.a.b()`. */
 function rootName(node) {
   const expr = unwrapExpr(node);
   if (expr?.type === "MemberExpression") {
@@ -28,7 +24,6 @@ function rootName(node) {
   return expr?.type === "Identifier" ? expr.name : undefined;
 }
 
-/** What a use of a global does that a pure function may not, as [kind, message], or undefined. */
 function impurity({ path, role, node }) {
   const [head, member] = path;
   const dotted = `${head}.${member}`;

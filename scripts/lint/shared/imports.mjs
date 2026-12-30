@@ -2,7 +2,6 @@ import path from "node:path";
 import { walkAst } from "./ast.mjs";
 import { staticString } from "./globals.mjs";
 
-/** Statements that name another module: imports and re-exports. */
 export const STATIC_SOURCE_NODES = new Set([
   "ImportDeclaration",
   "ExportNamedDeclaration",
@@ -38,7 +37,6 @@ export function collectModuleSources(program) {
   return sources;
 }
 
-/** The source file a relative specifier points at, or undefined (packages, missing files). */
 export function importedFile(fromRel, spec, byRel) {
   if (typeof spec !== "string" || !spec.startsWith(".")) {
     return undefined;
