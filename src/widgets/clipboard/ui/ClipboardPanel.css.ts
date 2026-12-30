@@ -326,7 +326,7 @@ export const orderBadge = style({
   width: "18px",
   height: "18px",
   flex: "0 0 18px",
-  borderRadius: vars.radius.xs,
+  borderRadius: vars.radius.full,
   border: `1.5px solid ${vars.color.border.base}`,
   display: "inline-flex",
   alignItems: "center",
