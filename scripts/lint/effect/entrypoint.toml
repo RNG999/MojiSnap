@@ -6,10 +6,35 @@ reason = "ページの状態を読まない組み込み（Math.random は effect
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
+what = ["Date"]
+reason = "現在時刻を読み、画面に渡す"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["HTMLElement", "HTMLInputElement", "HTMLTextAreaElement"]
+reason = "キー入力時に、入力欄にフォーカスがあるかを判定する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["addEventListener"]
+reason = "キー入力を購読する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["chrome"]
+reason = "拡張機能のメッセージを購読する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
 what = ["document"]
 reason = "Shadow DOM のホスト要素を作り直してページに取り付け、ページ側で入力中かを調べる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
-what = ["window"]
-reason = "キー入力と拡張機能のメッセージの購読、二重起動の防止、入力欄かどうかの判定、現在時刻と表示領域の大きさの取得"
+what = ["innerHeight", "innerWidth"]
+reason = "表示領域の大きさを読み、画面に渡す"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["mojisnapMounted"]
+reason = "二重起動を防ぐ目印を読み書きする"

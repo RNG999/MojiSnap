@@ -54,4 +54,17 @@ describe("effect/signature.mjs", () => {
     expect(errors).toHaveLength(1);
     expect(signatureErrors("export interface PingOp extends Element {}")).toHaveLength(1);
   });
+
+  it("stops on a type that two modules only re-export to each other", () => {
+    const errors = checkEffectSignatures([
+      parseModule(
+        MODEL,
+        'import type { Lost } from "./b"; export type PingOp = { readonly kind: "Ping"; readonly lost: Lost };',
+      ),
+      parseModule("src/entities/x/model/b.ts", 'export type { Lost } from "./c";'),
+      parseModule("src/entities/x/model/c.ts", 'export type { Lost } from "./b";'),
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("Lost");
+  });
 });

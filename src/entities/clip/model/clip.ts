@@ -1,6 +1,6 @@
 import { isRecord } from "../../../shared/lib/guard";
 import {
-  asClipId,
+  isClipId,
   fromMaybe,
   toSafeImageDataUrl,
   type ClipId,
@@ -36,12 +36,12 @@ export function parseClipItems(raw: unknown): readonly ClipItem[] {
   }
   return raw.flatMap((entry): readonly ClipItem[] =>
     isRecord(entry) &&
-    typeof entry["id"] === "string" &&
+    isClipId(entry["id"]) &&
     typeof entry["text"] === "string" &&
     typeof entry["createdAt"] === "number"
       ? [
           {
-            id: asClipId(entry["id"]),
+            id: entry["id"],
             text: entry["text"],
             thumb: toSafeImageDataUrl(entry["thumb"]),
             createdAt: entry["createdAt"],

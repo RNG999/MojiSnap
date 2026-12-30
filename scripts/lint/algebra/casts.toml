@@ -8,7 +8,7 @@ reason = "kind から対応するハンドラを引く箇所と、unknown で受
 [[exceptions]]
 files = ["src/shared/model/brand.ts"]
 what = ["as"]
-reason = "検証せずに、種類や単位の印として Brand 型を付ける（asJobId、asDevicePx など）"
+reason = "自分で作った ID や、単位の決まった数値に Brand 型の印を付ける（外から来た値は isJobId などで確かめる）"
 
 [[exceptions]]
 files = ["src/shared/model/parse.ts"]

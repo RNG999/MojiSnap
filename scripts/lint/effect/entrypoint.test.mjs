@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
 import { checkContentEntrypointBoundary } from "./entrypoint.mjs";
 
+const ENTRY = "src/app/entrypoints/content/index.tsx";
+/** Uses every global entrypoint.toml grants the content entry point, so none of them reads as stale. */
+const ENTRY_WIRING = `function mount(dispatch, listen, view) {
+  if (!window.mojisnapMounted) { window.mojisnapMounted = true; }
+  window.addEventListener("keydown", (e) => dispatch(e.key));
+  chrome.runtime.onMessage.addListener(listen);
+  const isField = (el) =>
+    el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLElement;
+  document.body.append(view(isField, Date.now(), window.innerWidth, window.innerHeight));
+}`;
+
 describe("checkContentEntrypointBoundary", () => {
   it("forbids direct focus/blur and e.key branching in content entrypoint", () => {
     const badFocus = parseModule("src/app/entrypoints/content/index.tsx", "input.focus();");
@@ -10,10 +21,7 @@ describe("checkContentEntrypointBoundary", () => {
       "src/app/entrypoints/content/index.tsx",
       'if (e.key === "Escape") { run(); }',
     );
-    const okWiring = parseModule(
-      "src/app/entrypoints/content/index.tsx",
-      'window.addEventListener("keydown", (e) => keydownToMsg(state, e.key, false)); document.body.append(host);',
-    );
+    const okWiring = parseModule(ENTRY, ENTRY_WIRING);
     const otherFile = parseModule("src/app/api/content/interpreter.ts", "input.focus();");
 
     expect(checkContentEntrypointBoundary([badFocus]).some((e) => e.includes(".focus()"))).toBe(
@@ -39,14 +47,16 @@ describe("checkContentEntrypointBoundary", () => {
       "src/app/entrypoints/content/ContentApp.tsx",
       "const h = window.innerHeight;",
     );
-    const okEntry = parseModule(
-      "src/app/entrypoints/content/index.tsx",
-      'window.addEventListener("keydown", () => {}); document.body.append(host);',
-    );
+    const okEntry = parseModule(ENTRY, ENTRY_WIRING);
     expect(checkContentEntrypointBoundary([badWin]).length).toBe(1);
     expect(checkContentEntrypointBoundary([badDoc]).length).toBe(1);
     expect(checkContentEntrypointBoundary([badApp]).length).toBe(1);
     expect(checkContentEntrypointBoundary([okEntry])).toEqual([]);
+    // Each global is granted by name: one the entry point was not granted is still an error there.
+    const beyond = parseModule(ENTRY, `${ENTRY_WIRING} localStorage.clear();`);
+    expect(checkContentEntrypointBoundary([beyond])).toEqual([
+      expect.stringContaining("localStorage.clear"),
+    ]);
   });
 });
 

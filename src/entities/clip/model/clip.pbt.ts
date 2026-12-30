@@ -19,6 +19,8 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
   createdAt: fc.integer({ min: 0, max: 2_000_000_000_000 }),
 });
 
+const storedWithId = (id: unknown): unknown => [{ id, text: "t", thumb: "", createdAt: 1 }];
+
 describe("parseClipItems Lens laws (PutGet & PutPut idempotence)", () => {
   it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", async () => {
     await fc.assert(
@@ -41,5 +43,11 @@ describe("parseClipItems Lens laws (PutGet & PutPut idempotence)", () => {
       }),
       { numRuns: 100 },
     );
+  });
+
+  it("drops a stored entry whose id is empty or not a string", () => {
+    expect(parseClipItems(storedWithId("a"))).toHaveLength(1);
+    expect(parseClipItems(storedWithId(""))).toEqual([]);
+    expect(parseClipItems(storedWithId(1))).toEqual([]);
   });
 });
