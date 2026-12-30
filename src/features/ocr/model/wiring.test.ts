@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { clampRatio, interpretAsync, ok, subst, type AsyncHandler } from "../../../shared/model";
+import {
+  clampRatio,
+  interpretAsync,
+  ok,
+  subst,
+  type AsyncHandler,
+  nothing,
+} from "../../../shared/model";
 import type { OcrAnswers, OcrOp } from "./ops";
 import { buildOcrPipelineProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
@@ -22,7 +29,7 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
             cx: 60,
             cy: 10,
             score: 0.95,
-            className: "",
+            className: nothing(),
           },
         ]),
       RunParseq: async () =>

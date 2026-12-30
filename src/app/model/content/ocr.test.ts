@@ -60,7 +60,7 @@ describe("content OCR TEA transitions", () => {
     const [mOk] = handleOcrResponse(
       m1,
       "j1",
-      just({ kind: "ok", text: " 抽出 ", copied: true, thumb: "" }),
+      just({ kind: "ok", text: " 抽出 ", copied: true, thumb: nothing() }),
     );
     expect(mOk.activeJobs["j1"]).toBeUndefined();
     expect(mOk.toasts[0]).toMatchObject({ kind: "ok", message: "コピーしました", meta: "2文字" });
@@ -69,7 +69,7 @@ describe("content OCR TEA transitions", () => {
     const [mFallback, cFallback] = handleOcrResponse(
       m1,
       "j1",
-      just({ kind: "ok", text: "抽出", copied: false, thumb: "" }),
+      just({ kind: "ok", text: "抽出", copied: false, thumb: nothing() }),
     );
     expect(mFallback.activeJobs["j1"]).toBeUndefined();
     expect(cFallback).toEqual([{ kind: "CopyTextFallback", jobId: "j1", text: "抽出" }]);
@@ -78,7 +78,7 @@ describe("content OCR TEA transitions", () => {
     const [mEmpty, cEmpty] = handleOcrResponse(
       m1,
       "j1",
-      just({ kind: "ok", text: "   ", copied: false, thumb: "" }),
+      just({ kind: "ok", text: "   ", copied: false, thumb: nothing() }),
     );
     expect(mEmpty.toasts[0]).toMatchObject({
       kind: "error",
@@ -136,7 +136,7 @@ describe("content OCR TEA transitions", () => {
     const [mLateOk] = handleOcrResponse(
       mCancel2,
       "job-2",
-      just({ kind: "ok", text: "late", copied: true, thumb: "" }),
+      just({ kind: "ok", text: "late", copied: true, thumb: nothing() }),
     );
     expect(mLateOk.toasts.find((t) => t.id === "job-2")?.kind).toBe("cancel");
 

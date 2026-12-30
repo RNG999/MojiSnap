@@ -1,3 +1,5 @@
+import { isRecord } from "../lib/guard";
+
 export type Maybe<T> = { readonly kind: "just"; readonly value: T } | { readonly kind: "nothing" };
 
 const NOTHING: Maybe<never> = { kind: "nothing" };
@@ -12,6 +14,13 @@ export function nothing<T = never>(): Maybe<T> {
 
 export function fromUndefined<T>(value: T | undefined): Maybe<T> {
   return value === undefined ? NOTHING : just(value);
+}
+
+/** A guard for a Maybe that arrived from outside the type system, given the guard of its value. */
+export function isMaybeOf<T>(isValue: (value: unknown) => value is T) {
+  return (value: unknown): value is Maybe<T> =>
+    isRecord(value) &&
+    (value["kind"] === "nothing" || (value["kind"] === "just" && isValue(value["value"])));
 }
 
 export function fromNonEmpty(value: string): Maybe<string> {

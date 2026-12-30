@@ -1,11 +1,23 @@
 import { isRecord } from "../../../shared/lib/guard";
-import { asClipId, toSafeImageDataUrl, type ClipId } from "../../../shared/model";
+import {
+  asClipId,
+  fromMaybe,
+  toSafeImageDataUrl,
+  type ClipId,
+  type Maybe,
+  type SafeImageDataUrl,
+} from "../../../shared/model";
 
 export interface ClipItem {
   readonly id: ClipId;
   readonly text: string;
-  readonly thumb: string;
+  readonly thumb: Maybe<SafeImageDataUrl>;
   readonly createdAt: number;
+}
+
+/** The shape kept in chrome.storage.local: a clip without a thumbnail stores "". */
+export function toStoredClipItems(items: readonly ClipItem[]): readonly unknown[] {
+  return items.map((item) => ({ ...item, thumb: fromMaybe<string>("", item.thumb) }));
 }
 
 export function parseClipItems(raw: unknown): readonly ClipItem[] {
@@ -21,7 +33,7 @@ export function parseClipItems(raw: unknown): readonly ClipItem[] {
           {
             id: asClipId(entry["id"]),
             text: entry["text"],
-            thumb: typeof entry["thumb"] === "string" ? toSafeImageDataUrl(entry["thumb"]) : "",
+            thumb: toSafeImageDataUrl(entry["thumb"]),
             createdAt: entry["createdAt"],
           },
         ]

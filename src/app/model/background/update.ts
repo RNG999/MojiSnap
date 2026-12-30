@@ -80,7 +80,7 @@ function handleCaptureRequested(
         tabId: just(tabId),
         status: hasExisting ? "待機中..." : "OCRを準備中...",
         progress: ZERO_RATIO,
-        thumb: "",
+        thumb: nothing(),
         cancelled: false,
       };
       const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
@@ -112,12 +112,12 @@ function handleProgressReported(
   }
   const status = msg.status || "OCR認識中...";
   const progress = clampRatio(msg.progress);
-  const safeThumb = msg.thumb ? toSafeImageDataUrl(msg.thumb) : "";
+  const safeThumb = maybe(nothing(), toSafeImageDataUrl, msg.thumb);
   const updated: BackgroundJob = {
     ...job,
     status,
     progress,
-    thumb: safeThumb || job.thumb,
+    thumb: safeThumb.kind === "just" ? safeThumb : job.thumb,
   };
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
@@ -179,7 +179,7 @@ function handleCaptureCompleted(
       ? maybe(
           nothing<{
             readonly text: ReturnType<typeof toNonEmptyText> extends Maybe<infer T> ? T : never;
-            readonly thumb: string;
+            readonly thumb: Maybe<string>;
           }>(),
           (text) => just({ text, thumb: response.thumb }),
           toNonEmptyText(response.text),

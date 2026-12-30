@@ -9,9 +9,8 @@ describe("refinement guards (Fuzz)", () => {
       fc.property(fc.anything(), (value) => {
         expect(typeof isValidRect(value)).toBe("boolean");
         const safeUrl = toSafeImageDataUrl(value);
-        expect(typeof safeUrl).toBe("string");
-        if (safeUrl !== "") {
-          expect(safeUrl.startsWith("data:image/")).toBe(true);
+        if (safeUrl.kind === "just") {
+          expect(safeUrl.value.startsWith("data:image/")).toBe(true);
         }
       }),
       { numRuns: 500 },

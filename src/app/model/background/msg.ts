@@ -17,7 +17,7 @@ export type BackgroundMsg =
       readonly tabId: Maybe<number>;
       readonly status: string;
       readonly progress: number;
-      readonly thumb: string;
+      readonly thumb: Maybe<string>;
     }
   | {
       readonly kind: "CancelRequested";

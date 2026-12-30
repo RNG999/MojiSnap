@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromMaybe, fromUndefined, just, Maybe, maybe, nothing } from "./maybe";
+import { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 
 describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
   it("supports just, nothing, maybe, fromMaybe, and Maybe.contains", () => {
@@ -12,6 +12,16 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
     expect(Maybe.contains(just("a"), "a")).toBe(true);
     expect(Maybe.contains(just("a"), "b")).toBe(false);
     expect(Maybe.contains(nothing<string>(), "a")).toBe(false);
+  });
+
+  it("isMaybeOf accepts nothing and a just whose value passes the guard, and nothing else", () => {
+    const isMaybeString = isMaybeOf((value): value is string => typeof value === "string");
+    expect(isMaybeString(nothing())).toBe(true);
+    expect(isMaybeString(just("a"))).toBe(true);
+    expect(isMaybeString(JSON.parse(JSON.stringify(just("a"))))).toBe(true);
+    for (const raw of [just(1), { kind: "just" }, { kind: "other" }, {}, "a", "", undefined, []]) {
+      expect(isMaybeString(raw), JSON.stringify(raw)).toBe(false);
+    }
   });
 
   it("supports heterogeneous direct-style Maybe.unwrap inside Maybe.gen and short-circuits on nothing", () => {

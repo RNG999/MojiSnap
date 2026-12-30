@@ -32,9 +32,9 @@ const c2 = asClipId("clip-2");
 const c3 = asClipId("clip-3");
 
 const items: readonly ClipItem[] = [
-  { id: c1, text: "最初のテキスト", thumb: "", createdAt: 100 },
-  { id: c2, text: "次のテキスト", thumb: "", createdAt: 200 },
-  { id: c3, text: "", thumb: "", createdAt: 300 },
+  { id: c1, text: "最初のテキスト", thumb: nothing(), createdAt: 100 },
+  { id: c2, text: "次のテキスト", thumb: nothing(), createdAt: 200 },
+  { id: c3, text: "", thumb: nothing(), createdAt: 300 },
 ];
 
 const openClipboardModel: ContentModel = {

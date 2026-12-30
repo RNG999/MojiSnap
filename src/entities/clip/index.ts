@@ -8,5 +8,5 @@ export {
   type TextSpan,
 } from "./lib/search";
 export { formatSnippetParts, type SnippetParts } from "./lib/snippet";
-export { parseClipItems, type ClipItem } from "./model/clip";
+export { parseClipItems, toStoredClipItems, type ClipItem } from "./model/clip";
 export { COPY_SEPS, isCopySepId, type CopySepId } from "./model/separator";

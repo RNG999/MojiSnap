@@ -15,9 +15,13 @@ describe("refinement types", () => {
     expect(toNonEmptyText("   ")).toEqual(nothing());
     expect(toNonEmptyText("  hi  ")).toEqual(just("hi"));
 
-    expect(toSafeImageDataUrl("data:image/png;base64,AAAA")).toBe("data:image/png;base64,AAAA");
-    expect(toSafeImageDataUrl("data:text/html;base64,AAAA")).toBe("");
-    expect(toSafeImageDataUrl("javascript:alert(1)")).toBe("");
+    expect(toSafeImageDataUrl("data:image/png;base64,AAAA")).toEqual(
+      just("data:image/png;base64,AAAA"),
+    );
+    expect(toSafeImageDataUrl("data:text/html;base64,AAAA")).toEqual(nothing());
+    expect(toSafeImageDataUrl("javascript:alert(1)")).toEqual(nothing());
+    expect(toSafeImageDataUrl("")).toEqual(nothing());
+    expect(toSafeImageDataUrl(just("data:image/png;base64,AAAA"))).toEqual(nothing());
 
     expect(isValidRect({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);
     expect(isValidRect({ x: 0, y: 0, width: 0, height: 20 })).toBe(false);

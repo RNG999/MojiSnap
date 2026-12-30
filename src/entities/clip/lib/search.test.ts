@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asClipId } from "../../../shared/model";
+import { asClipId, nothing } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
   filterClips,
@@ -11,7 +11,7 @@ import {
 } from "./search";
 
 function makeClip(id: string, text: string, createdAt = 1000): ClipItem {
-  return { id: asClipId(id), text, thumb: "", createdAt };
+  return { id: asClipId(id), text, thumb: nothing(), createdAt };
 }
 
 function matchesSearchQuery(text: string, query: string): boolean {

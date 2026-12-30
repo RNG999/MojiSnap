@@ -36,7 +36,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(c1).toEqual([
       {
         kind: "SyncRunningJobs",
-        jobs: [{ id: j1, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: "" }],
+        jobs: [{ id: j1, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: nothing() }],
       },
       { kind: "ClearOverlayTab", tabId: 10 },
       {
@@ -78,7 +78,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(m3.jobs[j3]?.status).toBe("OCRを準備中...");
     expect(c3[0]).toEqual({
       kind: "SyncRunningJobs",
-      jobs: [{ id: j3, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: "" }],
+      jobs: [{ id: j3, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: nothing() }],
     });
   });
 
@@ -92,7 +92,7 @@ describe("Background Mealy updateBackground transitions", () => {
         tabId: just(10),
         status: "解析中",
         progress: 0.5,
-        thumb: "",
+        thumb: nothing(),
       }),
     ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
 
@@ -104,13 +104,13 @@ describe("Background Mealy updateBackground transitions", () => {
       tabId: nothing(),
       status: "前処理中",
       progress: 0.2,
-      thumb: "",
+      thumb: nothing(),
     });
-    expect(m1ThumbEmpty.jobs[j1]?.thumb).toBe("");
+    expect(m1ThumbEmpty.jobs[j1]?.thumb).toEqual(nothing());
     expect(c1ThumbEmpty).toEqual([
       {
         kind: "SyncRunningJobs",
-        jobs: [{ id: j1, status: "前処理中", progress: clampRatio(0.2), thumb: "" }],
+        jobs: [{ id: j1, status: "前処理中", progress: clampRatio(0.2), thumb: nothing() }],
       },
     ]);
 
@@ -121,11 +121,11 @@ describe("Background Mealy updateBackground transitions", () => {
       tabId: just(10),
       status: "",
       progress: 0.6,
-      thumb: validThumb,
+      thumb: just(validThumb),
     });
     expect(m2.jobs[j1]?.status).toBe("OCR認識中...");
     expect(m2.jobs[j1]?.progress).toBe(clampRatio(0.6));
-    expect(m2.jobs[j1]?.thumb).toBe(validThumb);
+    expect(m2.jobs[j1]?.thumb).toEqual(just(validThumb));
     expect(c2).toContainEqual({
       kind: "ForwardProgressToTab",
       tabId: 10,
@@ -140,9 +140,9 @@ describe("Background Mealy updateBackground transitions", () => {
       tabId: nothing(),
       status: "解析中",
       progress: 0.8,
-      thumb: "javascript:alert(1)",
+      thumb: just("javascript:alert(1)"),
     });
-    expect(m3.jobs[j1]?.thumb).toBe(validThumb);
+    expect(m3.jobs[j1]?.thumb).toEqual(just(validThumb));
     expect(c3.some((c) => c.kind === "ForwardProgressToTab")).toBe(false);
 
     // Cancelled job ignores subsequent progress
@@ -158,7 +158,7 @@ describe("Background Mealy updateBackground transitions", () => {
         tabId: just(10),
         status: "late",
         progress: 0.9,
-        thumb: "",
+        thumb: nothing(),
       }),
     ).toEqual([mCanceled, []]);
   });
@@ -191,8 +191,8 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(cById[0]).toEqual({
       kind: "SyncRunningJobs",
       jobs: [
-        { id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: "" },
-        { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: "" },
+        { id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
+        { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
       ],
     });
     expect(cById).toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j1 });
@@ -237,30 +237,30 @@ describe("Background Mealy updateBackground transitions", () => {
     const [mOk, cOk] = updateBackground(m1, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: "" },
+      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: nothing() },
     });
     expect(mOk.jobs[j1]).toBeUndefined();
     expect(mOk.jobs[j2]?.id).toBe(j2);
     expect(cOk[0]).toEqual({
       kind: "SyncRunningJobs",
-      jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: "" }],
+      jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() }],
     });
     expect(cOk).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
-      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: "" },
-      clip: just({ text: "抽出成功", thumb: "" }),
+      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: nothing() },
+      clip: just({ text: "抽出成功", thumb: nothing() }),
     });
 
     const [, cEmpty] = updateBackground(m1, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "   ", copied: false, thumb: "" },
+      response: { kind: "ok", text: "   ", copied: false, thumb: nothing() },
     });
     expect(cEmpty).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
-      response: { kind: "ok", text: "   ", copied: false, thumb: "" },
+      response: { kind: "ok", text: "   ", copied: false, thumb: nothing() },
       clip: nothing(),
     });
 
@@ -286,7 +286,7 @@ describe("Background Mealy updateBackground transitions", () => {
     const [mAfterCancel, cAfterCancel] = updateBackground(mCanceled, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "late text", copied: true, thumb: "" },
+      response: { kind: "ok", text: "late text", copied: true, thumb: nothing() },
     });
     expect(mAfterCancel.jobs[j1]).toBeUndefined();
     expect(cAfterCancel).toContainEqual({
@@ -305,7 +305,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(mFail.jobs[j2]?.id).toBe(j2);
     expect(cFail[0]).toEqual({
       kind: "SyncRunningJobs",
-      jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: "" }],
+      jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() }],
     });
     expect(cFail).toContainEqual({
       kind: "ReplyCapture",

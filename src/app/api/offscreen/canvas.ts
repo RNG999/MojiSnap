@@ -1,8 +1,11 @@
 import {
   asDevicePx,
+  just,
+  nothing,
   scaleCssRectToDevice,
   type CaptureScale,
   type DeviceRect,
+  type Maybe,
   type Rect,
 } from "../../../shared/model";
 
@@ -63,12 +66,15 @@ export async function cropImage(
   return drawHighQualityCanvas(img, src, { width: dw, height: dh });
 }
 
-export function createThumbnailDataUrl(sourceCanvas: HTMLCanvasElement, maxEdge = 960): string {
+export function createThumbnailDataUrl(
+  sourceCanvas: HTMLCanvasElement,
+  maxEdge = 960,
+): Maybe<string> {
   try {
     const sw = sourceCanvas.width;
     const sh = sourceCanvas.height;
     if (sw <= 0 || sh <= 0) {
-      return "";
+      return nothing();
     }
     const scale = Math.min(1, maxEdge / Math.max(sw, sh));
     const tw = Math.max(1, Math.round(sw * scale));
@@ -78,8 +84,8 @@ export function createThumbnailDataUrl(sourceCanvas: HTMLCanvasElement, maxEdge 
       { x: asDevicePx(0), y: asDevicePx(0), width: asDevicePx(sw), height: asDevicePx(sh) },
       { width: tw, height: th },
     );
-    return thumb.toDataURL("image/jpeg", 0.78);
+    return just(thumb.toDataURL("image/jpeg", 0.78));
   } catch {
-    return "";
+    return nothing();
   }
 }

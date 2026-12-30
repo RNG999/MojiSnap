@@ -29,7 +29,16 @@ export {
 } from "./effect";
 export { matchKind } from "./match";
 export { parseKinded, type VariantGuards } from "./parse";
-export { fromMaybe, fromNonEmpty, fromUndefined, just, Maybe, maybe, nothing } from "./maybe";
+export {
+  fromMaybe,
+  fromNonEmpty,
+  fromUndefined,
+  isMaybeOf,
+  just,
+  Maybe,
+  maybe,
+  nothing,
+} from "./maybe";
 export {
   isCaptureScale,
   isRect,

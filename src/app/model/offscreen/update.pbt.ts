@@ -24,7 +24,7 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
     .record({
       jobId: arbJobId,
       tabId: fc.constantFrom(1, 2),
-      thumb: fc.constantFrom("", "data:image/jpeg;base64,AA=="),
+      thumb: fc.constant("data:image/jpeg;base64,AA=="),
     })
     .map((p): OffscreenMsg => ({ kind: "ThumbnailReady", ...p })),
   arbJobId.map((jobId): OffscreenMsg => ({ kind: "CancelReceived", jobId })),

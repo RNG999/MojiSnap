@@ -8,6 +8,7 @@ import {
   subst,
   type AsyncHandler,
   type Result,
+  nothing,
 } from "../../../shared/model";
 import type { DirMode } from "../../../entities/ocr";
 import type { OcrAnswers, OcrOp, PipelineAnswers, PipelineOp } from "./ops";
@@ -47,7 +48,7 @@ const arbBox: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w / 2,
     cy: y1 + h / 2,
     score,
-    className: "",
+    className: nothing(),
   }));
 
 const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, string>> = fc.oneof(

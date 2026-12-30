@@ -30,7 +30,7 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
   id: arbClipId,
   text: fc.constantFrom("あいう", "テスト", "OCR結果"),
   createdAt: fc.integer({ min: 1, max: 1_000_000 }),
-  thumb: fc.constant(""),
+  thumb: fc.constant(nothing()),
 });
 
 const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
@@ -42,7 +42,9 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
       text: fc.constantFrom("", "  ", "抽出テキスト"),
       copied: fc.boolean(),
     })
-    .map(({ text, copied }) => just<OcrResultResponse>({ kind: "ok", text, copied, thumb: "" })),
+    .map(({ text, copied }) =>
+      just<OcrResultResponse>({ kind: "ok", text, copied, thumb: nothing() }),
+    ),
 );
 
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(

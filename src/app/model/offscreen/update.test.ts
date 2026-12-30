@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asJobId, clampRatio } from "../../../shared/model";
+import { asJobId, clampRatio, just, nothing } from "../../../shared/model";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
 import { updateOffscreen } from "./update";
 
@@ -35,7 +35,7 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
           tabId: 7,
           status: "OCR処理中...",
           progress: clampRatio(0.2),
-          thumb: "",
+          thumb: nothing(),
         },
       },
     ]);
@@ -65,15 +65,8 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
     expect(cBoundaryDone).toHaveLength(1);
   });
 
-  it("emits ThumbnailReady only when thumb is non-empty and job is not cancelled", () => {
+  it("reports a ready thumbnail to the background", () => {
     const j1 = asJobId("j1");
-    const [, cEmpty] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
-      kind: "ThumbnailReady",
-      jobId: j1,
-      tabId: 3,
-      thumb: "",
-    });
-    expect(cEmpty).toEqual([]);
 
     const [, cOk] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
       kind: "ThumbnailReady",
@@ -91,7 +84,7 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
           tabId: 3,
           status: "レイアウト解析中...",
           progress: 0,
-          thumb: "data:image/jpeg;base64,AA==",
+          thumb: just("data:image/jpeg;base64,AA=="),
         },
       },
     ]);

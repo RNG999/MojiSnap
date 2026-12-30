@@ -2,16 +2,24 @@ import { isRecord } from "../../../shared/lib/guard";
 import {
   asJobId,
   clampRatio,
+  fromMaybe,
   toSafeImageDataUrl,
   type JobId,
+  type Maybe,
   type Ratio,
+  type SafeImageDataUrl,
 } from "../../../shared/model";
 
 export interface RunningJob {
   readonly id: JobId;
   readonly status: string;
   readonly progress: Ratio;
-  readonly thumb: string;
+  readonly thumb: Maybe<SafeImageDataUrl>;
+}
+
+/** The shape kept in chrome.storage.session: a job without a thumbnail stores "". */
+export function toStoredRunningJobs(jobs: readonly RunningJob[]): readonly unknown[] {
+  return jobs.map((job) => ({ ...job, thumb: fromMaybe<string>("", job.thumb) }));
 }
 
 export function parseRunningJobs(raw: unknown): readonly RunningJob[] {
@@ -28,7 +36,7 @@ export function parseRunningJobs(raw: unknown): readonly RunningJob[] {
             id: asJobId(entry["id"]),
             status: entry["status"],
             progress: clampRatio(entry["progress"]),
-            thumb: typeof entry["thumb"] === "string" ? toSafeImageDataUrl(entry["thumb"]) : "",
+            thumb: toSafeImageDataUrl(entry["thumb"]),
           },
         ]
       : [],

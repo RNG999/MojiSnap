@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nothing } from "../../shared/model";
 import { sendOffscreenToBg, sendToBackground, sendToOffscreen } from "./channels";
 
 describe("typed session channels", () => {
@@ -22,7 +23,7 @@ describe("typed session channels", () => {
         tabId: 1,
         status: "running",
         progress: 0.5,
-        thumb: "",
+        thumb: nothing(),
       }),
     ).resolves.toEqual({ ok: true });
 

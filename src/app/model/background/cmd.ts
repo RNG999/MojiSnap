@@ -25,5 +25,5 @@ export type BackgroundCmd =
       readonly kind: "ReplyCapture";
       readonly jobId: JobId;
       readonly response: OcrResultResponse;
-      readonly clip: Maybe<{ readonly text: NonEmptyText; readonly thumb: string }>;
+      readonly clip: Maybe<{ readonly text: NonEmptyText; readonly thumb: Maybe<string> }>;
     };

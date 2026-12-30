@@ -33,8 +33,13 @@ describe("runtime message parsing", () => {
     expect(parseBgToContentMsg(progress)).toEqual(just(progress));
     const run = { ...CAPTURE, kind: "ocr:run", target: "offscreen", dataUrl: "data:", tabId: 3 };
     expect(parseBgToOffscreenMsg(run)).toEqual(just(run));
-    const report = { ...progress, target: "background", tabId: 3, thumb: "" };
+    const report = { ...progress, target: "background", tabId: 3, thumb: nothing() };
     expect(parseOffscreenToBgMsg(report)).toEqual(just(report));
+    const withThumb = { ...report, thumb: just("data:image/jpeg;base64,AA==") };
+    expect(parseOffscreenToBgMsg(withThumb)).toEqual(just(withThumb));
+    for (const thumb of ["", "data:image/jpeg;base64,AA==", just(1), undefined]) {
+      expect(parseOffscreenToBgMsg({ ...report, thumb })).toEqual(nothing());
+    }
   });
 
   it("rejects what is not a message of its channel", () => {
@@ -68,7 +73,7 @@ describe("runtime message parsing", () => {
       tabId: 1,
       status: "s",
       progress: 0,
-      thumb: "",
+      thumb: nothing(),
     };
     expect(parseOffscreenToBgMsg({ ...report, target: "offscreen" })).toEqual(nothing());
     expect(parseContentToBgMsg({ ...report, target: "background" })).toEqual(nothing());

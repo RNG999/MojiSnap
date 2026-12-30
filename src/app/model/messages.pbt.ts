@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { OcrResultResponse } from "../../entities/ocr";
-import { asJobId, just, type Rect } from "../../shared/model";
+import { asJobId, just, nothing, type Rect } from "../../shared/model";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./background/state";
 import { updateBackground } from "./background/update";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./content/state";
@@ -109,7 +109,7 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
         tabId: just(m.tabId),
         status: m.status,
         progress: m.progress,
-        thumb: m.thumb ?? "",
+        thumb: m.thumb,
       });
       const content1 = bgCmds.reduce<ContentModel>((cAcc, bCmd) => {
         if (bCmd.kind !== "ForwardProgressToTab") {
@@ -137,7 +137,7 @@ function stepOffscreenComplete(state: ComposedState, jobId: string, text: string
   const offCancelled = state.offscreen.cancelledJobIds.includes(jid);
   const rawResponse: OcrResultResponse = offCancelled
     ? { kind: "cancelled" }
-    : { kind: "ok", text, copied: true, thumb: "" };
+    : { kind: "ok", text, copied: true, thumb: nothing() };
   const [off1] = updateOffscreen(state.offscreen, { kind: "JobFinished", jobId: jid });
   const [bg1, bgCmds] = updateBackground(state.bg, {
     kind: "CaptureCompleted",

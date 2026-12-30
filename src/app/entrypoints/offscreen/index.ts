@@ -6,6 +6,7 @@ import {
   isValidRect,
   matchKind,
   maybe,
+  nothing,
   toNonEmptyText,
   type CaptureScale,
   type JobId,
@@ -57,8 +58,8 @@ async function runOcrJob(params: {
       return { kind: "cancelled" };
     }
     const thumb = createThumbnailDataUrl(canvas);
-    if (thumb) {
-      offscreenProgram.dispatch({ kind: "ThumbnailReady", jobId, tabId, thumb });
+    if (thumb.kind === "just") {
+      offscreenProgram.dispatch({ kind: "ThumbnailReady", jobId, tabId, thumb: thumb.value });
     }
     const text = await recognizeNdlOcr(
       canvas,
@@ -71,7 +72,7 @@ async function runOcrJob(params: {
       return { kind: "cancelled" };
     }
     return maybe<string, OcrResultResponse>(
-      { kind: "ok", text: "", copied: false, thumb: "" },
+      { kind: "ok", text: "", copied: false, thumb: nothing() },
       (nonEmpty) => ({
         kind: "ok",
         text: nonEmpty,

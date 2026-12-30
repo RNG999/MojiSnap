@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asClipId } from "../../../shared/model";
+import { asClipId, nothing } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
   filterClips,
@@ -54,7 +54,7 @@ const arbClip = fc
   .map((r): ClipItem => ({
     id: asClipId(r.id),
     text: r.text,
-    thumb: "",
+    thumb: nothing(),
     createdAt: r.createdAt,
   }));
 
@@ -159,7 +159,7 @@ describe("clip search algebraic laws (PBT)", () => {
 
         const hasTokens = tokenizeSearchQuery(query).length > 0;
         if (hasTokens) {
-          const probe = { id: asClipId("probe"), text, thumb: "", createdAt: 0 };
+          const probe = { id: asClipId("probe"), text, thumb: nothing(), createdAt: 0 };
           expect(filterClips([probe], query).length === 1).toBe(spans.length > 0);
           expect(segments.some((s) => s.matched)).toBe(spans.length > 0);
         } else {

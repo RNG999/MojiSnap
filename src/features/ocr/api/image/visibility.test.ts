@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { hasVisibleCanvasContrast, hasVisibleContrast } from "./visibility";
 
@@ -49,7 +50,7 @@ const box: DetectedBox = {
   cx: 100,
   cy: 20,
   score: 0.9,
-  className: "",
+  className: nothing(),
 };
 
 afterEach(() => {

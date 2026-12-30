@@ -3,6 +3,7 @@ import { isFiniteNumber, isLiteral, isString } from "../../shared/lib/guard";
 import {
   isCaptureScale,
   isRect,
+  isMaybeOf,
   parseKinded,
   type CaptureScale,
   type ClipId,
@@ -87,7 +88,7 @@ export type OffscreenToBgMsg = {
   readonly tabId: number;
   readonly status: string;
   readonly progress: number;
-  readonly thumb: string;
+  readonly thumb: Maybe<string>;
 };
 
 export interface OffscreenToBgResponses {
@@ -144,7 +145,7 @@ const OFFSCREEN_TO_BG_GUARDS: VariantGuards<OffscreenToBgMsg> = {
     tabId: isFiniteNumber,
     status: isString,
     progress: isFiniteNumber,
-    thumb: isString,
+    thumb: isMaybeOf(isString),
   },
 };
 

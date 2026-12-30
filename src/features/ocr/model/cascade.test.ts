@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { clampRatio, err, interpretAsync, ok } from "../../../shared/model";
+import { clampRatio, err, interpretAsync, ok, nothing } from "../../../shared/model";
 import { recognizeLineProgram } from "./cascade";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
 function makeBox(w: number, h: number): DetectedBox {
-  return { x1: 0, y1: 0, x2: w, y2: h, w, h, cx: w / 2, cy: h / 2, score: 0.95, className: "" };
+  return {
+    x1: 0,
+    y1: 0,
+    x2: w,
+    y2: h,
+    w,
+    h,
+    cx: w / 2,
+    cy: h / 2,
+    score: 0.95,
+    className: nothing(),
+  };
 }
 
 function pred(text: string, geo = 0.96, min = 0.9): ParseqPrediction {

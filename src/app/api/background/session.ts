@@ -1,4 +1,4 @@
-import type { RunningJob } from "../../../entities/ocr";
+import { toStoredRunningJobs, type RunningJob } from "../../../entities/ocr";
 import { RUNNING_JOBS_STORAGE_KEY } from "../../../shared/config";
 
 function sessionArea(): chrome.storage.SessionStorageArea {
@@ -13,6 +13,6 @@ export function initBackgroundSessionAccess(): void {
 
 export function saveRunningJobs(jobs: readonly RunningJob[]): void {
   void sessionArea()
-    .set({ [RUNNING_JOBS_STORAGE_KEY]: jobs })
+    .set({ [RUNNING_JOBS_STORAGE_KEY]: toStoredRunningJobs(jobs) })
     .catch(() => {});
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type ClipItem, type SnippetParts } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
-import { fromNonEmpty, matchKind, maybe, type ClipId } from "../../../shared/model";
+import { matchKind, maybe, type ClipId } from "../../../shared/model";
 import { Button, Icon, Thumbnail, ToggleButton } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -114,7 +114,6 @@ export function ClipCard({
 }: ClipCardProps) {
   const isSelected = order > 0;
   const snippet = formatSnippetParts(item.text);
-  const thumb = fromNonEmpty(item.thumb);
 
   const cardClass = [
     styles.item,
@@ -165,7 +164,7 @@ export function ClipCard({
           (src) => (
             <Thumbnail src={src} stopPropagation onZoom={onZoom} className={styles.thumb} />
           ),
-          thumb,
+          item.thumb,
         )}
 
         <div className={styles.itemBody}>

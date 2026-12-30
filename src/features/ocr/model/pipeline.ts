@@ -1,4 +1,4 @@
-import { err, flatMap, ok, pure, subst, type Result } from "../../../shared/model";
+import { err, flatMap, nothing, ok, pure, subst, type Result } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
 import type { DirMode } from "../../../entities/ocr";
@@ -17,7 +17,7 @@ function createFullImageBox(width: number, height: number): DetectedBox {
     cx: width * 0.5,
     cy: height * 0.5,
     score: 1,
-    className: "",
+    className: nothing(),
   };
 }
 

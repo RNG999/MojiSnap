@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { orderLinesXyCut } from "./xycut";
 
@@ -21,7 +22,7 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w * 0.5,
     cy: y1 + h * 0.5,
     score,
-    className: "",
+    className: nothing(),
   }));
 
 describe("orderLinesXyCut (PBT)", () => {

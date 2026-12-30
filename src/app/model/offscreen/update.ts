@@ -1,4 +1,12 @@
-import { clampRatio, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import {
+  clampRatio,
+  just,
+  matchKind,
+  noCmd,
+  nothing,
+  withCmds,
+  type Transition,
+} from "../../../shared/model";
 import type { OffscreenCmd } from "./cmd";
 import type { OffscreenMsg } from "./msg";
 import type { OffscreenModel } from "./state";
@@ -49,7 +57,7 @@ function handleProgressEmitted(
           tabId,
           status: nextStatus,
           progress: clamped,
-          thumb: "",
+          thumb: nothing(),
         },
       },
     ],
@@ -77,7 +85,7 @@ export function updateOffscreen(
       handleProgressEmitted(model, status, progress, now),
 
     ThumbnailReady: ({ jobId, tabId, thumb }) => {
-      if (!thumb || model.cancelledJobIds.includes(jobId)) {
+      if (model.cancelledJobIds.includes(jobId)) {
         return noCmd(model);
       }
       return withCmds(model, [
@@ -90,7 +98,7 @@ export function updateOffscreen(
             tabId,
             status: "レイアウト解析中...",
             progress: 0,
-            thumb,
+            thumb: just(thumb),
           },
         },
       ]);

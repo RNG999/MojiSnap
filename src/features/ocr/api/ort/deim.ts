@@ -1,6 +1,7 @@
 import {
   asDevicePx,
   fromMaybe,
+  fromUndefined,
   just,
   Maybe,
   maybe,
@@ -182,7 +183,7 @@ function extractDetectedBoxes(
       cx: (x1 + x2) * 0.5,
       cy: (y1 + y2) * 0.5,
       score,
-      className: classNames.get(classId) ?? "",
+      className: fromUndefined(classNames.get(classId)),
     });
   }
   return detected;

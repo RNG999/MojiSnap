@@ -35,7 +35,7 @@ const arbResponse: fc.Arbitrary<OcrResultResponse> = fc.oneof(
   fc.constant<OcrResultResponse>({ kind: "error", error: "ocr-failed" }),
   fc
     .record({ text: fc.constantFrom("", "  ", "認識テキスト"), copied: fc.boolean() })
-    .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: "" })),
+    .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: nothing() })),
 );
 
 const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
@@ -58,7 +58,11 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       tabId: arbMaybeTabId,
       status: fc.constantFrom("", "認識中..."),
       progress: fc.double({ min: -0.5, max: 1.5, noNaN: true }),
-      thumb: fc.constantFrom("", "javascript:alert(1)", "data:image/jpeg;base64,AA=="),
+      thumb: fc.constantFrom(
+        nothing<string>(),
+        just("javascript:alert(1)"),
+        just("data:image/jpeg;base64,AA=="),
+      ),
     })
     .map((p): BackgroundMsg => ({ kind: "ProgressReported", ...p })),
   fc

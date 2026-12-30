@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asJobId, just, toNonEmptyText } from "../../../shared/model";
+import { asJobId, just, nothing, toNonEmptyText } from "../../../shared/model";
 import { createBackgroundInterpreter } from "./interpreter";
 
 afterEach(() => {
@@ -36,8 +36,8 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
         {
           kind: "ReplyCapture",
           jobId,
-          response: { kind: "ok", text: "認識テキスト", copied: true, thumb: "" },
-          clip: just({ text: nonEmpty.value, thumb: "" }),
+          response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+          clip: just({ text: nonEmpty.value, thumb: nothing() }),
         },
         () => {},
       );

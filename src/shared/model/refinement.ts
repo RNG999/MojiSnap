@@ -31,9 +31,9 @@ export function toNonEmptyText(raw: string): Maybe<NonEmptyText> {
   return trimmed.length > 0 ? just(trimmed as NonEmptyText) : nothing();
 }
 
-export function toSafeImageDataUrl(raw: unknown): SafeImageDataUrl | "" {
+export function toSafeImageDataUrl(raw: unknown): Maybe<SafeImageDataUrl> {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_THUMB_DATA_URL_LENGTH) {
-    return "";
+    return nothing();
   }
-  return SAFE_IMAGE_DATA_URL_RE.test(raw) ? (raw as SafeImageDataUrl) : "";
+  return SAFE_IMAGE_DATA_URL_RE.test(raw) ? just(raw as SafeImageDataUrl) : nothing();
 }
