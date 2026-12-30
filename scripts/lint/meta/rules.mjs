@@ -3,9 +3,8 @@ import path from "node:path";
 import { parseSync } from "oxc-parser";
 import { walkAst } from "../shared/ast.mjs";
 import { findConfigFiles, parseToml } from "../shared/config.mjs";
-import { ANY_TEST_RE, ROOT_DIR, walkFiles } from "../shared/files.mjs";
+import { ANY_TEST_RE, LINT_DIR, ROOT_DIR, walkFiles } from "../shared/files.mjs";
 
-const LINT_DIR = path.join(ROOT_DIR, "scripts/lint");
 const INLINE_PATH_RE = /^src\//u;
 const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|shared|app)\\\//u;
 const INLINE_SUPPRESSION_RE =

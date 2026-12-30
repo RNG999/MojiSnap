@@ -42,4 +42,23 @@ describe("test/colocation.mjs & test/imports.mjs", () => {
     expect(checkTestImports([bad])).toHaveLength(4);
     expect(checkTestImports([good])).toEqual([]);
   });
+
+  it("imports: rejects re-exports, import(), import types, and extension/query variants", () => {
+    for (const code of [
+      'export { x } from "./foo.fuzz";',
+      'export * from "./foo.test";',
+      'export * as ns from "./foo.pbt";',
+      'void import("./foo.fuzz");',
+      'type X = import("./foo.test").X;',
+      'import { x } from "./foo.test.js";',
+      'import x from "./foo.test.ts?raw";',
+    ]) {
+      expect(checkTestImports([parseFixture("src/app/model/a.ts", code)]), code).toHaveLength(1);
+    }
+    const good = parseFixture(
+      "src/app/model/b.ts",
+      'export * from "./latest"; export const a = 1;',
+    );
+    expect(checkTestImports([good])).toEqual([]);
+  });
 });

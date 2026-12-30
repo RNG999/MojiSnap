@@ -1,0 +1,124 @@
+import fs from "node:fs";
+import path from "node:path";
+import { parseSync } from "oxc-parser";
+import { walkAst } from "../shared/ast.mjs";
+import { LINT_DIR, ROOT_DIR, walkFiles } from "../shared/files.mjs";
+
+const INDEX_REL = "scripts/lint/index.mjs";
+const SHARED_DIR = "scripts/lint/shared/";
+const CHECK_NAME_RE = /^check[A-Z]/u;
+
+function isRuleModule(rel) {
+  return (
+    rel.endsWith(".mjs") &&
+    !rel.endsWith(".test.mjs") &&
+    rel !== INDEX_REL &&
+    !rel.startsWith(SHARED_DIR)
+  );
+}
+
+function parse(rel, code) {
+  return parseSync(rel, code, { sourceType: "module" }).program;
+}
+
+function declaredFunctions(statement) {
+  const decl = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+  if (decl?.type === "FunctionDeclaration") {
+    return [[decl.id.name, decl.body]];
+  }
+  if (decl?.type === "VariableDeclaration") {
+    return decl.declarations
+      .filter((d) => d.id.type === "Identifier")
+      .map((d) => [d.id.name, d.init]);
+  }
+  return [];
+}
+
+function exportedChecks(program) {
+  return program.body
+    .filter((s) => s.type === "ExportNamedDeclaration")
+    .flatMap((s) => [
+      ...declaredFunctions(s).map(([name]) => name),
+      ...s.specifiers.map((spec) => spec.exported.name ?? spec.exported.value),
+    ])
+    .filter((name) => CHECK_NAME_RE.test(name));
+}
+
+function calledNames(node) {
+  const names = [];
+  walkAst(node, (n) => {
+    if (n.type === "CallExpression" && n.callee.type === "Identifier") {
+      names.push(n.callee.name);
+    }
+  });
+  return names;
+}
+
+/** Functions of a module that actually run when `roots` are called. */
+function reachableFunctions(program, roots) {
+  const bodies = new Map(program.body.flatMap(declaredFunctions));
+  const reached = new Set();
+  const queue = [...roots];
+  while (queue.length > 0) {
+    const name = queue.pop();
+    if (!reached.has(name) && bodies.has(name)) {
+      reached.add(name);
+      queue.push(...calledNames(bodies.get(name)));
+    }
+  }
+  return reached;
+}
+
+/** Names spread directly into the `errors` array of index.mjs: `...checkX(…)`. */
+function reportedNames(program) {
+  const init = program.body.flatMap(declaredFunctions).find(([name]) => name === "errors")?.[1];
+  const elements = init?.type === "ArrayExpression" ? init.elements : [];
+  return new Set(
+    elements
+      .filter((e) => e?.type === "SpreadElement" && e.argument.type === "CallExpression")
+      .map((e) => e.argument.callee.name),
+  );
+}
+
+function registeredChecks(indexProgram) {
+  const reported = reportedNames(indexProgram);
+  const byModule = new Map();
+  for (const statement of indexProgram.body) {
+    if (statement.type !== "ImportDeclaration") {
+      continue;
+    }
+    const rel = path.posix.join(path.posix.dirname(INDEX_REL), statement.source.value);
+    const names = statement.specifiers
+      .filter((s) => s.type === "ImportSpecifier" && reported.has(s.local.name))
+      .map((s) => s.imported.name);
+    byModule.set(rel, [...(byModule.get(rel) ?? []), ...names]);
+  }
+  return byModule;
+}
+
+export function checkRegistrationSources(modules, indexCode) {
+  const errors = [];
+  const registered = registeredChecks(parse(INDEX_REL, indexCode));
+  for (const { rel, code } of modules) {
+    const program = parse(rel, code);
+    const checks = exportedChecks(program);
+    if (checks.length === 0) {
+      errors.push(`${rel}: rule module exports no check* function (move helpers to shared/)`);
+    }
+    const running = reachableFunctions(program, registered.get(rel) ?? []);
+    for (const name of checks) {
+      if (!running.has(name) && !(registered.get(rel) ?? []).includes(name)) {
+        errors.push(`${rel}: ${name}() never runs (spread it into "errors" in ${INDEX_REL})`);
+      }
+    }
+  }
+  return errors;
+}
+
+export function checkRuleRegistration() {
+  const modules = walkFiles(LINT_DIR)
+    .map((full) => ({ full, rel: path.relative(ROOT_DIR, full) }))
+    .filter(({ rel }) => isRuleModule(rel))
+    .map(({ full, rel }) => ({ rel, code: fs.readFileSync(full, "utf8") }));
+  return checkRegistrationSources(modules, fs.readFileSync(path.join(ROOT_DIR, INDEX_REL), "utf8"));
+}

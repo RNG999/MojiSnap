@@ -1,6 +1,9 @@
 import path from "node:path";
+import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 import { ROOT_DIR } from "../shared/files.mjs";
+import { checkImportContainment } from "./containment.mjs";
+import { checkSourceFileTypes } from "./filetype.mjs";
 import { checkNaming } from "./naming.mjs";
 import { checkAppSegmentEntries } from "./segments.mjs";
 
@@ -33,5 +36,57 @@ describe("fsd/naming.mjs & fsd/segments.mjs", () => {
     expect(errs).toHaveLength(2);
     expect(errs[0]).toContain("files cannot be placed directly under src/app/");
     expect(errs[1]).toContain("non-standard FSD segment");
+  });
+});
+
+const check = (code, rel = "src/shared/lib/a.ts") =>
+  checkImportContainment([
+    { rel, program: parseSync(rel, code, { sourceType: "module" }).program },
+  ]);
+
+const at = (name) => path.join(ROOT_DIR, "src/shared/lib", name);
+
+describe("fsd/filetype.mjs & fsd/containment.mjs", () => {
+  it("filetype: rejects every file the other rules would not parse", () => {
+    const bad = ["a.mts", "a.cts", "a.js", "a.mjs", "a.jsx", "a.json", "linked-dir"];
+    expect(checkSourceFileTypes(bad.map(at))).toHaveLength(bad.length);
+    expect(checkSourceFileTypes(["a.ts", "a.tsx", "a.css.ts", "a.test.ts"].map(at))).toEqual([]);
+  });
+
+  it("containment: rejects every import form that leaves src/", () => {
+    for (const code of [
+      'import { x } from "../../../ext/evil";',
+      'import type { X } from "../../../ext/evil";',
+      'import "../../../ext/evil";',
+      'export { x } from "../../../ext/evil";',
+      'export * from "../../../ext/evil";',
+      'void import("../../../ext/evil");',
+      "void import(`../../../ext/evil`);",
+      'type X = import("../../../ext/evil").X;',
+      'import { x } from "../../../src-evil/a";',
+      'import { x } from "/ext/evil";',
+      'import { x } from "file:///ext/evil.ts";',
+    ]) {
+      expect(check(code), code).toHaveLength(1);
+    }
+  });
+
+  it("containment: rejects targets that cannot be decided statically", () => {
+    expect(check("void import(target);")[0]).toContain("must be a static string");
+    expect(check("void import(`../${name}`);")[0]).toContain("must be a static string");
+    expect(check('import.meta.glob("../../../ext/*.ts");')[0]).toContain("must be a static string");
+  });
+
+  it("containment: allows packages, imports within src/, and local exports", () => {
+    expect(
+      check(`
+        import React from "react";
+        import { a } from "../../features/ocr";
+        import { b } from "./b";
+        import { c } from ".";
+        export { a, b, c };
+        export const d = 1;
+      `),
+    ).toEqual([]);
   });
 });

@@ -19,11 +19,14 @@ import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
 import { checkNoRawHtmlInjection } from "./effect/xss.mjs";
 import { checkModuleCohesion } from "./fsd/cohesion.mjs";
+import { checkImportContainment } from "./fsd/containment.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
+import { checkSourceFileTypes } from "./fsd/filetype.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
+import { checkRuleRegistration } from "./meta/registration.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
@@ -43,6 +46,9 @@ const parsedTestFiles = parseTestFiles(allFiles);
 
 const errors = [
   ...checkMetaLint(allFiles),
+  ...checkRuleRegistration(),
+  ...checkSourceFileTypes(allFiles),
+  ...checkImportContainment(parsedFiles),
   ...checkAppSegments(),
   ...checkNaming(allFiles),
   ...checkNoHomonymTypes(parsedFiles),
