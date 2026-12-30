@@ -8,6 +8,7 @@ import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/app/model/conte
 import { keydownToMsg } from "../src/app/model/content/keymap";
 import { updateContent } from "../src/app/model/content/update";
 import { maybe } from "../src/shared/model";
+import { stubExtensionApis, type ContentPageGlobal } from "./stubs";
 
 const DIST_DIR = path.resolve("dist");
 const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
@@ -18,12 +19,20 @@ type IocoInput =
   | { readonly kind: "msg"; readonly message: "ocr:toggle" | "clipboard:toggle" | "ocr:close" }
   | { readonly kind: "key"; readonly key: "Escape" | "c" | "s" | "v" };
 
-interface IocoGlobal {
-  mojisnapShadow?: ShadowRoot;
-  mojisnapSend: (msg: unknown) => unknown;
-  mojisnapSafetyViolations: number;
-  chrome: unknown;
-}
+// A 1x1 PNG. Stored thumbnails are shown only when they are raster image data URLs.
+const SAFE_THUMB =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==";
+const STORED_HISTORY = [
+  { id: "clip-1", text: "ネコと犬", thumb: "", createdAt: 100 },
+  { id: "clip-2", text: "会議メモ 2026", thumb: "", createdAt: 200 },
+  { id: "clip-3", text: "写真つき", thumb: SAFE_THUMB, createdAt: 300 },
+  {
+    id: "clip-4",
+    text: "SVG つき",
+    thumb: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+    createdAt: 400,
+  },
+];
 
 const IOCO_TRACE: readonly IocoInput[] = [
   { kind: "msg", message: "ocr:toggle" },
@@ -99,75 +108,14 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     const page = await context.newPage();
     await page.goto(fixture.url, { waitUntil: "domcontentloaded" });
 
-    await page.evaluate(() => {
-      const g = globalThis as unknown as IocoGlobal;
-      g.mojisnapSafetyViolations = 0;
-      const origAttachShadow = Element.prototype.attachShadow;
-      Element.prototype.attachShadow = function (init: ShadowRootInit): ShadowRoot {
-        const root = origAttachShadow.call(this, init);
-        if (this.id === "mojisnap-root-host") {
-          g.mojisnapShadow = root;
-          // MTL Safety monitor: Box !(overlayVisible && clipboardVisible) across all intermediate DOM mutations
-          const observer = new MutationObserver(() => {
-            const hasOverlay = Boolean(root.querySelector('button[aria-label="終了"]'));
-            const hasClipboard = root.querySelector('[data-panel="clipboard"]') !== null;
-            if (hasOverlay && hasClipboard) {
-              g.mojisnapSafetyViolations += 1;
-            }
-          });
-          observer.observe(root, { childList: true, subtree: true, attributes: true });
-        }
-        return root;
-      };
-      type Listener = (msg: unknown, sender: unknown, sendResponse: (r?: unknown) => void) => void;
-      const listeners: Listener[] = [];
-      g.mojisnapSend = (msg: unknown) => {
-        let reply: unknown;
-        for (const fn of listeners) {
-          fn(msg, { id: "test-ext" }, (res) => {
-            reply = res;
-          });
-        }
-        return reply;
-      };
-      g.chrome = {
-        runtime: {
-          id: "test-ext",
-          lastError: undefined,
-          onMessage: { addListener: (fn: Listener) => listeners.push(fn) },
-          sendMessage: () => Promise.resolve({ ok: true }),
-        },
-        storage: {
-          local: {
-            get: (_k: unknown, cb?: (r: Record<string, unknown>) => void) => {
-              const seeded = {
-                mojisnap_history: [
-                  { id: "clip-1", text: "ネコと犬", thumb: "", createdAt: 100 },
-                  { id: "clip-2", text: "会議メモ 2026", thumb: "", createdAt: 200 },
-                ],
-              };
-              cb?.(seeded);
-              return Promise.resolve(seeded);
-            },
-            set: () => Promise.resolve(),
-          },
-          session: {
-            get: (_k: unknown, cb?: (r: Record<string, unknown>) => void) => {
-              cb?.({});
-              return Promise.resolve({});
-            },
-          },
-          onChanged: { addListener: () => {} },
-        },
-      };
-    });
+    await stubExtensionApis(page, STORED_HISTORY);
 
     await page.addScriptTag({ path: path.join(DIST_DIR, "content.js") });
     await expect(page.locator("#mojisnap-root-host")).toBeAttached({ timeout: 5_000 });
 
     const observeBrowserPanel = (): Promise<ObservedPanel> =>
       page.evaluate(() => {
-        const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+        const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
         if (shadow?.querySelector('button[aria-label="終了"]')) {
           return "overlay";
         }
@@ -184,7 +132,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       specModel = stepSpecModel(specModel, input);
       if (input.kind === "msg") {
         await page.evaluate(
-          (kind) => (globalThis as unknown as IocoGlobal).mojisnapSend({ kind }),
+          (kind) => (globalThis as unknown as ContentPageGlobal).mojisnapSend({ kind }),
           input.message,
         );
       } else {
@@ -204,8 +152,39 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     // 3. Pressing "s" while focused in search input does NOT open overlay
     // 4. First Escape clears search query; second Escape closes clipboard panel
     await page.evaluate(() =>
-      (globalThis as unknown as IocoGlobal).mojisnapSend({ kind: "clipboard:toggle" }),
+      (globalThis as unknown as ContentPageGlobal).mojisnapSend({ kind: "clipboard:toggle" }),
     );
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+
+    // Thumbnails: all four stored clips are listed, and only the raster data URL becomes an <img>.
+    // The clip stored with "" and the one stored with an SVG data URL show no image at all.
+    const observeThumbnails = (): Promise<{
+      readonly rows: number;
+      readonly sources: readonly string[];
+    }> =>
+      page.evaluate(() => {
+        const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+        return {
+          rows: shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0,
+          sources: Array.from(shadow?.querySelectorAll("img") ?? []).map((img) => img.src),
+        };
+      });
+    await expect
+      .poll(observeThumbnails, { timeout: 500 })
+      .toEqual({ rows: 4, sources: [SAFE_THUMB] });
+
+    // Clicking the thumbnail opens the lightbox with the same image; Escape closes it.
+    await page.evaluate(() => {
+      const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
+      shadow?.querySelector<HTMLImageElement>('img[aria-label="画像を拡大"]')?.click();
+    });
+    await expect
+      .poll(observeThumbnails, { timeout: 500 })
+      .toEqual({ rows: 4, sources: [SAFE_THUMB, SAFE_THUMB] });
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(observeThumbnails, { timeout: 500 })
+      .toEqual({ rows: 4, sources: [SAFE_THUMB] });
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 
     await page.keyboard.press("/");
@@ -213,7 +192,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
             return shadow?.activeElement?.getAttribute("aria-label") ?? "";
           }),
         { timeout: 500 },
@@ -225,7 +204,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
             const marks = shadow?.querySelectorAll("mark").length ?? 0;
             const hasClearAll = Boolean(shadow?.querySelector('button[aria-label="すべて削除"]'));
             const rows = shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0;
@@ -237,14 +216,14 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
 
     // Opening preview highlights matched text inside PreviewPanel only
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+      const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
       shadow?.querySelector<HTMLButtonElement>('button[aria-label="プレビュー"]')?.click();
     });
     await expect
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
             return Array.from(shadow?.querySelectorAll("mark") ?? []).map((el) => el.textContent);
           }),
         { timeout: 500 },
@@ -257,7 +236,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
             return shadow?.querySelectorAll("mark").length ?? 0;
           }),
         { timeout: 500 },
@@ -275,7 +254,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
             const input = shadow?.querySelector<HTMLInputElement>('input[type="search"]');
             return input?.value ?? "missing";
           }),
@@ -290,7 +269,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as IocoGlobal).mojisnapShadow;
+            const shadow = (globalThis as unknown as ContentPageGlobal).mojisnapShadow;
             return shadow?.activeElement === null;
           }),
         { timeout: 500 },
@@ -303,7 +282,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("closed");
 
     const safetyViolations = await page.evaluate(
-      () => (globalThis as unknown as IocoGlobal).mojisnapSafetyViolations,
+      () => (globalThis as unknown as ContentPageGlobal).mojisnapSafetyViolations,
     );
     expect(safetyViolations).toBe(0);
   } finally {
