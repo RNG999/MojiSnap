@@ -16,7 +16,11 @@ what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label
 reason = "書くことを求める名前であり、見逃すものではない"
 
 [[allow]]
-what = ["effect/io.mjs: navigator.storage"]
+what = [
+  "effect/io.mjs: navigator.storage",
+  "effect/purity.mjs: document",
+  "effect/purity.mjs: window",
+]
 reason = "違反の種類に付ける名前"
 
 [[allow]]
@@ -44,6 +48,10 @@ what = ["fsd/segments.mjs: app"]
 reason = "検査するディレクトリ名。fs を読むだけの関数で、判定のテストは checkAppSegmentEntries にある"
 
 [[allow]]
+what = ["security/xss.mjs: 0"]
+reason = "setAttribute が属性名を受け取る引数の位置（Web API の定義）。変えると src の正しい呼び出しが誤って報告される"
+
+[[allow]]
 what = ["shared/ast.mjs: end", "shared/ast.mjs: start", "shared/ast.mjs: type"]
 reason = "構文木の走査で読み飛ばすフィールド名（読み飛ばさなくても結果は変わらない）"
 
@@ -66,10 +74,6 @@ reason = "グローバル参照のパスをたどる位置"
 [[allow]]
 what = ["shared/globals.mjs: call", "shared/globals.mjs: typeof"]
 reason = "参照の種類の語彙（呼び出し、typeof）"
-
-[[allow]]
-what = ["shared/globals.mjs: new"]
-reason = "参照の種類の語彙（new）。この値で分岐するルールはまだない"
 
 [[allow]]
 what = ["shared/tests.mjs: assert", "shared/tests.mjs: expect", "shared/tests.mjs: fc"]

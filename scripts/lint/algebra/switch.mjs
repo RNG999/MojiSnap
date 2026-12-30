@@ -1,8 +1,7 @@
-import { walkAst } from "../shared/ast.mjs";
+import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 
 const TAG_PROPERTIES = new Set(["kind", "type", "tag"]);
 const EQUALITY = new Set(["===", "!=="]);
-const FUNCTIONS = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 
 /** `msg.type` in `msg.type === "a"`, with the literal it is compared to. */
 function tagTest(node) {
@@ -44,7 +43,7 @@ function findTagChains(node, tests, report) {
   if (typeof node?.type !== "string") {
     return;
   }
-  const own = FUNCTIONS.has(node.type) ? new Map() : tests;
+  const own = FUNCTION_NODES.has(node.type) ? new Map() : tests;
   const test = tagTest(node);
   if (test) {
     const subject = subjectOf(test.tag);

@@ -1,4 +1,4 @@
-import { walkAst } from "../shared/ast.mjs";
+import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter } from "../shared/config.mjs";
 
 const reportUndefinedExceptions = createExceptionFilter(import.meta.url);
@@ -110,11 +110,7 @@ export function checkNoNullable(parsedFiles) {
     walkAst(program, (node) => {
       if (node.type === "TSUnionType") {
         checkUnionType(rel, node, errors, undefinedErrors);
-      } else if (
-        node.type === "FunctionDeclaration" ||
-        node.type === "FunctionExpression" ||
-        node.type === "ArrowFunctionExpression"
-      ) {
+      } else if (FUNCTION_NODES.has(node.type)) {
         if (hasUndefinedUnionMember(node.returnType?.typeAnnotation)) {
           errors.push(`${rel}: "| undefined" return type is forbidden (return Maybe<T>)`);
         }

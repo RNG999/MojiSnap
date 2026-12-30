@@ -10,6 +10,7 @@ import {
   fromUndefined,
   isValidRect,
   just,
+  nothing,
   matchKind,
   type JobId,
 } from "../../../shared/model";
@@ -94,7 +95,7 @@ function handleProgressMessage(
   bgProgram.dispatch({
     kind: "ProgressReported",
     jobId: asJobId(msg.jobId),
-    tabId: fromUndefined(msg.tabId),
+    tabId: just(msg.tabId),
     status: msg.status,
     progress: msg.progress,
     thumb: msg.thumb,
@@ -111,7 +112,7 @@ function handleCancelMessage(
   const beforeActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
   bgProgram.dispatch({
     kind: "CancelRequested",
-    jobId: fromUndefined(msg.jobId ? asJobId(msg.jobId) : undefined),
+    jobId: msg.jobId ? just(asJobId(msg.jobId)) : nothing(),
     senderTabId: fromUndefined(sender.tab?.id),
   });
   const afterActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;

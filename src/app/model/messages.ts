@@ -94,9 +94,6 @@ export interface OffscreenToBgResponses {
   readonly "ocr:progress": { readonly ok: boolean };
 }
 
-/** Background が受信し得るメッセージの直和 */
-export type BackgroundInboundMsg = ContentToBgMsg | OffscreenToBgMsg;
-
 /*
  * A runtime message arrives as `unknown`: every listener parses it with one of the functions
  * below before acting on it. A message meant for another page, or from another build, is nothing().

@@ -2,7 +2,7 @@ import path from "node:path";
 import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
-import { importedFile } from "../shared/imports.mjs";
+import { importedFile, STATIC_SOURCE_NODES } from "../shared/imports.mjs";
 
 const ANY_NAME = "*";
 
@@ -68,11 +68,6 @@ function definingFiles(rel, name, byRel, seen = new Set()) {
 }
 
 /** Importing and re-exporting both make this file depend on the source. */
-const DEPENDENCY_NODES = new Set([
-  "ImportDeclaration",
-  "ExportNamedDeclaration",
-  "ExportAllDeclaration",
-]);
 
 /** Files that only forward names; whoever imports through them is checked instead. */
 const barrelNames = loadAllow(import.meta.url);
@@ -94,7 +89,7 @@ export function checkHandlerBoundary(parsedFiles) {
       continue;
     }
     walkAst(program, (node) => {
-      if (!DEPENDENCY_NODES.has(node.type) || !node.source) {
+      if (!STATIC_SOURCE_NODES.has(node.type) || !node.source) {
         return;
       }
       if (node.type !== "ImportDeclaration" && barrelNames.has(path.posix.basename(rel))) {

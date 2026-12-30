@@ -2,7 +2,8 @@ import path from "node:path";
 import { walkAst } from "./ast.mjs";
 import { staticString } from "./globals.mjs";
 
-const STATIC_SOURCE_NODES = new Set([
+/** Statements that name another module: imports and re-exports. */
+export const STATIC_SOURCE_NODES = new Set([
   "ImportDeclaration",
   "ExportNamedDeclaration",
   "ExportAllDeclaration",

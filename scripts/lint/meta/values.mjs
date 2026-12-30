@@ -25,11 +25,20 @@ function parseModule(file) {
   return parseSync(file, fs.readFileSync(file, "utf8")).program;
 }
 
+const importsByModule = new Map();
+
+/** The lint modules a module imports. Asked for every test file of every rule, so it is kept. */
 function importsOf(module) {
+  const known = importsByModule.get(module);
+  if (known) {
+    return known;
+  }
   const dir = path.dirname(module);
-  return parseModule(path.join(LINT_DIR, module))
+  const imports = parseModule(path.join(LINT_DIR, module))
     .body.filter((s) => s.type === "ImportDeclaration" && s.source.value.startsWith("."))
     .map((s) => path.posix.normalize(path.posix.join(dir, s.source.value)));
+  importsByModule.set(module, imports);
+  return imports;
 }
 
 function dependenciesOf(module, seen = new Set()) {

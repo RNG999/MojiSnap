@@ -1,7 +1,7 @@
+import { FUNCTION_NODES } from "../shared/ast.mjs";
 import { coLocatedTests, isPropertyAssertion } from "../shared/tests.mjs";
 
 const MEALY_UPDATE_RE = /^update[A-Z]/u;
-const FUNCTIONS = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 
 function returnsTransition(fnNode) {
   const ret = fnNode.returnType?.typeAnnotation;
@@ -24,7 +24,7 @@ function isMealyUpdate(stmt) {
       : [[declaration.id?.name, declaration]];
   return candidates.some(
     ([name, fn]) =>
-      MEALY_UPDATE_RE.test(name ?? "") && FUNCTIONS.has(fn?.type) && returnsTransition(fn),
+      MEALY_UPDATE_RE.test(name ?? "") && FUNCTION_NODES.has(fn?.type) && returnsTransition(fn),
   );
 }
 

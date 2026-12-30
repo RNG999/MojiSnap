@@ -35,6 +35,16 @@ const FORBIDDEN = [
   [STYLE, "style({ color: a + b });", "color cannot be checked (BinaryExpression)"],
   [STYLE, "style({ color: on ? vars.color.a : 'red' });", 'color is the raw value "red"'],
   [STYLE, "style({ color: on ? 'red' : vars.color.a });", 'color is the raw value "red"'],
+  [
+    STYLE,
+    'style({ backgroundImage: "linear-gradient(#ff0000, #00ff00)" });',
+    'backgroundImage contains the raw color "#ff0000"',
+  ],
+  [
+    STYLE,
+    "style({ filter: `drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) blur(${vars.blur.sm})` });",
+    'filter contains the raw color "rgba("',
+  ],
   [VIEW, "<svg strokeWidth={2} />", "strokeWidth"],
   [VIEW, '<path fill="#fff" />', "JSX fill is the raw value"],
   [VIEW, '<path stroke="red" />', "JSX stroke is the raw value"],
@@ -59,6 +69,8 @@ const ALLOWED = [
   [STYLE, "style({ scrollbarColor: `${vars.color.a} transparent` });"],
   [STYLE, "style({ color: on ? vars.color.a : vars.color.b });"],
   [STYLE, "style({ selectors: { '&:hover': { color: vars.color.a } }, border: { top: 1 } });"],
+  [STYLE, "style({ zIndex: 9999 });"],
+  [STYLE, "style({ backgroundImage: `linear-gradient(${vars.color.a}, ${vars.color.b})` });"],
   [VIEW, '<path fill="none" stroke={vars.color.a} strokeWidth={vars.icon.stroke.thin} />'],
   [VIEW, '<Icon stroke="bold" fill={tone} />'],
   [VIEW, "<path fill />"],
@@ -142,7 +154,7 @@ describe("style/tokens.mjs", () => {
 
   it("reserves the name vars for the theme contract", () => {
     for (const code of [
-      'const vars = { color: { a: "#fff" } }; style({ color: vars.color.a });',
+      'const vars = { color: { a: "white" } }; style({ color: vars.color.a });',
       "const { vars } = theme; style({ color: vars.color.a });",
       "const [vars] = themes; style({ color: vars.color.a });",
       "const vars = createTheme(values); style({ color: vars.color.a });",

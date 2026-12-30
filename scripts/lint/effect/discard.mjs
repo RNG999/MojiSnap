@@ -1,9 +1,8 @@
-import { walkAst } from "../shared/ast.mjs";
+import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 
 const EFFECT_BUILDERS = new Set(["pure", "perform", "flatMap", "map", "subst"]);
 const PERFORM_WRAPPER_RE = /^[a-z]+Perform$/u;
 const EFFECT_TYPE = "Effect";
-const FUNCTIONS = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
 
 function referencedType(typeNode) {
   return typeNode?.type === "TSTypeReference" && typeNode.typeName?.type === "Identifier"
@@ -40,7 +39,7 @@ function effectFunctionNames(parsedFiles) {
   const effectTypes = effectTypeNames(parsedFiles);
   const names = new Set();
   const returnsEffect = (fn) =>
-    FUNCTIONS.has(fn?.type) && effectTypes.has(referencedType(fn.returnType?.typeAnnotation));
+    FUNCTION_NODES.has(fn?.type) && effectTypes.has(referencedType(fn.returnType?.typeAnnotation));
   for (const { program } of parsedFiles) {
     walkAst(program, (node) => {
       if (node.type === "FunctionDeclaration" && returnsEffect(node)) {

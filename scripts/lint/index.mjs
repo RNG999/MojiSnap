@@ -19,6 +19,7 @@ import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
 import { checkNoRawHtmlInjection } from "./security/xss.mjs";
+import { checkNoAliases } from "./fsd/alias.mjs";
 import { checkModuleCohesion } from "./fsd/cohesion.mjs";
 import { checkImportContainment } from "./fsd/containment.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
@@ -59,6 +60,7 @@ const errors = [
   ...checkAppSegments(),
   ...checkNaming(allFiles),
   ...checkNoHomonymTypes(parsedFiles),
+  ...checkNoAliases(parsedFiles),
   ...checkModuleCohesion(parsedFiles),
   ...checkDirectoryDirection(parsedFiles),
   ...checkReachableModules(parsedFiles, parsedTestFiles),

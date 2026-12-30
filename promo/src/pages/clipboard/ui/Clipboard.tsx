@@ -29,6 +29,17 @@ export function ClipboardSlide() {
           onDeleteItem={NOOP}
           onClearAll={NOOP}
           onStartOcr={NOOP}
+          onChangeSearch={NOOP}
+          onClearSearch={NOOP}
+          onToggleSelect={NOOP}
+          onClearSelection={NOOP}
+          onFocusItem={NOOP}
+          onTogglePreview={NOOP}
+          onClosePreview={NOOP}
+          onCopyOne={NOOP}
+          onBatchCopy={NOOP}
+          onZoom={NOOP}
+          onCloseZoom={NOOP}
           onClose={NOOP}
         />
       }

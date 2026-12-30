@@ -17,6 +17,35 @@ const FORBIDDEN = [
     `"${name}()"`,
   ]),
   ["const t = document.title;", '"document.*"'],
+  ["const t = self.document.title;", '"document.*"'],
+  ["const ok = typeof document;", '"document.*"'],
+  ["globalThis.setTimeout(run);", '"setTimeout()"'],
+  ["window.setInterval(run);", '"setInterval()"'],
+  ["const later = setTimeout;", '"setTimeout()"'],
+  ["const { now } = Date;", '"Date.now()"'],
+  ["const now = Date.now;", '"Date.now()"'],
+  ["const id = crypto.randomUUID();", '"crypto.randomUUID()"'],
+  ["crypto.getRandomValues(bytes);", '"crypto.getRandomValues()"'],
+  ["const t = performance.now();", '"performance.now()"'],
+  ["const D = Date;", '"Date" escapes as a value'],
+  ["const M = Math;", '"Math" escapes as a value'],
+  ["use(crypto, performance);", '"crypto" escapes as a value'],
+  ["use(crypto, performance);", '"performance" escapes as a value'],
+  ["const w = self.innerWidth;", '"window.*"'],
+  ["globalThis.crossOriginIsolated;", '"window.*"'],
+  ["top.close();", '"window.*"'],
+  ["new parent.Image();", '"window.*"'],
+  ["frames.length;", '"window.*"'],
+];
+
+/** Uses that only look like the forbidden ones. */
+const ALLOWED = [
+  "function f(document) { return document.title; }",
+  "const window = { innerWidth: 1 }; window.innerWidth;",
+  "function f(setTimeout, Date) { setTimeout(1); return Date.now(); }",
+  "const h = await crypto.subtle.digest(a, b); Math.max(1, 2); Date.parse(s);",
+  "const p = Promise.resolve(1); const o = { Date: 1 }; o.Date; o.document;",
+  "const ok = value instanceof Promise;",
 ];
 
 describe("effect/purity.mjs", () => {
@@ -35,6 +64,15 @@ describe("effect/purity.mjs", () => {
     expect(checkEffectPurity([badRand]).length).toBeGreaterThan(0);
     expect(checkEffectPurity([badDom]).length).toBeGreaterThan(0);
     expect(checkEffectPurity([good])).toEqual([]);
+  });
+
+  it("follows bindings, so a local name that shadows a global is not reported", () => {
+    for (const code of ALLOWED) {
+      const errors = checkEffectPurity([parse(MODEL, code)]).filter(
+        (error) => !error.includes("async"),
+      );
+      expect(errors, code).toEqual([]);
+    }
   });
 
   it("reports every value it matches on when the code uses it", () => {

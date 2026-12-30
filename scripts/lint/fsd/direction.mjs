@@ -1,7 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
-import { importedFile } from "../shared/imports.mjs";
-
-const EDGE_NODES = new Set(["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration"]);
+import { importedFile, STATIC_SOURCE_NODES } from "../shared/imports.mjs";
 
 function isTypeOnlyEdge(node) {
   return node.importKind === "type" || node.exportKind === "type";
@@ -12,7 +10,7 @@ function collectEdges(parsedFiles, byRel) {
   const valueEdges = [];
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => {
-      if (!EDGE_NODES.has(node.type)) {
+      if (!STATIC_SOURCE_NODES.has(node.type)) {
         return;
       }
       const target = importedFile(rel, node.source?.value, byRel);

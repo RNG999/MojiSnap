@@ -19,7 +19,7 @@ function enqueueClipWrite(
   return clipWriteQueue;
 }
 
-export function appendClip(text: string, thumb = ""): Promise<void> {
+export function appendClip(text: string, thumb: string): Promise<void> {
   const entry: ClipItem = {
     id: asClipId(createId()),
     text,

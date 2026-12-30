@@ -42,6 +42,12 @@ function isDocumentWrite(node) {
   );
 }
 
+/** Where each method takes the attribute name: setAttributeNS(namespace, name, value). */
+const ATTRIBUTE_NAME_INDEX = new Map([
+  ["setAttribute", 0],
+  ["setAttributeNS", 1],
+]);
+
 function checkCall(rel, node, errors) {
   const callee = unwrapExpr(node.callee);
   const method = callee?.type === "MemberExpression" ? keyName(callee) : undefined;
@@ -49,8 +55,12 @@ function checkCall(rel, node, errors) {
   if (method === "execCommand" && !allowedExecCommands.has(arg)) {
     errors.push(`${rel}: execCommand(${JSON.stringify(arg)}) is forbidden (XSS risk)`);
   }
-  if (method === "setAttribute" && (arg === undefined || /^on/iu.test(arg))) {
-    errors.push(`${rel}: setAttribute() needs a static, non-event attribute name (XSS risk)`);
+  const nameIndex = ATTRIBUTE_NAME_INDEX.get(method);
+  if (nameIndex !== undefined) {
+    const name = staticString(node.arguments[nameIndex]);
+    if (name === undefined || /^on/iu.test(name)) {
+      errors.push(`${rel}: ${method}() needs a static, non-event attribute name (XSS risk)`);
+    }
   }
 }
 

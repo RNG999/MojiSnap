@@ -48,6 +48,12 @@ export function PromoVideo() {
         rect={just(state.overlayRect)}
         onChangeDir={NOOP}
         onOpenClipboard={NOOP}
+        onTogglePanel={NOOP}
+        onPointerDown={NOOP}
+        onPointerMove={NOOP}
+        onPointerUp={NOOP}
+        onPointerCancel={NOOP}
+        onHideGuide={NOOP}
         onClose={NOOP}
       />
       {state.cursor && (
@@ -77,6 +83,17 @@ export function PromoVideo() {
         onDeleteItem={NOOP}
         onClearAll={NOOP}
         onStartOcr={NOOP}
+        onChangeSearch={NOOP}
+        onClearSearch={NOOP}
+        onToggleSelect={NOOP}
+        onClearSelection={NOOP}
+        onFocusItem={NOOP}
+        onTogglePreview={NOOP}
+        onClosePreview={NOOP}
+        onCopyOne={NOOP}
+        onBatchCopy={NOOP}
+        onZoom={NOOP}
+        onCloseZoom={NOOP}
         onClose={NOOP}
       />
       {state.cursor && (

@@ -1,4 +1,4 @@
-import { walkAst } from "../shared/ast.mjs";
+import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 
 const allowedValues = loadAllow(import.meta.url);
@@ -102,12 +102,31 @@ function localConstants(program) {
   return constants;
 }
 
+/** The color written as text in a value, if any. */
+function rawColorIn(node) {
+  if (node.type === "Literal") {
+    return RAW_COLOR_RE.exec(String(node.value))?.[0];
+  }
+  if (node.type === "TemplateLiteral") {
+    return RAW_COLOR_RE.exec(node.quasis.map((quasi) => quasi.value.cooked).join(""))?.[0];
+  }
+  return undefined;
+}
+
+/** A property that takes no token can still carry a color, written into a gradient or a filter. */
+function untokenedReason(node) {
+  const color = rawColorIn(node);
+  return color === undefined ? undefined : `contains the raw color "${color}"`;
+}
+
 function checkStyleProperty(rel, node, fileErrors, constants) {
   const key = getPropertyKeyName(node);
-  if (!TOKEN_KEY_RE.test(key) || node.value.type === "ObjectExpression") {
+  if (node.value.type === "ObjectExpression") {
     return;
   }
-  const reason = rawReason(key, node.value, constants);
+  const reason = TOKEN_KEY_RE.test(key)
+    ? rawReason(key, node.value, constants)
+    : untokenedReason(node.value);
   if (reason !== undefined) {
     fileErrors.push(`${rel}: ${key} ${reason} (read it from ${TOKEN_ROOT}.*)`);
   }
@@ -172,12 +191,6 @@ function patternNames(pattern) {
   return names;
 }
 
-const FUNCTION_TYPES = new Set([
-  "FunctionDeclaration",
-  "FunctionExpression",
-  "ArrowFunctionExpression",
-]);
-
 function isContractDeclarator(node) {
   return (
     node.id.type === "Identifier" &&
@@ -193,7 +206,7 @@ function tokenRootMisuse(node) {
       ? `create it with ${CONTRACT_FACTORY}`
       : undefined;
   }
-  if (FUNCTION_TYPES.has(node.type)) {
+  if (FUNCTION_NODES.has(node.type)) {
     return node.params.flatMap(patternNames).includes(TOKEN_ROOT)
       ? "rename the parameter"
       : undefined;

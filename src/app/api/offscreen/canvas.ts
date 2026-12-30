@@ -25,7 +25,7 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement> {
 function drawHighQualityCanvas(
   source: CanvasImageSource,
   src: DeviceRect,
-  dst: Readonly<{ width: number; height: number }>,
+  dst: { readonly width: number; readonly height: number },
 ): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = dst.width;

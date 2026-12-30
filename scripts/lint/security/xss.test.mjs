@@ -79,6 +79,8 @@ describe("security/xss.mjs (raw HTML injection static ban)", () => {
       'el.setAttribute("srcdoc", s);',
       'el.setAttribute("onclick", s);',
       "el.setAttribute(name, s);",
+      'el.setAttributeNS(null, "onclick", s);',
+      "el.setAttributeNS(null, name, s);",
       'document.execCommand("insertHTML", false, s);',
       "window.document.write(s);",
       'document["write"](s);',
@@ -94,7 +96,7 @@ describe("security/xss.mjs (raw HTML injection static ban)", () => {
   it("allows static attributes, copy command, and same-named locals", () => {
     const good = parseFixture(
       "src/widgets/x/ui/A.tsx",
-      'el.setAttribute("readonly", ""); document.execCommand("copy"); const f = (document: Out) => document.write(s);',
+      'el.setAttribute("readonly", ""); el.setAttributeNS(null, "href", "#a"); document.execCommand("copy"); const f = (document: Out) => document.write(s);',
     );
     expect(checkNoRawHtmlInjection([good])).toEqual([]);
   });

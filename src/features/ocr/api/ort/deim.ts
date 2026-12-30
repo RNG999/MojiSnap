@@ -75,14 +75,6 @@ function placeByShape(found: FoundDeimOutputs, t: OrtTensor): FoundDeimOutputs {
   return found;
 }
 
-function isComplete(found: FoundDeimOutputs): boolean {
-  return (
-    found.labelsTensor.kind === "just" &&
-    found.boxesTensor.kind === "just" &&
-    found.scoresTensor.kind === "just"
-  );
-}
-
 function resolveDeimOutputs(
   session: OrtSession,
   outputs: Record<string, OrtTensor>,
@@ -92,9 +84,7 @@ function resolveDeimOutputs(
     return t ? [{ name, t }] : [];
   });
   const byName = present.reduce((found, { name, t }) => placeByName(found, name, t), NO_OUTPUTS);
-  const found = isComplete(byName)
-    ? byName
-    : present.reduce((acc, { t }) => placeByShape(acc, t), byName);
+  const found = present.reduce((acc, { t }) => placeByShape(acc, t), byName);
   return Maybe.gen(function* () {
     return {
       labelsTensor: yield* Maybe.unwrap(found.labelsTensor),

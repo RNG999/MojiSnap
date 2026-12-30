@@ -1,4 +1,4 @@
-import { walkAst } from "../shared/ast.mjs";
+import { collectReferences } from "../shared/ast.mjs";
 import { HANDLER_SEGMENTS as SHELL_SEGMENTS } from "../shared/files.mjs";
 const FREER_CONSTRUCTORS = new Set([
   "pure",
@@ -24,17 +24,13 @@ export function checkWiringBoundary(parsedFiles) {
     if (!isShellLayer(rel)) {
       continue;
     }
-    walkAst(program, (node) => {
-      if (
-        node.type === "CallExpression" &&
-        node.callee?.type === "Identifier" &&
-        isFreerConstructor(node.callee.name)
-      ) {
+    for (const { name } of collectReferences(program)) {
+      if (isFreerConstructor(name)) {
         errors.push(
-          `${rel}: handler/shell layer cannot construct Freer trees with "${node.callee.name}()" (build programs in model/)`,
+          `${rel}: handler/shell layer cannot construct Freer trees with "${name}" (build programs in model/)`,
         );
       }
-    });
+    }
   }
   return errors;
 }

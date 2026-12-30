@@ -36,7 +36,7 @@ describe("appendClip", () => {
     const store = installFakeChromeStorage();
 
     for (let i = 1; i <= CLIP_MAX_ITEMS + 3; i += 1) {
-      await appendClip(`item-${i}`);
+      await appendClip(`item-${i}`, "");
     }
 
     const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
@@ -52,7 +52,7 @@ describe("appendClip", () => {
     await Promise.all([
       appendClip("first", validThumb),
       appendClip("second", "javascript:alert(1)"),
-      appendClip("third"),
+      appendClip("third", ""),
     ]);
 
     const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
@@ -65,14 +65,14 @@ describe("appendClip", () => {
   it("serializes deleteClip and clearClips on the same write queue as appendClip", async () => {
     const store = installFakeChromeStorage();
 
-    await appendClip("keep");
-    await appendClip("drop");
+    await appendClip("keep", "");
+    await appendClip("drop", "");
     const before = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     const dropId = before[1]?.id;
     expect(dropId).toBeDefined();
 
     if (dropId) {
-      await Promise.all([deleteClip(dropId), appendClip("after-delete")]);
+      await Promise.all([deleteClip(dropId), appendClip("after-delete", "")]);
     }
     const afterDelete = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     expect(afterDelete.map((item) => item.text)).toEqual(["keep", "after-delete"]);

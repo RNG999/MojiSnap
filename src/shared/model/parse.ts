@@ -17,8 +17,11 @@ export type VariantGuards<U extends Kinded> = {
  * or nothing() if its `kind` is unknown or a field fails its guard.
  */
 export function parseKinded<U extends Kinded>(raw: unknown, guards: VariantGuards<U>): Maybe<U> {
-  const kind = isRecord(raw) ? raw["kind"] : undefined;
-  if (!isRecord(raw) || !isString(kind) || !Object.hasOwn(guards, kind)) {
+  if (!isRecord(raw)) {
+    return nothing();
+  }
+  const kind = raw["kind"];
+  if (!isString(kind) || !Object.hasOwn(guards, kind)) {
     return nothing();
   }
   const fieldGuards: Readonly<Record<string, (value: unknown) => boolean>> =

@@ -54,6 +54,11 @@ what = ["async"]
 reason = "非同期の Effect を順に実行する（interpretAsync）"
 
 [[exceptions]]
+files = ["src/shared/api/id/create.ts"]
+what = ["crypto.randomUUID"]
+reason = "ID を乱数から作る（使えない環境では時刻と Math.random に切り替える）"
+
+[[exceptions]]
 files = [
   "src/app/api/offscreen/canvas.ts",
   "src/features/ocr/api/image/canvas.ts",
@@ -113,6 +118,11 @@ reason = "表示領域の大きさと、動きを減らす設定を読む"
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["window"]
 reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["window"]
+reason = "スレッド数を決めるために、実行環境が cross-origin isolated かを読む"
 
 [[exceptions]]
 files = ["src/shared/api/clipboard/copy.ts"]
