@@ -3,7 +3,7 @@
 
 [[allow]]
 what = ["Block"]
-reason = "oxc-parser がコメントにつける種類名（AST のノード型ではないので型定義に現れない）"
+reason = "oxc-parser がコメントに付ける種類名。構文木のノード型ではなく、このルールは oxc-parser の型定義を読まない"
 
 [[allow]]
 what = ["WebSocketStream", "fetchLater", "webkitRTCPeerConnection"]

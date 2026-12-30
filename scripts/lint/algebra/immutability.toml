@@ -14,7 +14,7 @@ files = [
   "src/features/ocr/lib/parseq/tensor.ts",
 ]
 what = ["++"]
-reason = "画素や配列を添字で走査する for ループ"
+reason = "画素や配列を走査する for ループの添字と、暗い画素を数えるカウンタ"
 
 [[exceptions]]
 files = ["src/shared/api/tea.ts"]
@@ -29,7 +29,7 @@ reason = "OCR の結果を待っている返信先を、ジョブ ID ごとに�
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
 what = [".delete()", ".set()"]
-reason = "トーストごとのタイマーを登録し、消えたら外す"
+reason = "トーストごとのタイマーを登録し、消えるときと出し直すときに外す"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts", "src/features/ocr/api/ort/session.ts"]
@@ -46,16 +46,15 @@ files = [
   "src/app/api/offscreen/canvas.ts",
   "src/app/api/offscreen/clipboard.ts",
   "src/features/ocr/api/image/canvas.ts",
-  "src/features/ocr/api/image/visibility.ts",
   "src/features/ocr/api/ort/parseq.ts",
 ]
 what = ["assign"]
-reason = "canvas・img・textarea の属性を設定する（DOM の API が代入を求める）"
+reason = "canvas・2D コンテキスト・img・textarea の属性を設定する（DOM の API が代入を求める）"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["assign"]
-reason = "二重起動を防ぐ目印と、ホスト要素の id を設定する"
+reason = "二重起動を防ぐ目印、ホスト要素の id、style 要素の CSS を設定する"
 
 [[exceptions]]
 files = ["src/features/ocr/api/engine/interpreter.ts"]
@@ -63,9 +62,14 @@ what = ["assign"]
 reason = "中断を表す Error の name を AbortError にする"
 
 [[exceptions]]
+files = ["src/features/ocr/api/image/visibility.ts"]
+what = ["assign"]
+reason = "作業用 canvas の大きさを設定し、画素の輝度を配列に書き込む"
+
+[[exceptions]]
 files = ["src/features/ocr/api/ort/deim.ts"]
 what = ["assign"]
-reason = "入力テンソルへの画素の書き込み"
+reason = "入力用の canvas と 2D コンテキストの属性を設定し、入力テンソルに画素を書き込み、モデルが求めるときだけ 2 つ目の入力を足す"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
@@ -93,20 +97,14 @@ what = ["let"]
 reason = "オーバーレイを表示中のタブ ID を保持する"
 
 [[exceptions]]
-files = ["src/app/api/content/interpreter.ts", "src/shared/api/clipboard/copy.ts"]
+files = ["src/app/api/content/interpreter.ts"]
 what = ["let"]
-reason = "コールバックが実行済みかどうかと、その結果を覚える変数"
+reason = "描画待ちが終わったかと、取り消せるように待機中のスクロール用タイマーを覚える"
 
 [[exceptions]]
-files = [
-  "src/features/ocr/api/cache/opfs.ts",
-  "src/features/ocr/api/image/canvas.ts",
-  "src/features/ocr/api/ort/deim.ts",
-  "src/features/ocr/lib/parseq/decoder.ts",
-  "src/features/ocr/lib/parseq/tensor.ts",
-]
+files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["let"]
-reason = "バイト列・画素・テンソルを走査するループの添字と累積値"
+reason = "バイト列を走査するループの累積値と、取得元を順に試すあいだの最後の失敗"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/vocab.ts"]
@@ -114,9 +112,29 @@ what = ["let"]
 reason = "読み込んだ辞書を使い回すためのキャッシュ"
 
 [[exceptions]]
-files = ["src/features/ocr/api/image/visibility.ts", "src/features/ocr/api/ort/parseq.ts"]
+files = [
+  "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/api/ort/deim.ts",
+  "src/features/ocr/lib/parseq/decoder.ts",
+  "src/features/ocr/lib/parseq/tensor.ts",
+]
 what = ["let"]
-reason = "作業用の canvas を使い回すためのキャッシュと、画素を走査するループ"
+reason = "画素・テンソルを走査するループの添字と累積値"
+
+[[exceptions]]
+files = ["src/features/ocr/api/image/visibility.ts"]
+what = ["let"]
+reason = "作業用の 2D コンテキストを使い回すためのキャッシュと、画素を走査するループ"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/parseq.ts"]
+what = ["let"]
+reason = "作業用の canvas を使い回すためのキャッシュと、新しく作ったものかキャッシュかを受ける変数"
+
+[[exceptions]]
+files = ["src/shared/api/clipboard/copy.ts"]
+what = ["let"]
+reason = "copy イベントの処理が実行されたかを覚える"
 
 [[exceptions]]
 files = ["src/shared/api/tea.ts"]
@@ -136,7 +154,7 @@ reason = "二重起動を防ぐ目印を Window に足す型宣言"
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
 what = ["mutable property"]
-reason = "書き込んで設定する ONNX Runtime の ort.env の型"
+reason = "書き込んで設定する ONNX Runtime の ort.env の型と、セッション生成に渡すオプションの型"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/deim.ts", "src/features/ocr/lib/parseq/decoder.ts"]

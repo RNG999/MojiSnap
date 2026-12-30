@@ -1,19 +1,19 @@
 # throw を書いてよいファイル。
 
 [[exceptions]]
-files = ["src/app/api/background/offscreen.ts", "src/features/ocr/api/engine/interpreter.ts"]
+files = ["src/app/api/background/offscreen.ts"]
 what = ["throw"]
-reason = "捕まえた例外のうち、握りつぶしてよいもの以外（既存の offscreen 文書の重複以外、中断）を投げ直す"
+reason = "offscreen 文書の重複以外の失敗を投げ直す"
 
 [[exceptions]]
 files = ["src/app/api/offscreen/canvas.ts", "src/features/ocr/api/image/canvas.ts"]
 what = ["throw"]
-reason = "Canvas のコンテキストを取得できない、切り出す範囲が画像の外、という失敗"
+reason = "Canvas のコンテキストを取得できない、切り出す範囲が画像の外、という失敗。OCR ジョブの catch がエラー応答に変える"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["throw"]
-reason = "アセット取得の検証失敗（ファイル名・取得元・サイズ・HTTP・SHA-256）と中断"
+reason = "アセット取得の失敗（ファイル名・取得元・サイズ・HTTP・SHA-256 の検証、書き込み、ファイル移動）を投げて次の取得元に進み、すべて失敗したら最後の失敗を投げる"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/vocab.ts", "src/features/ocr/api/engine/runner.ts"]
@@ -21,6 +21,11 @@ what = ["throw"]
 reason = "Result の失敗を、呼び出し元が catch する例外に戻す"
 
 [[exceptions]]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
+what = ["throw"]
+reason = "中断だけは Result にせず投げ直し、呼び出し元にキャンセルとして扱わせる"
+
+[[exceptions]]
 files = ["src/features/ocr/api/ort/parseq.ts"]
 what = ["throw"]
-reason = "モデルの入出力が想定と違う"
+reason = "モデルの入出力名や推論出力が想定と違うときに投げ、呼び出し元が Result に変える"

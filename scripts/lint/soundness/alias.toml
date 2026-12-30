@@ -2,4 +2,4 @@
 
 [[allow]]
 what = [".css"]
-reason = "vanilla-extract のスタイル。公開しているのはクラス名の文字列だけで、名前で見分ける関数を含まない"
+reason = "vanilla-extract のスタイル。公開するのはクラス名などの文字列と vars で、名前で見分ける関数を含まない（vars を名前空間ごしに読むと style/tokens が報告する）"

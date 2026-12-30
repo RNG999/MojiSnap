@@ -3,7 +3,7 @@
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
 what = [".cont"]
-reason = "Effect の継続を取り出して実行する解釈器の定義元"
+reason = "Effect の継続をつなぎ替える関数（flatMap / subst）と、継続を実行する interpretAsync の定義元"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
