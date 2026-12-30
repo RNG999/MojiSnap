@@ -16,14 +16,13 @@ const LINT_URL = pathToFileURL(LINT_DIR).href;
 const INDEX_PATH = path.join(LINT_DIR, "index.mjs");
 const JUDGED_PATH = SELF_PATH.replace(/\.mjs$/u, ".toml");
 const JUDGED_REL = path.relative(ROOT_DIR, JUDGED_PATH);
-/** The reader of the .toml files: its text decides how allowances are written, not what is allowed. */
 const CONFIG_MODULE = "shared/config.mjs";
-const UNJUDGED_MODULES = new Set([CONFIG_MODULE]);
 /**
- * The .toml grammar under every rule. Loading all rules once per mutant of it does not fit in
- * memory, and no value of a grammar is an allowance, so only its own test file judges it.
+ * The .toml grammar and its reader, under every rule. Loading all rules once per mutant of them
+ * does not fit in memory, and none of their values is an allowance (they decide how allowances
+ * are written, not what is allowed), so only their own test files judge them.
  */
-const SELF_TESTED_MODULES = new Set(["shared/toml.mjs"]);
+const SELF_TESTED_MODULES = new Set(["shared/toml.mjs", CONFIG_MODULE]);
 const MODULE_TIMEOUT_MS = 60_000;
 const GENERATION_RE = /\?g=\d+$/u;
 const SHIM_URL = pathToFileURL(path.join(LINT_DIR, "shared/vitest/shim.mjs")).href;
@@ -75,9 +74,7 @@ function modulesToJudge(rules) {
   const users = new Map([...rules.keys()].map((rule) => [rule, [rule]]));
   for (const rule of rules.keys()) {
     for (const dependency of dependenciesOf(rule)) {
-      if (!UNJUDGED_MODULES.has(dependency)) {
-        users.set(dependency, [...(users.get(dependency) ?? []), rule]);
-      }
+      users.set(dependency, [...(users.get(dependency) ?? []), rule]);
     }
   }
   for (const module of SELF_TESTED_MODULES) {

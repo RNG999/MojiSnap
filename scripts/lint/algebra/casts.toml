@@ -13,4 +13,4 @@ reason = "検証を通った値に Brand 型を付ける（smart constructor の
 [[exceptions]]
 files = ["src/shared/model/parse.ts"]
 what = ["as"]
-reason = "フィールドごとの検査を通った値に、その variant の型を付ける（parseKinded の内部）"
+reason = "フィールドごとの検査を通った値に、その variant の型を付ける（parseKind の内部）"

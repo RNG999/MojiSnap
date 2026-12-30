@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isFiniteNumber, isString } from "../lib/guard";
-import { isKinded, isRecordOf } from "./parse";
+import { isKindOf, isRecordOf } from "./parse";
 
 type Shape =
   | { readonly kind: "circle"; readonly radius: number }
@@ -19,8 +19,8 @@ describe("parse guards", () => {
     }
   });
 
-  it("isKinded accepts exactly the variants of the union", () => {
-    const isShape = isKinded<Shape>({
+  it("isKindOf accepts exactly the variants of the union", () => {
+    const isShape = isKindOf<Shape>({
       circle: { radius: isFiniteNumber },
       label: { text: isString },
     });
