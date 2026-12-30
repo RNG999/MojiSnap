@@ -17,6 +17,8 @@ const JUDGED_PATH = SELF_PATH.replace(/\.mjs$/u, ".toml");
 const JUDGED_REL = path.relative(ROOT_DIR, JUDGED_PATH);
 /** The reader of the .toml files: its text decides how allowances are written, not what is allowed. */
 const CONFIG_MODULE = "shared/config.mjs";
+/** The .toml grammar under it. A mutated loop there never ends, so its own tests guard it instead. */
+const UNJUDGED_MODULES = new Set([CONFIG_MODULE, "shared/toml.mjs"]);
 const MODULE_TIMEOUT_MS = 60_000;
 const GENERATION_RE = /\?g=\d+$/u;
 const SHIM_URL = pathToFileURL(path.join(LINT_DIR, "shared/vitest/shim.mjs")).href;
@@ -75,7 +77,7 @@ function modulesToJudge(rules) {
   const users = new Map([...rules.keys()].map((rule) => [rule, [rule]]));
   for (const rule of rules.keys()) {
     for (const dependency of dependenciesOf(rule)) {
-      if (dependency !== CONFIG_MODULE) {
+      if (!UNJUDGED_MODULES.has(dependency)) {
         users.set(dependency, [...(users.get(dependency) ?? []), rule]);
       }
     }

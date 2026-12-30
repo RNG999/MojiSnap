@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseSync } from "oxc-parser";
 import { walkAst } from "../shared/ast.mjs";
-import { findConfigFiles, parseToml } from "../shared/config.mjs";
+import { findConfigFiles } from "../shared/config.mjs";
+import { parseToml } from "../shared/toml.mjs";
 import { ANY_TEST_RE, LINT_DIR, ROOT_DIR, walkFiles } from "../shared/files.mjs";
 
 const INLINE_PATH_RE = /^src\//u;
