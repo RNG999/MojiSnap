@@ -34,7 +34,7 @@ function checkContentEntrypoint(rel, program, errors) {
       (isKeyPropertyAccess(node.left) || isKeyPropertyAccess(node.right))
     ) {
       errors.push(
-        `${rel}: direct keyboard key branching in content entrypoint is forbidden (use resolveKeydownMsg instead)`,
+        `${rel}: direct keyboard key branching in content entrypoint is forbidden (use keydownToMsg instead)`,
       );
     }
   });
@@ -48,9 +48,10 @@ function checkTsxDomPurity(rel, program, domErrors) {
       GLOBAL_DOM_OBJECTS.has(node.object.name)
     ) {
       const prop = node.property?.type === "Identifier" ? `.${node.property.name}` : "";
-      domErrors.push(
-        `${rel}: direct ${node.object.name}${prop} access is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
-      );
+      domErrors.push({
+        kind: node.object.name,
+        message: `${rel}: direct ${node.object.name}${prop} access is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
+      });
     }
   });
 }
@@ -58,7 +59,7 @@ function checkTsxDomPurity(rel, program, domErrors) {
 /**
  * 1. content entrypoint では DOM フォーカス操作（focus/blur）と
  *    キーボード判定分岐（e.key === ...）の直書きを禁止する。
- * 2. 全 .tsx UI ファイルでの window / document 直接参照を禁止する（mount 境界のみ [exceptions]）。
+ * 2. 全 .tsx UI ファイルでの window / document 直接参照を禁止する（mount 境界のみ [[exceptions]]）。
  */
 export function checkContentEntrypointBoundary(parsedFiles) {
   const errors = [];

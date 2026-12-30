@@ -1,0 +1,9 @@
+[[exceptions]]
+files = ["src/shared/ui/components/Button.tsx"]
+what = ["button"]
+reason = "生の <button> を包む共通部品そのもの"
+
+[[exceptions]]
+files = ["src/shared/ui/components/SearchInput.tsx"]
+what = ["input"]
+reason = "生の <input> を包む共通部品そのもの"

@@ -27,7 +27,7 @@ function definesWire(program) {
 }
 
 function hasCoLocatedTest(rel) {
-  const base = path.join(ROOT_DIR, rel.replace(/\.(?:ts|tsx)$/u, ""));
+  const base = path.join(ROOT_DIR, path.join(path.dirname(rel), path.parse(rel).name));
   return fs.existsSync(`${base}.test.ts`) || fs.existsSync(`${base}.pbt.ts`);
 }
 

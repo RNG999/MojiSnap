@@ -26,7 +26,10 @@ function checkUnionType(rel, node, errors, undefinedErrors) {
     errors.push(`${rel}: "null" type union is forbidden (use Maybe<T>)`);
   }
   if (node.types.some((t) => t.type === "TSUndefinedKeyword")) {
-    undefinedErrors.push(`${rel}: "| undefined" union is forbidden (use Maybe<T>)`);
+    undefinedErrors.push({
+      kind: "| undefined",
+      message: `${rel}: "| undefined" union is forbidden (use Maybe<T>)`,
+    });
   }
 }
 

@@ -1,6 +1,6 @@
-# Maybe 変換プリミティブのみ '| undefined' を許可
+# '| undefined' を書いてよいファイル。
 
-[exceptions]
-paths = [
-  "src/shared/model/maybe.ts", # fromUndefined 変換プリミティブ
-]
+[[exceptions]]
+files = ["src/shared/model/maybe.ts"]
+what = ["| undefined"]
+reason = "undefined を Maybe に変換する関数（fromUndefined）の引数"

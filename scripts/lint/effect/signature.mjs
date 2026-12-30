@@ -1,19 +1,11 @@
 import path from "node:path";
 import { walkAst } from "../shared/ast.mjs";
+import { loadAllow } from "../shared/config.mjs";
 
 const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Answers)$/u;
 
-// Closed allowlist of pure TypeScript utility types permitted anywhere in the
-// transitive type graph of an effect signature (*Op / *Cmd / *Answers).
-const ALLOWED_BUILTIN_UTILITIES = new Set([
-  "Readonly",
-  "ReadonlyArray",
-  "Record",
-  "Pick",
-  "Omit",
-  "Extract",
-  "Exclude",
-]);
+/** Utility types permitted anywhere in the type graph of an effect signature (*Op / *Cmd / *Answers). */
+const allowedUtilityTypes = loadAllow(import.meta.url);
 
 function resolveRelativeTarget(fromRel, spec, byRel) {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), spec));
@@ -149,7 +141,7 @@ function checkTypeBody(ctx, fileRel, declNode, trace) {
       return;
     }
     const refName = inner.typeName.name;
-    if (ALLOWED_BUILTIN_UTILITIES.has(refName) || typeParams.has(refName)) {
+    if (allowedUtilityTypes.has(refName) || typeParams.has(refName)) {
       return;
     }
     const resolved = resolveTypeDef(ctx.graph, fileRel, refName);

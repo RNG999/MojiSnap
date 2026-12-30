@@ -6,15 +6,13 @@ const reportWithExceptions = createExceptionFilter(import.meta.url);
 const ORT_MODULE_RE = /^onnxruntime-/u;
 const HINT = "is forbidden (route through Effect / Cmd / api)";
 
-function describeIo([root, member]) {
-  if (root === "chrome" || root === "ort") {
-    return `direct ${root}.* call`;
-  }
-  if (root === "fetch") {
-    return "direct fetch() call";
+/** The kind of I/O a global path performs, as written in io.toml. */
+function ioKind([root, member]) {
+  if (root === "chrome" || root === "ort" || root === "fetch") {
+    return root;
   }
   if (root === "navigator" && (member === "storage" || member === UNKNOWN || !member)) {
-    return "direct navigator.storage call";
+    return "navigator.storage";
   }
   return undefined;
 }
@@ -24,14 +22,14 @@ export function checkNoDirectIo(parsedFiles) {
   for (const { rel, program } of parsedFiles) {
     const fileErrors = [];
     for (const { path, role } of collectGlobalUses(program)) {
-      const io = role === "typeof" ? undefined : describeIo(path);
-      if (io) {
-        fileErrors.push(`${rel}: ${io} ${HINT}`);
+      const kind = role === "typeof" ? undefined : ioKind(path);
+      if (kind) {
+        fileErrors.push({ kind, message: `${rel}: direct ${kind} use ${HINT}` });
       }
     }
     for (const { spec, node } of collectModuleSources(program)) {
       if (ORT_MODULE_RE.test(spec ?? "") && node.importKind !== "type") {
-        fileErrors.push(`${rel}: direct import of "${spec}" ${HINT}`);
+        fileErrors.push({ kind: spec, message: `${rel}: direct import of "${spec}" ${HINT}` });
       }
     }
     reportWithExceptions(rel, fileErrors, errors);

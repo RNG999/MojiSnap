@@ -1,15 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { loadAllow } from "../shared/config.mjs";
 import { SRC_DIR } from "../shared/files.mjs";
 
-const ALLOWED_APP_SEGMENTS = new Set([
-  "api",
-  "entrypoints",
-  "model",
-  "providers",
-  "routes",
-  "styles",
-]);
+const allowedSegments = loadAllow(import.meta.url);
 
 export function checkAppSegmentEntries(entries) {
   const errors = [];
@@ -20,9 +14,9 @@ export function checkAppSegmentEntries(entries) {
       );
       continue;
     }
-    if (!ALLOWED_APP_SEGMENTS.has(entry.name)) {
+    if (!allowedSegments.has(entry.name)) {
       errors.push(
-        `src/app/${entry.name}: non-standard FSD segment (allowed: ${[...ALLOWED_APP_SEGMENTS].join(", ")})`,
+        `src/app/${entry.name}: non-standard FSD segment (allowed segments are listed in fsd/segments.toml)`,
       );
     }
   }

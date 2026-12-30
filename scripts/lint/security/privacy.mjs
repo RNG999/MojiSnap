@@ -1,7 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
+import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import {
   collectGlobalUses,
+  isBareCall,
   keyName,
   staticString,
   unwrapExpr,
@@ -23,49 +24,33 @@ const BANNED_EGRESS_GLOBALS = new Set([
 ]);
 const BANNED_EGRESS_METHODS = new Set(["sendBeacon", "requestSubmit", "submit"]);
 const NAVIGATING_LOCATION_METHODS = new Set(["assign", "replace", UNKNOWN]);
-const ALLOWED_FETCH_OPTIONS = new Set([
-  "cache",
-  "credentials",
-  "integrity",
-  "method",
-  "mode",
-  "redirect",
-  "referrerPolicy",
-  "signal",
-]);
 const REMOTE_URL_RE = /^(?:(?:https?|wss?):)?\/\//iu;
+const allowedFetchOptions = loadAllow(import.meta.url);
 const reportFetchExceptions = createExceptionFilter(import.meta.url);
 
-function checkFetchOption(rel, option, errors) {
-  const name = option.type === "Property" ? keyName(option) : undefined;
-  if (name === "body") {
-    errors.push(
-      `${rel}: fetch() with a request body is forbidden (noninterference: no data egress)`,
-    );
-  } else if (!ALLOWED_FETCH_OPTIONS.has(name)) {
-    errors.push(
-      `${rel}: fetch() option "${name ?? "(spread or computed)"}" is forbidden (noninterference: no data egress)`,
-    );
-  }
-  if (name === "method" && staticString(option.value)?.toUpperCase() !== "GET") {
-    errors.push(`${rel}: fetch() must be GET-only (noninterference: no data egress)`);
-  }
+function describeOption(option) {
+  const name = (option.type === "Property" && keyName(option)) || "(spread or computed)";
+  return [name, `${name}=${staticString(option.value) ?? "(dynamic)"}`];
 }
 
+/** An allowed "name" takes any value; "name=value" is pinned: it must be written, with that value. */
 function checkFetchOptions(rel, node, errors) {
   const init = unwrapExpr(node.arguments[1]);
   if (init?.type !== "ObjectExpression") {
     errors.push(`${rel}: fetch() must pass an explicit options object with credentials: "omit"`);
     return;
   }
-  for (const option of init.properties) {
-    checkFetchOption(rel, option, errors);
+  const options = init.properties.map(describeOption);
+  for (const [name, assignment] of options) {
+    if (!allowedFetchOptions.has(name) && !allowedFetchOptions.has(assignment)) {
+      errors.push(
+        `${rel}: fetch() option ${assignment} is forbidden (noninterference: no data egress)`,
+      );
+    }
   }
-  const credentials = init.properties.filter(
-    (p) => p.type === "Property" && keyName(p) === "credentials",
-  );
-  if (credentials.length !== 1 || staticString(credentials[0].value) !== "omit") {
-    errors.push(`${rel}: fetch() must specify credentials: "omit" (noninterference)`);
+  const written = new Set(options.map(([, assignment]) => assignment));
+  if (allowedFetchOptions.some((entry) => entry.includes("=") && !written.has(entry))) {
+    errors.push(`${rel}: fetch() must write every pinned option in privacy.toml (noninterference)`);
   }
 }
 
@@ -96,10 +81,11 @@ function checkGlobals(rel, program, errors) {
     if (use.path[0] !== "fetch" || use.role === "typeof") {
       continue;
     }
-    fetchLocationErrors.push(
-      `${rel}: fetch() is forbidden outside allowed asset fetcher (noninterference)`,
-    );
-    if (use.role === "call" && use.path.length === 1) {
+    fetchLocationErrors.push({
+      kind: "fetch",
+      message: `${rel}: fetch() is forbidden outside allowed asset fetcher (noninterference)`,
+    });
+    if (isBareCall(use)) {
       checkFetchOptions(rel, use.node, errors);
     } else {
       errors.push(`${rel}: fetch must be called directly, not aliased or passed (noninterference)`);

@@ -40,6 +40,14 @@ const SCOPES = new Set([
   "ClassExpression",
 ]);
 
+/** `fetch(...)` as written: not `fetch.call`, `window.fetch`, an alias or a value. */
+export function isBareCall({ path, role }) {
+  const [, ...members] = path;
+  return role === "call" && members.length === 0;
+}
+
+const usesByProgram = new WeakMap();
+
 export function unwrapExpr(node) {
   let cur = node;
   while (cur) {
@@ -203,6 +211,12 @@ function isPropertyNameSlot(parent, key) {
  * `node` is the enclosing call/new expression for those roles, else the reference.
  */
 export function collectGlobalUses(program) {
+  const cached = usesByProgram.get(program) ?? findGlobalUses(program);
+  usesByProgram.set(program, cached);
+  return cached;
+}
+
+function findGlobalUses(program) {
   const uses = [];
 
   function visitMemberKeys(node, scopes) {

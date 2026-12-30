@@ -1,16 +1,39 @@
-# Runtime / DOM / async / clock / random boundary files
+# 時刻・乱数・タイマー・DOM・async を使ってよいファイル。
 
-[exceptions]
-paths = [
+[[exceptions]]
+files = ["src/app/api/background/clip.ts"]
+what = ["Date.now"]
+reason = "クリップに作成時刻を記録する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx", "src/app/entrypoints/offscreen/index.ts"]
+what = ["Date.now"]
+reason = "現在時刻を読み、値としてモデルや表示に渡す"
+
+[[exceptions]]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
+what = ["Date.now"]
+reason = "OCR ジョブの制限時間を判定する"
+
+[[exceptions]]
+files = ["src/shared/api/id/create.ts"]
+what = ["Date.now"]
+reason = "ID に生成時刻を含める"
+
+[[exceptions]]
+files = ["src/shared/api/id/create.ts"]
+what = ["Math.random"]
+reason = "ID の衝突を避ける乱数"
+
+[[exceptions]]
+files = [
   "src/app/api/background/clip.ts",
   "src/app/api/background/interpreter.ts",
   "src/app/api/background/offscreen.ts",
   "src/app/api/background/tab.ts",
   "src/app/api/content/interpreter.ts",
   "src/app/api/offscreen/canvas.ts",
-  "src/app/api/offscreen/clipboard.ts",
   "src/app/entrypoints/background/index.ts",
-  "src/app/entrypoints/content/index.tsx",
   "src/app/entrypoints/offscreen/index.ts",
   "src/features/ocr/api/cache/opfs.ts",
   "src/features/ocr/api/cache/vocab.ts",
@@ -19,10 +42,79 @@ paths = [
   "src/features/ocr/api/ort/deim.ts",
   "src/features/ocr/api/ort/parseq.ts",
   "src/features/ocr/api/ort/session.ts",
-  "src/features/ocr/api/image/canvas.ts",
-  "src/features/ocr/api/image/visibility.ts",
   "src/shared/api/chrome/storage.ts",
   "src/shared/api/clipboard/copy.ts",
-  "src/shared/api/id/create.ts",
-  "src/shared/model/effect.ts",
 ]
+what = ["async"]
+reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・Canvas）の完了を待つ"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["async"]
+reason = "非同期の Effect を順に実行する（interpretAsync）"
+
+[[exceptions]]
+files = [
+  "src/app/api/offscreen/canvas.ts",
+  "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/api/image/visibility.ts",
+  "src/features/ocr/api/ort/deim.ts",
+  "src/features/ocr/api/ort/parseq.ts",
+]
+what = ["document"]
+reason = "画像処理用の canvas 要素を作る"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/clipboard.ts", "src/shared/api/clipboard/copy.ts"]
+what = ["document"]
+reason = "execCommand の copy でクリップボードに書き込む"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["document"]
+reason = "Shadow DOM のホスト要素を作り、ページに取り付ける"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["new Promise"]
+reason = "描画の完了を待つ"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts"]
+what = ["new Promise"]
+reason = "画像の読み込み完了を待つ"
+
+[[exceptions]]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
+what = ["new Promise"]
+reason = "処理の合間に制御を返し、中断を受け付ける"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["requestAnimationFrame"]
+reason = "描画のタイミングに合わせて処理する"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["setTimeout"]
+reason = "コピー済みの表示・トースト・削除の演出を、一定時間後に進める"
+
+[[exceptions]]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
+what = ["setTimeout"]
+reason = "処理の合間に制御を返し、中断を受け付ける"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["window"]
+reason = "表示領域の大きさと、動きを減らす設定を読む"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["window"]
+reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得"
+
+[[exceptions]]
+files = ["src/shared/api/clipboard/copy.ts"]
+what = ["window"]
+reason = "copy イベントを購読する"

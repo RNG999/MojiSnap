@@ -7,7 +7,7 @@ import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
-import { checkChromeApiAllowlist } from "./security/chromeapi.mjs";
+import { checkChromeApiAllowlist } from "./security/chrome.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
@@ -27,6 +27,8 @@ import { checkSourceFileTypes } from "./fsd/filetype.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
+import { checkRuleValues } from "./meta/values.mjs";
+import { checkRuleNames } from "./meta/names.mjs";
 import { checkRuleRegistration } from "./meta/registration.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
@@ -49,6 +51,8 @@ const parsedTestFiles = parseTestFiles(allFiles);
 const errors = [
   ...checkMetaLint(allFiles),
   ...checkRuleRegistration(),
+  ...(await checkRuleValues()),
+  ...checkRuleNames(parsedFiles, parsedTestFiles, allFiles),
   ...checkSourceFileTypes(allFiles),
   ...checkImportContainment(parsedFiles),
   ...checkAppSegments(),

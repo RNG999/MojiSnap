@@ -82,9 +82,10 @@ function collectStorageErrors(rel, program) {
       (node.type === "MemberExpression" || node.type === "Property") &&
       keyName(node) === "onChanged"
     ) {
-      errors.push(
-        `${rel}: direct chrome.storage.onChanged access is forbidden (use subscribeStorageChanges)`,
-      );
+      errors.push({
+        kind: "onChanged",
+        message: `${rel}: direct chrome.storage.onChanged access is forbidden (use subscribeStorageChanges)`,
+      });
     }
   });
   return errors;

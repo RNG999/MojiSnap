@@ -49,23 +49,38 @@ function checkGlobalImmutability(rel, node, errors) {
 
 function checkStrictImmutability(rel, node, strictErrors) {
   if (node.type === "VariableDeclaration" && node.kind === "let") {
-    strictErrors.push(`${rel}: "let" reassignment is forbidden (use "const")`);
+    strictErrors.push({
+      kind: "let",
+      message: `${rel}: "let" reassignment is forbidden (use "const")`,
+    });
   }
   if (node.type === "UpdateExpression") {
-    strictErrors.push(`${rel}: mutating update operator "${node.operator}" is forbidden`);
+    strictErrors.push({
+      kind: node.operator,
+      message: `${rel}: mutating update operator "${node.operator}" is forbidden`,
+    });
   }
   if (node.type === "AssignmentExpression" && node.left?.type === "MemberExpression") {
-    strictErrors.push(`${rel}: mutating property/element assignment is forbidden`);
+    strictErrors.push({
+      kind: "assign",
+      message: `${rel}: mutating property/element assignment is forbidden`,
+    });
   }
   if (node.type === "CallExpression") {
     const method = getMethodName(node.callee);
     if (BOUNDARY_ONLY_ARRAY_METHODS.has(method)) {
-      strictErrors.push(`${rel}: mutating array method .${method}() is forbidden`);
+      strictErrors.push({
+        kind: method,
+        message: `${rel}: mutating array method .${method}() is forbidden`,
+      });
     }
   }
   if (node.type === "TSPropertySignature" && !node.readonly) {
     const keyName = node.key?.name ?? "";
-    strictErrors.push(`${rel}: property "${keyName}" must be marked readonly`);
+    strictErrors.push({
+      kind: "mutable property",
+      message: `${rel}: property "${keyName}" must be marked readonly`,
+    });
   }
 }
 

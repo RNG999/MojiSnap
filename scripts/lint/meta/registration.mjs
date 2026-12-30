@@ -69,15 +69,20 @@ function reachableFunctions(program, roots) {
   return reached;
 }
 
+/** `checkX(…)` or `(await checkX(…))`. */
+function spreadCall(element) {
+  const inner = (node) =>
+    node?.type === "ParenthesizedExpression" ? inner(node.expression) : (node?.argument ?? node);
+  const argument = element?.type === "SpreadElement" ? element.argument : undefined;
+  const call = argument?.type === "CallExpression" ? argument : inner(inner(argument));
+  return call?.type === "CallExpression" ? call : undefined;
+}
+
 /** Names spread directly into the `errors` array of index.mjs: `...checkX(…)`. */
 function reportedNames(program) {
   const init = program.body.flatMap(declaredFunctions).find(([name]) => name === "errors")?.[1];
   const elements = init?.type === "ArrayExpression" ? init.elements : [];
-  return new Set(
-    elements
-      .filter((e) => e?.type === "SpreadElement" && e.argument.type === "CallExpression")
-      .map((e) => e.argument.callee.name),
-  );
+  return new Set(elements.map((element) => spreadCall(element)?.callee.name).filter(Boolean));
 }
 
 function registeredChecks(indexProgram) {

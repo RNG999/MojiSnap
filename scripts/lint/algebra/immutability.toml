@@ -1,29 +1,134 @@
-# DOM / Canvas / TypedArray / ランタイム副作用シェルなど仕様上ミュータブルな境界のみ明示
+# 値の書き換え（let・代入・++ など）を使ってよいファイル。
 
-[exceptions]
-paths = [
-  # TypedArray / 数値カーネル
-  "src/features/ocr/lib/parseq/decoder.ts",
-  "src/features/ocr/lib/parseq/tensor.ts",
+[[exceptions]]
+files = [
+  "src/features/ocr/api/image/canvas.ts",
   "src/features/ocr/api/image/visibility.ts",
   "src/features/ocr/api/ort/deim.ts",
-  "src/features/ocr/api/ort/parseq.ts",
-  # DOM / Canvas / ブラウザ I/O 境界
-  "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/lib/parseq/decoder.ts",
+  "src/features/ocr/lib/parseq/tensor.ts",
+]
+what = ["++"]
+reason = "画素や配列を添字で走査する for ループ"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["assign"]
+reason = "トーストごとのタイマーを記録する"
+
+[[exceptions]]
+files = [
   "src/app/api/offscreen/canvas.ts",
   "src/app/api/offscreen/clipboard.ts",
-  "src/shared/api/clipboard/copy.ts",
-  "src/features/ocr/api/cache/opfs.ts",
-  "src/features/ocr/api/cache/vocab.ts",
-  "src/features/ocr/api/ort/session.ts",
-  # TEA / 拡張ランタイム状態シェル
-  "src/shared/api/tea.ts",
-  "src/shared/model/effect.ts",
-  "src/app/api/background/clip.ts",
-  "src/app/api/background/tab.ts",
-  "src/app/api/background/offscreen.ts",
-  "src/app/api/content/interpreter.ts",
-  "src/features/ocr/api/engine/interpreter.ts",
-  "src/app/entrypoints/content/index.tsx",
-  "src/app/entrypoints/offscreen/index.ts",
+  "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/api/image/visibility.ts",
+  "src/features/ocr/api/ort/parseq.ts",
 ]
+what = ["assign"]
+reason = "canvas・img・textarea の属性を設定する（DOM の API が代入を求める）"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["assign"]
+reason = "二重起動を防ぐ目印と、ホスト要素の id を設定する"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts", "src/features/ocr/api/engine/interpreter.ts"]
+what = ["assign"]
+reason = "中断を表す Error の name を AbortError にする"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/deim.ts"]
+what = ["assign"]
+reason = "モデルの出力テンソルの振り分けと、入力テンソルへの画素の書き込み"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["assign"]
+reason = "ONNX Runtime の設定（ort.env）を書き込む"
+
+[[exceptions]]
+files = ["src/features/ocr/lib/parseq/tensor.ts"]
+what = ["assign"]
+reason = "ヒストグラムとテンソルの配列に値を書き込む"
+
+[[exceptions]]
+files = ["src/app/api/background/clip.ts", "src/app/entrypoints/offscreen/index.ts"]
+what = ["let"]
+reason = "処理を順番に実行するための待ち行列（Promise の鎖）を保持する"
+
+[[exceptions]]
+files = ["src/app/api/background/offscreen.ts"]
+what = ["let"]
+reason = "offscreen 文書を生成中の Promise を保持し、二重に生成しない"
+
+[[exceptions]]
+files = ["src/app/api/background/tab.ts"]
+what = ["let"]
+reason = "オーバーレイを表示中のタブ ID を保持する"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts", "src/shared/api/clipboard/copy.ts"]
+what = ["let"]
+reason = "コールバックが実行済みかどうかと、その結果を覚える変数"
+
+[[exceptions]]
+files = [
+  "src/features/ocr/api/cache/opfs.ts",
+  "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/api/ort/deim.ts",
+  "src/features/ocr/lib/parseq/decoder.ts",
+  "src/features/ocr/lib/parseq/tensor.ts",
+]
+what = ["let"]
+reason = "バイト列・画素・テンソルを走査するループの添字と累積値"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/vocab.ts"]
+what = ["let"]
+reason = "読み込んだ辞書を使い回すためのキャッシュ"
+
+[[exceptions]]
+files = ["src/features/ocr/api/image/visibility.ts", "src/features/ocr/api/ort/parseq.ts"]
+what = ["let"]
+reason = "作業用の canvas を使い回すためのキャッシュと、画素を走査するループ"
+
+[[exceptions]]
+files = ["src/shared/api/tea.ts"]
+what = ["let"]
+reason = "TEA のランタイムが現在の状態を保持する"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["let"]
+reason = "Effect を 1 段ずつ進めるループの現在位置"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["mutable property"]
+reason = "トーストのタイマーを後から記録する型"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts"]
+what = ["mutable property"]
+reason = "Readonly<...> で包んだ型（ルールは readonly 修飾子しか見ない）"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["mutable property"]
+reason = "二重起動を防ぐ目印を Window に足す型宣言"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/deim.ts"]
+what = ["mutable property"]
+reason = "モデルの出力を 1 つずつ埋めていく途中の型"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["mutable property"]
+reason = "書き込んで設定する ONNX Runtime の ort.env の型"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/deim.ts", "src/features/ocr/lib/parseq/decoder.ts"]
+what = ["push"]
+reason = "検出結果と認識した文字を、ループで配列に集める"

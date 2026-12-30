@@ -1,5 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadAllow } from "../shared/config.mjs";
 
+const flagTolerantTypes = loadAllow(import.meta.url);
 const IS_FLAG_RE = /^is[A-Z]/u;
 
 function extractStringUnionLiterals(typeNode, localAliases) {
@@ -70,7 +72,7 @@ function checkProductMembers(rel, typeName, members, localAliases, errors) {
     }
   }
 
-  if (!typeName.endsWith("Props")) {
+  if (!flagTolerantTypes.has(typeName)) {
     const isBoolFlags = props
       .filter((p) => IS_FLAG_RE.test(p.name) && p.typeNode?.type === "TSBooleanKeyword")
       .map((p) => p.name);

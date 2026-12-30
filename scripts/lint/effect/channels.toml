@@ -1,3 +1,6 @@
-# chrome.storage.onChanged.addListener の生呼び出しを許可する SSOT ラッパーのみ明示
-[exceptions]
-paths = ["src/shared/api/chrome/storage.ts"]
+# chrome.storage.onChanged を直接使ってよいファイル。
+
+[[exceptions]]
+files = ["src/shared/api/chrome/storage.ts"]
+what = ["onChanged"]
+reason = "購読と解除を 1 か所にまとめた関数（subscribeStorageChanges）の中身"

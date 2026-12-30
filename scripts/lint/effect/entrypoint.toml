@@ -1,3 +1,11 @@
-# .tsx ファイルでの window/document 直接参照例外（Shadow DOM マウント境界のみ）
-[exceptions]
-paths = ["src/app/entrypoints/content/index.tsx"]
+# .tsx で window / document を直接使ってよいファイル。
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["document"]
+reason = "Shadow DOM のホスト要素を作り、ページに取り付ける"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["window"]
+reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得"

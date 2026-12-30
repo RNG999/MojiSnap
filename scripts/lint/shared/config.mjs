@@ -36,16 +36,23 @@ function parseArrayItems(inner, filePath, lineNo) {
     .map((item) => parseStringLiteral(item, filePath, lineNo));
 }
 
-function resolveSectionHeader(root, trimmed) {
-  const tableMatch = /^\[([a-z][a-z0-9_]*)\]$/u.exec(trimmed);
-  if (tableMatch) {
-    const key = tableMatch[1];
-    if (!root[key]) {
-      root[key] = {};
-    }
+/** `[name]` opens a table; `[[name]]` appends one entry to an array of tables. */
+function resolveSectionHeader(root, trimmed, where) {
+  const [, isArray, key] = /^\[(\[)?([a-z][a-z0-9_]*)\]\]?$/u.exec(trimmed) ?? [];
+  if (!key || trimmed.endsWith("]]") !== Boolean(isArray)) {
+    return undefined;
+  }
+  const existing = root[key];
+  if (existing !== undefined && Array.isArray(existing) !== Boolean(isArray)) {
+    throw new Error(`${where}: [${key}] and [[${key}]] cannot be mixed`);
+  }
+  if (!isArray) {
+    root[key] = existing ?? {};
     return root[key];
   }
-  return undefined;
+  const entry = {};
+  root[key] = [...(existing ?? []), entry];
+  return entry;
 }
 
 function readMultilineArray(lines, startIndex, initialRest, filePath) {
@@ -74,7 +81,7 @@ export function parseToml(text, filePath) {
       continue;
     }
 
-    const nextSection = resolveSectionHeader(root, trimmed);
+    const nextSection = resolveSectionHeader(root, trimmed, `${filePath}:${i + 1}`);
     if (nextSection) {
       currentSection = nextSection;
       continue;
@@ -97,23 +104,74 @@ export function parseToml(text, filePath) {
   return root;
 }
 
-export function createExceptionFilter(moduleUrl) {
-  const scriptPath = fileURLToPath(moduleUrl);
-  const configPath = scriptPath.replace(/\.mjs$/u, ".toml");
-  const configRel = path.relative(ROOT_DIR, configPath);
-  const paths = new Set(
-    parseToml(fs.readFileSync(configPath, "utf8"), configPath).exceptions?.paths ?? [],
-  );
-
-  return function report(rel, fileErrors, errors) {
-    if (paths.has(rel)) {
-      if (fileErrors.length === 0) {
-        errors.push(`${configRel}: stale exception "${rel}" has no violations; remove it`);
-      }
-      return;
-    }
-    errors.push(...fileErrors);
+function readRuleConfig(moduleUrl) {
+  const configPath = fileURLToPath(moduleUrl).replace(/\.mjs$/u, ".toml");
+  return {
+    configPath,
+    configRel: path.relative(ROOT_DIR, configPath),
+    config: parseToml(fs.readFileSync(configPath, "utf8"), configPath),
   };
+}
+
+/**
+ * `[[exceptions]]` lets the listed `files` commit the listed `what` kinds of violation, nothing
+ * more. The rule reports `{ kind, message }`; a granted kind that no longer occurs is an error.
+ */
+export function createExceptionFilter(moduleUrl) {
+  const { configRel, config } = readRuleConfig(moduleUrl);
+  const { exceptions = [] } = config;
+  const granted = new Map();
+  for (const { files = [], what = [] } of exceptions) {
+    for (const file of files) {
+      granted.set(file, new Set([...(granted.get(file) ?? []), ...what]));
+    }
+  }
+  return function report(rel, violations, errors) {
+    const kinds = granted.get(rel) ?? new Set();
+    const used = new Set(violations.map(({ kind }) => kind));
+    errors.push(
+      ...violations.filter(({ kind }) => !kinds.has(kind)).map(({ message }) => message),
+      ...[...kinds]
+        .filter((kind) => !used.has(kind))
+        .map(
+          (kind) =>
+            `${configRel}: stale exception "${kind}" for "${rel}" has no violations; remove it`,
+        ),
+    );
+  };
+}
+
+let withheld;
+
+/**
+ * Values the rule tolerates anywhere: every `what` of its sibling .toml's `[[allow]]` entries.
+ * Rules must not embed them: `pnpm run lint:allowances` reports allowances found in a script
+ * and unneeded ones in the .toml.
+ */
+export function loadAllow(moduleUrl) {
+  const { configPath, config } = readRuleConfig(moduleUrl);
+  const values = (config.allow ?? []).flatMap((entry) => entry.what ?? []);
+  const active = () =>
+    values.filter((value) => withheld?.configPath !== configPath || withheld.value !== value);
+  return {
+    has: (value) => active().includes(value),
+    some: (predicate) => active().some(predicate),
+  };
+}
+
+/** Runs `fn` as if one allowance ({ configPath, value }) had been deleted from its .toml. */
+export function withoutAllowance(allowance, fn) {
+  withheld = allowance;
+  try {
+    return fn();
+  } finally {
+    withheld = undefined;
+  }
+}
+
+export function listAllowances(configPath) {
+  const { allow = [] } = parseToml(fs.readFileSync(configPath, "utf8"), configPath);
+  return allow.flatMap((entry) => (entry.what ?? []).map((value) => ({ configPath, value })));
 }
 
 export function findConfigFiles(dir, acc = []) {

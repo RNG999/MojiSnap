@@ -17,12 +17,16 @@ export function checkNoTypeCasts(parsedFiles) {
     const fileErrors = [];
     walkAst(program, (node) => {
       if (node.type === "TSAsExpression" && !isConstAssertion(node)) {
-        fileErrors.push(
-          `${rel}: type cast (as) is forbidden (use type guards or smart constructors)`,
-        );
+        fileErrors.push({
+          kind: "as",
+          message: `${rel}: type cast (as) is forbidden (use type guards or smart constructors)`,
+        });
       }
       if (node.type === "TSTypeAssertion") {
-        fileErrors.push(`${rel}: angle-bracket type cast is forbidden (use type guards)`);
+        fileErrors.push({
+          kind: "<T>",
+          message: `${rel}: angle-bracket type cast is forbidden (use type guards)`,
+        });
       }
     });
     reportWithExceptions(rel, fileErrors, errors);

@@ -16,7 +16,7 @@ describe("checkContentEntrypointBoundary", () => {
     );
     const okWiring = parseFixture(
       "src/app/entrypoints/content/index.tsx",
-      'window.addEventListener("keydown", (e) => resolveKeydownMsg(state, e.key, false));',
+      'window.addEventListener("keydown", (e) => keydownToMsg(state, e.key, false)); document.body.append(host);',
     );
     const otherFile = parseFixture("src/app/api/content/interpreter.ts", "input.focus();");
 
@@ -45,7 +45,7 @@ describe("checkContentEntrypointBoundary", () => {
     );
     const okEntry = parseFixture(
       "src/app/entrypoints/content/index.tsx",
-      'window.addEventListener("keydown", () => {});',
+      'window.addEventListener("keydown", () => {}); document.body.append(host);',
     );
     expect(checkContentEntrypointBoundary([badWin]).length).toBe(1);
     expect(checkContentEntrypointBoundary([badDoc]).length).toBe(1);

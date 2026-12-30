@@ -1,5 +1,6 @@
 import { walkAst } from "../shared/ast.mjs";
 import { collectGlobalUses, keyName, staticString, unwrapExpr } from "../shared/globals.mjs";
+import { loadAllow } from "../shared/config.mjs";
 
 const HTML_SINKS = new Set([
   "innerHTML",
@@ -14,7 +15,7 @@ const HTML_SINKS = new Set([
   "dangerouslySetInnerHTML",
 ]);
 const FORBIDDEN_DOC_METHODS = new Set(["write", "writeln"]);
-const ALLOWED_EXEC_COMMANDS = new Set(["copy"]);
+const allowedExecCommands = loadAllow(import.meta.url);
 
 /** The sink named by a node, whether as a property, object key, JSX attribute or plain string. */
 function sinkName(node) {
@@ -45,8 +46,8 @@ function checkCall(rel, node, errors) {
   const callee = unwrapExpr(node.callee);
   const method = callee?.type === "MemberExpression" ? keyName(callee) : undefined;
   const arg = staticString(node.arguments[0]);
-  if (method === "execCommand" && !ALLOWED_EXEC_COMMANDS.has(arg)) {
-    errors.push(`${rel}: execCommand() other than "copy" is forbidden (XSS risk)`);
+  if (method === "execCommand" && !allowedExecCommands.has(arg)) {
+    errors.push(`${rel}: execCommand(${JSON.stringify(arg)}) is forbidden (XSS risk)`);
   }
   if (method === "setAttribute" && (arg === undefined || /^on/iu.test(arg))) {
     errors.push(`${rel}: setAttribute() needs a static, non-event attribute name (XSS risk)`);

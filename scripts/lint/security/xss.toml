@@ -1,0 +1,3 @@
+[[allow]]
+what = ["copy"]
+reason = "クリップボードへのコピーだけで、HTML を挿入しない"

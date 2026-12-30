@@ -1,6 +1,6 @@
 import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
-import { checkChromeApiAllowlist } from "./chromeapi.mjs";
+import { checkChromeApiAllowlist } from "./chrome.mjs";
 import { checkNoDirectIo } from "../effect/io.mjs";
 import { checkPrivacyNoninterference } from "./privacy.mjs";
 
@@ -79,7 +79,7 @@ describe("effect/io.mjs evasions", () => {
 
 describe("security/privacy.mjs evasions", () => {
   it("rejects aliased fetch even inside the allowed asset fetcher", () => {
-    const direct = 'fetch(u, { credentials: "omit" });';
+    const direct = 'fetch(u, { mode: "cors", credentials: "omit" });';
     expect(run(checkPrivacyNoninterference, direct, OPFS)).toEqual([]);
     expectAllRejected(
       checkPrivacyNoninterference,
@@ -92,18 +92,20 @@ describe("security/privacy.mjs evasions", () => {
     expectAllRejected(
       checkPrivacyNoninterference,
       [
-        'fetch(new Request(u, { method: "POST", body: s }), { credentials: "omit" });',
-        'fetch(u, { credentials: "omit", ...init });',
-        'fetch(u, { credentials: "omit", [`body`]: s });',
-        'fetch(u, { credentials: "omit", [key]: s });',
-        'fetch(u, { credentials: "omit", headers: { x: s } });',
-        'fetch(u, { credentials: "omit", method });',
-        'fetch(u, { credentials: "omit", credentials: "include" });',
-        "fetch(`https://e.test/?q=${s}`, { credentials: 'omit' });",
+        'fetch(new Request(u, { method: "POST", body: s }), { mode: "cors", credentials: "omit" });',
+        'fetch(u, { mode: "cors", credentials: "omit", ...init });',
+        'fetch(u, { mode: "cors", credentials: "omit", [`body`]: s });',
+        'fetch(u, { mode: "cors", credentials: "omit", [key]: s });',
+        'fetch(u, { mode: "cors", credentials: "omit", headers: { x: s } });',
+        'fetch(u, { mode: "cors", credentials: "omit", method });',
+        'fetch(u, { credentials: "omit", mode });',
+        'fetch(u, { mode: "cors", signal });',
+        'fetch(u, { mode: "cors", credentials: "omit", credentials: "include" });',
+        "fetch(`https://e.test/?q=${s}`, { mode: 'cors', credentials: 'omit' });",
       ],
       OPFS,
     );
-    const literal = 'fetch(u, { credentials: "omit" as const, method: "GET", signal });';
+    const literal = 'fetch(u, { mode: "cors", credentials: "omit" as const, signal });';
     expect(run(checkPrivacyNoninterference, literal, OPFS)).toEqual([]);
   });
 
@@ -150,7 +152,7 @@ describe("security/privacy.mjs evasions", () => {
   });
 });
 
-describe("security/chromeapi.mjs", () => {
+describe("security/chrome.mjs", () => {
   it("rejects unreviewed APIs and aliases", () => {
     expectAllRejected(checkChromeApiAllowlist, [
       "chrome.storage.sync.set({ s });",

@@ -13,20 +13,29 @@ function checkFunctionAsync(rel, node, fileErrors) {
       node.type === "ArrowFunctionExpression") &&
     node.async
   ) {
-    fileErrors.push(`${rel}: async function is forbidden in pure layers (model effects via Freer)`);
+    fileErrors.push({
+      kind: "async",
+      message: `${rel}: async function is forbidden in pure layers (model effects via Freer)`,
+    });
   }
 }
 
 function checkNewExpression(rel, node, fileErrors) {
   const callee = node.callee?.type === "Identifier" ? node.callee.name : "";
   if (callee === "Promise" || callee === "Date") {
-    fileErrors.push(`${rel}: "new ${callee}()" is forbidden in pure layers`);
+    fileErrors.push({
+      kind: `new ${callee}`,
+      message: `${rel}: "new ${callee}()" is forbidden in pure layers`,
+    });
   }
 }
 
 function checkImpureCall(rel, node, fileErrors) {
   if (node.callee?.type === "Identifier" && IMPURE_TIMER_CALLS.has(node.callee.name)) {
-    fileErrors.push(`${rel}: "${node.callee.name}()" is forbidden in pure layers`);
+    fileErrors.push({
+      kind: node.callee.name,
+      message: `${rel}: "${node.callee.name}()" is forbidden in pure layers`,
+    });
     return;
   }
   if (node.callee?.type !== "MemberExpression") {
@@ -35,7 +44,10 @@ function checkImpureCall(rel, node, fileErrors) {
   const obj = node.callee.object?.type === "Identifier" ? node.callee.object.name : "";
   const prop = node.callee.property?.type === "Identifier" ? node.callee.property.name : "";
   if ((obj === "Date" && prop === "now") || (obj === "Math" && prop === "random")) {
-    fileErrors.push(`${rel}: "${obj}.${prop}()" is non-deterministic and forbidden in pure layers`);
+    fileErrors.push({
+      kind: `${obj}.${prop}`,
+      message: `${rel}: "${obj}.${prop}()" is non-deterministic and forbidden in pure layers`,
+    });
   }
 }
 
@@ -45,7 +57,10 @@ function checkDomGlobal(rel, node, fileErrors) {
     node.object?.type === "Identifier" &&
     IMPURE_DOM_GLOBALS.has(node.object.name)
   ) {
-    fileErrors.push(`${rel}: direct "${node.object.name}.*" access is forbidden in pure layers`);
+    fileErrors.push({
+      kind: node.object.name,
+      message: `${rel}: direct "${node.object.name}.*" access is forbidden in pure layers`,
+    });
   }
 }
 

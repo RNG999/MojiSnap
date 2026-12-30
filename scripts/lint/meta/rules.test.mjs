@@ -7,80 +7,129 @@ import {
 
 const ALWAYS_EXISTS = () => true;
 
+function checkBadConfig(toml) {
+  return checkConfigSource("scripts/lint/effect/bad.toml", toml, {
+    exists: (p) => p !== "src/app/missing.ts",
+  });
+}
+
 describe("meta/rules.mjs negative-case fixtures", () => {
-  it("config: rejects disallowed [options] or custom sections", () => {
-    const toml = `
-[options]
-storage_wrapper_file = "src/shared/api/chrome/storage.ts"
+  it("config: rejects custom sections and the old [exceptions] table", () => {
+    const options = { exists: ALWAYS_EXISTS };
+    const custom = checkConfigSource(
+      "scripts/lint/effect/sample.toml",
+      '[options]\nstorage_wrapper_file = "src/shared/api/chrome/storage.ts"\n',
+      options,
+    );
+    expect(custom).toHaveLength(1);
+    expect(custom[0]).toContain("disallowed section [options]");
 
-[exceptions]
-paths = []
-`;
-    const errs = checkConfigSource("scripts/lint/effect/sample.toml", toml, {
-      exists: ALWAYS_EXISTS,
+    const table = checkConfigSource(
+      "scripts/lint/effect/sample.toml",
+      '[exceptions]\npaths = ["src/app/api/x.ts"]\n',
+      options,
+    );
+    expect(table).toHaveLength(1);
+    expect(table[0]).toContain("write [[exceptions]] entries");
+  });
+
+  it("config: rejects sections their script never reads", () => {
+    const toml =
+      '[[allow]]\nwhat = ["a"]\nreason = "r"\n[[exceptions]]\nfiles = ["src/app/a.ts"]\nwhat = ["let"]\nreason = "r"\n';
+    const check = (scriptCode) =>
+      checkConfigSource("scripts/lint/effect/sample.toml", toml, {
+        exists: ALWAYS_EXISTS,
+        scriptCode,
+      });
+    expect(check("const allowed = loadAllow(import.meta.url);")).toEqual([
+      expect.stringContaining("[[exceptions]] is never read"),
+    ]);
+    expect(check("const report = createExceptionFilter(import.meta.url);")).toEqual([
+      expect.stringContaining("[[allow]] is never read"),
+    ]);
+    expect(
+      check(
+        "const a = loadAllow(import.meta.url); const r = createExceptionFilter(import.meta.url);",
+      ),
+    ).toEqual([]);
+  });
+
+  it("config: rejects orphan .toml without sibling .mjs", () => {
+    const orphan = checkConfigSource("scripts/lint/effect/orphan.toml", "", {
+      hasSiblingScript: false,
     });
-    expect(errs).toHaveLength(1);
-    expect(errs[0]).toContain("disallowed section [options]");
-  });
-
-  it("config: rejects disallowed keys inside [exceptions]", () => {
-    const toml = `
-[exceptions]
-paths = []
-reason = "ad-hoc bypass"
-`;
-    const errs = checkConfigSource("scripts/lint/effect/sample.toml", toml, {
-      exists: ALWAYS_EXISTS,
-    });
-    expect(errs).toHaveLength(1);
-    expect(errs[0]).toContain('disallowed key "reason"');
-  });
-
-  it("config: rejects non-array paths, duplicates, test files, and dead entries", () => {
-    const nonArray = checkConfigSource(
-      "scripts/lint/effect/a.toml",
-      `[exceptions]\npaths = "src/app/index.ts"\n`,
-      { exists: ALWAYS_EXISTS },
-    );
-    expect(nonArray).toHaveLength(1);
-    expect(nonArray[0]).toContain('"paths" must be an array');
-
-    const badEntries = checkConfigSource(
-      "scripts/lint/effect/b.toml",
-      `[exceptions]
-paths = [
-  "src/app/a.ts",
-  "src/app/a.ts",
-  "src/app/a.test.ts",
-  "src/app/missing.ts",
-]
-`,
-      { exists: (p) => p !== "src/app/missing.ts" },
-    );
-    expect(badEntries.some((e) => e.includes('duplicate path "src/app/a.ts"'))).toBe(true);
-    expect(badEntries.some((e) => e.includes('test file "src/app/a.test.ts"'))).toBe(true);
-    expect(badEntries.some((e) => e.includes('path "src/app/missing.ts" does not exist'))).toBe(
-      true,
-    );
-  });
-
-  it("config: rejects orphan .toml without sibling .mjs and accepts valid [exceptions]", () => {
-    const orphan = checkConfigSource(
-      "scripts/lint/effect/orphan.toml",
-      "[exceptions]\npaths = []",
-      {
-        hasSiblingScript: false,
-      },
-    );
     expect(orphan).toHaveLength(1);
     expect(orphan[0]).toContain('missing sibling lint script "orphan.mjs"');
+  });
 
-    const valid = checkConfigSource(
-      "scripts/lint/effect/valid.toml",
-      '[exceptions]\npaths = [\n  "src/app/api/x.ts",\n]\n',
-      { exists: ALWAYS_EXISTS },
-    );
-    expect(valid).toEqual([]);
+  it("config: accepts [[allow]] and [[exceptions]] entries with a reason", () => {
+    const toml = `
+[[allow]]
+what = ["chrome.storage.local", "chrome.storage.session"]
+reason = "local only"
+
+[[exceptions]]
+files = ["src/app/api/x.ts"]
+what = ["Date.now", "async"]
+reason = "browser API"
+expiry = "2027-03-31"
+`;
+    const options = { exists: ALWAYS_EXISTS, today: "2027-03-31" };
+    expect(checkConfigSource("scripts/lint/effect/ok.toml", toml, options)).toEqual([]);
+    const expired = checkConfigSource("scripts/lint/effect/ok.toml", toml, {
+      ...options,
+      today: "2027-04-01",
+    });
+    expect(expired).toHaveLength(1);
+    expect(expired[0]).toContain("expired on 2027-03-31");
+  });
+
+  it("config: rejects entries without a reason, with unknown keys, or granted twice", () => {
+    const cases = [
+      ['[[allow]]\nwhat = ["a"]\n', '"reason" is required'],
+      ['[[allow]]\nwhat = ["a"]\nreason = "  "\n', '"reason" is required'],
+      ['[[allow]]\nwhat = []\nreason = "r"\n', '"what" must be a non-empty array'],
+      [
+        '[[allow]]\nwhat = ["a"]\nreason = "r"\nfiles = ["src/app/a.ts"]\n',
+        'disallowed key "files"',
+      ],
+      ['[allow]\nwhat = ["a"]\n', "write [[allow]] entries"],
+      [
+        '[[allow]]\nwhat = ["a"]\nreason = "r"\n[[allow]]\nwhat = ["a"]\nreason = "r2"\n',
+        '"a" is granted twice',
+      ],
+      ['[[exceptions]]\nwhat = ["let"]\nreason = "r"\n', '"files" must be a non-empty array'],
+      ['[[allow]]\nwhat = ["b", "a"]\nreason = "r"\n', '"what" must be sorted'],
+      [
+        '[[allow]]\nwhat = ["b"]\nreason = "r"\n[[allow]]\nwhat = ["a"]\nreason = "r"\n',
+        "entries must be sorted",
+      ],
+      [
+        '[[exceptions]]\nfiles = ["src/app/b.ts", "src/app/a.ts"]\nwhat = ["let"]\nreason = "r"\n',
+        '"files" must be sorted',
+      ],
+      [
+        '[[exceptions]]\nfiles = ["src/app/missing.ts"]\nwhat = ["let"]\nreason = "r"\n',
+        "does not exist",
+      ],
+      [
+        '[[exceptions]]\nfiles = ["src/app/a.test.ts"]\nwhat = ["let"]\nreason = "r"\n',
+        "test file",
+      ],
+      [
+        '[[exceptions]]\nfiles = ["src/app/a.ts"]\nwhat = ["let"]\nreason = "r"\nexpiry = "soon"\n',
+        '"expiry" must be a date',
+      ],
+      [
+        '[[exceptions]]\nfiles = ["src/app/a.ts"]\nwhat = ["++", "let"]\nreason = "r"\n[[exceptions]]\nfiles = ["src/app/a.ts"]\nwhat = ["let"]\nreason = "r2"\n',
+        'let" for "src/app/a.ts" is granted twice',
+      ],
+    ];
+    for (const [toml, expected] of cases) {
+      const errs = checkBadConfig(toml);
+      expect(errs, toml).toHaveLength(1);
+      expect(errs[0]).toContain(expected);
+    }
   });
 
   it("rule scripts: rejects inline src/ path literals and directory-filter regexes", () => {

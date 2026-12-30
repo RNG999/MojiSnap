@@ -1,4 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { loadAllow } from "../shared/config.mjs";
+
+const allowedValues = loadAllow(import.meta.url);
 
 const RAW_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|oklab)\s*\(/u;
 
@@ -39,29 +42,30 @@ function checkMotionProps(rel, key, value, fileErrors) {
   }
 }
 
-function isRawTokenValue(value, allowedLiterals) {
+/** A literal is raw unless tokens.toml allows that exact `property: value`. */
+function isRawTokenValue(key, value) {
   if (value?.type === "Literal") {
-    return !allowedLiterals.includes(value.value);
+    return !allowedValues.has(`${key}: ${value.value}`);
   }
   return value?.type === "TemplateLiteral";
 }
 
 function checkSurfaceProps(rel, key, value, fileErrors) {
-  if (key === "borderRadius" && isRawTokenValue(value, [0, "0"])) {
+  if (key === "borderRadius" && isRawTokenValue(key, value)) {
     fileErrors.push(`${rel}: raw borderRadius is forbidden (use vars.radius.*)`);
   }
-  if (key === "boxShadow" && value?.type === "Literal" && value.value !== "none") {
+  if (key === "boxShadow" && value?.type === "Literal" && isRawTokenValue(key, value)) {
     fileErrors.push(`${rel}: raw boxShadow string is forbidden (use vars.shadow.*)`);
   }
-  if (key === "fontFamily" && isRawTokenValue(value, ["inherit"])) {
+  if (key === "fontFamily" && isRawTokenValue(key, value)) {
     fileErrors.push(`${rel}: raw fontFamily is forbidden (use vars.font.family.*)`);
   }
-  if (key === "fontSize" && isRawTokenValue(value, ["inherit"])) {
+  if (key === "fontSize" && isRawTokenValue(key, value)) {
     fileErrors.push(`${rel}: raw fontSize is forbidden (use vars.font.size.*)`);
   }
 }
 
-function checkAnchorAndZIndexProps(rel, key, value, fileErrors) {
+function checkAnchorProps(rel, key, value, fileErrors) {
   if (
     (key === "anchorName" || key === "positionAnchor") &&
     value?.type === "Literal" &&
@@ -72,14 +76,6 @@ function checkAnchorAndZIndexProps(rel, key, value, fileErrors) {
       `${rel}: raw ${key} "${value.value}" is forbidden (use shared/config constant)`,
     );
   }
-  if (
-    key === "zIndex" &&
-    value?.type === "Literal" &&
-    typeof value.value === "number" &&
-    value.value > 10
-  ) {
-    fileErrors.push(`${rel}: magic zIndex (${value.value}) is forbidden (use vars.zIndex.max)`);
-  }
 }
 
 function checkStyleProperty(rel, node, fileErrors) {
@@ -87,7 +83,7 @@ function checkStyleProperty(rel, node, fileErrors) {
   const value = node.value;
   checkMotionProps(rel, key, value, fileErrors);
   checkSurfaceProps(rel, key, value, fileErrors);
-  checkAnchorAndZIndexProps(rel, key, value, fileErrors);
+  checkAnchorProps(rel, key, value, fileErrors);
 
   const rawText = collectStringText(value);
   if (rawText && RAW_COLOR_RE.test(rawText)) {
