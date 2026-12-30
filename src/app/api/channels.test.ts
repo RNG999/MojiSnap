@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nothing } from "../../shared/model";
+import { just, nothing } from "../../shared/model";
 import { sendOffscreenToBg, sendToBackground, sendToOffscreen } from "./channels";
 
 describe("typed session channels", () => {
@@ -11,10 +11,10 @@ describe("typed session channels", () => {
     const sendMessage = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("chrome", { runtime: { sendMessage } });
 
-    await expect(sendToBackground({ kind: "ocr:warm" })).resolves.toEqual({ ok: true });
-    await expect(sendToOffscreen({ target: "offscreen", kind: "ocr:warm" })).resolves.toEqual({
-      ok: true,
-    });
+    await expect(sendToBackground({ kind: "ocr:warm" })).resolves.toEqual(just({ ok: true }));
+    await expect(sendToOffscreen({ target: "offscreen", kind: "ocr:warm" })).resolves.toEqual(
+      just({ ok: true }),
+    );
     await expect(
       sendOffscreenToBg({
         target: "background",
@@ -25,8 +25,31 @@ describe("typed session channels", () => {
         progress: 0.5,
         thumb: nothing(),
       }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toEqual(just({ ok: true }));
 
     expect(sendMessage).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns nothing when nobody answered or the answer is not the response of the message", async () => {
+    const sendMessage = vi.fn();
+    vi.stubGlobal("chrome", { runtime: { sendMessage } });
+
+    for (const answer of [undefined, {}, { ok: "yes" }, "ok", { kind: "ok", text: "t" }]) {
+      sendMessage.mockResolvedValue(answer);
+      await expect(sendToBackground({ kind: "ocr:warm" })).resolves.toEqual(nothing());
+      await expect(sendToBackground({ kind: "ocr:cancel", jobId: "j1" })).resolves.toEqual(
+        nothing(),
+      );
+      await expect(sendToOffscreen({ target: "offscreen", kind: "ocr:warm" })).resolves.toEqual(
+        nothing(),
+      );
+    }
+
+    sendMessage.mockResolvedValue({ ok: true });
+    await expect(sendToBackground({ kind: "ocr:cancel", jobId: "j1" })).resolves.toEqual(nothing());
+    sendMessage.mockResolvedValue({ ok: true, cancelledCount: 2 });
+    await expect(sendToBackground({ kind: "ocr:cancel", jobId: "j1" })).resolves.toEqual(
+      just({ ok: true, cancelledCount: 2 }),
+    );
   });
 });

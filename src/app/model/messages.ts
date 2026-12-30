@@ -1,9 +1,17 @@
-import { isDirMode, type DirMode, type OcrResultResponse } from "../../entities/ocr";
-import { isFiniteNumber, isLiteral, isString } from "../../shared/lib/guard";
+import {
+  isDirMode,
+  isOcrResultResponse,
+  type DirMode,
+  type OcrResultResponse,
+} from "../../entities/ocr";
+import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../shared/lib/guard";
 import {
   isCaptureScale,
   isRect,
   isMaybeOf,
+  isRecordOf,
+  just,
+  nothing,
   parseKinded,
   type CaptureScale,
   type ClipId,
@@ -163,4 +171,77 @@ export function parseBgToOffscreenMsg(raw: unknown): Maybe<BgToOffscreenMsg> {
 
 export function parseOffscreenToBgMsg(raw: unknown): Maybe<OffscreenToBgMsg> {
   return parseKinded(raw, OFFSCREEN_TO_BG_GUARDS);
+}
+
+/*
+ * A response arrives as `unknown` too: no listener may have answered (undefined), or another build
+ * may have. The sender parses it with the guard of the message's kind before reading it.
+ */
+
+type ResponseGuards<R> = { readonly [K in keyof R]: (value: unknown) => value is R[K] };
+
+const isAck = isRecordOf<{ readonly ok: boolean }>({ ok: isBoolean });
+
+const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<ContentToBgResponses> = {
+  "ocr:warm": isAck,
+  "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
+  "ocr:capture": isOcrResultResponse,
+  "clipboard:write": isAck,
+  "clips:delete": isAck,
+  "clips:clear": isAck,
+};
+
+const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<BgToContentResponses> = {
+  "ocr:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
+  "ocr:close": isAck,
+  "clipboard:toggle": isAck,
+  "ocr:captured": isAck,
+  "ocr:progress": isAck,
+};
+
+const BG_TO_OFFSCREEN_RESPONSE_GUARDS: ResponseGuards<BgToOffscreenResponses> = {
+  "ocr:warm": isAck,
+  "ocr:cancel": isAck,
+  "ocr:run": isOcrResultResponse,
+  "clipboard:write": isAck,
+};
+
+const OFFSCREEN_TO_BG_RESPONSE_GUARDS: ResponseGuards<OffscreenToBgResponses> = {
+  "ocr:progress": isAck,
+};
+
+function parseResponse<R, K extends keyof R>(
+  guards: ResponseGuards<R>,
+  kind: K,
+  raw: unknown,
+): Maybe<R[K]> {
+  return guards[kind](raw) ? just(raw) : nothing();
+}
+
+export function parseContentToBgResponse<K extends keyof ContentToBgResponses>(
+  kind: K,
+  raw: unknown,
+): Maybe<ContentToBgResponses[K]> {
+  return parseResponse(CONTENT_TO_BG_RESPONSE_GUARDS, kind, raw);
+}
+
+export function parseBgToContentResponse<K extends keyof BgToContentResponses>(
+  kind: K,
+  raw: unknown,
+): Maybe<BgToContentResponses[K]> {
+  return parseResponse(BG_TO_CONTENT_RESPONSE_GUARDS, kind, raw);
+}
+
+export function parseBgToOffscreenResponse<K extends keyof BgToOffscreenResponses>(
+  kind: K,
+  raw: unknown,
+): Maybe<BgToOffscreenResponses[K]> {
+  return parseResponse(BG_TO_OFFSCREEN_RESPONSE_GUARDS, kind, raw);
+}
+
+export function parseOffscreenToBgResponse<K extends keyof OffscreenToBgResponses>(
+  kind: K,
+  raw: unknown,
+): Maybe<OffscreenToBgResponses[K]> {
+  return parseResponse(OFFSCREEN_TO_BG_RESPONSE_GUARDS, kind, raw);
 }

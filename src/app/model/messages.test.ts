@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { just, nothing } from "../../shared/model";
 import {
   parseBgToContentMsg,
+  parseBgToContentResponse,
   parseBgToOffscreenMsg,
+  parseBgToOffscreenResponse,
   parseContentToBgMsg,
+  parseContentToBgResponse,
   parseOffscreenToBgMsg,
+  parseOffscreenToBgResponse,
 } from "./messages";
 
 const RECT = { x: 1, y: 2, width: 30, height: 40 };
@@ -85,5 +89,64 @@ describe("runtime message parsing", () => {
     expect(parseBgToContentMsg({ ...progress, progress: Number.POSITIVE_INFINITY })).toEqual(
       nothing(),
     );
+  });
+});
+
+describe("runtime response parsing", () => {
+  const ACK = { ok: true };
+  const OCR_OK = { kind: "ok", text: "t", copied: false, thumb: nothing() };
+
+  it("accepts the response of each kind", () => {
+    for (const kind of ["ocr:warm", "clipboard:write", "clips:delete", "clips:clear"] as const) {
+      expect(parseContentToBgResponse(kind, ACK), kind).toEqual(just(ACK));
+    }
+    const cancelled = { ok: true, cancelledCount: 1 };
+    expect(parseContentToBgResponse("ocr:cancel", cancelled)).toEqual(just(cancelled));
+    for (const response of [
+      OCR_OK,
+      { ...OCR_OK, thumb: just("data:image/jpeg;base64,AA==") },
+      { kind: "cancelled" },
+      { kind: "error", error: "e" },
+    ]) {
+      expect(parseContentToBgResponse("ocr:capture", response)).toEqual(just(response));
+      expect(parseBgToOffscreenResponse("ocr:run", response)).toEqual(just(response));
+    }
+
+    const toggled = { ok: true, open: false };
+    expect(parseBgToContentResponse("ocr:toggle", toggled)).toEqual(just(toggled));
+    for (const kind of ["ocr:close", "clipboard:toggle", "ocr:captured", "ocr:progress"] as const) {
+      expect(parseBgToContentResponse(kind, ACK), kind).toEqual(just(ACK));
+    }
+    for (const kind of ["ocr:warm", "ocr:cancel", "clipboard:write"] as const) {
+      expect(parseBgToOffscreenResponse(kind, ACK), kind).toEqual(just(ACK));
+    }
+    expect(parseOffscreenToBgResponse("ocr:progress", ACK)).toEqual(just(ACK));
+  });
+
+  it("rejects a missing answer and the response of another kind", () => {
+    for (const raw of [undefined, "ok", [], {}, { ok: 1 }, { ok: "true" }]) {
+      expect(parseContentToBgResponse("ocr:warm", raw), JSON.stringify(raw)).toEqual(nothing());
+      expect(parseBgToContentResponse("ocr:close", raw)).toEqual(nothing());
+      expect(parseBgToOffscreenResponse("ocr:cancel", raw)).toEqual(nothing());
+      expect(parseOffscreenToBgResponse("ocr:progress", raw)).toEqual(nothing());
+    }
+    expect(parseContentToBgResponse("ocr:cancel", ACK)).toEqual(nothing());
+    expect(
+      parseContentToBgResponse("ocr:cancel", { ok: true, cancelledCount: Number.NaN }),
+    ).toEqual(nothing());
+    expect(parseBgToContentResponse("ocr:toggle", ACK)).toEqual(nothing());
+    expect(parseBgToContentResponse("ocr:toggle", { ok: true, open: 1 })).toEqual(nothing());
+    for (const raw of [
+      ACK,
+      { kind: "ok" },
+      { ...OCR_OK, text: 1 },
+      { ...OCR_OK, copied: "no" },
+      { ...OCR_OK, thumb: "" },
+      { kind: "error" },
+      { kind: "other" },
+    ]) {
+      expect(parseContentToBgResponse("ocr:capture", raw), JSON.stringify(raw)).toEqual(nothing());
+      expect(parseBgToOffscreenResponse("ocr:run", raw)).toEqual(nothing());
+    }
   });
 });

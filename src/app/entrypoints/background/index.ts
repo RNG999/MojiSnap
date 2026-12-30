@@ -7,6 +7,7 @@ import {
 } from "../../../shared/api";
 import {
   asJobId,
+  fromMaybe,
   fromUndefined,
   isValidRect,
   just,
@@ -136,7 +137,7 @@ function handleContentMessage(
     "clipboard:write": ({ text }) => {
       void ensureOffscreenDocument()
         .then(() => sendToOffscreen({ target: "offscreen", kind: "clipboard:write", text }))
-        .then((res) => sendResponse(res ?? { ok: false }))
+        .then((res) => sendResponse(fromMaybe({ ok: false }, res)))
         .catch(() => sendResponse({ ok: false }));
       return true;
     },

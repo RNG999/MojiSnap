@@ -28,7 +28,7 @@ export {
   type WireMap,
 } from "./effect";
 export { matchKind } from "./match";
-export { parseKinded, type VariantGuards } from "./parse";
+export { isKinded, isRecordOf, parseKinded, type VariantGuards } from "./parse";
 export {
   fromMaybe,
   fromNonEmpty,

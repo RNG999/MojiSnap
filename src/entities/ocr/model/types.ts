@@ -1,4 +1,5 @@
-import type { Maybe } from "../../../shared/model";
+import { isBoolean, isString } from "../../../shared/lib/guard";
+import { isKinded, isMaybeOf, type Maybe } from "../../../shared/model";
 
 export type OcrResultResponse =
   | {
@@ -9,3 +10,9 @@ export type OcrResultResponse =
     }
   | { readonly kind: "cancelled" }
   | { readonly kind: "error"; readonly error: string };
+
+export const isOcrResultResponse = isKinded<OcrResultResponse>({
+  ok: { text: isString, copied: isBoolean, thumb: isMaybeOf(isString) },
+  cancelled: {},
+  error: { error: isString },
+});

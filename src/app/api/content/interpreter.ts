@@ -18,7 +18,6 @@ import {
 import { isRecord } from "../../../shared/lib/guard";
 import {
   fromMaybe,
-  fromUndefined,
   just,
   maybe,
   nothing,
@@ -161,7 +160,7 @@ export function createContentInterpreter(
           dispatch({
             kind: "OcrResponseReceived",
             jobId,
-            response: fromUndefined(response),
+            response,
           });
         } catch (err: unknown) {
           const rawMsg = err instanceof Error ? err.message : String(err);

@@ -1,13 +1,18 @@
 import { just, Maybe, maybe, nothing } from "../../../shared/model";
-import type { BgToContentMsg, BgToContentResponses } from "../../model/messages";
+import {
+  parseBgToContentResponse,
+  type BgToContentMsg,
+  type BgToContentResponses,
+} from "../../model/messages";
 
 let activeOverlayTabId: Maybe<number> = nothing();
 
-export function sendToTab<M extends BgToContentMsg>(
+export async function sendToTab<K extends BgToContentMsg["kind"]>(
   tabId: number,
-  msg: M,
-): Promise<BgToContentResponses[M["kind"]]> {
-  return chrome.tabs.sendMessage<M, BgToContentResponses[M["kind"]]>(tabId, msg);
+  msg: Extract<BgToContentMsg, { readonly kind: K }>,
+): Promise<Maybe<BgToContentResponses[K]>> {
+  const raw = await chrome.tabs.sendMessage<BgToContentMsg, unknown>(tabId, msg);
+  return parseBgToContentResponse(msg.kind, raw);
 }
 
 function isInjectableUrl(url: string): boolean {
@@ -56,7 +61,7 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
 
   try {
     const res = await sendToTab(tab.id, { kind: "ocr:toggle" });
-    activeOverlayTabId = res?.open ? just(tab.id) : nothing();
+    activeOverlayTabId = maybe(false, ({ open }) => open, res) ? just(tab.id) : nothing();
   } catch {
     // 保護ページ等ではスキップ
   }

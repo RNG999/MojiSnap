@@ -29,3 +29,17 @@ export function parseKinded<U extends Kinded>(raw: unknown, guards: VariantGuard
   const isValid = Object.entries(fieldGuards).every(([name, guard]) => guard(raw[name]));
   return isValid ? just(raw as U) : nothing();
 }
+
+/** A guard for a union of variants, for a place that needs a yes or no and not the parsed value. */
+export function isKinded<U extends Kinded>(guards: VariantGuards<U>) {
+  return (raw: unknown): raw is U => parseKinded(raw, guards).kind === "just";
+}
+
+/** A guard for a record without a `kind`, given the guard of each of its fields. */
+export function isRecordOf<T>(guards: {
+  readonly [F in keyof T]-?: (value: unknown) => value is T[F];
+}) {
+  const fieldGuards: Readonly<Record<string, (value: unknown) => boolean>> = guards;
+  return (raw: unknown): raw is T =>
+    isRecord(raw) && Object.entries(fieldGuards).every(([name, guard]) => guard(raw[name]));
+}
