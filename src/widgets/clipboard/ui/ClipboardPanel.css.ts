@@ -323,28 +323,36 @@ export const itemRow = style({
 });
 
 export const orderBadge = style({
-  width: "22px",
-  height: "22px",
-  flex: "0 0 22px",
-  borderRadius: vars.radius.full,
-  border: `1px solid ${vars.color.border.strong}`,
+  width: "18px",
+  height: "18px",
+  flex: "0 0 18px",
+  borderRadius: vars.radius.xs,
+  border: `1.5px solid ${vars.color.border.base}`,
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   fontSize: vars.font.size.xs,
-  fontWeight: 700,
+  fontWeight: 600,
   lineHeight: 1,
-  letterSpacing: "-0.02em",
   fontVariantNumeric: "tabular-nums",
   color: "transparent",
   cursor: "pointer",
   transition: transitions([
     ["background-color", "fast"],
     ["border-color", "fast"],
+    ["transform", "instant"],
   ]),
+  selectors: {
+    [`${item}:hover &`]: {
+      borderColor: vars.color.border.strong,
+    },
+  },
   ":hover": {
-    borderColor: vars.color.accent.hover,
+    borderColor: vars.color.accent.solid,
     background: vars.color.tint.base,
+  },
+  ":active": {
+    transform: "scale(0.92)",
   },
 });
 
@@ -352,6 +360,11 @@ export const orderBadgeSelected = style({
   background: vars.color.accent.solid,
   borderColor: vars.color.accent.solid,
   color: vars.color.text.inverse,
+  selectors: {
+    [`${item}:hover &`]: {
+      borderColor: vars.color.accent.solid,
+    },
+  },
   ":hover": {
     background: vars.color.accent.hover,
     borderColor: vars.color.accent.hover,
