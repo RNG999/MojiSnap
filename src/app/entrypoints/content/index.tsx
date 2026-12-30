@@ -12,7 +12,7 @@ import {
   CLIP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
-import { matchKind, maybe } from "../../../shared/model";
+import { matchKind, matchKindWithReply, maybe } from "../../../shared/model";
 import { createContentInterpreter, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
@@ -37,32 +37,33 @@ declare global {
 function handleRuntimeMessage(
   program: RunningProgram<ContentModel, ContentMsg>,
   msg: BgToContentMsg,
-): BgToContentResponses[BgToContentMsg["kind"]] {
-  return matchKind<BgToContentMsg, BgToContentResponses[BgToContentMsg["kind"]]>(msg, {
-    "ocr:toggle": () => {
+  sendResponse: (response: unknown) => void,
+): void {
+  matchKindWithReply<BgToContentMsg, BgToContentResponses, void>(msg, sendResponse, {
+    "ocr:toggle": (_toggle, reply) => {
       program.dispatch({ kind: "ToggleOverlay" });
-      return { ok: true, open: program.getState().panel.kind === "overlay" };
+      reply({ ok: true, open: program.getState().panel.kind === "overlay" });
     },
-    "ocr:close": () => {
+    "ocr:close": (_close, reply) => {
       program.dispatch({ kind: "CloseOverlay" });
-      return { ok: true };
+      reply({ ok: true });
     },
-    "clipboard:toggle": () => {
+    "clipboard:toggle": (_toggle, reply) => {
       program.dispatch({ kind: "ToggleClipboard" });
-      return { ok: true };
+      reply({ ok: true });
     },
-    "ocr:captured": ({ jobId }) => {
+    "ocr:captured": ({ jobId }, reply) => {
       program.dispatch({ kind: "OcrCaptured", jobId });
-      return { ok: true };
+      reply({ ok: true });
     },
-    "ocr:progress": ({ jobId, status, progress }) => {
+    "ocr:progress": ({ jobId, status, progress }, reply) => {
       program.dispatch({
         kind: "OcrProgress",
         jobId,
         status: status || "OCR認識中...",
         progress,
       });
-      return { ok: true };
+      reply({ ok: true });
     },
   });
 }
@@ -76,7 +77,7 @@ function bindSubscriptions(
       return false;
     }
     matchKind(parseBgToContentMsg(raw), {
-      just: ({ value }) => sendResponse(handleRuntimeMessage(program, value)),
+      just: ({ value }) => handleRuntimeMessage(program, value, sendResponse),
       nothing: () => sendResponse({ ok: true }),
     });
     return false;

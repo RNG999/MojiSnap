@@ -31,23 +31,25 @@ function tokenOf(raw, where, start) {
 }
 
 function tokenize(text, filePath) {
-  const tokenRe = new RegExp(TOKEN_SOURCE, "uy");
   const tokens = [];
   let line = 1;
   let position = 0;
-  while (position < text.length) {
-    tokenRe.lastIndex = position;
-    const raw = tokenRe.exec(text)?.[0];
-    if (raw === undefined) {
-      const rest = text.slice(position).split("\n", 1)[0];
+  const failIfSkipped = (matchStart) => {
+    if (matchStart !== position) {
+      const [rest] = text.slice(position).split("\n");
       throw new Error(`${filePath}:${line}: unsupported TOML: ${rest}`);
     }
+  };
+  // Tokens must follow one another without a gap: whatever the pattern skips is not TOML we read.
+  for (const { 0: raw, index } of text.matchAll(new RegExp(TOKEN_SOURCE, "gu"))) {
+    failIfSkipped(index);
     if (!SKIPPED_RE.test(raw)) {
       tokens.push({ ...tokenOf(raw, `${filePath}:${line}`, position), line });
     }
     line += raw.endsWith("\n") ? 1 : 0;
     position += raw.length;
   }
+  failIfSkipped(text.length);
   return [...tokens, { kind: "newline", line }, { kind: "end", line }];
 }
 

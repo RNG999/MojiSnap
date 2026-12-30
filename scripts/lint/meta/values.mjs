@@ -17,8 +17,12 @@ const JUDGED_PATH = SELF_PATH.replace(/\.mjs$/u, ".toml");
 const JUDGED_REL = path.relative(ROOT_DIR, JUDGED_PATH);
 /** The reader of the .toml files: its text decides how allowances are written, not what is allowed. */
 const CONFIG_MODULE = "shared/config.mjs";
-/** The .toml grammar under it. A mutated loop there never ends, so its own tests guard it instead. */
-const UNJUDGED_MODULES = new Set([CONFIG_MODULE, "shared/toml.mjs"]);
+const UNJUDGED_MODULES = new Set([CONFIG_MODULE]);
+/**
+ * The .toml grammar under every rule. Loading all rules once per mutant of it does not fit in
+ * memory, and no value of a grammar is an allowance, so only its own test file judges it.
+ */
+const SELF_TESTED_MODULES = new Set(["shared/toml.mjs"]);
 const MODULE_TIMEOUT_MS = 60_000;
 const GENERATION_RE = /\?g=\d+$/u;
 const SHIM_URL = pathToFileURL(path.join(LINT_DIR, "shared/vitest/shim.mjs")).href;
@@ -82,11 +86,17 @@ function modulesToJudge(rules) {
       }
     }
   }
+  for (const module of SELF_TESTED_MODULES) {
+    users.set(module, []);
+  }
   return users;
 }
 
 /** The lint tests that exercise `target`, directly or through a rule that imports it. */
 function testsOf(target) {
+  if (SELF_TESTED_MODULES.has(target)) {
+    return [target.replace(/\.mjs$/u, ".test.mjs")];
+  }
   return walkFiles(LINT_DIR)
     .map((full) => path.relative(LINT_DIR, full))
     .filter((module) => module.endsWith(".test.mjs") && dependenciesOf(module).has(target));

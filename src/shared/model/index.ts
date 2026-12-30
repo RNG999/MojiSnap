@@ -27,7 +27,7 @@ export {
   type Wire,
   type WireMap,
 } from "./effect";
-export { matchKind } from "./match";
+export { matchKind, matchKindWithReply } from "./match";
 export { isKinded, isRecordOf, parseKinded, type VariantGuards } from "./parse";
 export {
   fromMaybe,

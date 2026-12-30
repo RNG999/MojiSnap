@@ -5,6 +5,7 @@ import {
   asJobId,
   isValidRect,
   matchKind,
+  matchKindWithReply,
   maybe,
   nothing,
   toNonEmptyText,
@@ -15,7 +16,11 @@ import {
 import { sendOffscreenToBg } from "../../api/channels";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
-import { parseBgToOffscreenMsg, type BgToOffscreenMsg } from "../../model/messages";
+import {
+  parseBgToOffscreenMsg,
+  type BgToOffscreenMsg,
+  type BgToOffscreenResponses,
+} from "../../model/messages";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";
 
@@ -93,7 +98,7 @@ async function runOcrJob(params: {
 
 function handleRunMessage(
   msg: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>,
-  sendResponse: (response: OcrResultResponse) => void,
+  sendResponse: (response: BgToOffscreenResponses["ocr:run"]) => void,
 ): boolean {
   if (
     !msg.dataUrl.startsWith("data:image/png;base64,") ||
@@ -119,22 +124,22 @@ function handleRunMessage(
 }
 
 function handleMessage(msg: BgToOffscreenMsg, sendResponse: (response: unknown) => void): boolean {
-  return matchKind(msg, {
-    "ocr:cancel": ({ jobId }) => {
+  return matchKindWithReply<BgToOffscreenMsg, BgToOffscreenResponses, boolean>(msg, sendResponse, {
+    "ocr:cancel": ({ jobId }, reply) => {
       offscreenProgram.dispatch({ kind: "CancelReceived", jobId: asJobId(jobId) });
-      sendResponse({ ok: true });
+      reply({ ok: true });
       return false;
     },
-    "ocr:warm": () => {
+    "ocr:warm": (_warm, reply) => {
       void warmNdlOcr().catch(() => {});
-      sendResponse({ ok: true });
+      reply({ ok: true });
       return false;
     },
-    "clipboard:write": ({ text }) => {
-      sendResponse({ ok: copyInOffscreen(text) });
+    "clipboard:write": ({ text }, reply) => {
+      reply({ ok: copyInOffscreen(text) });
       return false;
     },
-    "ocr:run": (run) => handleRunMessage(run, sendResponse),
+    "ocr:run": (run, reply) => handleRunMessage(run, reply),
   });
 }
 

@@ -18,3 +18,28 @@ export function matchKind<U extends Kinded, R>(
 ): R {
   return matchBy("kind", value, handlers);
 }
+
+/**
+ * matchKind for a message that is answered: each handler gets a `reply` that accepts only the
+ * response of its own kind, as listed in `Responses`.
+ */
+export function matchKindWithReply<
+  U extends Kinded,
+  Responses extends { readonly [K in U["kind"]]: unknown },
+  R,
+>(
+  value: U,
+  reply: (response: Responses[U["kind"]]) => void,
+  handlers: {
+    readonly [K in U["kind"]]: (
+      variant: Extract<U, { readonly kind: K }>,
+      reply: (response: Responses[K]) => void,
+    ) => R;
+  },
+): R {
+  const fn = handlers[value.kind as U["kind"]] as (
+    variant: U,
+    reply: (response: Responses[U["kind"]]) => void,
+  ) => R;
+  return fn(value, reply);
+}
