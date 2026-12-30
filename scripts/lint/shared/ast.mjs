@@ -16,21 +16,26 @@ export function parseModule(rel, code) {
   return { rel, program, comments };
 }
 
-function parseFilesWhere(allFiles, wantsTests) {
-  return allFiles
-    .map((full) => ({ full, rel: path.relative(ROOT_DIR, full) }))
-    .filter(({ rel }) => /\.(ts|tsx)$/u.test(rel) && ANY_TEST_RE.test(rel) === wantsTests)
-    .map(({ full, rel }) => parseModule(rel, fs.readFileSync(full, "utf8")));
+function isTypeScript(full) {
+  return /\.(ts|tsx)$/u.test(full);
+}
+
+function isTest(full) {
+  return ANY_TEST_RE.test(path.relative(ROOT_DIR, full));
+}
+
+function readModule(full) {
+  return parseModule(path.relative(ROOT_DIR, full), fs.readFileSync(full, "utf8"));
 }
 
 /** Every module under src that is not a test: what the rules call `parsedFiles`. */
 export function parseFiles(allFiles) {
-  return parseFilesWhere(allFiles, false);
+  return allFiles.filter((full) => isTypeScript(full) && !isTest(full)).map(readModule);
 }
 
 /** Every test module under src: what the rules call `parsedTestFiles`. */
 export function parseTestFiles(allFiles) {
-  return parseFilesWhere(allFiles, true);
+  return allFiles.filter((full) => isTypeScript(full) && isTest(full)).map(readModule);
 }
 
 export function walkAst(node, visit) {
