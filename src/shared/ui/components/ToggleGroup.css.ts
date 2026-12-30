@@ -23,7 +23,8 @@ export const trackMd = style([
 export const trackSm = style([
   trackBase,
   {
-    display: "inline-flex",
+    display: "flex",
+    width: "100%",
     vars: { [togglePadVar]: "2px" },
   },
 ]);
