@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nothing } from "../../../shared/model";
 import {
   overlayHideGuide,
   overlayPointerCancel,
@@ -83,9 +84,9 @@ describe("content overlay transitions", () => {
     const manyToastsModel: ContentModel = {
       ...openOverlayModel,
       toasts: [
-        { id: "t1", kind: "ok", message: "a", meta: "", leaving: false },
-        { id: "t2", kind: "ok", message: "b", meta: "", leaving: false },
-        { id: "t3", kind: "ok", message: "c", meta: "", leaving: false },
+        { id: "t1", kind: "ok", message: "a", meta: nothing(), leaving: false },
+        { id: "t2", kind: "ok", message: "b", meta: nothing(), leaving: false },
+        { id: "t3", kind: "ok", message: "c", meta: nothing(), leaving: false },
       ],
     };
     const [m3] = overlayPointerDown(manyToastsModel, 1010, 600);

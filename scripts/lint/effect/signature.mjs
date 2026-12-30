@@ -1,32 +1,20 @@
-import path from "node:path";
 import { walkAst } from "../shared/ast.mjs";
+import { loadAllow } from "../shared/config.mjs";
+import { importedFile } from "../shared/imports.mjs";
 
+/** `f: () => A`, `f(): A` and `new (): A` all let a capability escape through an effect. */
+const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
 const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Answers)$/u;
 
-// Closed allowlist of pure TypeScript utility types permitted anywhere in the
-// transitive type graph of an effect signature (*Op / *Cmd / *Answers).
-const ALLOWED_BUILTIN_UTILITIES = new Set([
-  "Readonly",
-  "ReadonlyArray",
-  "Record",
-  "Pick",
-  "Omit",
-  "Extract",
-  "Exclude",
-]);
-
-function resolveRelativeTarget(fromRel, spec, byRel) {
-  const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), spec));
-  const candidates = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
-  return candidates.find((candidate) => byRel.has(candidate));
-}
+/** Utility types permitted anywhere in the type graph of an effect signature (*Op / *Cmd / *Answers). */
+const allowedUtilityTypes = loadAllow(import.meta.url);
 
 function indexImports(fromRel, stmt, byRel, imports) {
   const spec = stmt.source?.value;
   if (typeof spec !== "string" || !spec.startsWith(".")) {
     return;
   }
-  const targetRel = resolveRelativeTarget(fromRel, spec, byRel);
+  const targetRel = importedFile(fromRel, spec, byRel);
   if (!targetRel) {
     return;
   }
@@ -42,7 +30,7 @@ function indexReexports(fromRel, stmt, byRel, reexports) {
   if (typeof spec !== "string" || !spec.startsWith(".")) {
     return;
   }
-  const targetRel = resolveRelativeTarget(fromRel, spec, byRel);
+  const targetRel = importedFile(fromRel, spec, byRel);
   if (!targetRel) {
     return;
   }
@@ -87,7 +75,7 @@ function buildTypeGraph(parsedFiles) {
   return graph;
 }
 
-function resolveTypeDef(graph, fileRel, typeName, depth = 0) {
+function findTypeDefinition(graph, fileRel, typeName, depth = 0) {
   if (depth > 8) {
     return undefined;
   }
@@ -103,7 +91,7 @@ function resolveTypeDef(graph, fileRel, typeName, depth = 0) {
   if (!target) {
     return undefined;
   }
-  return resolveTypeDef(graph, target.targetRel, target.exportName, depth + 1);
+  return findTypeDefinition(graph, target.targetRel, target.exportName, depth + 1);
 }
 
 function collectTypeParams(declNode) {
@@ -129,8 +117,34 @@ function checkTypeBody(ctx, fileRel, declNode, trace) {
   const body = declNode.type === "TSTypeAliasDeclaration" ? declNode.typeAnnotation : declNode.body;
   const typeParams = collectTypeParams(declNode);
 
+  const follow = (refName) => {
+    if (allowedUtilityTypes.has(refName) || typeParams.has(refName)) {
+      return;
+    }
+    const definition = findTypeDefinition(ctx.graph, fileRel, refName);
+    if (!definition) {
+      ctx.errors.push(
+        `${ctx.originRel}: effect signature "${ctx.rootName}" transitively references disallowed ambient/external type "${refName}" via ${trace}`,
+      );
+      return;
+    }
+    const visitKey = `${definition.fileRel}::${refName}`;
+    if (ctx.visited.has(visitKey)) {
+      return;
+    }
+    ctx.visited.add(visitKey);
+    checkTypeBody(ctx, definition.fileRel, definition.node, `${trace} -> ${refName}`);
+  };
+
+  // What an interface inherits is part of the signature too.
+  for (const heritage of declNode.extends ?? []) {
+    if (heritage.expression?.type === "Identifier") {
+      follow(heritage.expression.name);
+    }
+  }
+
   walkAst(body, (inner) => {
-    if (inner.type === "TSFunctionType") {
+    if (FUNCTION_TYPES.has(inner.type)) {
       ctx.errors.push(
         `${ctx.originRel}: effect signature "${ctx.rootName}" transitively contains function type via ${trace} (capability escape / higher-order effect forbidden)`,
       );
@@ -148,23 +162,7 @@ function checkTypeBody(ctx, fileRel, declNode, trace) {
     if (inner.typeName?.type !== "Identifier") {
       return;
     }
-    const refName = inner.typeName.name;
-    if (ALLOWED_BUILTIN_UTILITIES.has(refName) || typeParams.has(refName)) {
-      return;
-    }
-    const resolved = resolveTypeDef(ctx.graph, fileRel, refName);
-    if (!resolved) {
-      ctx.errors.push(
-        `${ctx.originRel}: effect signature "${ctx.rootName}" transitively references disallowed ambient/external type "${refName}" via ${trace}`,
-      );
-      return;
-    }
-    const visitKey = `${resolved.fileRel}::${refName}`;
-    if (ctx.visited.has(visitKey)) {
-      return;
-    }
-    ctx.visited.add(visitKey);
-    checkTypeBody(ctx, resolved.fileRel, resolved.node, `${trace} -> ${refName}`);
+    follow(inner.typeName.name);
   });
 }
 

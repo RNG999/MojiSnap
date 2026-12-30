@@ -9,25 +9,28 @@ import { createOrtOcrInterpreter } from "./interpreter";
 
 const DEFAULT_JOB_TIMEOUT_MS = 90_000;
 
-export async function warmNdlOcr(onProgress?: ProgressCb): Promise<void> {
+/** 先読みは画面に出さないので、進み具合は伝えない。 */
+function ignoreProgress(): void {}
+
+export async function warmNdlOcr(): Promise<void> {
   const fetchEnv = { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
   await ensureVocab(fetchEnv);
-  await getSession("deim", "レイアウトモデル", onProgress, fetchEnv);
+  await getSession("deim", "レイアウトモデル", ignoreProgress, fetchEnv);
 }
 
 export async function recognizeNdlOcr(
   canvas: HTMLCanvasElement,
-  dirMode: DirMode = "auto",
-  onProgress?: ProgressCb,
-  isCancelled?: () => boolean,
+  dirMode: DirMode,
+  onProgress: ProgressCb,
+  isCancelled: () => boolean,
 ): Promise<string> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
   const interpreter = createOrtOcrInterpreter({
     canvas,
     fetchTimeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
     jobTimeoutMs: DEFAULT_JOB_TIMEOUT_MS,
-    ...(onProgress ? { onProgress } : {}),
-    ...(isCancelled ? { isCancelled } : {}),
+    onProgress,
+    isCancelled,
   });
   const result = await interpretAsync(program, interpreter);
   if (!result.ok) {

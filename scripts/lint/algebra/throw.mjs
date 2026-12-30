@@ -9,7 +9,10 @@ export function checkNoThrow(parsedFiles) {
     const fileErrors = [];
     walkAst(program, (node) => {
       if (node.type === "ThrowStatement") {
-        fileErrors.push(`${rel}: throw statement is forbidden (return Result<T, E>)`);
+        fileErrors.push({
+          kind: "throw",
+          message: `${rel}: throw statement is forbidden (return Result<T, E>)`,
+        });
       }
     });
     reportWithExceptions(rel, fileErrors, errors);

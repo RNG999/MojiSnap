@@ -4,12 +4,31 @@ import {
   composeWire,
   flatMap,
   interpretAsync,
-  interpretSync,
   perform,
   pure,
   subst,
+  type AnswersOf,
+  type Effect,
+  type Kinded,
   type Wire,
 } from "./effect";
+
+type SyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
+  readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Answers[K];
+};
+
+/** Reference fold of an Effect with pure handlers: the observation the laws below are stated in. */
+function interpretSync<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+  program: Effect<Op, Answers, A>,
+  handler: SyncHandler<Op, Answers>,
+): A {
+  let step: Effect<Op, Answers, A> = program;
+  while (step.tag === "impure") {
+    const fn = handler[step.op.kind as Op["kind"]] as (op: Op) => unknown;
+    step = step.cont(fn(step.op));
+  }
+  return step.value;
+}
 
 type OpA = { readonly kind: "Inc"; readonly n: number };
 type AnsA = { readonly Inc: number };
@@ -43,8 +62,8 @@ const stepSub = (x: number) =>
 const stepPlusFive = (x: number) => perform<OpA, AnsA, OpA>({ kind: "Inc", n: x + 5 });
 
 describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
-  it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", () => {
-    fc.assert(
+  it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (a) => {
         expect(interpretSync(flatMap(pure<OpA, AnsA, number>(a), stepDouble), handlerA)).toBe(
           interpretSync(stepDouble(a), handlerA),
@@ -66,8 +85,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("satisfies Monad-of-Free-Monads laws (subst_send, subst_send_op, subst_bind, subst_comp, LawfulCategory Wire)", () => {
-    fc.assert(
+  it("satisfies Monad-of-Free-Monads laws (subst_send, subst_send_op, subst_bind, subst_comp, LawfulCategory Wire)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
         const op: OpA = { kind: "Inc", n };
         const prog = flatMap(perform<OpA, AnsA, OpA>(op), (x) =>

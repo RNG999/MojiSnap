@@ -1,10 +1,13 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import {
+  asJobId,
+  just,
   matchKind,
   maybe,
   noCmd,
   toNonEmptyText,
   withCmds,
+  type JobId,
   type Maybe,
   type Rect,
   type Transition,
@@ -15,7 +18,7 @@ import { showCancelToast, showErrorToast, showOkToast, showProgressToast } from 
 
 function omitJob(
   activeJobs: Readonly<Record<string, ActiveJobState>>,
-  jobId: string,
+  jobId: JobId,
 ): Readonly<Record<string, ActiveJobState>> {
   return Object.fromEntries(Object.entries(activeJobs).filter(([id]) => id !== jobId));
 }
@@ -37,7 +40,7 @@ export function handleSelectRect(
 
 export function handleCleanPaintReady(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
   rect: Rect,
   overlapsToast: boolean,
 ): Transition<ContentModel, ContentCmd> {
@@ -60,7 +63,7 @@ export function handleCleanPaintReady(
 
 export function handleOcrCaptured(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
 ): Transition<ContentModel, ContentCmd> {
   const baseModel: ContentModel = { ...model, toastHiddenForCapture: false };
   const job = baseModel.activeJobs[jobId];
@@ -77,7 +80,7 @@ export function handleOcrCaptured(
 
 export function handleOcrProgress(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
   status: string,
   progress: number,
 ): Transition<ContentModel, ContentCmd> {
@@ -94,7 +97,7 @@ export function handleOcrProgress(
 
 export function handleOcrResponse(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
   response: Maybe<OcrResultResponse>,
 ): Transition<ContentModel, ContentCmd> {
   const job = model.activeJobs[jobId];
@@ -131,7 +134,7 @@ export function handleOcrResponse(
                 return showOkToast(cleanedModel, {
                   id: jobId,
                   message: "コピーしました",
-                  meta: `${nonEmpty.length}文字`,
+                  meta: just(`${nonEmpty.length}文字`),
                 });
               }
               return withCmds(cleanedModel, [{ kind: "CopyTextFallback", jobId, text: nonEmpty }]);
@@ -145,7 +148,7 @@ export function handleOcrResponse(
 
 export function handleOcrRequestFailed(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
   message: string,
 ): Transition<ContentModel, ContentCmd> {
   const cleanedModel: ContentModel = {
@@ -161,7 +164,7 @@ export function handleOcrRequestFailed(
 
 export function handleCopyFallbackFinished(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
   ok: boolean,
   charCount: number,
 ): Transition<ContentModel, ContentCmd> {
@@ -169,7 +172,7 @@ export function handleCopyFallbackFinished(
     return showOkToast(model, {
       id: jobId,
       message: "コピーしました",
-      meta: `${charCount}文字`,
+      meta: just(`${charCount}文字`),
     });
   }
   return showErrorToast(model, {
@@ -181,7 +184,7 @@ export function handleCopyFallbackFinished(
 
 export function handleCancelJob(
   model: ContentModel,
-  jobId: string,
+  jobId: JobId,
 ): Transition<ContentModel, ContentCmd> {
   const job = model.activeJobs[jobId];
   if (job?.cancelled) {
@@ -189,7 +192,7 @@ export function handleCancelJob(
   }
   const cancelCmd: ContentCmd = {
     kind: "SendRuntimeMessage",
-    message: { type: "ocr:cancel", jobId },
+    message: { kind: "ocr:cancel", jobId },
   };
   if (!job) {
     return withCmds(model, [cancelCmd]);
@@ -215,5 +218,5 @@ export function handleCancelLatestActiveJob(
   const latestId = Object.entries(model.activeJobs)
     .toReversed()
     .find(([, job]) => !job.cancelled)?.[0];
-  return latestId ? handleCancelJob(model, latestId) : noCmd(model);
+  return latestId ? handleCancelJob(model, asJobId(latestId)) : noCmd(model);
 }

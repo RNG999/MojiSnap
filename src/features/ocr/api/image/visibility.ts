@@ -19,7 +19,10 @@ function getSampleCtx(): CanvasRenderingContext2D {
   return ctx;
 }
 
-export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: DetectedBox): boolean {
+/** 調べる範囲。検出結果の矩形でも、キャンバス全体でもよい。 */
+type Extent = Pick<DetectedBox, "x1" | "y1" | "x2" | "y2">;
+
+export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: Extent): boolean {
   const sx = Math.max(0, Math.floor(box.x1));
   const sy = Math.max(0, Math.floor(box.y1));
   const sw = Math.min(sourceCanvas.width - sx, Math.ceil(box.x2 - sx));
@@ -54,10 +57,5 @@ export function hasVisibleCanvasContrast(sourceCanvas: HTMLCanvasElement): boole
     y1: 0,
     x2: sourceCanvas.width,
     y2: sourceCanvas.height,
-    w: sourceCanvas.width,
-    h: sourceCanvas.height,
-    cx: sourceCanvas.width * 0.5,
-    cy: sourceCanvas.height * 0.5,
-    score: 1,
   });
 }

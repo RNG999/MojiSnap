@@ -15,6 +15,7 @@ interface OcrReply {
   readonly text?: string;
   readonly copied?: boolean;
   readonly error?: string;
+  readonly thumb?: { readonly kind: string; readonly value?: string };
 }
 
 interface ExternalReqRecord {
@@ -104,7 +105,7 @@ function runOcrViaOffscreen(
     (p) =>
       chrome.runtime.sendMessage({
         target: "offscreen",
-        type: "ocr:run",
+        kind: "ocr:run",
         jobId: p.jobId,
         dataUrl: p.dataUrl,
         rect: p.rect,
@@ -184,6 +185,32 @@ test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 
     }
 
     assertCoreAndMetamorphicResults(results);
+
+    // The reply carries the thumbnail as a Maybe: present with recognised text, absent without.
+    const withText = results.get("vertical")?.thumb;
+    expect(withText?.kind).toBe("just");
+    expect(withText?.value).toMatch(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/u);
+    expect(results.get("blank-region")?.thumb).toEqual({ kind: "nothing" });
+
+    // A request the offscreen page cannot use: a rect without an area is answered with an error,
+    // and a message that is not one of the channel (an empty job id) is not answered at all.
+    const shot = `data:image/png;base64,${(await page.screenshot({ type: "png" })).toString("base64")}`;
+    const noArea = await runOcrViaOffscreen(sw, {
+      jobId: "e2e-no-area",
+      dataUrl: shot,
+      dir: "auto",
+      dpr: 1,
+      rect: { x: 0, y: 0, width: 0, height: 500 },
+    });
+    expect(noArea).toEqual({ kind: "error", error: "OCR 入力データが不正です" });
+    const noJobId = await runOcrViaOffscreen(sw, {
+      jobId: "",
+      dataUrl: shot,
+      dir: "auto",
+      dpr: 1,
+      rect: { x: 0, y: 0, width: 800, height: 500 },
+    });
+    expect(noJobId).toBeUndefined();
 
     // Hyperproperty (2-safety Noninterference, Clarkson & Schneider 2010 / Pasqua et al. ICSE 2024):
     // After models are cached, running OCR on distinct high-confidentiality inputs A != B must both

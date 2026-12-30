@@ -17,8 +17,8 @@ import {
 } from "../../../shared/config";
 import { isRecord } from "../../../shared/lib/guard";
 import {
+  asJobId,
   fromMaybe,
-  fromUndefined,
   just,
   maybe,
   nothing,
@@ -29,10 +29,14 @@ import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import { sendToBackground } from "../channels";
 
-interface ToastTimerEntry {
-  fadeTimer?: ReturnType<typeof setTimeout>;
-  removeTimer?: ReturnType<typeof setTimeout>;
+/** The offscreen page can write to the clipboard when this page cannot. */
+function copyViaBackground(text: string): Promise<boolean> {
+  return sendToBackground({ kind: "clipboard:write", text }).then((response) =>
+    maybe(false, ({ ok }) => ok, response),
+  );
 }
+
+type Timer = ReturnType<typeof setTimeout>;
 
 function waitUntilCleanPaint(): Promise<void> {
   return new Promise((resolve) => {
@@ -53,7 +57,7 @@ function waitUntilCleanPaint(): Promise<void> {
 export interface ContentDomHandles {
   readonly focusSearch: () => void;
   readonly blurActive: () => void;
-  readonly scrollFocusedIntoView: (delayMs?: number) => void;
+  readonly scrollFocusedIntoView: (delayMs: number) => void;
 }
 
 export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
@@ -72,7 +76,7 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
       scrollTimer = nothing();
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
-      const effectiveDelay = reducedMotion ? 0 : (delayMs ?? 0);
+      const effectiveDelay = reducedMotion ? 0 : delayMs;
       const run = (): void => {
         shadow.querySelector<HTMLElement>('[data-focused="true"]')?.scrollIntoView({
           block: "nearest",
@@ -94,17 +98,16 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
 }
 
 export function createContentInterpreter(
-  dom?: ContentDomHandles,
+  dom: ContentDomHandles,
 ): CmdInterpreter<ContentCmd, ContentMsg> {
-  const toastTimers = new Map<string, ToastTimerEntry>();
+  const toastTimers = new Map<string, readonly Timer[]>();
+  const keepTimer = (id: string, timer: Timer): void => {
+    toastTimers.set(id, [...(toastTimers.get(id) ?? []), timer]);
+  };
 
   const clearTimers = (id: string): void => {
-    const entry = toastTimers.get(id);
-    if (entry?.fadeTimer) {
-      clearTimeout(entry.fadeTimer);
-    }
-    if (entry?.removeTimer) {
-      clearTimeout(entry.removeTimer);
+    for (const timer of toastTimers.get(id) ?? []) {
+      clearTimeout(timer);
     }
     toastTimers.delete(id);
   };
@@ -145,7 +148,7 @@ export function createContentInterpreter(
 
     WaitCleanPaint: ({ rect, overlapsToast }, dispatch) => {
       void waitUntilCleanPaint().then(() => {
-        dispatch({ kind: "CleanPaintReady", jobId: createId(), rect, overlapsToast });
+        dispatch({ kind: "CleanPaintReady", jobId: asJobId(createId()), rect, overlapsToast });
       });
     },
 
@@ -153,7 +156,7 @@ export function createContentInterpreter(
       void (async () => {
         try {
           const response = await sendToBackground({
-            type: "ocr:capture",
+            kind: "ocr:capture",
             jobId,
             rect,
             scale: {
@@ -165,7 +168,7 @@ export function createContentInterpreter(
           dispatch({
             kind: "OcrResponseReceived",
             jobId,
-            response: fromUndefined(response),
+            response,
           });
         } catch (err: unknown) {
           const rawMsg = err instanceof Error ? err.message : String(err);
@@ -178,13 +181,13 @@ export function createContentInterpreter(
     },
 
     CopyTextFallback: ({ jobId, text }, dispatch) => {
-      void copyText(text).then((ok) => {
+      void copyText(text, copyViaBackground).then((ok) => {
         dispatch({ kind: "CopyFallbackFinished", jobId, ok, charCount: text.length });
       });
     },
 
     CopyClipItem: ({ id, text }, dispatch) => {
-      void copyText(text).then((ok) => {
+      void copyText(text, copyViaBackground).then((ok) => {
         if (ok) {
           dispatch({ kind: "ClipboardCopiedOne", id });
           setTimeout(() => dispatch({ kind: "ClipboardClearCopiedOne", id }), 1100);
@@ -193,7 +196,7 @@ export function createContentInterpreter(
     },
 
     CopyBatchClips: ({ text }, dispatch) => {
-      void copyText(text).then((ok) => {
+      void copyText(text, copyViaBackground).then((ok) => {
         if (ok) {
           dispatch({ kind: "ClipboardBatchCopied", charCount: text.length });
           setTimeout(() => dispatch({ kind: "ClipboardClearBatchCopied" }), 1400);
@@ -206,19 +209,21 @@ export function createContentInterpreter(
     },
 
     ScheduleToastFade: ({ id, delayMs }, dispatch) => {
-      const entry = toastTimers.get(id) ?? {};
-      entry.fadeTimer = setTimeout(() => {
-        dispatch({ kind: "ToastFadeStarted", id });
-      }, delayMs);
-      toastTimers.set(id, entry);
+      keepTimer(
+        id,
+        setTimeout(() => {
+          dispatch({ kind: "ToastFadeStarted", id });
+        }, delayMs),
+      );
     },
 
     ScheduleToastRemove: ({ id, delayMs }, dispatch) => {
-      const entry = toastTimers.get(id) ?? {};
-      entry.removeTimer = setTimeout(() => {
-        dispatch({ kind: "ToastRemoved", id });
-      }, delayMs);
-      toastTimers.set(id, entry);
+      keepTimer(
+        id,
+        setTimeout(() => {
+          dispatch({ kind: "ToastRemoved", id });
+        }, delayMs),
+      );
     },
 
     CancelToastTimers: ({ id }) => {
@@ -226,15 +231,15 @@ export function createContentInterpreter(
     },
 
     FocusClipboardSearch: () => {
-      dom?.focusSearch();
+      dom.focusSearch();
     },
 
     BlurClipboardSearch: () => {
-      dom?.blurActive();
+      dom.blurActive();
     },
 
     ScrollFocusedClipIntoView: ({ delayMs }) => {
-      dom?.scrollFocusedIntoView(delayMs);
+      dom.scrollFocusedIntoView(delayMs);
     },
   };
 }

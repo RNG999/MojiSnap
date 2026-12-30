@@ -6,7 +6,7 @@ import {
   type ClipItem,
   type HighlightSegment,
 } from "../../../entities/clip";
-import { fromNonEmpty, just, maybe, nothing, type Maybe } from "../../../shared/model";
+import { just, maybe, nothing, type Maybe } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -30,7 +30,6 @@ export function PreviewPanel({
   const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
   const segments: Maybe<readonly HighlightSegment[]> =
     matchSpans.length > 0 ? just(sliceHighlightSegments(item.text, matchSpans)) : nothing();
-  const thumb = fromNonEmpty(item.thumb);
 
   return (
     <div className={styles.previewPanel}>
@@ -69,7 +68,7 @@ export function PreviewPanel({
           (src) => (
             <Thumbnail src={src} onZoom={onZoom} className={styles.previewImg} />
           ),
-          thumb,
+          item.thumb,
         )}
         <div className={styles.fullText}>
           {maybe<readonly HighlightSegment[], ReactNode>(

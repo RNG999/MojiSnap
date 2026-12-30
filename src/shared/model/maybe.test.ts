@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { bind, fmap, fromMaybe, fromUndefined, just, Maybe, maybe, nothing } from "./maybe";
+import { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 
 describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
-  it("supports just, nothing, maybe, fromMaybe, fmap, bind, and Maybe.contains", () => {
+  it("supports just, nothing, maybe, fromMaybe, and Maybe.contains", () => {
     expect(fromUndefined(undefined)).toEqual(nothing());
     expect(fromUndefined(42)).toEqual(just(42));
-    expect(fmap((n: number) => n * 2, just(3))).toEqual(just(6));
-    expect(fmap((n: number) => n * 2, nothing<number>())).toEqual(nothing());
-    expect(bind(just(3), (n) => (n > 0 ? just(n + 1) : nothing()))).toEqual(just(4));
     expect(maybe("none", (n: number) => `v=${n}`, just(7))).toBe("v=7");
     expect(maybe("none", (n: number) => `v=${n}`, nothing<number>())).toBe("none");
     expect(fromMaybe("fallback", just("ok"))).toBe("ok");
@@ -15,6 +12,16 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
     expect(Maybe.contains(just("a"), "a")).toBe(true);
     expect(Maybe.contains(just("a"), "b")).toBe(false);
     expect(Maybe.contains(nothing<string>(), "a")).toBe(false);
+  });
+
+  it("isMaybeOf accepts nothing and a just whose value passes the guard, and nothing else", () => {
+    const isMaybeString = isMaybeOf((value): value is string => typeof value === "string");
+    expect(isMaybeString(nothing())).toBe(true);
+    expect(isMaybeString(just("a"))).toBe(true);
+    expect(isMaybeString(JSON.parse(JSON.stringify(just("a"))))).toBe(true);
+    for (const raw of [just(1), { kind: "just" }, { kind: "other" }, {}, "a", "", undefined, []]) {
+      expect(isMaybeString(raw), JSON.stringify(raw)).toBe(false);
+    }
   });
 
   it("supports heterogeneous direct-style Maybe.unwrap inside Maybe.gen and short-circuits on nothing", () => {

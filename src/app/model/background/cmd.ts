@@ -1,5 +1,13 @@
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
-import type { CaptureScale, JobId, Maybe, NonEmptyText, Ratio, Rect } from "../../../shared/model";
+import type {
+  CaptureScale,
+  JobId,
+  Maybe,
+  NonEmptyText,
+  Ratio,
+  NonEmptyRect,
+  SafeImageDataUrl,
+} from "../../../shared/model";
 
 export type BackgroundCmd =
   | { readonly kind: "SyncRunningJobs"; readonly jobs: readonly RunningJob[] }
@@ -9,7 +17,7 @@ export type BackgroundCmd =
       readonly jobId: JobId;
       readonly tabId: number;
       readonly windowId: number;
-      readonly rect: Rect;
+      readonly rect: NonEmptyRect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
     }
@@ -25,5 +33,8 @@ export type BackgroundCmd =
       readonly kind: "ReplyCapture";
       readonly jobId: JobId;
       readonly response: OcrResultResponse;
-      readonly clip: Maybe<{ readonly text: NonEmptyText; readonly thumb: string }>;
+      readonly clip: Maybe<{
+        readonly text: NonEmptyText;
+        readonly thumb: Maybe<SafeImageDataUrl>;
+      }>;
     };

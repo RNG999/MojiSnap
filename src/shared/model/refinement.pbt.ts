@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { clampRatio } from "./refinement";
 
 describe("clampRatio (PBT)", () => {
-  it("is bounded in [0, 1], monotonic, and idempotent", () => {
-    fc.assert(
+  it("is bounded in [0, 1], monotonic, and idempotent", async () => {
+    await fc.assert(
       fc.property(fc.double(), fc.double(), (a, b) => {
         const ca = clampRatio(a);
         expect(ca).toBeGreaterThanOrEqual(0);

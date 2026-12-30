@@ -23,6 +23,9 @@ function isEmptyBranch(node, otherIsJsx) {
   if (inner.type === "Identifier" && inner.name === "undefined") {
     return true;
   }
+  if (inner.type === "JSXFragment") {
+    return inner.children.every((child) => child.type === "JSXText" && child.value.trim() === "");
+  }
   if (inner.type === "UnaryExpression" && inner.operator === "void") {
     return true;
   }
@@ -30,6 +33,11 @@ function isEmptyBranch(node, otherIsJsx) {
     return inner.value === null || inner.value === false || (otherIsJsx && inner.value === "");
   }
   return false;
+}
+
+/** JSX that shows something: `<></>` is an empty branch, not content. */
+function isRenderedJsx(node) {
+  return isJsxNode(node) && !isEmptyBranch(node, false);
 }
 
 function checkConditionalInJsx(rel, expr, errors, reportedCondNodes) {
@@ -40,7 +48,7 @@ function checkConditionalInJsx(rel, expr, errors, reportedCondNodes) {
     errors.push(
       `${rel}: nested ternary in JSX is forbidden (model exclusive states as a discriminated sum type and use matchKind)`,
     );
-  } else if (isEmptyBranch(cons, isJsxNode(alt)) || isEmptyBranch(alt, isJsxNode(cons))) {
+  } else if (isEmptyBranch(cons, isRenderedJsx(alt)) || isEmptyBranch(alt, isRenderedJsx(cons))) {
     reportedCondNodes.add(expr);
     errors.push(
       `${rel}: JSX ternary with empty branch (undefined/null/false/empty) is forbidden (use maybe, matchKind, or when)`,
@@ -80,8 +88,8 @@ function checkStandaloneJsxExpr(rel, node, errors, reportedLogicalNodes, reporte
       `${rel}: JSX conditional rendering with "${node.operator}" is forbidden (use matchKind, maybe, or when)`,
     );
   } else if (node.type === "ConditionalExpression" && !reportedCondNodes.has(node)) {
-    const consIsJsx = isJsxNode(node.consequent);
-    const altIsJsx = isJsxNode(node.alternate);
+    const consIsJsx = isRenderedJsx(node.consequent);
+    const altIsJsx = isRenderedJsx(node.alternate);
     if (
       (consIsJsx && isEmptyBranch(node.alternate, true)) ||
       (altIsJsx && isEmptyBranch(node.consequent, true))

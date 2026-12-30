@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from "./components/Button";
+export { ToggleButton, type ToggleButtonProps } from "./components/ToggleButton";
 export { Icon, type IconProps, type IconStroke } from "./components/Icon";
 export { ProgressRing } from "./components/ProgressRing";
 export { SearchInput, type SearchInputProps } from "./components/SearchInput";

@@ -8,10 +8,10 @@ import {
   noCmd,
   nothing,
   toNonEmptyText,
-  toSafeImageDataUrl,
   withCmds,
   ZERO_RATIO,
   type JobId,
+  type SafeImageDataUrl,
   type Transition,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
@@ -34,21 +34,6 @@ function omitJob(
   jobId: string,
 ): Readonly<Record<string, BackgroundJob>> {
   return Object.fromEntries(Object.entries(jobs).filter(([id]) => id !== jobId));
-}
-
-function matchesCancelTarget(
-  job: BackgroundJob,
-  targetJobId: Maybe<JobId>,
-  senderTabId: Maybe<number>,
-): boolean {
-  if (job.cancelled) {
-    return false;
-  }
-  return maybe(
-    maybe(true, (tabId) => Maybe.contains(job.tabId, tabId), senderTabId),
-    (id) => job.id === id,
-    targetJobId,
-  );
 }
 
 function handleCaptureRequested(
@@ -80,7 +65,7 @@ function handleCaptureRequested(
         tabId: just(tabId),
         status: hasExisting ? "待機中..." : "OCRを準備中...",
         progress: ZERO_RATIO,
-        thumb: "",
+        thumb: nothing(),
         cancelled: false,
       };
       const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
@@ -110,21 +95,21 @@ function handleProgressReported(
   if (!job || job.cancelled) {
     return noCmd(model);
   }
-  const status = msg.status || "OCR認識中...";
   const progress = clampRatio(msg.progress);
-  const safeThumb = msg.thumb ? toSafeImageDataUrl(msg.thumb) : "";
   const updated: BackgroundJob = {
     ...job,
-    status,
+    status: msg.status,
     progress,
-    thumb: safeThumb || job.thumb,
+    thumb: msg.thumb.kind === "just" ? msg.thumb : job.thumb,
   };
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
     { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
     ...maybe<number, readonly BackgroundCmd[]>(
       [],
-      (tabId) => [{ kind: "ForwardProgressToTab", tabId, jobId: msg.jobId, status, progress }],
+      (tabId) => [
+        { kind: "ForwardProgressToTab", tabId, jobId: msg.jobId, status: msg.status, progress },
+      ],
       msg.tabId,
     ),
   ];
@@ -133,29 +118,16 @@ function handleProgressReported(
 
 function handleCancelRequested(
   model: BackgroundModel,
-  msg: Extract<BackgroundMsg, { readonly kind: "CancelRequested" }>,
+  jobId: JobId,
 ): Transition<BackgroundModel, BackgroundCmd> {
-  const targetIds = Object.values(model.jobs)
-    .filter((job) => matchesCancelTarget(job, msg.jobId, msg.senderTabId))
-    .map((job) => job.id);
-
-  if (targetIds.length === 0) {
+  const job = model.jobs[jobId];
+  if (!job || job.cancelled) {
     return noCmd(model);
   }
-  const targetSet = new Set<string>(targetIds);
-  const nextJobs = Object.fromEntries(
-    Object.entries(model.jobs).map(([id, job]) => [
-      id,
-      targetSet.has(id) ? { ...job, cancelled: true } : job,
-    ]),
-  );
-  const cancelCmds: readonly BackgroundCmd[] = targetIds.map((jobId) => ({
-    kind: "ForwardCancelToOffscreen",
-    jobId,
-  }));
+  const nextJobs = { ...model.jobs, [jobId]: { ...job, cancelled: true } };
   return withCmds({ jobs: nextJobs }, [
     { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
-    ...cancelCmds,
+    { kind: "ForwardCancelToOffscreen", jobId },
   ]);
 }
 
@@ -179,7 +151,7 @@ function handleCaptureCompleted(
       ? maybe(
           nothing<{
             readonly text: ReturnType<typeof toNonEmptyText> extends Maybe<infer T> ? T : never;
-            readonly thumb: string;
+            readonly thumb: Maybe<SafeImageDataUrl>;
           }>(),
           (text) => just({ text, thumb: response.thumb }),
           toNonEmptyText(response.text),
@@ -207,7 +179,7 @@ export function updateBackground(
   return matchKind(msg, {
     CaptureRequested: (m) => handleCaptureRequested(model, m),
     ProgressReported: (m) => handleProgressReported(model, m),
-    CancelRequested: (m) => handleCancelRequested(model, m),
+    CancelRequested: ({ jobId }) => handleCancelRequested(model, jobId),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
   });

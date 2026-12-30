@@ -1,0 +1,3 @@
+[[allow]]
+what = ["stopPropagation"]
+reason = "クリックの伝播を止めるだけで、操作できる要素にはならない"

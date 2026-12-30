@@ -1,3 +1,0 @@
-# Noninterference boundary: GET-only + credentials:"omit" fetch() のみ許可するアセット取得境界
-[exceptions]
-paths = ["src/features/ocr/api/cache/opfs.ts"]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampRatio } from "../../../shared/model";
+import { clampRatio, just, nothing } from "../../../shared/model";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import {
   clickOkToast,
@@ -22,7 +22,7 @@ describe("content toast transitions", () => {
       id: "j1",
       message: "OCR認識中...",
       progress: 0.5,
-      meta: "1/3",
+      meta: just("1/3"),
     });
     expect(m1.toasts).toEqual([
       {
@@ -30,7 +30,7 @@ describe("content toast transitions", () => {
         id: "j1",
         message: "OCR認識中...",
         progress: clampRatio(0.5),
-        meta: "1/3",
+        meta: just("1/3"),
         cancellable: true,
         leaving: false,
       },
@@ -40,16 +40,20 @@ describe("content toast transitions", () => {
     // Cancelled job progress toast is not cancellable
     const [m1b] = showProgressToast(m1, { id: "j2", message: "キャンセル中...", progress: 0 });
     expect(m1b.toasts).toHaveLength(2);
-    expect(m1b.toasts[1]).toMatchObject({ id: "j2", cancellable: false, meta: "" });
+    expect(m1b.toasts[1]).toMatchObject({ id: "j2", cancellable: false, meta: nothing() });
 
     // Upsert replaces matching id while preserving sibling toast
-    const [m2, c2] = showOkToast(m1b, { id: "j1", message: "コピーしました", meta: "10文字" });
+    const [m2, c2] = showOkToast(m1b, {
+      id: "j1",
+      message: "コピーしました",
+      meta: just("10文字"),
+    });
     expect(m2.toasts).toHaveLength(2);
     expect(m2.toasts[0]).toEqual({
       kind: "ok",
       id: "j1",
       message: "コピーしました",
-      meta: "10文字",
+      meta: just("10文字"),
       leaving: false,
     });
     expect(c2).toEqual([

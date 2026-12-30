@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { clampRatio, interpretAsync, ok, subst, type AsyncHandler } from "../../../shared/model";
+import {
+  clampRatio,
+  interpretAsync,
+  ok,
+  subst,
+  type AsyncHandler,
+  nothing,
+} from "../../../shared/model";
 import type { OcrAnswers, OcrOp } from "./ops";
 import { buildOcrPipelineProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
@@ -11,7 +18,20 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),
       DetectLines: async () =>
-        ok([{ x1: 0, y1: 0, x2: 120, y2: 20, w: 120, h: 20, cx: 60, cy: 10, score: 0.95 }]),
+        ok([
+          {
+            x1: 0,
+            y1: 0,
+            x2: 120,
+            y2: 20,
+            w: 120,
+            h: 20,
+            cx: 60,
+            cy: 10,
+            score: 0.95,
+            className: nothing(),
+          },
+        ]),
       RunParseq: async () =>
         ok({
           text: "融合則テスト",

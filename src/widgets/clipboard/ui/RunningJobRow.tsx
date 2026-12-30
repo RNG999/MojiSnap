@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import type { RunningJob } from "../../../entities/ocr";
-import { fromNonEmpty, just, maybe, nothing, type JobId, type Maybe } from "../../../shared/model";
+import { just, maybe, nothing, type JobId, type Maybe } from "../../../shared/model";
 import { Button, Icon, ProgressRing, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -16,7 +16,6 @@ function formatProgressPct(progress: number): Maybe<string> {
 }
 
 export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
-  const thumb = fromNonEmpty(job.thumb);
   const pctLabel = formatProgressPct(job.progress);
 
   return (
@@ -29,7 +28,7 @@ export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
         (src) => (
           <Thumbnail src={src} onZoom={onZoom} className={styles.thumb} />
         ),
-        thumb,
+        job.thumb,
       )}
       <span className={styles.runningStatus}>{job.status}</span>
       {maybe(

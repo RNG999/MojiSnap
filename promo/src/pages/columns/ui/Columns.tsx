@@ -1,5 +1,5 @@
 import { STYLE_TOKENS } from "../../../shared/config";
-import { just, NOOP } from "../../../shared/lib";
+import { just, NOOP, nothing } from "../../../shared/lib";
 import type { ClipId, ClipItem } from "../../../shared/model";
 import { ClipboardPanel, SlideLayout } from "../../../shared/ui";
 
@@ -10,7 +10,7 @@ const PAPER_ITEMS: readonly ClipItem[] = [
   {
     id: "paper-1" as ClipId,
     text: PAPER_CLIP_TEXT,
-    thumb: "",
+    thumb: nothing(),
     createdAt: Date.now() - 8_000,
   },
 ];
@@ -48,6 +48,17 @@ export function ColumnsSlide() {
           onDeleteItem={NOOP}
           onClearAll={NOOP}
           onStartOcr={NOOP}
+          onChangeSearch={NOOP}
+          onClearSearch={NOOP}
+          onToggleSelect={NOOP}
+          onClearSelection={NOOP}
+          onFocusItem={NOOP}
+          onTogglePreview={NOOP}
+          onClosePreview={NOOP}
+          onCopyOne={NOOP}
+          onBatchCopy={NOOP}
+          onZoom={NOOP}
+          onCloseZoom={NOOP}
           onClose={NOOP}
         />
       }

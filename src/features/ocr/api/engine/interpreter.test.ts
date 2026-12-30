@@ -9,6 +9,7 @@ describe("createOrtOcrInterpreter (Handler boundary)", () => {
       canvas: dummyCanvas,
       fetchTimeoutMs: 5_000,
       jobTimeoutMs: 60_000,
+      onProgress: () => {},
       isCancelled: () => true,
     });
     await expect(handler.CheckAbort({ kind: "CheckAbort" })).rejects.toMatchObject({
@@ -25,6 +26,8 @@ describe("createOrtOcrInterpreter (Handler boundary)", () => {
       canvas: dummyCanvas,
       fetchTimeoutMs: 5_000,
       jobTimeoutMs: 1_000,
+      onProgress: () => {},
+      isCancelled: () => false,
     });
     await expect(handler.CheckAbort({ kind: "CheckAbort" })).resolves.toBeUndefined();
 

@@ -1,4 +1,4 @@
-import type { Ratio } from "../../../shared/model";
+import type { Maybe, Ratio } from "../../../shared/model";
 
 export type ModelKey = "deim" | "parseq30" | "parseq50" | "parseq100";
 export type ParseqModelKey = Exclude<ModelKey, "deim">;
@@ -14,7 +14,8 @@ export interface DetectedBox {
   readonly cx: number;
   readonly cy: number;
   readonly score: number;
-  readonly className?: string;
+  /** The detector's class for the box; nothing when the box did not come from a known class. */
+  readonly className: Maybe<string>;
 }
 
 export interface OrderedLine {

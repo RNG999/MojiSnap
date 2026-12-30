@@ -1,13 +1,26 @@
-# ブラウザ / Canvas / ONNX / OPFS の例外境界のみ throw を許可
+# throw を書いてよいファイル。
 
-[exceptions]
-paths = [
-  "src/features/ocr/api/image/canvas.ts",
-  "src/features/ocr/api/cache/opfs.ts",
-  "src/features/ocr/api/cache/vocab.ts",
-  "src/features/ocr/api/ort/parseq.ts",
-  "src/features/ocr/api/engine/interpreter.ts",
-  "src/features/ocr/api/engine/runner.ts",
-  "src/app/api/offscreen/canvas.ts",
-  "src/app/api/background/offscreen.ts",
-]
+[[exceptions]]
+files = ["src/app/api/background/offscreen.ts", "src/features/ocr/api/engine/interpreter.ts"]
+what = ["throw"]
+reason = "捕まえた例外のうち、握りつぶしてよいもの以外（既存の offscreen 文書の重複以外、中断）を投げ直す"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts", "src/features/ocr/api/image/canvas.ts"]
+what = ["throw"]
+reason = "Canvas のコンテキストを取得できない、切り出す範囲が画像の外、という失敗"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["throw"]
+reason = "アセット取得の検証失敗（ファイル名・取得元・サイズ・HTTP・SHA-256）と中断"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/vocab.ts", "src/features/ocr/api/engine/runner.ts"]
+what = ["throw"]
+reason = "Result の失敗を、呼び出し元が catch する例外に戻す"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/parseq.ts"]
+what = ["throw"]
+reason = "モデルの入出力が想定と違う"

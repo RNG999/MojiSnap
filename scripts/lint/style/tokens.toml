@@ -1,0 +1,41 @@
+# トークンを使わずに直接書いてよい「プロパティ: 値」。
+
+[[allow]]
+what = ["anchorName: DOCK_ANCHOR_NAME", "positionAnchor: DOCK_ANCHOR_NAME"]
+reason = "shared/config で一元管理しているアンカー名の定数"
+
+[[allow]]
+what = ["anchorName: none"]
+reason = "アンカーにしない指定で、新しい名前を持ち込まない"
+
+[[allow]]
+what = ["animation: animation()", "transition: transitions()"]
+reason = "shared/ui の関数で、時間とイージングをトークンから組み立てる"
+
+[[allow]]
+what = ["background: transparent", "backgroundColor: transparent", "color: transparent"]
+reason = "色を付けない指定で、新しい色を持ち込まない"
+
+[[allow]]
+what = ["border: 1.5px", "border: 1px", "borderBottom: 1px", "borderTop: 1px", "outline: 2px"]
+reason = "線の太さ。色のトークンと並べて書く（太さのトークンはまだない）"
+
+[[allow]]
+what = ["border: 1px solid transparent", "scrollbarColor: transparent"]
+reason = "色を付けない指定で、新しい色を持ち込まない（枠は場所だけ確保する）"
+
+[[allow]]
+what = ["border: none", "fill: none", "outline: none"]
+reason = "枠線や塗りを描かない指定で、新しい色を持ち込まない"
+
+[[allow]]
+what = ["border: solid", "borderBottom: solid", "borderTop: solid", "outline: solid"]
+reason = "線の種類（実線）。色と並べて書く一括指定の一部で、色や太さではない"
+
+[[allow]]
+what = ["boxShadow: 0", "boxShadow: 1px", "boxShadow: 9999px"]
+reason = "選択範囲の外を暗くする影の寸法（SelectionOverlay の 1 か所だけで使う）"
+
+[[allow]]
+what = ["color: inherit", "fontFamily: inherit"]
+reason = "親の色や書体を引き継ぐ指定で、新しい値を持ち込まない"

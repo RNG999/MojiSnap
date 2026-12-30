@@ -1,10 +1,16 @@
-# 型キャスト (as / <T>) を許可する型カーネル境界のみ明示
+# 型キャスト（as）を使ってよいファイル。
 
-[exceptions]
-paths = [
-  "src/shared/model/brand.ts",
-  "src/shared/model/refinement.ts",
-  "src/shared/model/match.ts",
-  "src/shared/model/effect.ts",
-  "src/shared/api/tea.ts",
-]
+[[exceptions]]
+files = ["src/shared/api/tea.ts", "src/shared/model/effect.ts", "src/shared/model/match.ts"]
+what = ["as"]
+reason = "kind から対応するハンドラを引く箇所で、TypeScript が対応関係を推論できない"
+
+[[exceptions]]
+files = ["src/shared/model/brand.ts", "src/shared/model/refinement.ts"]
+what = ["as"]
+reason = "検証を通った値に Brand 型を付ける（smart constructor の内部）"
+
+[[exceptions]]
+files = ["src/shared/model/parse.ts"]
+what = ["as"]
+reason = "フィールドごとの検査を通った値に、その variant の型を付ける（parseKinded の内部）"

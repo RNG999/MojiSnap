@@ -2,6 +2,8 @@ export {
   asClipId,
   asDevicePx,
   asJobId,
+  isClipId,
+  isJobId,
   asModelPx,
   type Brand,
   type ClipId,
@@ -15,8 +17,6 @@ export {
   createWire,
   flatMap,
   interpretAsync,
-  interpretSync,
-  map,
   perform,
   pure,
   subst,
@@ -26,34 +26,28 @@ export {
   type Kinded,
   type LawfulAnswers,
   type NonPromise,
-  type SyncHandler,
   type Wire,
   type WireMap,
 } from "./effect";
-export { matchKind } from "./match";
+export { matchKind, matchKindWithReply } from "./match";
+export { isKinded, isRecordOf, parseKinded, type VariantGuards } from "./parse";
+export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 export {
-  bind,
-  fmap,
-  fromMaybe,
-  fromNonEmpty,
-  fromUndefined,
-  just,
-  Maybe,
-  maybe,
-  nothing,
-} from "./maybe";
-export {
-  isValidRect,
+  isCaptureScale,
+  isRect,
+  isNonEmptyRect,
   scaleCssRectToDevice,
   scaleDeviceToModel,
   type CaptureScale,
   type DeviceRect,
+  type NonEmptyRect,
   type Rect,
   type Size,
 } from "./rect";
 export {
   clampRatio,
   toNonEmptyText,
+  isSafeImageDataUrl,
   toSafeImageDataUrl,
   ZERO_RATIO,
   type NonEmptyText,

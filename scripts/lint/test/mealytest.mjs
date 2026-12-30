@@ -1,7 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
-import { walkAst } from "../shared/ast.mjs";
-import { ROOT_DIR } from "../shared/files.mjs";
+import { FUNCTION_NODES } from "../shared/ast.mjs";
+import { coLocatedTests, isPropertyAssertion } from "../shared/tests.mjs";
 
 const MEALY_UPDATE_RE = /^update[A-Z]/u;
 
@@ -14,36 +12,31 @@ function returnsTransition(fnNode) {
   );
 }
 
-function definesMealyUpdate(program) {
-  let found = false;
-  walkAst(program, (node) => {
-    if (
-      node.type === "ExportNamedDeclaration" &&
-      node.declaration?.type === "FunctionDeclaration" &&
-      node.declaration.id?.type === "Identifier" &&
-      MEALY_UPDATE_RE.test(node.declaration.id.name) &&
-      returnsTransition(node.declaration)
-    ) {
-      found = true;
-    }
-  });
-  return found;
+/** `export function updateX(): Transition` and `export const updateX = (): Transition => …`. */
+function isMealyUpdate(stmt) {
+  if (stmt.type !== "ExportNamedDeclaration" || !stmt.declaration) {
+    return false;
+  }
+  const { declaration } = stmt;
+  const candidates =
+    declaration.type === "VariableDeclaration"
+      ? declaration.declarations.map((d) => [d.id?.name, d.init])
+      : [[declaration.id?.name, declaration]];
+  return candidates.some(
+    ([name, fn]) =>
+      MEALY_UPDATE_RE.test(name ?? "") && FUNCTION_NODES.has(fn?.type) && returnsTransition(fn),
+  );
 }
 
-function hasCoLocatedPbt(rel) {
-  const base = path.join(ROOT_DIR, rel.replace(/\.(?:ts|tsx)$/u, ""));
-  return fs.existsSync(`${base}.pbt.ts`);
-}
-
-export function checkMealyTestObligation(parsedFiles) {
+export function checkMealyTestObligation(parsedFiles, parsedTestFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (!definesMealyUpdate(program)) {
+    if (!program.body.some(isMealyUpdate)) {
       continue;
     }
-    if (!hasCoLocatedPbt(rel)) {
+    if (coLocatedTests(rel, parsedTestFiles, [".pbt.ts"], isPropertyAssertion).length === 0) {
       errors.push(
-        `${rel}: module defines a Mealy update transition but has no co-located .pbt.ts verifying state-machine invariants`,
+        `${rel}: module defines a Mealy update transition but has no co-located .pbt.ts that imports it and checks a property with fc.assert`,
       );
     }
   }

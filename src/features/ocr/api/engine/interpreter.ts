@@ -12,8 +12,8 @@ export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
   readonly fetchTimeoutMs: number;
   readonly jobTimeoutMs: number;
-  readonly onProgress?: ProgressCb;
-  readonly isCancelled?: () => boolean;
+  readonly onProgress: ProgressCb;
+  readonly isCancelled: () => boolean;
 }
 
 const fetchCoeffect = needing<OcrRuntimeEnv>()(["fetchTimeoutMs"], ({ fetchTimeoutMs }) => ({
@@ -64,12 +64,12 @@ export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp,
           pad: op.pad,
           invertDark: op.invertDark,
           normalizeContrast: op.normalizeContrast,
-          ...(onProgress ? { onProgress } : {}),
+          onProgress,
           fetchEnv,
         }),
       ),
     ReportProgress: ({ status, progress }) => {
-      onProgress?.(status, progress);
+      onProgress(status, progress);
       return Promise.resolve(undefined);
     },
     YieldFrame: () =>
@@ -77,7 +77,7 @@ export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp,
         setTimeout(() => resolve(undefined), 0);
       }),
     CheckAbort: () => {
-      if (isCancelled && isCancelled()) {
+      if (isCancelled()) {
         const abortErr = new Error("cancelled");
         abortErr.name = "AbortError";
         return Promise.reject(abortErr);

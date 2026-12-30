@@ -1,0 +1,5 @@
+# handler（api / entrypoints）を再公開してよいファイル名。
+
+[[allow]]
+what = ["index.ts"]
+reason = "スライスの公開窓口で、名前を中継するだけ。窓口経由で handler を取り込む側は、定義元までたどって検査する"

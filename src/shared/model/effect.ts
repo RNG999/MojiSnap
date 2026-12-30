@@ -25,10 +25,6 @@ export type AsyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
   ) => Promise<NonPromise<Answers[K]>>;
 };
 
-export type SyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
-  readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Answers[K];
-};
-
 export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> =
   | { readonly tag: "pure"; readonly value: A }
   | {
@@ -97,13 +93,6 @@ export function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
   };
 }
 
-export function map<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
-  fa: Effect<Op, Answers, A>,
-  f: (a: A) => B,
-): Effect<Op, Answers, B> {
-  return flatMap(fa, (a) => pure(f(a)));
-}
-
 /** 自由モナドのモナドにおける Kleisli 拡張：配線 Wire E F をモナド準同型 Freer E ~> Freer F へ持ち上げる */
 export function subst<
   E extends Kinded,
@@ -142,19 +131,6 @@ export async function interpretAsync<
   while (step.tag === "impure") {
     const fn = handler[step.op.kind as Op["kind"]] as (op: Op) => Promise<unknown>;
     const answer = await fn(step.op);
-    step = step.cont(answer);
-  }
-  return step.value;
-}
-
-export function interpretSync<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
-  program: Effect<Op, Answers, A>,
-  handler: SyncHandler<Op, Answers>,
-): A {
-  let step: Effect<Op, Answers, A> = program;
-  while (step.tag === "impure") {
-    const fn = handler[step.op.kind as Op["kind"]] as (op: Op) => unknown;
-    const answer = fn(step.op);
     step = step.cont(answer);
   }
   return step.value;

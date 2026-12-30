@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asJobId, type JobId } from "../../../shared/model";
+import { asJobId, isSafeImageDataUrl, type JobId } from "../../../shared/model";
 import type { OffscreenMsg } from "./msg";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./state";
 import { updateOffscreen } from "./update";
@@ -24,7 +24,7 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
     .record({
       jobId: arbJobId,
       tabId: fc.constantFrom(1, 2),
-      thumb: fc.constantFrom("", "data:image/jpeg;base64,AA=="),
+      thumb: fc.constant<string>("data:image/jpeg;base64,AA==").filter(isSafeImageDataUrl),
     })
     .map((p): OffscreenMsg => ({ kind: "ThumbnailReady", ...p })),
   arbJobId.map((jobId): OffscreenMsg => ({ kind: "CancelReceived", jobId })),
@@ -32,8 +32,8 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
 );
 
 describe("Offscreen Mealy machine invariants (subcoalgebra & cancellation PBT)", () => {
-  it("enforces idle/cancelled progress suppression, deduplicated cancellations, and clean finish", () => {
-    fc.assert(
+  it("enforces idle/cancelled progress suppression, deduplicated cancellations, and clean finish", async () => {
+    await fc.assert(
       fc.property(fc.array(arbOffscreenMsg, { minLength: 1, maxLength: 50 }), (msgs) => {
         msgs.reduce<OffscreenModel>((model, msg) => {
           const [nextModel, cmds] = updateOffscreen(model, msg);

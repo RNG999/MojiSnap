@@ -217,6 +217,7 @@ function runSelectiveTtaProgram(
   );
 }
 
+/** @visibleForTesting */
 export function recognizeLineProgram(
   box: DetectedBox,
   isVertical: boolean,

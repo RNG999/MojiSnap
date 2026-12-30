@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { sanitizeOcrText } from "../sanitize/text";
 import { formatRecognizedLines } from "./format";
@@ -22,11 +23,12 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w * 0.5,
     cy: y1 + h * 0.5,
     score,
+    className: nothing(),
   }));
 
 describe("formatRecognizedLines (PBT)", () => {
-  it("always produces sanitized text", () => {
-    fc.assert(
+  it("always produces sanitized text", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(detectedBoxArb, fc.string({ maxLength: 40 })), { maxLength: 15 }),
         (pairs) => {

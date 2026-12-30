@@ -1,5 +1,11 @@
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import type { CaptureScale, JobId, Maybe, Rect } from "../../../shared/model";
+import type {
+  CaptureScale,
+  JobId,
+  Maybe,
+  NonEmptyRect,
+  SafeImageDataUrl,
+} from "../../../shared/model";
 
 export type BackgroundMsg =
   | {
@@ -7,7 +13,7 @@ export type BackgroundMsg =
       readonly jobId: JobId;
       readonly tabId: Maybe<number>;
       readonly windowId: Maybe<number>;
-      readonly rect: Rect;
+      readonly rect: NonEmptyRect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
     }
@@ -17,12 +23,11 @@ export type BackgroundMsg =
       readonly tabId: Maybe<number>;
       readonly status: string;
       readonly progress: number;
-      readonly thumb: string;
+      readonly thumb: Maybe<SafeImageDataUrl>;
     }
   | {
       readonly kind: "CancelRequested";
-      readonly jobId: Maybe<JobId>;
-      readonly senderTabId: Maybe<number>;
+      readonly jobId: JobId;
     }
   | {
       readonly kind: "CaptureCompleted";

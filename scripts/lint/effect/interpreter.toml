@@ -1,3 +1,15 @@
-# Effect / TEA のインタプリタ実行境界例外
-[exceptions]
-paths = ["src/features/ocr/api/engine/runner.ts"]
+# Effect と TEA のプログラムを実行してよいファイル。
+
+[[exceptions]]
+files = ["src/features/ocr/api/engine/runner.ts"]
+what = ["interpretAsync"]
+reason = "OCR の処理（Effect）を実際に実行する関数"
+
+[[exceptions]]
+files = [
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+]
+what = ["startProgram"]
+reason = "background・content・offscreen のそれぞれで TEA のプログラムを起動する"

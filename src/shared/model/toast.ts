@@ -1,3 +1,4 @@
+import type { Maybe } from "./maybe";
 import type { Ratio } from "./refinement";
 
 interface ToastBase {
@@ -10,12 +11,12 @@ export type ToastItem =
   | (ToastBase & {
       readonly kind: "progress";
       readonly progress: Ratio;
-      readonly meta: string;
+      readonly meta: Maybe<string>;
       readonly cancellable: boolean;
     })
   | (ToastBase & {
       readonly kind: "ok";
-      readonly meta: string;
+      readonly meta: Maybe<string>;
     })
   | (ToastBase & { readonly kind: "cancel" })
   | (ToastBase & { readonly kind: "error" });

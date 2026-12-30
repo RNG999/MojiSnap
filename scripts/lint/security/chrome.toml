@@ -1,0 +1,31 @@
+# 監査済みの chrome API のみ許可（送信経路と送信元検証を確認してから追加する）。
+# 例: storage.sync / tabs.create は外部送信、onMessageExternal / onConnect は未検証の受信になり得る。
+
+[[allow]]
+what = ["chrome.action.onClicked", "chrome.commands.onCommand"]
+reason = "ユーザーの操作を受け取るだけで、データを送らない"
+
+[[allow]]
+what = [
+  "chrome.offscreen.Reason",
+  "chrome.offscreen.createDocument",
+  "chrome.runtime.ContextType",
+  "chrome.runtime.getContexts",
+]
+reason = "offscreen 文書の生成と、その存在確認"
+
+[[allow]]
+what = ["chrome.runtime.getURL", "chrome.runtime.id"]
+reason = "自分の拡張機能の情報を読むだけで、送信しない"
+
+[[allow]]
+what = ["chrome.runtime.onMessage", "chrome.runtime.sendMessage", "chrome.tabs.sendMessage"]
+reason = "拡張機能の内部だけのメッセージ（送信元は effect/channels が検証する）"
+
+[[allow]]
+what = ["chrome.scripting.executeScript", "chrome.tabs.captureVisibleTab", "chrome.tabs.query"]
+reason = "ユーザーが操作したタブへの注入と撮影"
+
+[[allow]]
+what = ["chrome.storage.local", "chrome.storage.onChanged", "chrome.storage.session"]
+reason = "端末内だけに保存され、外部へ同期されない"

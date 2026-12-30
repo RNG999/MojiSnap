@@ -1,10 +1,12 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
+import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import { CONTENT_ENTRYPOINT_DIR } from "../shared/files.mjs";
+import { collectGlobalUses } from "../shared/globals.mjs";
 
 const reportDomExceptions = createExceptionFilter(import.meta.url);
 const FORBIDDEN_DOM_METHODS = new Set(["focus", "blur"]);
-const GLOBAL_DOM_OBJECTS = new Set(["window", "document"]);
+/** Globals a view may use: anything else reaches the page, however it is spelled. */
+const viewGlobals = loadAllow(import.meta.url);
 
 function isKeyPropertyAccess(node) {
   return (
@@ -34,31 +36,30 @@ function checkContentEntrypoint(rel, program, errors) {
       (isKeyPropertyAccess(node.left) || isKeyPropertyAccess(node.right))
     ) {
       errors.push(
-        `${rel}: direct keyboard key branching in content entrypoint is forbidden (use resolveKeydownMsg instead)`,
+        `${rel}: direct keyboard key branching in content entrypoint is forbidden (use keydownToMsg instead)`,
       );
     }
   });
 }
 
 function checkTsxDomPurity(rel, program, domErrors) {
-  walkAst(program, (node) => {
-    if (
-      node.type === "MemberExpression" &&
-      node.object?.type === "Identifier" &&
-      GLOBAL_DOM_OBJECTS.has(node.object.name)
-    ) {
-      const prop = node.property?.type === "Identifier" ? `.${node.property.name}` : "";
-      domErrors.push(
-        `${rel}: direct ${node.object.name}${prop} access is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
-      );
+  for (const { path } of collectGlobalUses(program)) {
+    const [root] = path;
+    if (viewGlobals.has(root)) {
+      continue;
     }
-  });
+    const name = path.length > 0 ? path.join(".") : "the global object";
+    domErrors.push({
+      kind: root === "document" ? "document" : "window",
+      message: `${rel}: direct use of ${name} is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
+    });
+  }
 }
 
 /**
  * 1. content entrypoint では DOM フォーカス操作（focus/blur）と
  *    キーボード判定分岐（e.key === ...）の直書きを禁止する。
- * 2. 全 .tsx UI ファイルでの window / document 直接参照を禁止する（mount 境界のみ [exceptions]）。
+ * 2. 全 .tsx UI ファイルでの window / document 直接参照を禁止する（mount 境界のみ [[exceptions]]）。
  */
 export function checkContentEntrypointBoundary(parsedFiles) {
   const errors = [];

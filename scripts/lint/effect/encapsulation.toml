@@ -1,4 +1,11 @@
-# Only the Freer monad kernel may construct or inspect raw Effect nodes
+# Effect の生のノード（tag / .cont）を直接扱ってよいファイル。
 
-[exceptions]
-paths = ["src/shared/model/effect.ts"]
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = [".cont"]
+reason = "Effect の継続を取り出して実行する解釈器の定義元"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["tag"]
+reason = "Effect のノード（pure / impure）を組み立てる関数の定義元"

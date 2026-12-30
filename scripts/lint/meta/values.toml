@@ -1,0 +1,97 @@
+# meta/values.mjs が検出するが、確認の結果そのままでよいもの（"ルール: 値"）。
+# 検出されるのは次の 2 種類。検出されなくなった行はエラーになる。
+#   - 許可に見える値（無効にすると src の違反が増える）
+#   - 何にも守られていない値（無効にしても src の違反は増えず、落ちるテストもない）
+
+[[allow]]
+what = ["algebra/casts.mjs: const"]
+reason = "as const は型を狭めるだけで、キャストではない（ルールの定義）"
+
+[[allow]]
+what = ["effect/channels.mjs: call", "effect/io.mjs: typeof"]
+reason = "shared/globals.mjs が返す参照の種類（語彙）"
+
+[[allow]]
+what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label"]
+reason = "書くことを求める名前であり、見逃すものではない"
+
+[[allow]]
+what = [
+  "effect/io.mjs: navigator.storage",
+  "effect/purity.mjs: document",
+  "effect/purity.mjs: window",
+]
+reason = "違反の種類に付ける名前"
+
+[[allow]]
+what = ["effect/signature.mjs: 0", "effect/signature.mjs: 1", "effect/signature.mjs: 8"]
+reason = "型をたどる深さの上限（無限再帰を防ぐ）"
+
+[[allow]]
+what = ["effect/unused.mjs: kind"]
+reason = "判別共用体のタグ名（ルールの定義）"
+
+[[allow]]
+what = ["fsd/direction.mjs: 0", "fsd/direction.mjs: 2"]
+reason = "配列の先頭と、探索済みを表す印（別の値にしても結果は変わらない）"
+
+[[allow]]
+what = ["fsd/direction.mjs: src"]
+reason = "循環を調べる起点のディレクトリ名。通常は各ファイルのパスからも同じ値が求まるため、無効にしても結果は変わらない"
+
+[[allow]]
+what = ["fsd/direction.mjs: type"]
+reason = "型だけの import は実行時の依存を作らない（ルールの定義）"
+
+[[allow]]
+what = ["fsd/segments.mjs: app"]
+reason = "検査するディレクトリ名。fs を読むだけの関数で、判定のテストは checkAppSegmentEntries にある"
+
+[[allow]]
+what = ["security/xss.mjs: 0"]
+reason = "setAttribute が属性名を受け取る引数の位置（Web API の定義）。変えると src の正しい呼び出しが誤って報告される"
+
+[[allow]]
+what = ["shared/ast.mjs: end", "shared/ast.mjs: start", "shared/ast.mjs: type"]
+reason = "構文木の走査で読み飛ばすフィールド名（読み飛ばさなくても結果は変わらない）"
+
+[[allow]]
+what = ["shared/ast.mjs: module"]
+reason = "パーサーに渡す種別（.ts / .tsx は拡張子で判定されるため、結果は変わらない）"
+
+[[allow]]
+what = ["shared/files.mjs: api", "shared/files.mjs: entrypoints"]
+reason = "副作用を書いてよい層の名前（FSD の層の定義。層の中の個々の操作は各ルールの例外で絞る）"
+
+[[allow]]
+what = ["shared/files.mjs: src", "shared/files.mjs: src/app/entrypoints/"]
+reason = "検査するコードの置き場所と、到達できるコードの起点（ルールの定義）"
+
+[[allow]]
+what = ["shared/globals.mjs: 0", "shared/globals.mjs: 1"]
+reason = "グローバル参照のパスをたどる位置"
+
+[[allow]]
+what = ["shared/globals.mjs: call", "shared/globals.mjs: typeof"]
+reason = "参照の種類の語彙（呼び出し、typeof）"
+
+[[allow]]
+what = ["shared/tests.mjs: assert", "shared/tests.mjs: expect", "shared/tests.mjs: fc"]
+reason = "テストに必ず書かせる呼び出し（fc.assert / expect）。無効にすると要求を満たせなくなるだけで、許可ではない"
+
+[[allow]]
+what = [
+  "style/tokens.mjs: /[\\s,]+/u",
+  "style/tokens.mjs: 1",
+  "style/tokens.mjs: createThemeContract",
+  "style/tokens.mjs: vars",
+]
+reason = "トークンの置き場所（vars とそれを作る関数）と、テンプレート内の語の区切り方・2 つ目以降の数え方（ルールの定義）"
+
+[[allow]]
+what = ["test/mealytest.mjs: .pbt.ts", "test/wiretest.mjs: .test.ts"]
+reason = "必ず置かせるテストファイルの名前。無効にすると要求を満たせなくなるだけで、許可ではない"
+
+[[allow]]
+what = ["test/visibility.mjs: /@visibleForTesting\\b/u", "test/visibility.mjs: Block"]
+reason = "テスト専用の公開に付ける印とその置き場所（ルールの定義。印を付けた箇所は本番から import されるとエラーになる）"

@@ -1,9 +1,10 @@
 import { walkAst } from "../shared/ast.mjs";
 
-const REACT_HOOK_RE =
-  /^use(?:State|Effect|LayoutEffect|Ref|Memo|Callback|Reducer|Context|Transition|DeferredValue|SyncExternalStore|Id|ImperativeHandle)$/u;
+/** Every React hook is named `use` or `useSomething`; new ones are banned without a list. */
+const REACT_HOOK_RE = /^use(?:[A-Z]|$)/u;
+const REACT_PACKAGES = new Set(["react", "react-dom"]);
 
-function resolveCalleeName(callee) {
+function calleeNameOf(callee) {
   if (callee?.type === "Identifier") {
     return callee.name;
   }
@@ -13,14 +14,42 @@ function resolveCalleeName(callee) {
   return "";
 }
 
+function checkReactImport(rel, node, errors) {
+  if (node.importKind === "type") {
+    return;
+  }
+  for (const spec of node.specifiers) {
+    if (spec.type !== "ImportSpecifier") {
+      errors.push(
+        `${rel}: importing all of "${node.source.value}" is forbidden (it hides hooks; import the names you need)`,
+      );
+    } else if (REACT_HOOK_RE.test(spec.imported.name)) {
+      errors.push(
+        `${rel}: React hook "${spec.imported.name}" is forbidden (keep state/effects in TEA model/cmd)`,
+      );
+    }
+  }
+}
+
 export function checkNoReactHooks(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => {
+      if (node.type === "ImportDeclaration" && REACT_PACKAGES.has(node.source.value)) {
+        checkReactImport(rel, node, errors);
+      }
+      if (
+        (node.type === "ClassDeclaration" || node.type === "ClassExpression") &&
+        rel.endsWith(".tsx")
+      ) {
+        errors.push(
+          `${rel}: class components are forbidden (they hold state; keep it in TEA model/cmd)`,
+        );
+      }
       if (node.type !== "CallExpression") {
         return;
       }
-      const calleeName = resolveCalleeName(node.callee);
+      const calleeName = calleeNameOf(node.callee);
       if (REACT_HOOK_RE.test(calleeName)) {
         errors.push(
           `${rel}: React hook "${calleeName}" is forbidden (keep state/effects in TEA model/cmd)`,

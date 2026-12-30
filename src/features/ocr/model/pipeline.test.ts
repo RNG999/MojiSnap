@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { clampRatio, interpretAsync, ok, subst, type AsyncHandler } from "../../../shared/model";
+import {
+  clampRatio,
+  interpretAsync,
+  ok,
+  subst,
+  type AsyncHandler,
+  nothing,
+} from "../../../shared/model";
 import type { OcrAnswers, OcrOp } from "./ops";
 import { buildOcrPipelineProgram, recognizeOcrProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
@@ -11,7 +18,20 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),
       DetectLines: async () =>
-        ok([{ x1: 0, y1: 0, x2: 100, y2: 20, w: 100, h: 20, cx: 50, cy: 10, score: 0.95 }]),
+        ok([
+          {
+            x1: 0,
+            y1: 0,
+            x2: 100,
+            y2: 20,
+            w: 100,
+            h: 20,
+            cx: 50,
+            cy: 10,
+            score: 0.95,
+            className: nothing(),
+          },
+        ]),
       RecognizeLine: async () => ok("抽象エフェクト経由の行"),
       ReportProgress: async () => undefined,
       YieldFrame: async () => undefined,
@@ -26,7 +46,20 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),
       DetectLines: async () =>
-        ok([{ x1: 0, y1: 0, x2: 120, y2: 20, w: 120, h: 20, cx: 60, cy: 10, score: 0.95 }]),
+        ok([
+          {
+            x1: 0,
+            y1: 0,
+            x2: 120,
+            y2: 20,
+            w: 120,
+            h: 20,
+            cx: 60,
+            cy: 10,
+            score: 0.95,
+            className: nothing(),
+          },
+        ]),
       RunParseq: async () =>
         ok({
           text: "融合則テスト",

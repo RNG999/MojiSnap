@@ -7,27 +7,34 @@ import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
+import { checkChromeApiAllowlist } from "./security/chrome.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
-import { checkPrivacyNoninterference } from "./effect/privacy.mjs";
+import { checkPrivacyNoninterference } from "./security/privacy.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
-import { checkNoRawHtmlInjection } from "./effect/xss.mjs";
+import { checkNoRawHtmlInjection } from "./security/xss.mjs";
+import { checkNoAliases } from "./fsd/alias.mjs";
 import { checkModuleCohesion } from "./fsd/cohesion.mjs";
+import { checkImportContainment } from "./fsd/containment.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
+import { checkSourceFileTypes } from "./fsd/filetype.mjs";
 import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
 import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
+import { checkRuleValues } from "./meta/values.mjs";
+import { checkRuleNames } from "./meta/names.mjs";
+import { checkRuleRegistration } from "./meta/registration.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
-import { parseSourceFiles, parseTestFiles } from "./shared/ast.mjs";
+import { parseFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
 import { checkUiPrimitives } from "./style/primitives.mjs";
@@ -35,26 +42,37 @@ import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
 import { checkMealyTestObligation } from "./test/mealytest.mjs";
+import { checkAwaitedProperties } from "./test/unawaited.mjs";
+import { checkTestVisibility } from "./test/visibility.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
-const parsedFiles = parseSourceFiles(allFiles);
+const parsedFiles = parseFiles(allFiles);
 const parsedTestFiles = parseTestFiles(allFiles);
 
 const errors = [
   ...checkMetaLint(allFiles),
+  ...checkRuleRegistration(),
+  ...(await checkRuleValues()),
+  ...checkRuleNames(parsedFiles, parsedTestFiles, allFiles),
+  ...checkSourceFileTypes(allFiles),
+  ...checkImportContainment(parsedFiles),
   ...checkAppSegments(),
   ...checkNaming(allFiles),
   ...checkNoHomonymTypes(parsedFiles),
+  ...checkNoAliases(parsedFiles),
   ...checkModuleCohesion(parsedFiles),
   ...checkDirectoryDirection(parsedFiles),
   ...checkReachableModules(parsedFiles, parsedTestFiles),
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
-  ...checkWireTestObligation(parsedFiles),
-  ...checkMealyTestObligation(parsedFiles),
+  ...checkAwaitedProperties(parsedTestFiles),
+  ...checkTestVisibility(parsedFiles, parsedTestFiles),
+  ...checkWireTestObligation(parsedFiles, parsedTestFiles),
+  ...checkMealyTestObligation(parsedFiles, parsedTestFiles),
   ...checkHandlerBoundary(parsedFiles),
   ...checkTypedChannels(parsedFiles),
+  ...checkChromeApiAllowlist(parsedFiles),
   ...checkNoDirectIo(parsedFiles),
   ...checkPrivacyNoninterference(parsedFiles),
   ...checkEffectPurity(parsedFiles),
@@ -89,5 +107,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  "[lint:structure] OK (meta, fsd, test, effect, algebra, react & style checks verified)",
+  "[lint:structure] OK (meta, fsd, test, effect, security, algebra, react & style checks verified)",
 );

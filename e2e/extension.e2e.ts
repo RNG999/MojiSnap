@@ -136,9 +136,9 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
           id: "test-ext",
           lastError: undefined,
           onMessage: { addListener: (fn: Listener) => listeners.push(fn) },
-          sendMessage: (msg: { readonly type?: string }) => {
+          sendMessage: (msg: { readonly kind?: string }) => {
             g.mojisnapSentMsgs.push(msg);
-            return msg?.type === "ocr:capture"
+            return msg?.kind === "ocr:capture"
               ? new Promise(() => {})
               : Promise.resolve({ ok: true });
           },
@@ -174,7 +174,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     const sendMsg = (msg: unknown) =>
       page.evaluate((m) => (globalThis as unknown as E2eGlobal).mojisnapSend(m), msg);
 
-    expect(await sendMsg({ type: "ocr:toggle" })).toEqual({ ok: true, open: true });
+    expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: true });
     await page.mouse.move(100, 100);
     await page.mouse.down();
     await page.mouse.move(220, 220);
@@ -182,7 +182,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     await page.waitForTimeout(120);
 
     // Re-open overlay while OCR progress toast ("OCRを準備中...") is active
-    expect(await sendMsg({ type: "ocr:toggle" })).toEqual({ ok: true, open: true });
+    expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: true });
     await page.waitForTimeout(260);
 
     // Invariant 1: Toast never overlaps closed dock pill (CSS Anchor Positioning)
@@ -234,17 +234,17 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     expect(panelInvariant.toastAbovePanel).toBe(true);
     expect(panelInvariant.thumbAligned).toBe(true);
 
-    expect(await sendMsg({ type: "ocr:toggle" })).toEqual({ ok: true, open: false });
-    expect(await sendMsg({ type: "clipboard:toggle" })).toEqual({ ok: true });
-    await page.waitForTimeout(240);
+    expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: false });
+    expect(await sendMsg({ kind: "clipboard:toggle" })).toEqual({ ok: true });
 
-    // Invariant 3: Clipboard panel transitions to opacity 1
-    const clipboardVisible = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
-      const panel = shadow?.querySelector<HTMLElement>('[data-panel="clipboard"]');
-      return Boolean(panel && getComputedStyle(panel).opacity === "1");
-    });
-    expect(clipboardVisible).toBe(true);
+    // Invariant 3: Clipboard panel transitions to opacity 1 (polled: the transition's end depends on load)
+    const isClipboardVisible = () =>
+      page.evaluate(() => {
+        const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+        const panel = shadow?.querySelector<HTMLElement>('[data-panel="clipboard"]');
+        return Boolean(panel && getComputedStyle(panel).opacity === "1");
+      });
+    await expect.poll(isClipboardVisible, { timeout: 3_000 }).toBe(true);
 
     // Invariant 4: Keyboard Space selects a clip card (revealing batch footer & sepThumb), and Escape closes the panel
     const selectedByKeyboard = await page.evaluate(() => {
@@ -297,7 +297,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       const msgs = (globalThis as unknown as E2eGlobal).mojisnapSentMsgs;
       return msgs.some(
         (m) =>
-          typeof m === "object" && m !== null && (m as { type?: string }).type === "ocr:cancel",
+          typeof m === "object" && m !== null && (m as { kind?: string }).kind === "ocr:cancel",
       );
     });
     expect(cancelSent).toBe(true);

@@ -1,7 +1,7 @@
-import { parseClipItems, type ClipItem } from "../../../entities/clip";
+import { parseClipItems, toStoredClipItems, type ClipItem } from "../../../entities/clip";
 import { createId } from "../../../shared/api";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { asClipId, toSafeImageDataUrl, type ClipId } from "../../../shared/model";
+import { asClipId, type ClipId, type Maybe, type SafeImageDataUrl } from "../../../shared/model";
 
 let clipWriteQueue: Promise<void> = Promise.resolve();
 
@@ -13,17 +13,17 @@ function enqueueClipWrite(
       const res = await chrome.storage.local.get(CLIP_STORAGE_KEY);
       const list = parseClipItems(res[CLIP_STORAGE_KEY]);
       const next = transform(list);
-      await chrome.storage.local.set({ [CLIP_STORAGE_KEY]: next });
+      await chrome.storage.local.set({ [CLIP_STORAGE_KEY]: toStoredClipItems(next) });
     })
     .catch(() => {});
   return clipWriteQueue;
 }
 
-export function appendClip(text: string, thumb = ""): Promise<void> {
+export function appendClip(text: string, thumb: Maybe<SafeImageDataUrl>): Promise<void> {
   const entry: ClipItem = {
     id: asClipId(createId()),
     text,
-    thumb: toSafeImageDataUrl(thumb),
+    thumb,
     createdAt: Date.now(),
   };
   return enqueueClipWrite((list) => [...list, entry].slice(-CLIP_MAX_ITEMS));

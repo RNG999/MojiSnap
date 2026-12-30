@@ -1,7 +1,16 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import { asJobId, just, nothing, type JobId, type Maybe, type Rect } from "../../../shared/model";
+import {
+  asJobId,
+  just,
+  nothing,
+  toSafeImageDataUrl,
+  type JobId,
+  type Maybe,
+  isNonEmptyRect,
+  type NonEmptyRect,
+} from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./state";
@@ -16,26 +25,23 @@ const arbMaybeTabId: fc.Arbitrary<Maybe<number>> = fc.oneof(
   fc.constantFrom(1, 2).map((id) => just(id)),
 );
 
-const arbMaybeJobId: fc.Arbitrary<Maybe<JobId>> = fc.oneof(
-  fc.constant(nothing<JobId>()),
-  arbJobId.map((id) => just(id)),
-);
-
 const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
 
-const arbRect: fc.Arbitrary<Rect> = fc.record({
-  x: fc.integer({ min: 0, max: 500 }),
-  y: fc.integer({ min: 0, max: 500 }),
-  width: fc.integer({ min: 10, max: 400 }),
-  height: fc.integer({ min: 10, max: 400 }),
-});
+const arbRect: fc.Arbitrary<NonEmptyRect> = fc
+  .record({
+    x: fc.integer({ min: 0, max: 500 }),
+    y: fc.integer({ min: 0, max: 500 }),
+    width: fc.integer({ min: 10, max: 400 }),
+    height: fc.integer({ min: 10, max: 400 }),
+  })
+  .filter(isNonEmptyRect);
 
 const arbResponse: fc.Arbitrary<OcrResultResponse> = fc.oneof(
   fc.constant<OcrResultResponse>({ kind: "cancelled" }),
   fc.constant<OcrResultResponse>({ kind: "error", error: "ocr-failed" }),
   fc
     .record({ text: fc.constantFrom("", "  ", "認識テキスト"), copied: fc.boolean() })
-    .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: "" })),
+    .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: nothing() })),
 );
 
 const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
@@ -58,12 +64,10 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       tabId: arbMaybeTabId,
       status: fc.constantFrom("", "認識中..."),
       progress: fc.double({ min: -0.5, max: 1.5, noNaN: true }),
-      thumb: fc.constantFrom("", "javascript:alert(1)", "data:image/jpeg;base64,AA=="),
+      thumb: fc.constantFrom("", "data:image/jpeg;base64,AA==").map(toSafeImageDataUrl),
     })
     .map((p): BackgroundMsg => ({ kind: "ProgressReported", ...p })),
-  fc
-    .record({ jobId: arbMaybeJobId, senderTabId: arbMaybeTabId })
-    .map((p): BackgroundMsg => ({ kind: "CancelRequested", ...p })),
+  fc.record({ jobId: arbJobId }).map((p): BackgroundMsg => ({ kind: "CancelRequested", ...p })),
   fc
     .record({ jobId: arbJobId, response: arbResponse })
     .map((p): BackgroundMsg => ({ kind: "CaptureCompleted", ...p })),
@@ -119,8 +123,8 @@ function assertCancellationRaceSafety(
 }
 
 describe("Background Mealy machine invariants (subcoalgebra & race-safety PBT)", () => {
-  it("preserves job lifecycle, cancellation dominance, and SyncRunningJobs consistency", () => {
-    fc.assert(
+  it("preserves job lifecycle, cancellation dominance, and SyncRunningJobs consistency", async () => {
+    await fc.assert(
       fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 50 }), (msgs) => {
         msgs.reduce<BackgroundModel>((model, msg) => {
           const [nextModel, cmds] = updateBackground(model, msg);

@@ -1,11 +1,11 @@
-import type { JobId, Maybe, Ratio } from "../../../shared/model";
+import type { JobId, Maybe, Ratio, SafeImageDataUrl } from "../../../shared/model";
 
 export interface BackgroundJob {
   readonly id: JobId;
   readonly tabId: Maybe<number>;
   readonly status: string;
   readonly progress: Ratio;
-  readonly thumb: string;
+  readonly thumb: Maybe<SafeImageDataUrl>;
   readonly cancelled: boolean;
 }
 

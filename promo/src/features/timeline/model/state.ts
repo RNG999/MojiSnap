@@ -1,5 +1,5 @@
 import { Easing, interpolate, spring } from "remotion";
-import { clampRatio } from "../../../shared/lib";
+import { clampRatio, just } from "../../../shared/lib";
 import type { Rect, ToastItem } from "../../../shared/model";
 
 export const PAGE42_RECT: Rect = { x: 706, y: 146, width: 324, height: 576 };
@@ -173,7 +173,7 @@ export function computeTimeline(
           id: "ok-1",
           kind: "ok",
           message: "コピーしました",
-          meta: `${firstChars}文字`,
+          meta: just(`${firstChars}文字`),
           leaving: false,
         },
       ]
@@ -183,7 +183,7 @@ export function computeTimeline(
             id: "job-2",
             kind: "progress",
             message: "OCR認識中...",
-            meta: `${Math.round(ocrProgress * 100)}%`,
+            meta: just(`${Math.round(ocrProgress * 100)}%`),
             progress: clampRatio(ocrProgress),
             cancellable: true,
             leaving: false,
@@ -195,7 +195,7 @@ export function computeTimeline(
               id: "ok-2",
               kind: "ok",
               message: "コピーしました",
-              meta: `${secondChars}文字`,
+              meta: just(`${secondChars}文字`),
               leaving: false,
             },
           ]

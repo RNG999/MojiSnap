@@ -1,4 +1,11 @@
-import { clampRatio, withCmds, type ToastItem, type Transition } from "../../../shared/model";
+import {
+  clampRatio,
+  nothing,
+  withCmds,
+  type Maybe,
+  type ToastItem,
+  type Transition,
+} from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
 
@@ -25,37 +32,49 @@ function upsertToast(
 
 export function showProgressToast(
   model: ContentModel,
-  params: {
+  {
+    id,
+    message,
+    progress,
+    meta = nothing(),
+    extraCmds = [],
+  }: {
     readonly id: string;
     readonly message: string;
     readonly progress: number;
-    readonly meta?: string;
+    readonly meta?: Maybe<string>;
     readonly extraCmds?: readonly ContentCmd[];
   },
 ): Transition<ContentModel, ContentCmd> {
-  const job = model.activeJobs[params.id];
+  const job = model.activeJobs[id];
   return upsertToast(
     model,
     {
       kind: "progress",
-      id: params.id,
-      message: params.message,
-      progress: clampRatio(params.progress),
-      meta: params.meta ?? "",
+      id,
+      message,
+      progress: clampRatio(progress),
+      meta,
       cancellable: Boolean(job && !job.cancelled),
       leaving: false,
     },
     0,
-    params.extraCmds,
+    extraCmds,
   );
 }
 
 export function showOkToast(
   model: ContentModel,
-  params: {
+  {
+    id,
+    message,
+    meta = nothing(),
+    durationMs = 2200,
+    extraCmds = [],
+  }: {
     readonly id: string;
     readonly message: string;
-    readonly meta?: string;
+    readonly meta?: Maybe<string>;
     readonly durationMs?: number;
     readonly extraCmds?: readonly ContentCmd[];
   },
@@ -64,20 +83,20 @@ export function showOkToast(
     model,
     {
       kind: "ok",
-      id: params.id,
-      message: params.message,
-      meta: params.meta ?? "",
+      id,
+      message,
+      meta,
       leaving: false,
     },
-    params.durationMs ?? 2200,
-    params.extraCmds,
+    durationMs,
+    extraCmds,
   );
 }
 
 export function showCancelToast(
   model: ContentModel,
   id: string,
-  extraCmds?: readonly ContentCmd[],
+  extraCmds: readonly ContentCmd[] = [],
 ): Transition<ContentModel, ContentCmd> {
   return upsertToast(
     model,
@@ -89,19 +108,19 @@ export function showCancelToast(
 
 export function showErrorToast(
   model: ContentModel,
-  params: {
+  {
+    id,
+    message,
+    durationMs = 4000,
+    extraCmds = [],
+  }: {
     readonly id: string;
     readonly message: string;
     readonly durationMs?: number;
     readonly extraCmds?: readonly ContentCmd[];
   },
 ): Transition<ContentModel, ContentCmd> {
-  return upsertToast(
-    model,
-    { kind: "error", id: params.id, message: params.message, leaving: false },
-    params.durationMs ?? 4000,
-    params.extraCmds,
-  );
+  return upsertToast(model, { kind: "error", id, message, leaving: false }, durationMs, extraCmds);
 }
 
 export function fadeToast(model: ContentModel, id: string): Transition<ContentModel, ContentCmd> {

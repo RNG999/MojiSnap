@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { nms } from "./nms";
 
@@ -21,11 +22,12 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w * 0.5,
     cy: y1 + h * 0.5,
     score,
+    className: nothing(),
   }));
 
 describe("nms (PBT)", () => {
-  it("is idempotent, score-descending, and returns a subset", () => {
-    fc.assert(
+  it("is idempotent, score-descending, and returns a subset", async () => {
+    await fc.assert(
       fc.property(fc.array(detectedBoxArb, { maxLength: 40 }), (boxes) => {
         const once = nms(boxes);
         const twice = nms(once);

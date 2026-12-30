@@ -35,6 +35,7 @@ function foldChar(ch: string): string {
 /**
  * 内部照合専用の Skeleton 正規化（UTS #39 の分離原則に従い、表示・コピーには原文を保持する）。
  * NFKC → 小文字化 → カタカナ→ひらがな統一 → 空白/改行除去。
+ * @visibleForTesting
  */
 export function normalizeSearchUnit(input: string): string {
   return Array.from(input.normalize("NFKC").toLowerCase(), foldChar).join("");
@@ -76,6 +77,7 @@ function buildSearchProjection(text: string): SearchProjection {
 
 /**
  * 互いに素な昇順区間列への正規化（冪等可換モノイド / 結合半束）。
+ * @visibleForTesting
  */
 export function mergeSpans(spans: readonly TextSpan[]): readonly TextSpan[] {
   const valid = spans.filter((s) => s.start < s.end).toSorted((a, b) => a.start - b.start);
@@ -125,14 +127,7 @@ function matchesTokens(text: string, tokens: readonly string[]): boolean {
   return tokens.every((token) => proj.skeleton.includes(token));
 }
 
-/**
- * 反単調 Galois 接続に基づく AND 検索述語。
- */
-export function matchesSearchQuery(text: string, query: string): boolean {
-  const tokens = tokenizeSearchQuery(query);
-  return tokens.length === 0 || matchesTokens(text, tokens);
-}
-
+/** 反単調 Galois 接続に基づく AND 検索述語で絞り込む。 */
 export function filterClips(items: readonly ClipItem[], query: string): readonly ClipItem[] {
   const tokens = tokenizeSearchQuery(query);
   return tokens.length === 0 ? items : items.filter((item) => matchesTokens(item.text, tokens));

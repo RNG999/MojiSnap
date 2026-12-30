@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { nms } from "./nms";
 
@@ -13,6 +14,7 @@ function makeBox(x1: number, y1: number, x2: number, y2: number, score = 0.9): D
     cx: (x1 + x2) * 0.5,
     cy: (y1 + y2) * 0.5,
     score,
+    className: nothing(),
   };
 }
 

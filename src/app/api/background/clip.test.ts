@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClipItem } from "../../../entities/clip";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
+import { nothing, toSafeImageDataUrl } from "../../../shared/model";
 import { appendClip, clearClips, deleteClip } from "./clip";
 
 interface FakeStorage {
@@ -36,7 +37,7 @@ describe("appendClip", () => {
     const store = installFakeChromeStorage();
 
     for (let i = 1; i <= CLIP_MAX_ITEMS + 3; i += 1) {
-      await appendClip(`item-${i}`);
+      await appendClip(`item-${i}`, nothing());
     }
 
     const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
@@ -50,12 +51,12 @@ describe("appendClip", () => {
     const validThumb = "data:image/png;base64,iVBORw0KGgo=";
 
     await Promise.all([
-      appendClip("first", validThumb),
-      appendClip("second", "javascript:alert(1)"),
-      appendClip("third"),
+      appendClip("first", toSafeImageDataUrl(validThumb)),
+      appendClip("second", toSafeImageDataUrl("javascript:alert(1)")),
+      appendClip("third", nothing()),
     ]);
 
-    const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
+    const saved = store.data[CLIP_STORAGE_KEY] as { text: string; thumb: string }[];
     expect(saved.map((item) => item.text)).toEqual(["first", "second", "third"]);
     expect(saved[0]?.thumb).toBe(validThumb);
     expect(saved[1]?.thumb).toBe("");
@@ -65,14 +66,14 @@ describe("appendClip", () => {
   it("serializes deleteClip and clearClips on the same write queue as appendClip", async () => {
     const store = installFakeChromeStorage();
 
-    await appendClip("keep");
-    await appendClip("drop");
+    await appendClip("keep", nothing());
+    await appendClip("drop", nothing());
     const before = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     const dropId = before[1]?.id;
     expect(dropId).toBeDefined();
 
     if (dropId) {
-      await Promise.all([deleteClip(dropId), appendClip("after-delete")]);
+      await Promise.all([deleteClip(dropId), appendClip("after-delete", nothing())]);
     }
     const afterDelete = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     expect(afterDelete.map((item) => item.text)).toEqual(["keep", "after-delete"]);

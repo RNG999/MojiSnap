@@ -6,9 +6,9 @@ afterEach(() => {
 });
 
 describe("offscreen canvas boundary helpers", () => {
-  it("returns empty string for zero-sized source canvas", () => {
+  it("returns no thumbnail for a zero-sized source canvas", () => {
     const emptyCanvas = { width: 0, height: 100 } as HTMLCanvasElement;
-    expect(createThumbnailDataUrl(emptyCanvas)).toBe("");
+    expect(createThumbnailDataUrl(emptyCanvas)).toEqual({ kind: "nothing" });
   });
 
   it("downscales thumbnail to fit maxEdge while preserving aspect ratio", () => {
@@ -30,7 +30,7 @@ describe("offscreen canvas boundary helpers", () => {
     const source = { width: 1920, height: 960 } as HTMLCanvasElement;
     const url = createThumbnailDataUrl(source, 960);
 
-    expect(url).toBe("data:image/jpeg;base64,OK==");
+    expect(url).toEqual({ kind: "just", value: "data:image/jpeg;base64,OK==" });
     expect(createdCanvas.width).toBe(960);
     expect(createdCanvas.height).toBe(480);
     expect(drawImage).toHaveBeenCalledWith(source, 0, 0, 1920, 960, 0, 0, 960, 480);

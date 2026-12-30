@@ -30,13 +30,15 @@ export function checkFreerEncapsulation(parsedFiles) {
     const fileErrors = [];
     walkAst(program, (node) => {
       if (isFreerTagProperty(node)) {
-        fileErrors.push(
-          `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / flatMap)`,
-        );
+        fileErrors.push({
+          kind: "tag",
+          message: `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / flatMap)`,
+        });
       } else if (isFreerContAccess(node)) {
-        fileErrors.push(
-          `${rel}: direct Freer ".cont" access is forbidden (interpret via interpretSync / interpretAsync)`,
-        );
+        fileErrors.push({
+          kind: ".cont",
+          message: `${rel}: direct Freer ".cont" access is forbidden (interpret via interpretSync / interpretAsync)`,
+        });
       }
     });
     reportWithExceptions(rel, fileErrors, errors);

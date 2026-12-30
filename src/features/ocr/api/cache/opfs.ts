@@ -9,8 +9,7 @@ const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]+$/u;
 const inFlight = new Map<string, Promise<ArrayBuffer>>();
 
 export interface FetchResourceEnv {
-  readonly timeoutMs?: number;
-  readonly signal?: AbortSignal;
+  readonly timeoutMs: number;
 }
 
 type MovableFileHandle = FileSystemFileHandle & {
@@ -73,20 +72,11 @@ async function readVerifiedCache(
   return nothing();
 }
 
-function buildFetchSignal(env?: FetchResourceEnv): AbortSignal {
-  const timeoutMs = env?.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
-  const timeoutSignal = AbortSignal.timeout(timeoutMs);
-  if (!env?.signal) {
-    return timeoutSignal;
-  }
-  return AbortSignal.any([env.signal, timeoutSignal]);
-}
-
 async function writeStream(
   res: Response,
   writable: FileSystemWritableFileStream,
   total: number,
-  onProgress?: (ratio: number) => void,
+  onProgress: (ratio: number) => void,
 ): Promise<void> {
   if (total > MAX_ASSET_BYTES) {
     throw new Error("アセットサイズが許容上限を超えています");
@@ -105,7 +95,7 @@ async function writeStream(
         throw new Error("アセットサイズが許容上限を超えています");
       }
       await writable.write(value);
-      if (onProgress && total > 0) {
+      if (total > 0) {
         onProgress(Math.min(1, loaded / total));
       }
     }
@@ -116,7 +106,7 @@ async function writeStream(
     throw new Error("アセットサイズが許容上限を超えています");
   }
   await writable.write(buf);
-  onProgress?.(1);
+  onProgress(1);
 }
 
 function formatFetchError(fileName: string, err: unknown): Error {
@@ -140,24 +130,19 @@ function hasMoveMethod(handle: FileSystemFileHandle): handle is MovableFileHandl
 async function downloadAndVerify(
   dir: FileSystemDirectoryHandle,
   asset: OcrAssetSpec,
-  onProgress?: (ratio: number) => void,
-  env?: FetchResourceEnv,
+  onProgress: (ratio: number) => void,
+  env: FetchResourceEnv,
 ): Promise<ArrayBuffer> {
   let lastError: unknown;
 
   for (const url of asset.urls) {
-    if (env?.signal?.aborted) {
-      const abortErr = new Error("cancelled");
-      abortErr.name = "AbortError";
-      throw abortErr;
-    }
     const partName = `${asset.file}.part`;
     try {
       assertAllowedUrl(url);
       const res = await fetch(url, {
         mode: "cors",
         credentials: "omit",
-        signal: buildFetchSignal(env),
+        signal: AbortSignal.timeout(env.timeoutMs),
       });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} (${url})`);
@@ -192,11 +177,6 @@ async function downloadAndVerify(
       return buf;
     } catch (err) {
       await dir.removeEntry(partName).catch(() => {});
-      if (env?.signal?.aborted) {
-        const abortErr = new Error("cancelled");
-        abortErr.name = "AbortError";
-        throw abortErr;
-      }
       lastError = err;
     }
   }
@@ -216,8 +196,8 @@ export async function removeOpfsEntry(fileName: string): Promise<void> {
 
 export async function getOpfsBytes(
   asset: OcrAssetSpec,
-  onProgress?: (ratio: number) => void,
-  env?: FetchResourceEnv,
+  onProgress: (ratio: number) => void,
+  env: FetchResourceEnv,
 ): Promise<ArrayBuffer> {
   assertSafeFileName(asset.file);
   const dir = await getCacheDir();
@@ -240,8 +220,8 @@ export async function getOpfsBytes(
 
 export async function getOpfsText(
   asset: OcrAssetSpec,
-  onProgress?: (ratio: number) => void,
-  env?: FetchResourceEnv,
+  onProgress: (ratio: number) => void,
+  env: FetchResourceEnv,
 ): Promise<string> {
   const buf = await getOpfsBytes(asset, onProgress, env);
   return new TextDecoder("utf-8").decode(buf);

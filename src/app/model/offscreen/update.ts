@@ -1,4 +1,13 @@
-import { clampRatio, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import {
+  clampRatio,
+  just,
+  matchKind,
+  Maybe,
+  noCmd,
+  nothing,
+  withCmds,
+  type Transition,
+} from "../../../shared/model";
 import type { OffscreenCmd } from "./cmd";
 import type { OffscreenMsg } from "./msg";
 import type { OffscreenModel } from "./state";
@@ -21,7 +30,7 @@ function handleProgressEmitted(
   const nextStatus = status || "OCR処理中...";
   const clamped = clampRatio(progress);
   if (
-    nextStatus === lastProgressStatus &&
+    Maybe.contains(lastProgressStatus, nextStatus) &&
     clamped > 0 &&
     clamped < 1 &&
     now - lastProgressSentAt < PROGRESS_THROTTLE_MS
@@ -36,7 +45,7 @@ function handleProgressEmitted(
         jobId,
         tabId,
         lastProgressSentAt: now,
-        lastProgressStatus: nextStatus,
+        lastProgressStatus: just(nextStatus),
       },
     },
     [
@@ -44,11 +53,12 @@ function handleProgressEmitted(
         kind: "SendProgressToBg",
         message: {
           target: "background",
-          type: "ocr:progress",
+          kind: "ocr:progress",
           jobId,
           tabId,
           status: nextStatus,
           progress: clamped,
+          thumb: nothing(),
         },
       },
     ],
@@ -68,7 +78,7 @@ export function updateOffscreen(
           jobId,
           tabId,
           lastProgressSentAt: 0,
-          lastProgressStatus: "",
+          lastProgressStatus: nothing(),
         },
       }),
 
@@ -76,7 +86,7 @@ export function updateOffscreen(
       handleProgressEmitted(model, status, progress, now),
 
     ThumbnailReady: ({ jobId, tabId, thumb }) => {
-      if (!thumb || model.cancelledJobIds.includes(jobId)) {
+      if (model.cancelledJobIds.includes(jobId)) {
         return noCmd(model);
       }
       return withCmds(model, [
@@ -84,12 +94,12 @@ export function updateOffscreen(
           kind: "SendProgressToBg",
           message: {
             target: "background",
-            type: "ocr:progress",
+            kind: "ocr:progress",
             jobId,
             tabId,
             status: "レイアウト解析中...",
             progress: 0,
-            thumb,
+            thumb: just(thumb),
           },
         },
       ]);

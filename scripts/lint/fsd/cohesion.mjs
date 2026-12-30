@@ -116,9 +116,6 @@ function countConnectedComponents(fnNames, adj) {
 export function checkModuleCohesion(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    if (rel.endsWith(".css.ts") || rel.endsWith("/index.ts") || rel.endsWith("/index.tsx")) {
-      continue;
-    }
     const { decls, fnNames, importedSymbols } = collectSharedSymbols(program);
     if (fnNames.length < 2) {
       continue;

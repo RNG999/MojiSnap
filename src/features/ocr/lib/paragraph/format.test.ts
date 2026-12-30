@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { just, nothing, type Maybe } from "../../../../shared/model";
 import type { DetectedBox, RecognizedLine } from "../../model/types";
 import { formatRecognizedLines } from "./format";
 
-function makeBox(x1: number, y1: number, x2: number, y2: number, className?: string): DetectedBox {
+function makeBox(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  className: Maybe<string> = nothing(),
+): DetectedBox {
   return {
     x1,
     y1,
@@ -13,7 +20,7 @@ function makeBox(x1: number, y1: number, x2: number, y2: number, className?: str
     cx: (x1 + x2) * 0.5,
     cy: (y1 + y2) * 0.5,
     score: 0.9,
-    ...(className ? { className } : {}),
+    className,
   };
 }
 
@@ -84,7 +91,7 @@ describe("formatRecognizedLines", () => {
   it("preserves breaks on bullets, indents, negative gap, orientation/block/class changes, and dialogue", () => {
     const lines: RecognizedLine[] = [
       {
-        box: makeBox(0, 0, 300, 20, "line_title"),
+        box: makeBox(0, 0, 300, 20, just("line_title")),
         blockId: 0,
         isVertical: false,
         text: "見出し",
@@ -95,7 +102,7 @@ describe("formatRecognizedLines", () => {
       { box: makeBox(0, 34, 300, 54), blockId: 0, isVertical: false, text: "1. 番号箇条書き" },
       { box: makeBox(0, 58, 300, 78), blockId: 0, isVertical: false, text: "・箇条書き" },
       {
-        box: makeBox(0, 82, 300, 102, "line_caption"),
+        box: makeBox(0, 82, 300, 102, just("line_caption")),
         blockId: 0,
         isVertical: false,
         text: "キャプション",

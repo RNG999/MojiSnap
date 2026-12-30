@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { orderLinesXyCut } from "./xycut";
 
@@ -21,11 +22,12 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w * 0.5,
     cy: y1 + h * 0.5,
     score,
+    className: nothing(),
   }));
 
 describe("orderLinesXyCut (PBT)", () => {
-  it("is a strict permutation (never drops or duplicates boxes)", () => {
-    fc.assert(
+  it("is a strict permutation (never drops or duplicates boxes)", async () => {
+    await fc.assert(
       fc.property(
         fc.array(detectedBoxArb, { maxLength: 40 }),
         fc.constantFrom("auto" as const, "h" as const, "v" as const),

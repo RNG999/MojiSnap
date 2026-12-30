@@ -2,7 +2,15 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import { asClipId, just, nothing, type ClipId, type Maybe, type Rect } from "../../../shared/model";
+import {
+  asClipId,
+  asJobId,
+  just,
+  nothing,
+  type ClipId,
+  type Maybe,
+  type Rect,
+} from "../../../shared/model";
 import type { ContentMsg } from "./msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
@@ -11,7 +19,7 @@ const arbClipId: fc.Arbitrary<ClipId> = fc
   .constantFrom("clip-1", "clip-2", "clip-3")
   .map((id) => asClipId(id));
 
-const arbJobId = fc.constantFrom("job-1", "job-2", "job-3");
+const arbJobId = fc.constantFrom("job-1", "job-2", "job-3").map(asJobId);
 
 const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
 
@@ -30,7 +38,7 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
   id: arbClipId,
   text: fc.constantFrom("あいう", "テスト", "OCR結果"),
   createdAt: fc.integer({ min: 1, max: 1_000_000 }),
-  thumb: fc.constant(""),
+  thumb: fc.constant(nothing()),
 });
 
 const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
@@ -42,7 +50,9 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
       text: fc.constantFrom("", "  ", "抽出テキスト"),
       copied: fc.boolean(),
     })
-    .map(({ text, copied }) => just<OcrResultResponse>({ kind: "ok", text, copied, thumb: "" })),
+    .map(({ text, copied }) =>
+      just<OcrResultResponse>({ kind: "ok", text, copied, thumb: nothing() }),
+    ),
 );
 
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
@@ -189,8 +199,8 @@ function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): voi
 }
 
 describe("Content TEA state-machine invariants (subcoalgebra PBT)", () => {
-  it("preserves all panel, overlay, clipboard, toast, and job invariants across arbitrary message sequences", () => {
-    fc.assert(
+  it("preserves all panel, overlay, clipboard, toast, and job invariants across arbitrary message sequences", async () => {
+    await fc.assert(
       fc.property(fc.array(arbContentMsg, { minLength: 1, maxLength: 60 }), (msgs) => {
         msgs.reduce<ContentModel>((model, msg) => {
           const [nextModel] = updateContent(model, msg);

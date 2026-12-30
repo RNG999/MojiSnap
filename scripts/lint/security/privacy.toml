@@ -1,0 +1,15 @@
+# Noninterference: データを外部へ送らない。
+# fetch() のオプションは、"名前" なら任意の値を許可し、"名前=値" ならその値での記述を必須にする
+# （省略時の既定値に頼らない）。
+
+[[allow]]
+what = ["credentials=omit", "mode=cors"]
+reason = "Cookie や認証情報を送らず、CORS を許可した取得元だけから読む"
+
+[[allow]]
+what = ["signal"]
+reason = "中断の合図で、データを送らない"
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["fetch"]
+reason = "モデルなどのアセットをダウンロードする唯一の場所"

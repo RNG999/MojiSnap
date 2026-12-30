@@ -63,14 +63,12 @@ export function setClipboardSearch(model: ContentModel, query: string): ContentT
 }
 
 export function clearClipboardSearch(model: ContentModel): ContentTransition {
-  return withClipboardPanel(model, (panel) =>
-    panel.searchQuery.length === 0
+  return withClipboardPanel(model, (panel) => {
+    const focusedId = reconcileFocusedId(model.clips, "", panel.focusedId);
+    return panel.searchQuery.length === 0 && focusedId.kind === panel.focusedId.kind
       ? noCmd(model)
-      : updateClipboardPanel(model, panel, {
-          searchQuery: "",
-          focusedId: reconcileFocusedId(model.clips, "", panel.focusedId),
-        }),
-  );
+      : updateClipboardPanel(model, panel, { searchQuery: "", focusedId });
+  });
 }
 
 function computeNextFocusIndex(currentIdx: number, length: number, delta: -1 | 1): number {
@@ -87,7 +85,7 @@ function focusClipAndScroll(
 ): ContentTransition {
   const cmds: readonly ContentCmd[] =
     focusedId.kind === "just"
-      ? [{ kind: "BlurClipboardSearch" }, { kind: "ScrollFocusedClipIntoView" }]
+      ? [{ kind: "BlurClipboardSearch" }, { kind: "ScrollFocusedClipIntoView", delayMs: 0 }]
       : [{ kind: "BlurClipboardSearch" }];
   return withCmds({ ...model, panel: { ...panel, focusedId } }, cmds);
 }
@@ -275,9 +273,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
     model.panel.kind === "clipboard"
       ? {
           ...model.panel,
-          focusedId: Maybe.contains(model.panel.focusedId, id)
-            ? nothing<ClipId>()
-            : model.panel.focusedId,
+          focusedId: reconcileFocusedId(nextItems, model.panel.searchQuery, model.panel.focusedId),
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
           previewId: Maybe.contains(model.panel.previewId, id)
@@ -291,7 +287,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
       clips: nextItems,
       panel: nextPanel,
     },
-    [{ kind: "SendRuntimeMessage", message: { type: "clips:delete", id } }],
+    [{ kind: "SendRuntimeMessage", message: { kind: "clips:delete", id } }],
   );
 }
 

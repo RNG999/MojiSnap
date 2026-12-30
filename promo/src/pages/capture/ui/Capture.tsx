@@ -28,6 +28,12 @@ export function CaptureSlide() {
             rect={just(CAPTURE_RECT)}
             onChangeDir={NOOP}
             onOpenClipboard={NOOP}
+            onTogglePanel={NOOP}
+            onPointerDown={NOOP}
+            onPointerMove={NOOP}
+            onPointerUp={NOOP}
+            onPointerCancel={NOOP}
+            onHideGuide={NOOP}
             onClose={NOOP}
           />
           <Cursor

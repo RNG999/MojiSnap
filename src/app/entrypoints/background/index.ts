@@ -1,11 +1,13 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
+import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
-  createId,
-  isOffscreenSender,
-  isOwnExtensionSender,
-  startProgram,
-} from "../../../shared/api";
-import { asJobId, fromUndefined, isValidRect, just, type JobId } from "../../../shared/model";
+  fromMaybe,
+  fromUndefined,
+  isNonEmptyRect,
+  just,
+  matchKind,
+  matchKindWithReply,
+} from "../../../shared/model";
 import { clearClips, deleteClip } from "../../api/background/clip";
 import { createBackgroundInterpreter } from "../../api/background/interpreter";
 import { ensureOffscreenDocument } from "../../api/background/offscreen";
@@ -14,7 +16,14 @@ import { toggleClipboardOnTab, triggerOcrOnTab } from "../../api/background/tab"
 import { sendToOffscreen } from "../../api/channels";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
-import type { BackgroundInboundMsg, ContentToBgMsg, OffscreenToBgMsg } from "../../model/messages";
+import {
+  parseContentToBgMsg,
+  parseOffscreenToBgMsg,
+  type ContentToBgMsg,
+  type ContentToBgResponses,
+  type OffscreenToBgMsg,
+  type OffscreenToBgResponses,
+} from "../../model/messages";
 
 const bgExecutor = createBackgroundInterpreter();
 const bgProgram = startProgram({
@@ -49,15 +58,15 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 function handleCaptureMessage(
-  msg: Extract<ContentToBgMsg, { readonly type: "ocr:capture" }>,
+  msg: Extract<ContentToBgMsg, { readonly kind: "ocr:capture" }>,
   sender: chrome.runtime.MessageSender,
-  sendResponse: (response: OcrResultResponse) => void,
+  sendResponse: (response: ContentToBgResponses["ocr:capture"]) => void,
 ): boolean {
-  if (!isValidRect(msg.rect)) {
+  if (!isNonEmptyRect(msg.rect)) {
     sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
     return false;
   }
-  const jobId: JobId = asJobId(msg.jobId || createId());
+  const { jobId } = msg;
   bgExecutor.registerReply(jobId, sendResponse);
   bgProgram.dispatch({
     kind: "CaptureRequested",
@@ -74,33 +83,31 @@ function handleCaptureMessage(
 function handleProgressMessage(
   msg: OffscreenToBgMsg,
   sender: chrome.runtime.MessageSender,
-  sendResponse: (response: { readonly ok: boolean }) => void,
+  sendResponse: (response: OffscreenToBgResponses["ocr:progress"]) => void,
 ): boolean {
   if (!isOffscreenSender(sender)) {
     return false;
   }
   bgProgram.dispatch({
     kind: "ProgressReported",
-    jobId: asJobId(msg.jobId),
-    tabId: fromUndefined(msg.tabId),
+    jobId: msg.jobId,
+    tabId: just(msg.tabId),
     status: msg.status,
-    progress: typeof msg.progress === "number" ? msg.progress : 0,
-    thumb: msg.thumb ?? "",
+    progress: msg.progress,
+    thumb: msg.thumb,
   });
   sendResponse({ ok: true });
   return false;
 }
 
 function handleCancelMessage(
-  msg: Extract<ContentToBgMsg, { readonly type: "ocr:cancel" }>,
-  sender: chrome.runtime.MessageSender,
-  sendResponse: (response: { readonly ok: boolean; readonly cancelledCount: number }) => void,
+  msg: Extract<ContentToBgMsg, { readonly kind: "ocr:cancel" }>,
+  sendResponse: (response: ContentToBgResponses["ocr:cancel"]) => void,
 ): boolean {
   const beforeActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
   bgProgram.dispatch({
     kind: "CancelRequested",
-    jobId: fromUndefined(msg.jobId ? asJobId(msg.jobId) : undefined),
-    senderTabId: fromUndefined(sender.tab?.id),
+    jobId: msg.jobId,
   });
   const afterActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
   sendResponse({ ok: true, cancelledCount: Math.max(0, beforeActive - afterActive) });
@@ -112,47 +119,46 @@ function handleContentMessage(
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: unknown) => void,
 ): boolean {
-  if (msg.type === "ocr:warm") {
-    void ensureOffscreenDocument()
-      .then(() => sendToOffscreen({ target: "offscreen", type: "ocr:warm" }))
-      .catch(() => {});
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === "clipboard:write") {
-    void ensureOffscreenDocument()
-      .then(() => sendToOffscreen({ target: "offscreen", type: "clipboard:write", text: msg.text }))
-      .then((res) => sendResponse(res ?? { ok: false }))
-      .catch((err: unknown) =>
-        sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }),
-      );
-    return true;
-  }
-  if (msg.type === "clips:delete") {
-    void deleteClip(msg.id);
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === "clips:clear") {
-    void clearClips();
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === "ocr:cancel") {
-    return handleCancelMessage(msg, sender, sendResponse);
-  }
-  if (msg.type === "ocr:capture") {
-    return handleCaptureMessage(msg, sender, sendResponse);
-  }
-  return false;
+  return matchKindWithReply<ContentToBgMsg, ContentToBgResponses, boolean>(msg, sendResponse, {
+    "ocr:warm": (_warm, reply) => {
+      void ensureOffscreenDocument()
+        .then(() => sendToOffscreen({ target: "offscreen", kind: "ocr:warm" }))
+        .catch(() => {});
+      reply({ ok: true });
+      return false;
+    },
+    "clipboard:write": ({ text }, reply) => {
+      void ensureOffscreenDocument()
+        .then(() => sendToOffscreen({ target: "offscreen", kind: "clipboard:write", text }))
+        .then((res) => reply(fromMaybe({ ok: false }, res)))
+        .catch(() => reply({ ok: false }));
+      return true;
+    },
+    "clips:delete": ({ id }, reply) => {
+      void deleteClip(id);
+      reply({ ok: true });
+      return false;
+    },
+    "clips:clear": (_clear, reply) => {
+      void clearClips();
+      reply({ ok: true });
+      return false;
+    },
+    "ocr:cancel": (cancel, reply) => handleCancelMessage(cancel, reply),
+    "ocr:capture": (capture, reply) => handleCaptureMessage(capture, sender, reply),
+  });
 }
 
-chrome.runtime.onMessage.addListener((msg: BackgroundInboundMsg, sender, sendResponse) => {
-  if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
+chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
+  if (!isOwnExtensionSender(sender)) {
     return false;
   }
-  if ("target" in msg) {
-    return msg.target === "background" ? handleProgressMessage(msg, sender, sendResponse) : false;
-  }
-  return handleContentMessage(msg, sender, sendResponse);
+  return matchKind(parseOffscreenToBgMsg(raw), {
+    just: ({ value }) => handleProgressMessage(value, sender, sendResponse),
+    nothing: () =>
+      matchKind(parseContentToBgMsg(raw), {
+        just: ({ value }) => handleContentMessage(value, sender, sendResponse),
+        nothing: () => false,
+      }),
+  });
 });

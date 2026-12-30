@@ -125,20 +125,20 @@ export function extractInputHW(
 async function createSessionWithSelfHeal(
   asset: OcrAssetSpec,
   label: string,
-  onProgress?: ProgressCb,
-  env?: FetchResourceEnv,
+  onProgress: ProgressCb,
+  env: FetchResourceEnv,
 ): Promise<OrtSession> {
   const loadBytes = (): Promise<ArrayBuffer> =>
     getOpfsBytes(
       asset,
       (p) => {
-        onProgress?.(`${label}を取得中...`, p);
+        onProgress(`${label}を取得中...`, p);
       },
       env,
     );
 
   const bytes = await loadBytes();
-  onProgress?.(`${label}を初期化中...`, 0);
+  onProgress(`${label}を初期化中...`, 0);
   try {
     return await ort.InferenceSession.create(new Uint8Array(bytes), {
       executionProviders: ["wasm"],
@@ -147,7 +147,7 @@ async function createSessionWithSelfHeal(
   } catch {
     await removeOpfsEntry(asset.file);
     const freshBytes = await loadBytes();
-    onProgress?.(`${label}を再初期化中...`, 0);
+    onProgress(`${label}を再初期化中...`, 0);
     return await ort.InferenceSession.create(new Uint8Array(freshBytes), {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
@@ -158,8 +158,8 @@ async function createSessionWithSelfHeal(
 export async function getSession(
   key: ModelKey,
   label: string,
-  onProgress?: ProgressCb,
-  env?: FetchResourceEnv,
+  onProgress: ProgressCb,
+  env: FetchResourceEnv,
 ): Promise<OrtSession> {
   const cached = sessions.get(key);
   if (cached) {

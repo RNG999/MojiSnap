@@ -34,6 +34,30 @@ jobs:
           advanced-security: false
           persona: pedantic
 
+  version:
+    name: Version Bump
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Check that the version is newer than the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/release/version.mjs check "origin/${BASE_REF}"
+
   static:
     name: Static Checks
     runs-on: ubuntu-latest
@@ -127,6 +151,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.zip.outputs.version }}
+      zip: ${{ steps.zip.outputs.zip }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -145,11 +172,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build production bundle
-        run: pnpm run build
+      # Builds dist/, checks it, and zips it as mojisnap-<version>.zip.
+      - name: Build, check and zip the release bundle
+        id: zip
+        run: |
+          pnpm run release:zip
+          version="$(node -p "require('./package.json').version")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "zip=mojisnap-${version}.zip" >> "$GITHUB_OUTPUT"
 
-      - name: Check release bundle
-        run: pnpm run check:release
+      # archive: false uploads the zip itself, so the download is the installable file.
+      - name: Upload the release zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.zip.outputs.zip }}
+          archive: false
+          if-no-files-found: error
 
       - name: Install Japanese fonts
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
@@ -190,3 +228,34 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm run test:mutation -- "origin/${BASE_REF}"
+
+  release:
+    name: GitHub Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [workflow-lint, static, test, fuzz, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - name: Download the release zip
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.e2e.outputs.zip }}
+
+      # Every pull request bumps the version, so a merge is a new release. A push that keeps the
+      # version (a dependency update) finds its release already there and changes nothing.
+      - name: Create the release unless this version has one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.e2e.outputs.version }}
+          ZIP: ${{ needs.e2e.outputs.zip }}
+          TARGET: ${{ github.sha }}
+        run: |
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; nothing to do."
+            exit 0
+          fi
+          test -f "${ZIP}"
+          gh release create "${TAG}" "${ZIP}" --target "${TARGET}" --title "${TAG}" --generate-notes

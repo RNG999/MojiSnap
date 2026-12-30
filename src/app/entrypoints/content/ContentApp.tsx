@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { just, matchKind, nothing } from "../../../shared/model";
+import { asJobId, just, matchKind, nothing } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
@@ -98,7 +98,7 @@ export function ContentApp(props: ContentAppProps) {
       <ToastStack
         items={model.toasts}
         hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
-        onCancel={(jobId) => dispatch({ kind: "CancelJob", jobId })}
+        onCancel={(toastId) => dispatch({ kind: "CancelJob", jobId: asJobId(toastId) })}
         onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
       />
     </div>

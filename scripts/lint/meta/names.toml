@@ -1,0 +1,14 @@
+# ルールが使う名前のうち、src・JavaScript の構文・型定義のどこにも見つからないもの。
+# 見つかるようになった名前と、どのルールも使わなくなった名前はエラーになる。
+
+[[allow]]
+what = ["Block"]
+reason = "oxc-parser がコメントにつける種類名（AST のノード型ではないので型定義に現れない）"
+
+[[allow]]
+what = ["WebSocketStream", "fetchLater", "webkitRTCPeerConnection"]
+reason = "型定義にない実在の Web API（送信経路として禁止している）"
+
+[[allow]]
+what = ["tests"]
+reason = "作ってはいけないトップレベルのディレクトリ名（テストは実装の隣に置く）"

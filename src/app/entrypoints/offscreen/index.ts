@@ -2,18 +2,24 @@ import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
-  asJobId,
-  isValidRect,
+  isNonEmptyRect,
+  matchKind,
+  matchKindWithReply,
   maybe,
+  nothing,
   toNonEmptyText,
   type CaptureScale,
   type JobId,
-  type Rect,
+  type NonEmptyRect,
 } from "../../../shared/model";
 import { sendOffscreenToBg } from "../../api/channels";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
 import { copyInOffscreen } from "../../api/offscreen/clipboard";
-import type { BgToOffscreenMsg } from "../../model/messages";
+import {
+  parseBgToOffscreenMsg,
+  type BgToOffscreenMsg,
+  type BgToOffscreenResponses,
+} from "../../model/messages";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";
 
@@ -38,7 +44,7 @@ function isJobCancelled(jobId: JobId): boolean {
 async function runOcrJob(params: {
   readonly jobId: JobId;
   readonly dataUrl: string;
-  readonly rect: Rect;
+  readonly rect: NonEmptyRect;
   readonly scale: CaptureScale;
   readonly dir: DirMode;
   readonly tabId: number;
@@ -56,8 +62,8 @@ async function runOcrJob(params: {
       return { kind: "cancelled" };
     }
     const thumb = createThumbnailDataUrl(canvas);
-    if (thumb) {
-      offscreenProgram.dispatch({ kind: "ThumbnailReady", jobId, tabId, thumb });
+    if (thumb.kind === "just") {
+      offscreenProgram.dispatch({ kind: "ThumbnailReady", jobId, tabId, thumb: thumb.value });
     }
     const text = await recognizeNdlOcr(
       canvas,
@@ -70,7 +76,7 @@ async function runOcrJob(params: {
       return { kind: "cancelled" };
     }
     return maybe<string, OcrResultResponse>(
-      { kind: "ok", text: "", copied: false, thumb: "" },
+      { kind: "ok", text: "", copied: false, thumb: nothing() },
       (nonEmpty) => ({
         kind: "ok",
         text: nonEmpty,
@@ -89,38 +95,15 @@ async function runOcrJob(params: {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: BgToOffscreenMsg, sender, sendResponse) => {
-  if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
-    return false;
-  }
-  if (msg.target !== "offscreen") {
-    return false;
-  }
-
-  if (msg.type === "ocr:cancel") {
-    offscreenProgram.dispatch({ kind: "CancelReceived", jobId: asJobId(msg.jobId) });
-    sendResponse({ ok: true });
-    return false;
-  }
-
-  if (msg.type === "ocr:warm") {
-    void warmNdlOcr().catch(() => {});
-    sendResponse({ ok: true });
-    return false;
-  }
-
-  if (msg.type === "clipboard:write") {
-    sendResponse({ ok: copyInOffscreen(msg.text) });
-    return false;
-  }
-
-  if (msg.type !== "ocr:run") {
-    return false;
-  }
+function handleRunMessage(
+  msg: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>,
+  sendResponse: (response: BgToOffscreenResponses["ocr:run"]) => void,
+): boolean {
+  const { rect } = msg;
   if (
     !msg.dataUrl.startsWith("data:image/png;base64,") ||
     msg.dataUrl.length > MAX_DATA_URL_LENGTH ||
-    !isValidRect(msg.rect)
+    !isNonEmptyRect(rect)
   ) {
     sendResponse({
       kind: "error",
@@ -130,7 +113,7 @@ chrome.runtime.onMessage.addListener((msg: BgToOffscreenMsg, sender, sendRespons
   }
 
   const next = jobQueue
-    .then(() => runOcrJob({ ...msg, jobId: asJobId(msg.jobId) }))
+    .then(() => runOcrJob({ ...msg, rect }))
     .catch((err: unknown): OcrResultResponse => ({
       kind: "error",
       error: err instanceof Error ? err.message : String(err),
@@ -138,4 +121,34 @@ chrome.runtime.onMessage.addListener((msg: BgToOffscreenMsg, sender, sendRespons
   jobQueue = next;
   void next.then(sendResponse);
   return true;
+}
+
+function handleMessage(msg: BgToOffscreenMsg, sendResponse: (response: unknown) => void): boolean {
+  return matchKindWithReply<BgToOffscreenMsg, BgToOffscreenResponses, boolean>(msg, sendResponse, {
+    "ocr:cancel": ({ jobId }, reply) => {
+      offscreenProgram.dispatch({ kind: "CancelReceived", jobId });
+      reply({ ok: true });
+      return false;
+    },
+    "ocr:warm": (_warm, reply) => {
+      void warmNdlOcr().catch(() => {});
+      reply({ ok: true });
+      return false;
+    },
+    "clipboard:write": ({ text }, reply) => {
+      reply({ ok: copyInOffscreen(text) });
+      return false;
+    },
+    "ocr:run": (run, reply) => handleRunMessage(run, reply),
+  });
+}
+
+chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
+  if (!isOwnExtensionSender(sender)) {
+    return false;
+  }
+  return matchKind(parseBgToOffscreenMsg(raw), {
+    just: ({ value }) => handleMessage(value, sendResponse),
+    nothing: () => false,
+  });
 });

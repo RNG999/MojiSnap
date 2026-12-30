@@ -1,6 +1,16 @@
-# Maybe 変換プリミティブのみ '| undefined' を許可
+# '| undefined' と '?:' を書いてよいファイル。
 
-[exceptions]
-paths = [
-  "src/shared/model/maybe.ts", # fromUndefined 変換プリミティブ
-]
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["?:"]
+reason = "二重起動を防ぐ目印を window に足す宣言（初回は存在しない）"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["?:"]
+reason = "ONNX Runtime が返すオブジェクトの形（版によって持たない項目があり、読むときに確かめる）"
+
+[[exceptions]]
+files = ["src/shared/model/maybe.ts"]
+what = ["| undefined"]
+reason = "undefined を Maybe に変換する関数（fromUndefined）の引数"

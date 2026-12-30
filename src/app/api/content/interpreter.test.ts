@@ -8,11 +8,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const NO_DOM = { focusSearch: () => {}, blurActive: () => {}, scrollFocusedIntoView: () => {} };
+
 describe("createContentInterpreter (Handler boundary)", () => {
   it("schedules and cancels toast fade/remove timers cleanly", () => {
     vi.useFakeTimers();
     const dispatched: ContentMsg[] = [];
-    const interpreter = createContentInterpreter();
+    const interpreter = createContentInterpreter(NO_DOM);
 
     interpreter.ScheduleToastFade({ kind: "ScheduleToastFade", id: "t1", delayMs: 200 }, (m) =>
       dispatched.push(m),
@@ -37,7 +39,7 @@ describe("createContentInterpreter (Handler boundary)", () => {
   it("dispatches DeleteClipCommitted after ScheduleDeleteClip delay", () => {
     vi.useFakeTimers();
     const dispatched: ContentMsg[] = [];
-    const interpreter = createContentInterpreter();
+    const interpreter = createContentInterpreter(NO_DOM);
     const id = asClipId("clip-1");
 
     interpreter.ScheduleDeleteClip({ kind: "ScheduleDeleteClip", id, delayMs: 140 }, (m) =>
@@ -59,7 +61,10 @@ describe("createContentInterpreter (Handler boundary)", () => {
 
     interpreter.FocusClipboardSearch({ kind: "FocusClipboardSearch" }, () => {});
     interpreter.BlurClipboardSearch({ kind: "BlurClipboardSearch" }, () => {});
-    interpreter.ScrollFocusedClipIntoView({ kind: "ScrollFocusedClipIntoView" }, () => {});
+    interpreter.ScrollFocusedClipIntoView(
+      { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
+      () => {},
+    );
     expect(focusSearch).toHaveBeenCalledTimes(1);
     expect(blurActive).toHaveBeenCalledTimes(1);
     expect(scrollFocusedIntoView).toHaveBeenCalledTimes(1);

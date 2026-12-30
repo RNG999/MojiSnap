@@ -1,19 +1,50 @@
-# chrome.* / ort.* / navigator.storage / fetch() を直接扱う副作用境界のみ許可
+# chrome.* / ort.* / navigator.storage / fetch() を直接使ってよいファイル。
 
-[exceptions]
-paths = [
-  "src/shared/api/chrome/runtime.ts",
-  "src/shared/api/chrome/storage.ts",
-  "src/shared/api/clipboard/copy.ts",
-  "src/features/ocr/api/cache/opfs.ts",
-  "src/features/ocr/api/ort/session.ts",
+[[exceptions]]
+files = [
   "src/app/api/background/clip.ts",
   "src/app/api/background/interpreter.ts",
   "src/app/api/background/offscreen.ts",
   "src/app/api/background/session.ts",
   "src/app/api/background/tab.ts",
+]
+what = ["chrome"]
+reason = "background の副作用（保存、撮影、offscreen 文書、タブとのメッセージ）を実行する"
+
+[[exceptions]]
+files = [
   "src/app/api/channels.ts",
+  "src/shared/api/chrome/runtime.ts",
+  "src/shared/api/chrome/storage.ts",
+]
+what = ["chrome"]
+reason = "chrome API を型付きの関数で包む"
+
+[[exceptions]]
+files = [
   "src/app/entrypoints/background/index.ts",
   "src/app/entrypoints/content/index.tsx",
   "src/app/entrypoints/offscreen/index.ts",
 ]
+what = ["chrome"]
+reason = "拡張機能のイベントとメッセージを購読する"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["chrome"]
+reason = "同梱した WASM の URL を得る"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["fetch"]
+reason = "モデルなどのアセットをダウンロードする"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["navigator.storage"]
+reason = "ダウンロードしたアセットを OPFS に保存する"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["ort"]
+reason = "ONNX Runtime の設定と、推論セッションの生成"

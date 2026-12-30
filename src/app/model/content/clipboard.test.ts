@@ -32,9 +32,9 @@ const c2 = asClipId("clip-2");
 const c3 = asClipId("clip-3");
 
 const items: readonly ClipItem[] = [
-  { id: c1, text: "最初のテキスト", thumb: "", createdAt: 100 },
-  { id: c2, text: "次のテキスト", thumb: "", createdAt: 200 },
-  { id: c3, text: "", thumb: "", createdAt: 300 },
+  { id: c1, text: "最初のテキスト", thumb: nothing(), createdAt: 100 },
+  { id: c2, text: "次のテキスト", thumb: nothing(), createdAt: 200 },
+  { id: c3, text: "", thumb: nothing(), createdAt: 300 },
 ];
 
 const openClipboardModel: ContentModel = {
@@ -124,7 +124,7 @@ describe("content clipboard transitions", () => {
     expect(m3.panel.kind === "clipboard" && m3.panel.selectedIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.previewId).toEqual(nothing());
     expect(commitCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { type: "clips:delete", id: c1 } },
+      { kind: "SendRuntimeMessage", message: { kind: "clips:delete", id: c1 } },
     ]);
 
     // Preserves unrelated previewId on commitDeleteClip
@@ -138,7 +138,7 @@ describe("content clipboard transitions", () => {
     expect(mClosedDel.clips.map((c) => c.id)).toEqual([c2, c3]);
     expect(mClosedDel.panel.kind).toBe("closed");
     expect(closedCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { type: "clips:delete", id: c1 } },
+      { kind: "SendRuntimeMessage", message: { kind: "clips:delete", id: c1 } },
     ]);
   });
 
@@ -155,13 +155,21 @@ describe("content clipboard transitions", () => {
     expect(clearClipboardSearch(mCleared)[0]).toBe(mCleared);
   });
 
+  it("drops focus on a clip that no longer exists when clearing an empty search or deleting another clip", () => {
+    const [mStale] = focusClipboardItem(openClipboardModel, asClipId("clip-gone"));
+    const [mCleared] = clearClipboardSearch(mStale);
+    expect(mCleared.panel.kind === "clipboard" && mCleared.panel.focusedId).toEqual(nothing());
+    const [mDeleted] = commitDeleteClip(mStale, c1);
+    expect(mDeleted.panel.kind === "clipboard" && mDeleted.panel.focusedId).toEqual(nothing());
+  });
+
   it("moves focus with ↑/↓ from newest (bottom), confirms search with Enter, and reconciles on search/delete", () => {
     // From nothing(), both ↓ and ↑ start at newest (bottom-most: c3) and blur/scroll
     const [mInitDown, downCmds] = moveClipboardFocus(openClipboardModel, 1);
     expect(mInitDown.panel.kind === "clipboard" && mInitDown.panel.focusedId).toEqual(just(c3));
     expect(downCmds).toEqual([
       { kind: "BlurClipboardSearch" },
-      { kind: "ScrollFocusedClipIntoView" },
+      { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
     ]);
     const [mInitUp] = moveClipboardFocus(openClipboardModel, -1);
     expect(mInitUp.panel.kind === "clipboard" && mInitUp.panel.focusedId).toEqual(just(c3));
@@ -198,7 +206,7 @@ describe("content clipboard transitions", () => {
     expect(mConfirmed.panel.kind === "clipboard" && mConfirmed.panel.focusedId).toEqual(just(c1));
     expect(confirmCmds).toEqual([
       { kind: "BlurClipboardSearch" },
-      { kind: "ScrollFocusedClipIntoView" },
+      { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
     ]);
 
     // Focus item directly via row click blurs search and sets focusedId

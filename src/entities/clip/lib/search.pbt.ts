@@ -1,11 +1,10 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asClipId } from "../../../shared/model";
+import { asClipId, nothing } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
   filterClips,
   findMatchSpans,
-  matchesSearchQuery,
   mergeSpans,
   normalizeSearchUnit,
   sliceHighlightSegments,
@@ -55,7 +54,7 @@ const arbClip = fc
   .map((r): ClipItem => ({
     id: asClipId(r.id),
     text: r.text,
-    thumb: "",
+    thumb: nothing(),
     createdAt: r.createdAt,
   }));
 
@@ -67,8 +66,8 @@ const joinSpans = (a: readonly TextSpan[], b: readonly TextSpan[]): readonly Tex
   mergeSpans([...a, ...b]);
 
 describe("clip search algebraic laws (PBT)", () => {
-  it("normalizeSearchUnit is idempotent across NFKC, kana, combining marks, and astral chars", () => {
-    fc.assert(
+  it("normalizeSearchUnit is idempotent across NFKC, kana, combining marks, and astral chars", async () => {
+    await fc.assert(
       fc.property(arbUnicodeText, (text) => {
         const once = normalizeSearchUnit(text);
         expect(normalizeSearchUnit(once)).toBe(once);
@@ -76,8 +75,8 @@ describe("clip search algebraic laws (PBT)", () => {
     );
   });
 
-  it("Poset adjunction (Galois connection): identity, exact join-to-meet ext(T1 ∪ T2) = ext(T1) ∩ ext(T2), commutativity, idempotence, subsequence", () => {
-    fc.assert(
+  it("Poset adjunction (Galois connection): identity, exact join-to-meet ext(T1 ∪ T2) = ext(T1) ∩ ext(T2), commutativity, idempotence, subsequence", async () => {
+    await fc.assert(
       fc.property(fc.array(arbClip, { maxLength: 20 }), arbToken, arbToken, (clips, t1, t2) => {
         // Identity: empty / whitespace query preserves all items
         expect(filterClips(clips, "")).toEqual(clips);
@@ -111,9 +110,9 @@ describe("clip search algebraic laws (PBT)", () => {
     );
   });
 
-  it("mergeSpans forms a bounded join-semilattice (identity, associativity, commutativity, idempotence)", () => {
+  it("mergeSpans forms a bounded join-semilattice (identity, associativity, commutativity, idempotence)", async () => {
     const arbSpans = fc.array(arbSpan, { maxLength: 8 });
-    fc.assert(
+    await fc.assert(
       fc.property(arbSpans, arbSpans, arbSpans, (a, b, c) => {
         const ma = mergeSpans(a);
         // Identity: A ⊔ ∅ = A = ∅ ⊔ A
@@ -138,8 +137,8 @@ describe("clip search algebraic laws (PBT)", () => {
     );
   });
 
-  it("Partition Law & Match Equivalence across full Unicode (NFKC expansion, NFD, astral surrogate pairs)", () => {
-    fc.assert(
+  it("Partition Law & Match Equivalence across full Unicode (NFKC expansion, NFD, astral surrogate pairs)", async () => {
+    await fc.assert(
       fc.property(arbUnicodeText, arbToken, (text, query) => {
         const spans = findMatchSpans(text, query);
         const segments = sliceHighlightSegments(text, spans);
@@ -160,7 +159,8 @@ describe("clip search algebraic laws (PBT)", () => {
 
         const hasTokens = tokenizeSearchQuery(query).length > 0;
         if (hasTokens) {
-          expect(matchesSearchQuery(text, query)).toBe(spans.length > 0);
+          const probe = { id: asClipId("probe"), text, thumb: nothing(), createdAt: 0 };
+          expect(filterClips([probe], query).length === 1).toBe(spans.length > 0);
           expect(segments.some((s) => s.matched)).toBe(spans.length > 0);
         } else {
           expect(spans).toEqual([]);
