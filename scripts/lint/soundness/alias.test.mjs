@@ -4,7 +4,7 @@ import { checkNoAliases } from "./alias.mjs";
 
 const check = (code) => checkNoAliases([parseModule("src/features/x/api/a.ts", code)]);
 
-describe("fsd/alias.mjs", () => {
+describe("soundness/alias.mjs", () => {
   it("rejects every way of giving a binding a second name across modules", () => {
     for (const [code, expected] of [
       [

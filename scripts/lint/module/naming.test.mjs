@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ROOT_DIR } from "../shared/files.mjs";
 import { checkNaming } from "./naming.mjs";
 
-describe("fsd/naming.mjs", () => {
+describe("module/naming.mjs", () => {
   it("rejects underscores and vague names (helper/util/common), allows clear names", () => {
     const errs = checkNaming([
       path.join(ROOT_DIR, "src/shared/lib/bad_name.ts"),

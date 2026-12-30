@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
 import { checkModuleCohesion } from "./cohesion.mjs";
 
-describe("fsd/cohesion.mjs", () => {
+describe("module/cohesion.mjs", () => {
   it("detects LCOM4 > 1 disconnected function groups, passes cohesive modules", () => {
     const low = parseModule(
       "src/shared/lib/bag.ts",

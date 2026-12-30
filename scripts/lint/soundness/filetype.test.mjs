@@ -5,7 +5,7 @@ import { checkSourceFileTypes } from "./filetype.mjs";
 
 const at = (name) => path.join(ROOT_DIR, "src/shared/lib", name);
 
-describe("fsd/filetype.mjs", () => {
+describe("soundness/filetype.mjs", () => {
   it("rejects every file the other rules would not parse", () => {
     const bad = ["a.mts", "a.cts", "a.js", "a.mjs", "a.jsx", "a.json", "linked-dir"];
     expect(checkSourceFileTypes(bad.map(at))).toHaveLength(bad.length);

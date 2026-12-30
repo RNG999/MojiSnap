@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
 import { checkReachableModules } from "./deadcode.mjs";
 
-describe("fsd/deadcode.mjs", () => {
+describe("module/deadcode.mjs", () => {
   it("detects unreachable modules (even through barrels) and unused exported values", () => {
     const entry = parseModule(
       "src/app/entrypoints/main.ts",
