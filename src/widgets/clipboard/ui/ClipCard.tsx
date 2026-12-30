@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { Check, Copy, Eye, Trash2 } from "lucide-react";
-import { formatSnippetParts, type ClipItem } from "../../../entities/clip";
+import { formatSnippetParts, type ClipItem, type SnippetParts } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
-import type { ClipId } from "../../../shared/model";
+import { fromNonEmpty, matchKind, maybe, type ClipId } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -14,6 +15,7 @@ interface ClipCardProps {
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
   readonly onToggleSelect: (id: ClipId) => void;
+  readonly onFocus: (id: ClipId) => void;
   readonly onTogglePreview: (id: ClipId) => void;
   readonly onCopy: (item: ClipItem) => void;
   readonly onDelete: (id: ClipId) => void;
@@ -82,6 +84,19 @@ function ClipCardActions({
   );
 }
 
+function renderSnippet(snippet: SnippetParts): ReactNode {
+  return matchKind<SnippetParts, ReactNode>(snippet, {
+    full: ({ text }) => <span className={styles.snipHead}>{text}</span>,
+    truncated: ({ head, tail }) => (
+      <>
+        <span className={styles.snipHead}>{head}</span>
+        <span className={styles.snipDots}>…</span>
+        <span className={styles.snipTail}>{tail}</span>
+      </>
+    ),
+  });
+}
+
 export function ClipCard({
   item,
   now,
@@ -91,13 +106,15 @@ export function ClipCard({
   isRemoving,
   isCopied,
   onToggleSelect,
+  onFocus,
   onTogglePreview,
   onCopy,
   onDelete,
   onZoom,
 }: ClipCardProps) {
   const isSelected = order > 0;
-  const { head, tail, truncated } = formatSnippetParts(item.text);
+  const snippet = formatSnippetParts(item.text);
+  const thumb = fromNonEmpty(item.thumb);
 
   const cardClass = [
     styles.item,
@@ -113,9 +130,10 @@ export function ClipCard({
       <div
         role="button"
         tabIndex={0}
-        aria-label="クリップをプレビュー"
+        aria-label="クリップにフォーカス"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => onTogglePreview(item.id)}
+        onClick={() => onFocus(item.id)}
+        onDoubleClick={() => onTogglePreview(item.id)}
         onKeyDown={(e) => {
           if (e.key === " ") {
             e.preventDefault();
@@ -142,8 +160,12 @@ export function ClipCard({
           {isSelected ? order : ""}
         </Button>
 
-        {item.thumb && (
-          <Thumbnail src={item.thumb} stopPropagation onZoom={onZoom} className={styles.thumb} />
+        {maybe(
+          undefined,
+          (src) => (
+            <Thumbnail src={src} stopPropagation onZoom={onZoom} className={styles.thumb} />
+          ),
+          thumb,
         )}
 
         <div className={styles.itemBody}>
@@ -152,13 +174,7 @@ export function ClipCard({
               isFocused || isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip
             }
           >
-            <span className={styles.snipHead}>{head}</span>
-            {truncated && (
-              <>
-                <span className={styles.snipDots}>…</span>
-                <span className={styles.snipTail}>{tail}</span>
-              </>
-            )}
+            {renderSnippet(snippet)}
           </div>
           <div className={styles.itemMeta}>
             {item.text.length}文字 · {formatRelativeTime(item.createdAt, now)}

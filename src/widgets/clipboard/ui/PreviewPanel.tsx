@@ -1,5 +1,12 @@
+import type { ReactNode } from "react";
 import { Check, Copy, X } from "lucide-react";
-import { findMatchSpans, sliceHighlightSegments, type ClipItem } from "../../../entities/clip";
+import {
+  findMatchSpans,
+  sliceHighlightSegments,
+  type ClipItem,
+  type HighlightSegment,
+} from "../../../entities/clip";
+import { fromNonEmpty, just, maybe, nothing, type Maybe } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
@@ -21,8 +28,9 @@ export function PreviewPanel({
   onClose,
 }: PreviewPanelProps) {
   const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
-  const segments =
-    matchSpans.length > 0 ? sliceHighlightSegments(item.text, matchSpans) : undefined;
+  const segments: Maybe<readonly HighlightSegment[]> =
+    matchSpans.length > 0 ? just(sliceHighlightSegments(item.text, matchSpans)) : nothing();
+  const thumb = fromNonEmpty(item.thumb);
 
   return (
     <div className={styles.previewPanel}>
@@ -56,10 +64,18 @@ export function PreviewPanel({
       </div>
 
       <div className={styles.previewBody}>
-        {item.thumb && <Thumbnail src={item.thumb} onZoom={onZoom} className={styles.previewImg} />}
+        {maybe(
+          undefined,
+          (src) => (
+            <Thumbnail src={src} onZoom={onZoom} className={styles.previewImg} />
+          ),
+          thumb,
+        )}
         <div className={styles.fullText}>
-          {segments
-            ? segments.map((seg, idx) =>
+          {maybe<readonly HighlightSegment[], ReactNode>(
+            item.text,
+            (segs) =>
+              segs.map((seg, idx) =>
                 seg.matched ? (
                   <mark key={idx} className={styles.highlight}>
                     {seg.text}
@@ -67,8 +83,9 @@ export function PreviewPanel({
                 ) : (
                   <span key={idx}>{seg.text}</span>
                 ),
-              )
-            : item.text}
+              ),
+            segments,
+          )}
         </div>
       </div>
     </div>

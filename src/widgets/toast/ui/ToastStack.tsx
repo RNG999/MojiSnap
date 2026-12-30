@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
-import { matchKind, type ToastItem } from "../../../shared/model";
-import { Button, Icon, ProgressRing, vars } from "../../../shared/ui";
+import {
+  fromNonEmpty,
+  matchKind,
+  maybe,
+  nothing,
+  type Maybe,
+  type ToastItem,
+} from "../../../shared/model";
+import { Button, Icon, ProgressRing, vars, when } from "../../../shared/ui";
 import * as styles from "./ToastStack.css";
 
 interface ToastStackProps {
@@ -52,15 +59,37 @@ function renderToastIcon(item: ToastItem): ReactNode {
   });
 }
 
-function resolveMetaText(item: ToastItem): string {
-  return matchKind(item, {
+function resolveMetaText(item: ToastItem): Maybe<string> {
+  return matchKind<ToastItem, Maybe<string>>(item, {
     progress: ({ progress, meta }) => {
       const pct = Math.round(progress * 100);
-      return meta || (pct > 0 ? `${pct}%` : "");
+      return fromNonEmpty(meta || (pct > 0 ? `${pct}%` : ""));
     },
-    ok: ({ meta }) => meta,
-    cancel: () => "",
-    error: () => "",
+    ok: ({ meta }) => fromNonEmpty(meta),
+    cancel: () => nothing(),
+    error: () => nothing(),
+  });
+}
+
+function renderCancelButton(item: ToastItem, onCancel: (id: string) => void): ReactNode {
+  return matchKind<ToastItem, ReactNode>(item, {
+    progress: ({ id, cancellable }) =>
+      when(cancellable, () => (
+        <Button
+          title="このOCRをキャンセル"
+          aria-label="キャンセル"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCancel(id);
+          }}
+          className={styles.cancelBtn}
+        >
+          <Icon icon={X} size={14} />
+        </Button>
+      )),
+    ok: () => undefined,
+    cancel: () => undefined,
+    error: () => undefined,
   });
 }
 
@@ -97,20 +126,14 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
           >
             <span className={styles.iconSlot}>{renderToastIcon(item)}</span>
             <span className={styles.msg}>{item.message}</span>
-            {metaText && <span className={styles.meta}>{metaText}</span>}
-            {item.kind === "progress" && item.cancellable && (
-              <Button
-                title="このOCRをキャンセル"
-                aria-label="キャンセル"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCancel(item.id);
-                }}
-                className={styles.cancelBtn}
-              >
-                <Icon icon={X} size={14} />
-              </Button>
+            {maybe(
+              undefined,
+              (text) => (
+                <span className={styles.meta}>{text}</span>
+              ),
+              metaText,
             )}
+            {renderCancelButton(item, onCancel)}
           </div>
         );
       })}

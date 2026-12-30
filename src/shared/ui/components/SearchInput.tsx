@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { Search, X } from "lucide-react";
+import { when } from "../render";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import * as styles from "./SearchInput.css";
@@ -15,12 +17,40 @@ export interface SearchInputProps {
   readonly onClear: () => void;
 }
 
+function renderTrailingAction(
+  value: string,
+  shortcutHint: string,
+  clearLabel: string,
+  onClear: () => void,
+): ReactNode {
+  if (value.length > 0) {
+    return (
+      <Button
+        aria-label={clearLabel}
+        title={`${clearLabel} (Esc)`}
+        onClick={onClear}
+        className={styles.clearBtn}
+      >
+        <Icon icon={X} size={13} />
+      </Button>
+    );
+  }
+  if (shortcutHint.length > 0) {
+    return (
+      <kbd className={styles.shortcut} aria-hidden="true">
+        {shortcutHint}
+      </kbd>
+    );
+  }
+  return undefined;
+}
+
 export function SearchInput({
   "aria-label": ariaLabel,
   value,
   placeholder,
-  shortcutHint,
-  matchCountLabel,
+  shortcutHint = "",
+  matchCountLabel = "",
   clearLabel = "検索をクリア",
   className,
   onChange,
@@ -41,22 +71,10 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         className={styles.input}
       />
-      {matchCountLabel && <span className={styles.matchCount}>{matchCountLabel}</span>}
-      {shortcutHint && value.length === 0 && (
-        <kbd className={styles.shortcut} aria-hidden="true">
-          {shortcutHint}
-        </kbd>
-      )}
-      {value.length > 0 && (
-        <Button
-          aria-label={clearLabel}
-          title={`${clearLabel} (Esc)`}
-          onClick={onClear}
-          className={styles.clearBtn}
-        >
-          <Icon icon={X} size={13} />
-        </Button>
-      )}
+      {when(matchCountLabel.length > 0, () => (
+        <span className={styles.matchCount}>{matchCountLabel}</span>
+      ))}
+      {renderTrailingAction(value, shortcutHint, clearLabel, onClear)}
     </div>
   );
 }

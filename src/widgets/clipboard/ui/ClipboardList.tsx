@@ -1,9 +1,19 @@
+import type { ReactNode } from "react";
 import type { ClipItem } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
-import type { ClipId, JobId } from "../../../shared/model";
+import { matchKind, type ClipId, type JobId } from "../../../shared/model";
 import { ClipCard } from "./ClipCard";
 import * as styles from "./ClipboardPanel.css";
 import { RunningJobRow } from "./RunningJobRow";
+
+export type ClipboardListView =
+  | { readonly kind: "empty" }
+  | { readonly kind: "no-match" }
+  | {
+      readonly kind: "items";
+      readonly visibleItems: readonly ClipItem[];
+      readonly runningJobs: readonly RunningJob[];
+    };
 
 function ClipboardEmpty({
   title,
@@ -21,10 +31,7 @@ function ClipboardEmpty({
 }
 
 interface ClipboardListProps {
-  readonly totalCount: number;
-  readonly visibleItems: readonly ClipItem[];
-  readonly runningJobs: readonly RunningJob[];
-  readonly hasSearchTokens: boolean;
+  readonly view: ClipboardListView;
   readonly now: number;
   readonly orderMap: ReadonlyMap<ClipId, number>;
   readonly focusedIdValue: string;
@@ -32,6 +39,7 @@ interface ClipboardListProps {
   readonly removingSet: ReadonlySet<ClipId>;
   readonly copiedIdValue: string;
   readonly onToggleSelect: (id: ClipId) => void;
+  readonly onFocusItem: (id: ClipId) => void;
   readonly onTogglePreview: (id: ClipId) => void;
   readonly onCopyOne: (item: ClipItem) => void;
   readonly onDeleteItem: (id: ClipId) => void;
@@ -40,10 +48,7 @@ interface ClipboardListProps {
 }
 
 export function ClipboardList({
-  totalCount,
-  visibleItems,
-  runningJobs,
-  hasSearchTokens,
+  view,
   now,
   orderMap,
   focusedIdValue,
@@ -51,50 +56,50 @@ export function ClipboardList({
   removingSet,
   copiedIdValue,
   onToggleSelect,
+  onFocusItem,
   onTogglePreview,
   onCopyOne,
   onDeleteItem,
   onCancelJob,
   onZoom,
 }: ClipboardListProps) {
-  if (totalCount === 0 && runningJobs.length === 0) {
-    return (
+  return matchKind<ClipboardListView, ReactNode>(view, {
+    empty: () => (
       <ClipboardEmpty
         title="まだ読み取った文字がありません"
         subtitle="画面から文字を読み取ると、ここに保存されます"
       />
-    );
-  }
-  if (hasSearchTokens && visibleItems.length === 0) {
-    return (
+    ),
+    "no-match": () => (
       <ClipboardEmpty
         title="一致する履歴がありません"
         subtitle="別のキーワードやスペース区切りで試してください"
       />
-    );
-  }
-  return (
-    <div className={styles.listInner}>
-      {visibleItems.map((item) => (
-        <ClipCard
-          key={item.id}
-          item={item}
-          now={now > 0 ? now : item.createdAt}
-          order={orderMap.get(item.id) ?? 0}
-          isFocused={focusedIdValue === item.id}
-          isPreviewing={previewItemId === item.id}
-          isRemoving={removingSet.has(item.id)}
-          isCopied={copiedIdValue === item.id}
-          onToggleSelect={onToggleSelect}
-          onTogglePreview={onTogglePreview}
-          onCopy={onCopyOne}
-          onDelete={onDeleteItem}
-          onZoom={onZoom}
-        />
-      ))}
-      {runningJobs.map((job) => (
-        <RunningJobRow key={job.id} job={job} onCancel={onCancelJob} onZoom={onZoom} />
-      ))}
-    </div>
-  );
+    ),
+    items: ({ visibleItems, runningJobs }) => (
+      <div className={styles.listInner}>
+        {visibleItems.map((item) => (
+          <ClipCard
+            key={item.id}
+            item={item}
+            now={now > 0 ? now : item.createdAt}
+            order={orderMap.get(item.id) ?? 0}
+            isFocused={focusedIdValue === item.id}
+            isPreviewing={previewItemId === item.id}
+            isRemoving={removingSet.has(item.id)}
+            isCopied={copiedIdValue === item.id}
+            onToggleSelect={onToggleSelect}
+            onFocus={onFocusItem}
+            onTogglePreview={onTogglePreview}
+            onCopy={onCopyOne}
+            onDelete={onDeleteItem}
+            onZoom={onZoom}
+          />
+        ))}
+        {runningJobs.map((job) => (
+          <RunningJobRow key={job.id} job={job} onCancel={onCancelJob} onZoom={onZoom} />
+        ))}
+      </div>
+    ),
+  });
 }

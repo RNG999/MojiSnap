@@ -47,14 +47,21 @@ describe("createContentInterpreter (Handler boundary)", () => {
     expect(dispatched).toEqual([{ kind: "DeleteClipCommitted", id }]);
   });
 
-  it("interprets FocusClipboardSearch and BlurClipboardSearch via DOM handles", () => {
+  it("interprets FocusClipboardSearch, BlurClipboardSearch, and ScrollFocusedClipIntoView via DOM handles", () => {
     const focusSearch = vi.fn();
     const blurActive = vi.fn();
-    const interpreter = createContentInterpreter({ focusSearch, blurActive });
+    const scrollFocusedIntoView = vi.fn();
+    const interpreter = createContentInterpreter({
+      focusSearch,
+      blurActive,
+      scrollFocusedIntoView,
+    });
 
     interpreter.FocusClipboardSearch({ kind: "FocusClipboardSearch" }, () => {});
     interpreter.BlurClipboardSearch({ kind: "BlurClipboardSearch" }, () => {});
+    interpreter.ScrollFocusedClipIntoView({ kind: "ScrollFocusedClipIntoView" }, () => {});
     expect(focusSearch).toHaveBeenCalledTimes(1);
     expect(blurActive).toHaveBeenCalledTimes(1);
+    expect(scrollFocusedIntoView).toHaveBeenCalledTimes(1);
   });
 });

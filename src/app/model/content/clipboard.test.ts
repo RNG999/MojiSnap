@@ -12,7 +12,9 @@ import {
   closeClipboardPreview,
   closeClipboardZoom,
   commitDeleteClip,
+  confirmClipboardSearch,
   copyClipboardOne,
+  focusClipboardItem,
   focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
@@ -153,45 +155,77 @@ describe("content clipboard transitions", () => {
     expect(clearClipboardSearch(mCleared)[0]).toBe(mCleared);
   });
 
-  it("moves focus with ↑/↓ clamped to visible items, activates copy/preview, and reconciles on search/delete", () => {
-    const [mDown1] = moveClipboardFocus(openClipboardModel, 1);
-    expect(mDown1.panel.kind === "clipboard" && mDown1.panel.focusedId).toEqual(just(c1));
-    const [mDown2] = moveClipboardFocus(mDown1, 1);
-    expect(mDown2.panel.kind === "clipboard" && mDown2.panel.focusedId).toEqual(just(c2));
-    // ArrowUp from nothing() starts at last item
-    const [mUpFromNone] = moveClipboardFocus(openClipboardModel, -1);
-    expect(mUpFromNone.panel.kind === "clipboard" && mUpFromNone.panel.focusedId).toEqual(just(c3));
-    // Clamped at top boundary
-    const [mClampTop] = moveClipboardFocus(mDown1, -1);
+  it("moves focus with ↑/↓ from newest (bottom), confirms search with Enter, and reconciles on search/delete", () => {
+    // From nothing(), both ↓ and ↑ start at newest (bottom-most: c3) and blur/scroll
+    const [mInitDown, downCmds] = moveClipboardFocus(openClipboardModel, 1);
+    expect(mInitDown.panel.kind === "clipboard" && mInitDown.panel.focusedId).toEqual(just(c3));
+    expect(downCmds).toEqual([
+      { kind: "BlurClipboardSearch" },
+      { kind: "ScrollFocusedClipIntoView" },
+    ]);
+    const [mInitUp] = moveClipboardFocus(openClipboardModel, -1);
+    expect(mInitUp.panel.kind === "clipboard" && mInitUp.panel.focusedId).toEqual(just(c3));
+
+    // ↑ moves upward: c3 -> c2 -> c1, clamped at top (c1)
+    const [mUp1] = moveClipboardFocus(mInitUp, -1);
+    expect(mUp1.panel.kind === "clipboard" && mUp1.panel.focusedId).toEqual(just(c2));
+    const [mUp2] = moveClipboardFocus(mUp1, -1);
+    expect(mUp2.panel.kind === "clipboard" && mUp2.panel.focusedId).toEqual(just(c1));
+    const [mClampTop] = moveClipboardFocus(mUp2, -1);
     expect(mClampTop.panel.kind === "clipboard" && mClampTop.panel.focusedId).toEqual(just(c1));
-
-    // Activate copy / preview / select on focused item
-    const [, copyCmds] = activateFocusedClip(mDown2, "copy");
-    expect(copyCmds).toEqual([{ kind: "CopyClipItem", id: c2, text: "次のテキスト" }]);
-    const [mPrev] = activateFocusedClip(mDown2, "preview");
-    expect(mPrev.panel.kind === "clipboard" && mPrev.panel.previewId).toEqual(just(c2));
-    const [mSel] = activateFocusedClip(mDown2, "select");
-    expect(mSel.panel.kind === "clipboard" && mSel.panel.selectedIds).toEqual([c2]);
-    const [mUnsel] = activateFocusedClip(mSel, "select");
-    expect(mUnsel.panel.kind === "clipboard" && mUnsel.panel.selectedIds).toEqual([]);
-
-    // Search filtering out focused item clears focusedId
-    const [mFiltered] = setClipboardSearch(mDown2, "最初");
-    expect(mFiltered.panel.kind === "clipboard" && mFiltered.panel.focusedId).toEqual(nothing());
-    const [mFilteredFocus] = moveClipboardFocus(mFiltered, 1);
-    expect(mFilteredFocus.panel.kind === "clipboard" && mFilteredFocus.panel.focusedId).toEqual(
-      just(c1),
+    // ↓ moves downward: c1 -> c2 -> c3, clamped at bottom (c3)
+    const [mClampBottom] = moveClipboardFocus(mInitUp, 1);
+    expect(mClampBottom.panel.kind === "clipboard" && mClampBottom.panel.focusedId).toEqual(
+      just(c3),
     );
 
+    // Activate copy / preview / select on focused item (c2)
+    const [, copyCmds] = activateFocusedClip(mUp1, "copy");
+    expect(copyCmds).toEqual([{ kind: "CopyClipItem", id: c2, text: "次のテキスト" }]);
+    const [mPrev] = activateFocusedClip(mUp1, "preview");
+    expect(mPrev.panel.kind === "clipboard" && mPrev.panel.previewId).toEqual(just(c2));
+    const [mSel, selCmds] = activateFocusedClip(mUp1, "select");
+    expect(mSel.panel.kind === "clipboard" && mSel.panel.selectedIds).toEqual([c2]);
+    expect(selCmds).toEqual([{ kind: "ScrollFocusedClipIntoView", delayMs: 200 }]);
+    const [mUnsel, unselCmds] = activateFocusedClip(mSel, "select");
+    expect(mUnsel.panel.kind === "clipboard" && mUnsel.panel.selectedIds).toEqual([]);
+    expect(unselCmds).toEqual([]);
+
+    // Search filtering out focused item clears focusedId; confirmClipboardSearch focuses latest match
+    const [mFiltered] = setClipboardSearch(mUp1, "最初");
+    expect(mFiltered.panel.kind === "clipboard" && mFiltered.panel.focusedId).toEqual(nothing());
+    const [mConfirmed, confirmCmds] = confirmClipboardSearch(mFiltered);
+    expect(mConfirmed.panel.kind === "clipboard" && mConfirmed.panel.focusedId).toEqual(just(c1));
+    expect(confirmCmds).toEqual([
+      { kind: "BlurClipboardSearch" },
+      { kind: "ScrollFocusedClipIntoView" },
+    ]);
+
+    // Focus item directly via row click blurs search and sets focusedId
+    const [mFocusedByClick, clickFocusCmds] = focusClipboardItem(openClipboardModel, c2);
+    expect(mFocusedByClick.panel.kind === "clipboard" && mFocusedByClick.panel.focusedId).toEqual(
+      just(c2),
+    );
+    expect(clickFocusCmds).toEqual([{ kind: "BlurClipboardSearch" }]);
+
     // Deleting focused item clears focusedId
-    const [mDeleted] = commitDeleteClip(mDown1, c1);
+    const [mDeleted] = commitDeleteClip(mUp2, c1);
     expect(mDeleted.panel.kind === "clipboard" && mDeleted.panel.focusedId).toEqual(nothing());
 
-    // Empty list clears focus; closed panel is no-op
+    // Empty list blurs search and clears focus; closed panel is no-op
     const emptyOpen: ContentModel = { ...INITIAL_CONTENT_MODEL, panel: INITIAL_CLIPBOARD_PANEL };
-    expect(moveClipboardFocus(emptyOpen, 1)[0].panel).toEqual(INITIAL_CLIPBOARD_PANEL);
+    expect(moveClipboardFocus(emptyOpen, 1)).toEqual([
+      emptyOpen,
+      [{ kind: "BlurClipboardSearch" }],
+    ]);
+    expect(confirmClipboardSearch(emptyOpen)).toEqual([
+      emptyOpen,
+      [{ kind: "BlurClipboardSearch" }],
+    ]);
     expect(activateFocusedClip(emptyOpen, "copy")).toEqual([emptyOpen, []]);
+    expect(focusClipboardItem(INITIAL_CONTENT_MODEL, c1)).toEqual([INITIAL_CONTENT_MODEL, []]);
     expect(moveClipboardFocus(INITIAL_CONTENT_MODEL, 1)).toEqual([INITIAL_CONTENT_MODEL, []]);
+    expect(confirmClipboardSearch(INITIAL_CONTENT_MODEL)).toEqual([INITIAL_CONTENT_MODEL, []]);
     expect(activateFocusedClip(INITIAL_CONTENT_MODEL, "copy")).toEqual([INITIAL_CONTENT_MODEL, []]);
   });
 

@@ -31,7 +31,17 @@ export {
   type WireMap,
 } from "./effect";
 export { matchKind } from "./match";
-export { bind, fmap, fromMaybe, fromUndefined, just, Maybe, maybe, nothing } from "./maybe";
+export {
+  bind,
+  fmap,
+  fromMaybe,
+  fromNonEmpty,
+  fromUndefined,
+  just,
+  Maybe,
+  maybe,
+  nothing,
+} from "./maybe";
 export {
   isValidRect,
   scaleCssRectToDevice,

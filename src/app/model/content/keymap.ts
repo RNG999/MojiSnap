@@ -34,7 +34,11 @@ function clipboardEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<Co
   return just(isEditing ? { kind: "ClipboardBlurSearch" } : { kind: "CloseClipboard" });
 }
 
-function clipboardNavKeyToMsg(key: string, panel: ClipboardPanelState): Maybe<ContentMsg> {
+function clipboardNavKeyToMsg(
+  key: string,
+  panel: ClipboardPanelState,
+  isEditing: boolean,
+): Maybe<ContentMsg> {
   if (key === "ArrowDown") {
     return just({ kind: "ClipboardMoveFocus", delta: 1 });
   }
@@ -42,6 +46,9 @@ function clipboardNavKeyToMsg(key: string, panel: ClipboardPanelState): Maybe<Co
     return just({ kind: "ClipboardMoveFocus", delta: -1 });
   }
   if (key === "Enter") {
+    if (isEditing) {
+      return just({ kind: "ClipboardConfirmSearch" });
+    }
     if (panel.selectedIds.length > 0) {
       return just({ kind: "ClipboardBatchCopy" });
     }
@@ -74,7 +81,7 @@ function clipboardKeyToMsg(
   if (panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {
     return nothing();
   }
-  const nav = clipboardNavKeyToMsg(key, panel);
+  const nav = clipboardNavKeyToMsg(key, panel, isEditing);
   if (nav.kind === "just" || isEditing) {
     return nav;
   }

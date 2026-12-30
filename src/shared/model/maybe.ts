@@ -14,6 +14,10 @@ export function fromUndefined<T>(value: T | undefined): Maybe<T> {
   return value === undefined ? NOTHING : just(value);
 }
 
+export function fromNonEmpty(value: string): Maybe<string> {
+  return value.length > 0 ? just(value) : NOTHING;
+}
+
 /** Haskell `Data.Maybe.maybe :: b -> (a -> b) -> Maybe a -> b` (catamorphism) */
 export function maybe<A, B>(fallback: B, f: (a: A) => B, ma: Maybe<A>): B {
   return ma.kind === "just" ? f(ma.value) : fallback;
