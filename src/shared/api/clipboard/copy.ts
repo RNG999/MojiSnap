@@ -15,16 +15,8 @@ function legacyCopy(text: string): boolean {
 }
 
 /**
- * Copies from the page itself, trying two ways before `copyFallback`:
- *
- * 1. `navigator.clipboard.writeText`, the current API. It does not exist on a page served over
- *    plain HTTP, and it rejects ("Document is not focused") when the page has no focus.
- * 2. `document.execCommand("copy")`, deprecated but working in both of those cases. It comes
- *    second so that the copy survives the day browsers drop it.
- *
- * Measured in Chromium 159 from a content script with the clipboardWrite permission. No case was
- * found where both fail; `copyFallback` is for that case, and the caller supplies it because only
- * the caller knows another context to ask.
+ * navigator.clipboard is missing on plain-HTTP pages and rejects without focus; execCommand works
+ * in both. `copyFallback` is for when both fail.
  */
 export async function copyText(
   text: string,
