@@ -19,7 +19,7 @@ export function safeSendRuntimeMessage<Msg>(msg: Msg): void {
     return;
   }
   try {
-    void chrome.runtime.sendMessage<Msg>(msg).catch(() => {});
+    void chrome.runtime.sendMessage<Msg, unknown>(msg).catch(() => {});
   } catch {
     // 拡張機能の更新・リロードでコンテキストが無効化された場合は無視
   }

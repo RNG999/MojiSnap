@@ -227,7 +227,7 @@ describe("Free Monad & Effect lint rules (fixture tests)", () => {
     );
     const typed = parseFixture(
       "src/app/entrypoints/y.ts",
-      'chrome.runtime.sendMessage<ContentToBgMsg>({ type: "ocr:warm" });',
+      'chrome.runtime.sendMessage<ContentToBgMsg, Res>({ type: "ocr:warm" });',
     );
     expect(checkTypedChannels([untyped]).length).toBe(1);
     expect(checkTypedChannels([typed])).toEqual([]);

@@ -7,6 +7,7 @@ import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
+import { checkChromeApiAllowlist } from "./effect/chromeapi.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
@@ -63,6 +64,7 @@ const errors = [
   ...checkMealyTestObligation(parsedFiles),
   ...checkHandlerBoundary(parsedFiles),
   ...checkTypedChannels(parsedFiles),
+  ...checkChromeApiAllowlist(parsedFiles),
   ...checkNoDirectIo(parsedFiles),
   ...checkPrivacyNoninterference(parsedFiles),
   ...checkEffectPurity(parsedFiles),

@@ -1,20 +1,11 @@
 import { walkAst } from "./ast.mjs";
+import { staticString } from "./globals.mjs";
 
 const STATIC_SOURCE_NODES = new Set([
   "ImportDeclaration",
   "ExportNamedDeclaration",
   "ExportAllDeclaration",
 ]);
-
-function staticString(node) {
-  if (node?.type === "Literal" && typeof node.value === "string") {
-    return node.value;
-  }
-  if (node?.type === "TemplateLiteral" && node.expressions.length === 0) {
-    return node.quasis[0].value.cooked;
-  }
-  return undefined;
-}
 
 function isImportMetaGlob(node) {
   const callee = node.type === "CallExpression" ? node.callee : undefined;

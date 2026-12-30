@@ -49,4 +49,41 @@ describe("effect/xss.mjs (raw HTML injection static ban)", () => {
     );
     expect(checkNoRawHtmlInjection([good])).toEqual([]);
   });
+
+  it("rejects sinks reached by string, spread, reflection, aliasing, and newer HTML APIs", () => {
+    for (const code of [
+      "const raw = { dangerouslySetInnerHTML: { __html: s } }; const a = <p {...raw} />;",
+      'createElement("p", { dangerouslySetInnerHTML: { __html: s } });',
+      'el["innerHTML"] = s;',
+      "el[`innerHTML`] = s;",
+      'Reflect.set(el, "innerHTML", s);',
+      "Object.assign(el, { innerHTML: s });",
+      "const { insertAdjacentHTML } = el;",
+      "el.setHTMLUnsafe(s);",
+      "Document.parseHTMLUnsafe(s);",
+      "range.createContextualFragment(s);",
+      'new DOMParser().parseFromString(s, "text/html");',
+      "const a = <iframe srcDoc={s} />;",
+      'el.setAttribute("srcdoc", s);',
+      'el.setAttribute("onclick", s);',
+      "el.setAttribute(name, s);",
+      'document.execCommand("insertHTML", false, s);',
+      "window.document.write(s);",
+      'document["write"](s);',
+      "document!.write(s);",
+      "const { write } = document;",
+      "el.ownerDocument.write(s);",
+    ]) {
+      const errs = checkNoRawHtmlInjection([parseFixture("src/widgets/x/ui/A.tsx", code)]);
+      expect(errs.length, code).toBeGreaterThan(0);
+    }
+  });
+
+  it("allows static attributes, copy command, and same-named locals", () => {
+    const good = parseFixture(
+      "src/widgets/x/ui/A.tsx",
+      'el.setAttribute("readonly", ""); document.execCommand("copy"); const f = (document: Out) => document.write(s);',
+    );
+    expect(checkNoRawHtmlInjection([good])).toEqual([]);
+  });
 });

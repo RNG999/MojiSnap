@@ -1,43 +1,82 @@
 import { walkAst } from "../shared/ast.mjs";
+import { collectGlobalUses, keyName, staticString, unwrapExpr } from "../shared/globals.mjs";
 
-const FORBIDDEN_HTML_PROPS = new Set(["innerHTML", "outerHTML", "insertAdjacentHTML"]);
+const HTML_SINKS = new Set([
+  "innerHTML",
+  "outerHTML",
+  "insertAdjacentHTML",
+  "setHTMLUnsafe",
+  "parseHTMLUnsafe",
+  "createContextualFragment",
+  "parseFromString",
+  "srcdoc",
+  "srcDoc",
+  "dangerouslySetInnerHTML",
+]);
 const FORBIDDEN_DOC_METHODS = new Set(["write", "writeln"]);
+const ALLOWED_EXEC_COMMANDS = new Set(["copy"]);
 
-function checkMemberSink(rel, node, errors) {
-  if (node.computed || node.property?.type !== "Identifier") {
-    return;
+/** The sink named by a node, whether as a property, object key, JSX attribute or plain string. */
+function sinkName(node) {
+  switch (node.type) {
+    case "MemberExpression":
+    case "Property":
+      return node.computed ? undefined : keyName(node);
+    case "JSXAttribute":
+      return node.name.name;
+    case "Literal":
+    case "TemplateLiteral":
+      return staticString(node);
+    default:
+      return undefined;
   }
-  const prop = node.property.name;
-  if (FORBIDDEN_HTML_PROPS.has(prop)) {
-    errors.push(`${rel}: raw HTML sink ".${prop}" is forbidden (XSS risk)`);
+}
+
+function isDocumentWrite(node) {
+  const owner = node.type === "MemberExpression" ? unwrapExpr(node.object) : undefined;
+  return (
+    owner?.type === "MemberExpression" &&
+    keyName(owner) === "ownerDocument" &&
+    FORBIDDEN_DOC_METHODS.has(keyName(node))
+  );
+}
+
+function checkCall(rel, node, errors) {
+  const callee = unwrapExpr(node.callee);
+  const method = callee?.type === "MemberExpression" ? keyName(callee) : undefined;
+  const arg = staticString(node.arguments[0]);
+  if (method === "execCommand" && !ALLOWED_EXEC_COMMANDS.has(arg)) {
+    errors.push(`${rel}: execCommand() other than "copy" is forbidden (XSS risk)`);
   }
-  if (
-    node.object?.type === "Identifier" &&
-    node.object.name === "document" &&
-    FORBIDDEN_DOC_METHODS.has(prop)
-  ) {
-    errors.push(`${rel}: document.${prop}() is forbidden (XSS risk)`);
+  if (method === "setAttribute" && (arg === undefined || /^on/iu.test(arg))) {
+    errors.push(`${rel}: setAttribute() needs a static, non-event attribute name (XSS risk)`);
   }
 }
 
 /**
- * XSS / 生 HTML 注入 API（innerHTML / outerHTML / insertAdjacentHTML /
- * dangerouslySetInnerHTML / document.write）を src/ 全体で静的禁止する。
+ * XSS / 生 HTML 注入 API（HTML_SINKS / document.write / execCommand）を src/ 全体で静的禁止する。
+ * シンク名は文字列としても禁止し、el["innerHTML"] や Reflect.set、スプレッド経由の props も塞ぐ。
  */
 export function checkNoRawHtmlInjection(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => {
-      if (node.type === "MemberExpression") {
-        checkMemberSink(rel, node, errors);
-      } else if (
-        node.type === "JSXAttribute" &&
-        node.name?.type === "JSXIdentifier" &&
-        node.name.name === "dangerouslySetInnerHTML"
-      ) {
-        errors.push(`${rel}: dangerouslySetInnerHTML is forbidden (XSS risk)`);
+      const sink = sinkName(node);
+      if (HTML_SINKS.has(sink)) {
+        errors.push(`${rel}: raw HTML sink ".${sink}" is forbidden (XSS risk)`);
+      }
+      if (isDocumentWrite(node)) {
+        errors.push(`${rel}: document.${keyName(node)}() is forbidden (XSS risk)`);
+      }
+      if (node.type === "CallExpression") {
+        checkCall(rel, node, errors);
       }
     });
+    for (const { path } of collectGlobalUses(program)) {
+      if (path[0] === "document" && FORBIDDEN_DOC_METHODS.has(path[1])) {
+        errors.push(`${rel}: document.${path[1]}() is forbidden (XSS risk)`);
+      }
+    }
   }
   return errors;
 }
