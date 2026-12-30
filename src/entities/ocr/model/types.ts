@@ -1,6 +1,6 @@
 import { isBoolean, isString } from "../../../shared/lib/guard";
 import {
-  isKinded,
+  isKindOf,
   isMaybeOf,
   isSafeImageDataUrl,
   type Maybe,
@@ -17,7 +17,7 @@ export type OcrResultResponse =
   | { readonly kind: "cancelled" }
   | { readonly kind: "error"; readonly error: string };
 
-export const isOcrResultResponse = isKinded<OcrResultResponse>({
+export const isOcrResultResponse = isKindOf<OcrResultResponse>({
   ok: { text: isString, copied: isBoolean, thumb: isMaybeOf(isSafeImageDataUrl) },
   cancelled: {},
   error: { error: isString },

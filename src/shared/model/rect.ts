@@ -2,7 +2,7 @@ import { asDevicePx, asModelPx, type Brand, type DevicePx, type ModelPx } from "
 import { matchKind } from "./match";
 import { just, nothing, type Maybe } from "./maybe";
 import { isFiniteNumber, isRecord } from "../lib/guard";
-import { parseKinded } from "./parse";
+import { parseKind } from "./parse";
 
 export interface Rect {
   readonly x: number;
@@ -51,7 +51,7 @@ function isSize(raw: unknown): raw is Size {
 }
 
 export function isCaptureScale(raw: unknown): raw is CaptureScale {
-  const parsed = parseKinded<CaptureScale>(raw, {
+  const parsed = parseKind<CaptureScale>(raw, {
     viewport: { size: isSize },
     dpr: { dpr: isFiniteNumber },
   });

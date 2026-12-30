@@ -15,14 +15,14 @@ import {
   isRecordOf,
   just,
   nothing,
-  parseKinded,
+  parseKind,
   type CaptureScale,
   type ClipId,
   type JobId,
   type Maybe,
   type Rect,
   type SafeImageDataUrl,
-  type VariantGuards,
+  type KindGuards,
 } from "../../shared/model";
 
 /** Content -> Background 間のローカルセッション型 */
@@ -113,7 +113,7 @@ export interface OffscreenToBgResponses {
  * below before acting on it. A message meant for another page, or from another build, is nothing().
  */
 
-const CONTENT_TO_BG_GUARDS: VariantGuards<ContentToBgMsg> = {
+const CONTENT_TO_BG_GUARDS: KindGuards<ContentToBgMsg> = {
   "ocr:warm": {},
   "ocr:cancel": { jobId: isJobId },
   "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
@@ -122,7 +122,7 @@ const CONTENT_TO_BG_GUARDS: VariantGuards<ContentToBgMsg> = {
   "clips:clear": {},
 };
 
-const BG_TO_CONTENT_GUARDS: VariantGuards<BgToContentMsg> = {
+const BG_TO_CONTENT_GUARDS: KindGuards<BgToContentMsg> = {
   "ocr:toggle": {},
   "ocr:close": {},
   "clipboard:toggle": {},
@@ -132,7 +132,7 @@ const BG_TO_CONTENT_GUARDS: VariantGuards<BgToContentMsg> = {
 
 const toOffscreen = isLiteral("offscreen");
 
-const BG_TO_OFFSCREEN_GUARDS: VariantGuards<BgToOffscreenMsg> = {
+const BG_TO_OFFSCREEN_GUARDS: KindGuards<BgToOffscreenMsg> = {
   "ocr:warm": { target: toOffscreen },
   "ocr:cancel": { target: toOffscreen, jobId: isJobId },
   "ocr:run": {
@@ -147,7 +147,7 @@ const BG_TO_OFFSCREEN_GUARDS: VariantGuards<BgToOffscreenMsg> = {
   "clipboard:write": { target: toOffscreen, text: isString },
 };
 
-const OFFSCREEN_TO_BG_GUARDS: VariantGuards<OffscreenToBgMsg> = {
+const OFFSCREEN_TO_BG_GUARDS: KindGuards<OffscreenToBgMsg> = {
   "ocr:progress": {
     target: isLiteral("background"),
     jobId: isJobId,
@@ -159,19 +159,19 @@ const OFFSCREEN_TO_BG_GUARDS: VariantGuards<OffscreenToBgMsg> = {
 };
 
 export function parseContentToBgMsg(raw: unknown): Maybe<ContentToBgMsg> {
-  return parseKinded(raw, CONTENT_TO_BG_GUARDS);
+  return parseKind(raw, CONTENT_TO_BG_GUARDS);
 }
 
 export function parseBgToContentMsg(raw: unknown): Maybe<BgToContentMsg> {
-  return parseKinded(raw, BG_TO_CONTENT_GUARDS);
+  return parseKind(raw, BG_TO_CONTENT_GUARDS);
 }
 
 export function parseBgToOffscreenMsg(raw: unknown): Maybe<BgToOffscreenMsg> {
-  return parseKinded(raw, BG_TO_OFFSCREEN_GUARDS);
+  return parseKind(raw, BG_TO_OFFSCREEN_GUARDS);
 }
 
 export function parseOffscreenToBgMsg(raw: unknown): Maybe<OffscreenToBgMsg> {
-  return parseKinded(raw, OFFSCREEN_TO_BG_GUARDS);
+  return parseKind(raw, OFFSCREEN_TO_BG_GUARDS);
 }
 
 /*
