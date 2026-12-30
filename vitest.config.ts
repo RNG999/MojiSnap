@@ -7,6 +7,7 @@ export default defineConfig({
       "src/**/*.pbt.ts",
       "src/**/*.fuzz.ts",
       "scripts/lint/**/*.test.mjs",
+      "scripts/release/**/*.test.mjs",
     ],
     environment: "node",
   },
