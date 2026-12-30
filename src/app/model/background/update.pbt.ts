@@ -1,7 +1,15 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import { asJobId, just, nothing, type JobId, type Maybe, type Rect } from "../../../shared/model";
+import {
+  asJobId,
+  just,
+  nothing,
+  toSafeImageDataUrl,
+  type JobId,
+  type Maybe,
+  type Rect,
+} from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./state";
@@ -58,11 +66,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       tabId: arbMaybeTabId,
       status: fc.constantFrom("", "認識中..."),
       progress: fc.double({ min: -0.5, max: 1.5, noNaN: true }),
-      thumb: fc.constantFrom(
-        nothing<string>(),
-        just("javascript:alert(1)"),
-        just("data:image/jpeg;base64,AA=="),
-      ),
+      thumb: fc.constantFrom("", "data:image/jpeg;base64,AA==").map(toSafeImageDataUrl),
     })
     .map((p): BackgroundMsg => ({ kind: "ProgressReported", ...p })),
   fc

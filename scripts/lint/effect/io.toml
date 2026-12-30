@@ -35,11 +35,6 @@ what = ["chrome"]
 reason = "同梱した WASM の URL を得る"
 
 [[exceptions]]
-files = ["src/shared/api/clipboard/copy.ts"]
-what = ["chrome"]
-reason = "offscreen 文書へコピーを依頼する"
-
-[[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["fetch"]
 reason = "モデルなどのアセットをダウンロードする"

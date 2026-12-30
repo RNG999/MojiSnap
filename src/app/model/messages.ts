@@ -9,6 +9,7 @@ import {
   isCaptureScale,
   isRect,
   isMaybeOf,
+  isSafeImageDataUrl,
   isRecordOf,
   just,
   nothing,
@@ -17,6 +18,7 @@ import {
   type ClipId,
   type Maybe,
   type Rect,
+  type SafeImageDataUrl,
   type VariantGuards,
 } from "../../shared/model";
 
@@ -96,7 +98,7 @@ export type OffscreenToBgMsg = {
   readonly tabId: number;
   readonly status: string;
   readonly progress: number;
-  readonly thumb: Maybe<string>;
+  readonly thumb: Maybe<SafeImageDataUrl>;
 };
 
 export interface OffscreenToBgResponses {
@@ -153,7 +155,7 @@ const OFFSCREEN_TO_BG_GUARDS: VariantGuards<OffscreenToBgMsg> = {
     tabId: isFiniteNumber,
     status: isString,
     progress: isFiniteNumber,
-    thumb: isMaybeOf(isString),
+    thumb: isMaybeOf(isSafeImageDataUrl),
   },
 };
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClipItem } from "../../../entities/clip";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { just, nothing } from "../../../shared/model";
+import { nothing, toSafeImageDataUrl } from "../../../shared/model";
 import { appendClip, clearClips, deleteClip } from "./clip";
 
 interface FakeStorage {
@@ -51,8 +51,8 @@ describe("appendClip", () => {
     const validThumb = "data:image/png;base64,iVBORw0KGgo=";
 
     await Promise.all([
-      appendClip("first", just(validThumb)),
-      appendClip("second", just("javascript:alert(1)")),
+      appendClip("first", toSafeImageDataUrl(validThumb)),
+      appendClip("second", toSafeImageDataUrl("javascript:alert(1)")),
       appendClip("third", nothing()),
     ]);
 

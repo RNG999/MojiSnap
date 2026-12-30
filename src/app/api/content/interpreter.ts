@@ -28,6 +28,13 @@ import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import { sendToBackground } from "../channels";
 
+/** The offscreen page can write to the clipboard when this page cannot. */
+function copyViaBackground(text: string): Promise<boolean> {
+  return sendToBackground({ kind: "clipboard:write", text }).then((response) =>
+    maybe(false, ({ ok }) => ok, response),
+  );
+}
+
 type Timer = ReturnType<typeof setTimeout>;
 
 function waitUntilCleanPaint(): Promise<void> {
@@ -173,13 +180,13 @@ export function createContentInterpreter(
     },
 
     CopyTextFallback: ({ jobId, text }, dispatch) => {
-      void copyText(text).then((ok) => {
+      void copyText(text, copyViaBackground).then((ok) => {
         dispatch({ kind: "CopyFallbackFinished", jobId, ok, charCount: text.length });
       });
     },
 
     CopyClipItem: ({ id, text }, dispatch) => {
-      void copyText(text).then((ok) => {
+      void copyText(text, copyViaBackground).then((ok) => {
         if (ok) {
           dispatch({ kind: "ClipboardCopiedOne", id });
           setTimeout(() => dispatch({ kind: "ClipboardClearCopiedOne", id }), 1100);
@@ -188,7 +195,7 @@ export function createContentInterpreter(
     },
 
     CopyBatchClips: ({ text }, dispatch) => {
-      void copyText(text).then((ok) => {
+      void copyText(text, copyViaBackground).then((ok) => {
         if (ok) {
           dispatch({ kind: "ClipboardBatchCopied", charCount: text.length });
           setTimeout(() => dispatch({ kind: "ClipboardClearBatchCopied" }), 1400);

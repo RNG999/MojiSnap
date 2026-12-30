@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asJobId, clampRatio, just, nothing } from "../../../shared/model";
+import { asJobId, clampRatio, isSafeImageDataUrl, just, nothing } from "../../../shared/model";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
 import { updateOffscreen } from "./update";
 
@@ -67,12 +67,16 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
 
   it("reports a ready thumbnail to the background", () => {
     const j1 = asJobId("j1");
+    const [thumb] = ["data:image/jpeg;base64,AA=="].filter(isSafeImageDataUrl);
+    if (thumb === undefined) {
+      expect.unreachable("the sample thumbnail is a safe image URL");
+    }
 
     const [, cOk] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
       kind: "ThumbnailReady",
       jobId: j1,
       tabId: 3,
-      thumb: "data:image/jpeg;base64,AA==",
+      thumb,
     });
     expect(cOk).toEqual([
       {
@@ -84,7 +88,7 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
           tabId: 3,
           status: "レイアウト解析中...",
           progress: 0,
-          thumb: just("data:image/jpeg;base64,AA=="),
+          thumb: just(thumb),
         },
       },
     ]);

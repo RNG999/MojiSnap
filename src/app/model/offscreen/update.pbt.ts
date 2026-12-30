@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asJobId, type JobId } from "../../../shared/model";
+import { asJobId, isSafeImageDataUrl, type JobId } from "../../../shared/model";
 import type { OffscreenMsg } from "./msg";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./state";
 import { updateOffscreen } from "./update";
@@ -24,7 +24,7 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
     .record({
       jobId: arbJobId,
       tabId: fc.constantFrom(1, 2),
-      thumb: fc.constant("data:image/jpeg;base64,AA=="),
+      thumb: fc.constant<string>("data:image/jpeg;base64,AA==").filter(isSafeImageDataUrl),
     })
     .map((p): OffscreenMsg => ({ kind: "ThumbnailReady", ...p })),
   arbJobId.map((jobId): OffscreenMsg => ({ kind: "CancelReceived", jobId })),

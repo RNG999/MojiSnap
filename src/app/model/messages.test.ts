@@ -41,7 +41,14 @@ describe("runtime message parsing", () => {
     expect(parseOffscreenToBgMsg(report)).toEqual(just(report));
     const withThumb = { ...report, thumb: just("data:image/jpeg;base64,AA==") };
     expect(parseOffscreenToBgMsg(withThumb)).toEqual(just(withThumb));
-    for (const thumb of ["", "data:image/jpeg;base64,AA==", just(1), undefined]) {
+    for (const thumb of [
+      "",
+      "data:image/jpeg;base64,AA==",
+      just(1),
+      just("javascript:alert(1)"),
+      just("data:text/html;base64,AA=="),
+      undefined,
+    ]) {
       expect(parseOffscreenToBgMsg({ ...report, thumb })).toEqual(nothing());
     }
   });
@@ -142,6 +149,7 @@ describe("runtime response parsing", () => {
       { ...OCR_OK, text: 1 },
       { ...OCR_OK, copied: "no" },
       { ...OCR_OK, thumb: "" },
+      { ...OCR_OK, thumb: just("javascript:alert(1)") },
       { kind: "error" },
       { kind: "other" },
     ]) {

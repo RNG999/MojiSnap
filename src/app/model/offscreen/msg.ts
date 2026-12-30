@@ -1,4 +1,4 @@
-import type { JobId } from "../../../shared/model";
+import type { JobId, SafeImageDataUrl } from "../../../shared/model";
 
 export type OffscreenMsg =
   | { readonly kind: "JobStarted"; readonly jobId: JobId; readonly tabId: number }
@@ -12,7 +12,7 @@ export type OffscreenMsg =
       readonly kind: "ThumbnailReady";
       readonly jobId: JobId;
       readonly tabId: number;
-      readonly thumb: string;
+      readonly thumb: SafeImageDataUrl;
     }
   | { readonly kind: "CancelReceived"; readonly jobId: JobId }
   | { readonly kind: "JobFinished"; readonly jobId: JobId };

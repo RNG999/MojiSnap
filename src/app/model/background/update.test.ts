@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { asJobId, clampRatio, just, nothing, ZERO_RATIO, type Rect } from "../../../shared/model";
+import {
+  asJobId,
+  clampRatio,
+  just,
+  nothing,
+  toSafeImageDataUrl,
+  ZERO_RATIO,
+  type Rect,
+} from "../../../shared/model";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
 import { updateBackground } from "./update";
 
@@ -82,7 +90,7 @@ describe("Background Mealy updateBackground transitions", () => {
     });
   });
 
-  it("updates progress, sanitizes thumb, forwards to tab, and ignores unknown or cancelled jobs", () => {
+  it("updates progress, keeps the last thumbnail, forwards to tab, and ignores unknown or cancelled jobs", () => {
     const j1 = asJobId("j1");
     const unknown = asJobId("unknown");
     expect(
@@ -121,7 +129,7 @@ describe("Background Mealy updateBackground transitions", () => {
       tabId: just(10),
       status: "",
       progress: 0.6,
-      thumb: just(validThumb),
+      thumb: toSafeImageDataUrl(validThumb),
     });
     expect(m2.jobs[j1]?.status).toBe("OCR認識中...");
     expect(m2.jobs[j1]?.progress).toBe(clampRatio(0.6));
@@ -140,7 +148,7 @@ describe("Background Mealy updateBackground transitions", () => {
       tabId: nothing(),
       status: "解析中",
       progress: 0.8,
-      thumb: just("javascript:alert(1)"),
+      thumb: nothing(),
     });
     expect(m3.jobs[j1]?.thumb).toEqual(just(validThumb));
     expect(c3.some((c) => c.kind === "ForwardProgressToTab")).toBe(false);

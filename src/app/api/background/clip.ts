@@ -1,14 +1,7 @@
 import { parseClipItems, toStoredClipItems, type ClipItem } from "../../../entities/clip";
 import { createId } from "../../../shared/api";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import {
-  asClipId,
-  maybe,
-  nothing,
-  toSafeImageDataUrl,
-  type ClipId,
-  type Maybe,
-} from "../../../shared/model";
+import { asClipId, type ClipId, type Maybe, type SafeImageDataUrl } from "../../../shared/model";
 
 let clipWriteQueue: Promise<void> = Promise.resolve();
 
@@ -26,11 +19,11 @@ function enqueueClipWrite(
   return clipWriteQueue;
 }
 
-export function appendClip(text: string, thumb: Maybe<string>): Promise<void> {
+export function appendClip(text: string, thumb: Maybe<SafeImageDataUrl>): Promise<void> {
   const entry: ClipItem = {
     id: asClipId(createId()),
     text,
-    thumb: maybe(nothing(), toSafeImageDataUrl, thumb),
+    thumb,
     createdAt: Date.now(),
   };
   return enqueueClipWrite((list) => [...list, entry].slice(-CLIP_MAX_ITEMS));

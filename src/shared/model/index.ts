@@ -53,6 +53,7 @@ export {
 export {
   clampRatio,
   toNonEmptyText,
+  isSafeImageDataUrl,
   toSafeImageDataUrl,
   ZERO_RATIO,
   type NonEmptyText,

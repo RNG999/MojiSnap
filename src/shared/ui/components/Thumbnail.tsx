@@ -1,5 +1,7 @@
+import type { SafeImageDataUrl } from "../../model";
+
 export interface ThumbnailProps {
-  readonly src: string;
+  readonly src: SafeImageDataUrl;
   readonly className: string;
   readonly stopPropagation?: boolean;
   readonly onZoom: (src: string) => void;

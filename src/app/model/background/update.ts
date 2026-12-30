@@ -8,10 +8,10 @@ import {
   noCmd,
   nothing,
   toNonEmptyText,
-  toSafeImageDataUrl,
   withCmds,
   ZERO_RATIO,
   type JobId,
+  type SafeImageDataUrl,
   type Transition,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
@@ -112,12 +112,11 @@ function handleProgressReported(
   }
   const status = msg.status || "OCR認識中...";
   const progress = clampRatio(msg.progress);
-  const safeThumb = maybe(nothing(), toSafeImageDataUrl, msg.thumb);
   const updated: BackgroundJob = {
     ...job,
     status,
     progress,
-    thumb: safeThumb.kind === "just" ? safeThumb : job.thumb,
+    thumb: msg.thumb.kind === "just" ? msg.thumb : job.thumb,
   };
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
@@ -179,7 +178,7 @@ function handleCaptureCompleted(
       ? maybe(
           nothing<{
             readonly text: ReturnType<typeof toNonEmptyText> extends Maybe<infer T> ? T : never;
-            readonly thumb: Maybe<string>;
+            readonly thumb: Maybe<SafeImageDataUrl>;
           }>(),
           (text) => just({ text, thumb: response.thumb }),
           toNonEmptyText(response.text),

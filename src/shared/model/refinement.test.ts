@@ -21,6 +21,9 @@ describe("refinement types", () => {
     expect(toSafeImageDataUrl("data:text/html;base64,AAAA")).toEqual(nothing());
     expect(toSafeImageDataUrl("javascript:alert(1)")).toEqual(nothing());
     expect(toSafeImageDataUrl("")).toEqual(nothing());
+    expect(toSafeImageDataUrl(`data:image/png;base64,${"A".repeat(2 * 1024 * 1024)}`)).toEqual(
+      nothing(),
+    );
     expect(toSafeImageDataUrl(just("data:image/png;base64,AAAA"))).toEqual(nothing());
 
     expect(isValidRect({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);

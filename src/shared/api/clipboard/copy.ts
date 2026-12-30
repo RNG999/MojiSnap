@@ -1,5 +1,3 @@
-import { isRecord } from "../../lib/guard";
-
 function legacyCopy(text: string): boolean {
   let copied = false;
   const onCopy = (e: ClipboardEvent): void => {
@@ -16,7 +14,14 @@ function legacyCopy(text: string): boolean {
   }
 }
 
-export async function copyText(text: string): Promise<boolean> {
+/**
+ * Copies from the page itself; where the page forbids both ways (no focus, no permission), asks
+ * `copyElsewhere` to do it, which the caller supplies because only it knows another page to ask.
+ */
+export async function copyText(
+  text: string,
+  copyElsewhere: (text: string) => Promise<boolean>,
+): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -25,14 +30,7 @@ export async function copyText(text: string): Promise<boolean> {
       return true;
     }
     try {
-      const res = await chrome.runtime.sendMessage<
-        { readonly kind: "clipboard:write"; readonly text: string },
-        unknown
-      >({
-        kind: "clipboard:write",
-        text,
-      });
-      return isRecord(res) && res["ok"] === true;
+      return await copyElsewhere(text);
     } catch {
       return false;
     }

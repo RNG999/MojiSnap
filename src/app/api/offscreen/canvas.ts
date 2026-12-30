@@ -1,11 +1,12 @@
 import {
   asDevicePx,
-  just,
   nothing,
   scaleCssRectToDevice,
   type CaptureScale,
   type DeviceRect,
+  toSafeImageDataUrl,
   type Maybe,
+  type SafeImageDataUrl,
   type Rect,
 } from "../../../shared/model";
 
@@ -69,7 +70,7 @@ export async function cropImage(
 export function createThumbnailDataUrl(
   sourceCanvas: HTMLCanvasElement,
   maxEdge = 960,
-): Maybe<string> {
+): Maybe<SafeImageDataUrl> {
   try {
     const sw = sourceCanvas.width;
     const sh = sourceCanvas.height;
@@ -84,7 +85,7 @@ export function createThumbnailDataUrl(
       { x: asDevicePx(0), y: asDevicePx(0), width: asDevicePx(sw), height: asDevicePx(sh) },
       { width: tw, height: th },
     );
-    return just(thumb.toDataURL("image/jpeg", 0.78));
+    return toSafeImageDataUrl(thumb.toDataURL("image/jpeg", 0.78));
   } catch {
     return nothing();
   }
