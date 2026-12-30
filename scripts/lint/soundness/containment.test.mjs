@@ -7,7 +7,7 @@ const check = (code, rel = "src/shared/lib/a.ts") =>
     { rel, program: parseSync(rel, code, { sourceType: "module" }).program },
   ]);
 
-describe("fsd/containment.mjs", () => {
+describe("soundness/containment.mjs", () => {
   it("rejects every import form that leaves src/", () => {
     for (const code of [
       'import { x } from "../../../ext/evil";',

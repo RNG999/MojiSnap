@@ -7,35 +7,35 @@ import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
-import { checkChromeApiAllowlist } from "./security/chrome.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
-import { checkPrivacyNoninterference } from "./security/privacy.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
-import { checkNoRawHtmlInjection } from "./security/xss.mjs";
-import { checkNoAliases } from "./fsd/alias.mjs";
-import { checkModuleCohesion } from "./fsd/cohesion.mjs";
-import { checkImportContainment } from "./fsd/containment.mjs";
-import { checkReachableModules } from "./fsd/deadcode.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
-import { checkSourceFileTypes } from "./fsd/filetype.mjs";
-import { checkNoHomonymTypes } from "./fsd/homonym.mjs";
-import { checkNaming } from "./fsd/naming.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
-import { checkRuleValues } from "./meta/values.mjs";
 import { checkRuleNames } from "./meta/names.mjs";
 import { checkRuleRegistration } from "./meta/registration.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
+import { checkRuleValues } from "./meta/values.mjs";
+import { checkModuleCohesion } from "./module/cohesion.mjs";
+import { checkReachableModules } from "./module/deadcode.mjs";
+import { checkNoHomonymTypes } from "./module/homonym.mjs";
+import { checkNaming } from "./module/naming.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
+import { checkChromeApiAllowlist } from "./security/chrome.mjs";
+import { checkPrivacyNoninterference } from "./security/privacy.mjs";
+import { checkNoRawHtmlInjection } from "./security/xss.mjs";
 import { parseFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
+import { checkNoAliases } from "./soundness/alias.mjs";
+import { checkImportContainment } from "./soundness/containment.mjs";
+import { checkSourceFileTypes } from "./soundness/filetype.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
 import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
@@ -107,5 +107,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  "[lint:structure] OK (meta, fsd, test, effect, security, algebra, react & style checks verified)",
+  "[lint:structure] OK (meta, soundness, fsd, module, test, effect, security, algebra, react & style checks verified)",
 );
