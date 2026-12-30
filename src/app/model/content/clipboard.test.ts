@@ -155,6 +155,14 @@ describe("content clipboard transitions", () => {
     expect(clearClipboardSearch(mCleared)[0]).toBe(mCleared);
   });
 
+  it("drops focus on a clip that no longer exists when clearing an empty search or deleting another clip", () => {
+    const [mStale] = focusClipboardItem(openClipboardModel, asClipId("clip-gone"));
+    const [mCleared] = clearClipboardSearch(mStale);
+    expect(mCleared.panel.kind === "clipboard" && mCleared.panel.focusedId).toEqual(nothing());
+    const [mDeleted] = commitDeleteClip(mStale, c1);
+    expect(mDeleted.panel.kind === "clipboard" && mDeleted.panel.focusedId).toEqual(nothing());
+  });
+
   it("moves focus with ↑/↓ from newest (bottom), confirms search with Enter, and reconciles on search/delete", () => {
     // From nothing(), both ↓ and ↑ start at newest (bottom-most: c3) and blur/scroll
     const [mInitDown, downCmds] = moveClipboardFocus(openClipboardModel, 1);

@@ -63,14 +63,12 @@ export function setClipboardSearch(model: ContentModel, query: string): ContentT
 }
 
 export function clearClipboardSearch(model: ContentModel): ContentTransition {
-  return withClipboardPanel(model, (panel) =>
-    panel.searchQuery.length === 0
+  return withClipboardPanel(model, (panel) => {
+    const focusedId = reconcileFocusedId(model.clips, "", panel.focusedId);
+    return panel.searchQuery.length === 0 && focusedId.kind === panel.focusedId.kind
       ? noCmd(model)
-      : updateClipboardPanel(model, panel, {
-          searchQuery: "",
-          focusedId: reconcileFocusedId(model.clips, "", panel.focusedId),
-        }),
-  );
+      : updateClipboardPanel(model, panel, { searchQuery: "", focusedId });
+  });
 }
 
 function computeNextFocusIndex(currentIdx: number, length: number, delta: -1 | 1): number {
@@ -275,9 +273,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
     model.panel.kind === "clipboard"
       ? {
           ...model.panel,
-          focusedId: Maybe.contains(model.panel.focusedId, id)
-            ? nothing<ClipId>()
-            : model.panel.focusedId,
+          focusedId: reconcileFocusedId(nextItems, model.panel.searchQuery, model.panel.focusedId),
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
           previewId: Maybe.contains(model.panel.previewId, id)
