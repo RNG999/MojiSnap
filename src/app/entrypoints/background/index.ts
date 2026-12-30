@@ -3,7 +3,7 @@ import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../
 import {
   fromMaybe,
   fromUndefined,
-  isValidRect,
+  isNonEmptyRect,
   just,
   matchKind,
   matchKindWithReply,
@@ -62,7 +62,7 @@ function handleCaptureMessage(
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: ContentToBgResponses["ocr:capture"]) => void,
 ): boolean {
-  if (!isValidRect(msg.rect)) {
+  if (!isNonEmptyRect(msg.rect)) {
     sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
     return false;
   }

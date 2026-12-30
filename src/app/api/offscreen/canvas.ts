@@ -7,7 +7,7 @@ import {
   toSafeImageDataUrl,
   type Maybe,
   type SafeImageDataUrl,
-  type Rect,
+  type NonEmptyRect,
 } from "../../../shared/model";
 
 const MAX_CROP_EDGE = 4096;
@@ -46,7 +46,7 @@ function drawHighQualityCanvas(
 
 export async function cropImage(
   dataUrl: string,
-  rect: Rect,
+  rect: NonEmptyRect,
   scale: CaptureScale,
 ): Promise<HTMLCanvasElement> {
   const img = await loadImage(dataUrl);

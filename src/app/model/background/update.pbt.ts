@@ -8,7 +8,8 @@ import {
   toSafeImageDataUrl,
   type JobId,
   type Maybe,
-  type Rect,
+  isNonEmptyRect,
+  type NonEmptyRect,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg } from "./msg";
@@ -26,12 +27,14 @@ const arbMaybeTabId: fc.Arbitrary<Maybe<number>> = fc.oneof(
 
 const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
 
-const arbRect: fc.Arbitrary<Rect> = fc.record({
-  x: fc.integer({ min: 0, max: 500 }),
-  y: fc.integer({ min: 0, max: 500 }),
-  width: fc.integer({ min: 10, max: 400 }),
-  height: fc.integer({ min: 10, max: 400 }),
-});
+const arbRect: fc.Arbitrary<NonEmptyRect> = fc
+  .record({
+    x: fc.integer({ min: 0, max: 500 }),
+    y: fc.integer({ min: 0, max: 500 }),
+    width: fc.integer({ min: 10, max: 400 }),
+    height: fc.integer({ min: 10, max: 400 }),
+  })
+  .filter(isNonEmptyRect);
 
 const arbResponse: fc.Arbitrary<OcrResultResponse> = fc.oneof(
   fc.constant<OcrResultResponse>({ kind: "cancelled" }),

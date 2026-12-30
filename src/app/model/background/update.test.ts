@@ -7,11 +7,20 @@ import {
   toSafeImageDataUrl,
   ZERO_RATIO,
   type Rect,
+  isNonEmptyRect,
+  type NonEmptyRect,
 } from "../../../shared/model";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
 import { updateBackground } from "./update";
 
-const rect: Rect = { x: 10, y: 20, width: 100, height: 50 };
+function withArea(rect: Rect): NonEmptyRect {
+  if (!isNonEmptyRect(rect)) {
+    throw new Error("the sample rect must have an area");
+  }
+  return rect;
+}
+
+const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
 function captureReq(
   jobId: ReturnType<typeof asJobId>,

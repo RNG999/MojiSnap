@@ -2,7 +2,7 @@ import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
-  isValidRect,
+  isNonEmptyRect,
   matchKind,
   matchKindWithReply,
   maybe,
@@ -10,7 +10,7 @@ import {
   toNonEmptyText,
   type CaptureScale,
   type JobId,
-  type Rect,
+  type NonEmptyRect,
 } from "../../../shared/model";
 import { sendOffscreenToBg } from "../../api/channels";
 import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
@@ -44,7 +44,7 @@ function isJobCancelled(jobId: JobId): boolean {
 async function runOcrJob(params: {
   readonly jobId: JobId;
   readonly dataUrl: string;
-  readonly rect: Rect;
+  readonly rect: NonEmptyRect;
   readonly scale: CaptureScale;
   readonly dir: DirMode;
   readonly tabId: number;
@@ -99,10 +99,11 @@ function handleRunMessage(
   msg: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>,
   sendResponse: (response: BgToOffscreenResponses["ocr:run"]) => void,
 ): boolean {
+  const { rect } = msg;
   if (
     !msg.dataUrl.startsWith("data:image/png;base64,") ||
     msg.dataUrl.length > MAX_DATA_URL_LENGTH ||
-    !isValidRect(msg.rect)
+    !isNonEmptyRect(rect)
   ) {
     sendResponse({
       kind: "error",
@@ -112,7 +113,7 @@ function handleRunMessage(
   }
 
   const next = jobQueue
-    .then(() => runOcrJob(msg))
+    .then(() => runOcrJob({ ...msg, rect }))
     .catch((err: unknown): OcrResultResponse => ({
       kind: "error",
       error: err instanceof Error ? err.message : String(err),

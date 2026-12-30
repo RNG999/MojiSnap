@@ -1,4 +1,4 @@
-import { asDevicePx, asModelPx, type DevicePx, type ModelPx } from "./brand";
+import { asDevicePx, asModelPx, type Brand, type DevicePx, type ModelPx } from "./brand";
 import { matchKind } from "./match";
 import { just, nothing, type Maybe } from "./maybe";
 import { isFiniteNumber, isRecord } from "../lib/guard";
@@ -34,12 +34,15 @@ function hasNumbers<K extends string>(
   return isRecord(raw) && keys.every((key) => isFiniteNumber(raw[key]));
 }
 
-/** The shape of a Rect; whether it is a usable selection is isValidRect's question. */
+/** The shape of a Rect; whether it has an area to capture is isNonEmptyRect's question. */
 export function isRect(raw: unknown): raw is Rect {
   return hasNumbers(raw, ["x", "y", "width", "height"]);
 }
 
-export function isValidRect(raw: unknown): raw is Rect {
+/** A Rect with an area: the only kind that can be captured and cropped. */
+export type NonEmptyRect = Brand<Rect, "NonEmptyRect">;
+
+export function isNonEmptyRect(raw: unknown): raw is NonEmptyRect {
   return isRect(raw) && raw.width > 0 && raw.height > 0;
 }
 

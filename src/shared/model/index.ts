@@ -35,11 +35,12 @@ export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from
 export {
   isCaptureScale,
   isRect,
-  isValidRect,
+  isNonEmptyRect,
   scaleCssRectToDevice,
   scaleDeviceToModel,
   type CaptureScale,
   type DeviceRect,
+  type NonEmptyRect,
   type Rect,
   type Size,
 } from "./rect";

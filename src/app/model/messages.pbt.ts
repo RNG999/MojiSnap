@@ -1,13 +1,28 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { OcrResultResponse } from "../../entities/ocr";
-import { asJobId, just, nothing, type JobId, type Rect } from "../../shared/model";
+import {
+  asJobId,
+  just,
+  nothing,
+  type JobId,
+  type Rect,
+  isNonEmptyRect,
+  type NonEmptyRect,
+} from "../../shared/model";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./background/state";
 import { updateBackground } from "./background/update";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./content/state";
 import { updateContent } from "./content/update";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./offscreen/state";
 import { updateOffscreen } from "./offscreen/update";
+
+function withArea(rect: Rect): NonEmptyRect {
+  if (!isNonEmptyRect(rect)) {
+    throw new Error("the sample rect must have an area");
+  }
+  return rect;
+}
 
 type SystemEvent =
   | { readonly kind: "StartOcr"; readonly jobId: JobId }
@@ -24,7 +39,7 @@ interface ComposedState {
   readonly inflightJobs: readonly JobId[];
 }
 
-const SAMPLE_RECT: Rect = { x: 10, y: 10, width: 120, height: 60 };
+const SAMPLE_RECT = withArea({ x: 10, y: 10, width: 120, height: 60 });
 
 const arbJobId = fc.constantFrom("job-1", "job-2").map(asJobId);
 

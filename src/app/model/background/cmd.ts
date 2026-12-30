@@ -5,7 +5,7 @@ import type {
   Maybe,
   NonEmptyText,
   Ratio,
-  Rect,
+  NonEmptyRect,
   SafeImageDataUrl,
 } from "../../../shared/model";
 
@@ -17,7 +17,7 @@ export type BackgroundCmd =
       readonly jobId: JobId;
       readonly tabId: number;
       readonly windowId: number;
-      readonly rect: Rect;
+      readonly rect: NonEmptyRect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
     }

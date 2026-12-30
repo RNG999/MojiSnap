@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { just, nothing } from "./maybe";
-import { isValidRect } from "./rect";
+import { isNonEmptyRect } from "./rect";
 import { clampRatio, toNonEmptyText, toSafeImageDataUrl, ZERO_RATIO } from "./refinement";
 
 describe("refinement types", () => {
@@ -26,8 +26,8 @@ describe("refinement types", () => {
     );
     expect(toSafeImageDataUrl(just("data:image/png;base64,AAAA"))).toEqual(nothing());
 
-    expect(isValidRect({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);
-    expect(isValidRect({ x: 0, y: 0, width: 0, height: 20 })).toBe(false);
-    expect(isValidRect(undefined)).toBe(false);
+    expect(isNonEmptyRect({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);
+    expect(isNonEmptyRect({ x: 0, y: 0, width: 0, height: 20 })).toBe(false);
+    expect(isNonEmptyRect(undefined)).toBe(false);
   });
 });

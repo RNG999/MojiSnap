@@ -1,6 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asJobId, just, nothing, toNonEmptyText } from "../../../shared/model";
+import {
+  asJobId,
+  just,
+  nothing,
+  toNonEmptyText,
+  isNonEmptyRect,
+  type NonEmptyRect,
+  type Rect,
+} from "../../../shared/model";
 import { createBackgroundInterpreter } from "./interpreter";
+
+function withArea(rect: Rect): NonEmptyRect {
+  if (!isNonEmptyRect(rect)) {
+    throw new Error("the sample rect must have an area");
+  }
+  return rect;
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -65,7 +80,7 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
           jobId,
           tabId: 1,
           windowId: 1,
-          rect: { x: 0, y: 0, width: 100, height: 50 },
+          rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
           scale: { kind: "dpr", dpr: 1 },
           dir: "auto",
         },
@@ -104,7 +119,7 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
             jobId,
             tabId: 1,
             windowId: 1,
-            rect: { x: 0, y: 0, width: 100, height: 50 },
+            rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
             scale: { kind: "dpr", dpr: 1 },
             dir: "auto",
           },
