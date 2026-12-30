@@ -229,19 +229,44 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: pnpm run test:mutation -- "origin/${BASE_REF}"
 
-  release:
-    name: GitHub Release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [workflow-lint, static, test, fuzz, e2e]
+  # Fetches the zip the way the release job does, on every run, so that a change which breaks the
+  # hand-over between the two jobs fails in the pull request and not after the merge.
+  release-zip:
+    name: Release Zip
+    needs: [e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write # create the tag and the release
+    permissions: {}
     steps:
       - name: Download the release zip
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.e2e.outputs.zip }}
+          skip-decompress: true
+
+      - name: Check that the zip is an extension of this version
+        env:
+          ZIP: ${{ needs.e2e.outputs.zip }}
+          VERSION: ${{ needs.e2e.outputs.version }}
+        run: |
+          unzip -tq "${ZIP}"
+          test "$(unzip -p "${ZIP}" manifest.json | jq -r .version)" = "${VERSION}"
+
+  release:
+    name: GitHub Release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [workflow-lint, static, test, fuzz, e2e, release-zip]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      # skip-decompress keeps the zip a zip: by default the action unpacks any zip it downloads.
+      - name: Download the release zip
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.e2e.outputs.zip }}
+          skip-decompress: true
 
       # Every pull request bumps the version, so a merge is a new release. A push that keeps the
       # version (a dependency update) finds its release already there and changes nothing.
