@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseSync } from "oxc-parser";
 import { findHiddenAllowances, findUnneededAllowances, listMutants } from "../shared/mutants.mjs";
-import { parseSourceFiles, parseTestFiles } from "../shared/ast.mjs";
+import { parseFiles, parseTestFiles } from "../shared/ast.mjs";
 import { listAllowances } from "../shared/config.mjs";
 import { LINT_DIR, ROOT_DIR, SRC_DIR, walkFiles } from "../shared/files.mjs";
 import { listRegisteredCalls } from "./registration.mjs";
@@ -28,7 +28,7 @@ const MODULE_TIMEOUT_MS = 60_000;
 const GENERATION_RE = /\?g=\d+$/u;
 const SHIM_URL = pathToFileURL(path.join(LINT_DIR, "shared/vitest/shim.mjs")).href;
 
-function parseModule(file) {
+function readProgram(file) {
   return parseSync(file, fs.readFileSync(file, "utf8")).program;
 }
 
@@ -41,7 +41,7 @@ function importsOf(module) {
     return known;
   }
   const dir = path.dirname(module);
-  const imports = parseModule(path.join(LINT_DIR, module))
+  const imports = readProgram(path.join(LINT_DIR, module))
     .body.filter((s) => s.type === "ImportDeclaration" && s.source.value.startsWith("."))
     .map((s) => path.posix.normalize(path.posix.join(dir, s.source.value)));
   importsByModule.set(module, imports);
@@ -61,7 +61,7 @@ function dependenciesOf(module, seen = new Set()) {
 /** The rules index.mjs runs, with the arguments it passes: meta checks judge the lint itself. */
 function registeredRules() {
   const rules = new Map();
-  for (const { module, name, args } of listRegisteredCalls(parseModule(INDEX_PATH))) {
+  for (const { module, name, args } of listRegisteredCalls(readProgram(INDEX_PATH))) {
     const rule = path.relative(LINT_DIR, path.join(ROOT_DIR, module));
     if (!rule.startsWith("meta/")) {
       rules.set(rule, [...(rules.get(rule) ?? []), { name, args }]);
@@ -143,7 +143,7 @@ async function judgeModule(target, users, rules) {
   const allFiles = walkFiles(SRC_DIR);
   const inputs = {
     allFiles,
-    parsedFiles: parseSourceFiles(allFiles),
+    parsedFiles: parseFiles(allFiles),
     parsedTestFiles: parseTestFiles(allFiles),
   };
   const file = path.join(LINT_DIR, target);

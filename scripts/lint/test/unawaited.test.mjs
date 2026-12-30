@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkAwaitedProperties } from "./unawaited.mjs";
 
 const checkAwaited = (code) =>
-  checkAwaitedProperties([parseSource("src/shared/lib/a.pbt.ts", code)]);
+  checkAwaitedProperties([parseModule("src/shared/lib/a.pbt.ts", code)]);
 
 describe("test/unawaited.mjs", () => {
   it("rejects fast-check assertions whose promise is dropped, allows awaited ones", () => {

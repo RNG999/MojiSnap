@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkTestVisibility } from "./visibility.mjs";
 
-const ENTRY = parseSource(
+const ENTRY = parseModule(
   "src/app/entrypoints/x/index.ts",
   'import { run } from "../../../shared/lib/m";\nrun();',
 );
-const TEST = parseSource("src/shared/lib/m.test.ts", 'import { helper } from "./m";\nhelper();');
+const TEST = parseModule("src/shared/lib/m.test.ts", 'import { helper } from "./m";\nhelper();');
 
 const check = (moduleCode, tests = [TEST], entry = ENTRY) =>
-  checkTestVisibility([entry, parseSource("src/shared/lib/m.ts", moduleCode)], tests);
+  checkTestVisibility([entry, parseModule("src/shared/lib/m.ts", moduleCode)], tests);
 
 describe("test/visibility.mjs", () => {
   it("requires the mark on an export that only tests import", () => {
@@ -46,7 +46,7 @@ describe("test/visibility.mjs", () => {
     expect(errors).toEqual([
       'src/shared/lib/m.ts: "run" is marked @visibleForTesting but production code imports it',
     ]);
-    const viaNamespace = parseSource(
+    const viaNamespace = parseModule(
       "src/app/entrypoints/x/index.ts",
       'import * as m from "../../../shared/lib/m";\nm.run();',
     );
@@ -71,11 +71,11 @@ describe("test/visibility.mjs", () => {
   it("leaves production exports, unused exports and entrypoints alone", () => {
     expect(check("export const run = () => 1;")).toEqual([]);
     expect(check("export const run = () => 1;\nexport const unused = 2;", [])).toEqual([]);
-    const entryWithExport = parseSource(
+    const entryWithExport = parseModule(
       "src/app/entrypoints/x/index.ts",
       'import { run } from "../../../shared/lib/m";\nexport const helper = run;',
     );
-    const entryTest = parseSource(
+    const entryTest = parseModule(
       "src/app/entrypoints/x/index.test.ts",
       'import { helper } from "./index";\nhelper();',
     );

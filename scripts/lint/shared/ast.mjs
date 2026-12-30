@@ -11,24 +11,26 @@ export const FUNCTION_NODES = new Set([
 ]);
 
 /** One parsed module, in the shape every rule takes. */
-export function parseSource(rel, code) {
+export function parseModule(rel, code) {
   const { program, comments } = parseSync(rel, code, { sourceType: "module" });
   return { rel, program, comments };
 }
 
-function parseFiles(allFiles, wantsTests) {
+function parseFilesWhere(allFiles, wantsTests) {
   return allFiles
     .map((full) => ({ full, rel: path.relative(ROOT_DIR, full) }))
     .filter(({ rel }) => /\.(ts|tsx)$/u.test(rel) && ANY_TEST_RE.test(rel) === wantsTests)
-    .map(({ full, rel }) => parseSource(rel, fs.readFileSync(full, "utf8")));
+    .map(({ full, rel }) => parseModule(rel, fs.readFileSync(full, "utf8")));
 }
 
-export function parseSourceFiles(allFiles) {
-  return parseFiles(allFiles, false);
+/** Every module under src that is not a test: what the rules call `parsedFiles`. */
+export function parseFiles(allFiles) {
+  return parseFilesWhere(allFiles, false);
 }
 
+/** Every test module under src: what the rules call `parsedTestFiles`. */
 export function parseTestFiles(allFiles) {
-  return parseFiles(allFiles, true);
+  return parseFilesWhere(allFiles, true);
 }
 
 export function walkAst(node, visit) {

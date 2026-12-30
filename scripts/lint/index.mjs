@@ -34,7 +34,7 @@ import { checkRuleRegistration } from "./meta/registration.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
-import { parseSourceFiles, parseTestFiles } from "./shared/ast.mjs";
+import { parseFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
 import { checkUiPrimitives } from "./style/primitives.mjs";
@@ -47,7 +47,7 @@ import { checkTestVisibility } from "./test/visibility.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
-const parsedFiles = parseSourceFiles(allFiles);
+const parsedFiles = parseFiles(allFiles);
 const parsedTestFiles = parseTestFiles(allFiles);
 
 const errors = [

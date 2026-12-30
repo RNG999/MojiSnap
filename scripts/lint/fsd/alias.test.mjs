@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkNoAliases } from "./alias.mjs";
 
-const check = (code) => checkNoAliases([parseSource("src/features/x/api/a.ts", code)]);
+const check = (code) => checkNoAliases([parseModule("src/features/x/api/a.ts", code)]);
 
 describe("fsd/alias.mjs", () => {
   it("rejects every way of giving a binding a second name across modules", () => {

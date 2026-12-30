@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkStyleTokens } from "./tokens.mjs";
 
 const VIEW = "src/widgets/x/ui/A.tsx";
 const STYLE = "src/widgets/x/ui/a.css.ts";
 
-const css = (code) => checkStyleTokens([parseSource(STYLE, code)]);
-const view = (code) => checkStyleTokens([parseSource(VIEW, code)]);
+const css = (code) => checkStyleTokens([parseModule(STYLE, code)]);
+const view = (code) => checkStyleTokens([parseModule(VIEW, code)]);
 
 /** [file, code, text the reported error must contain] */
 const FORBIDDEN = [
@@ -75,7 +75,7 @@ const ALLOWED = [
 describe("style/tokens.mjs", () => {
   it("rejects every value of a token property that is not read from vars", () => {
     for (const [rel, code, expected] of FORBIDDEN) {
-      const errors = checkStyleTokens([parseSource(rel, code)]);
+      const errors = checkStyleTokens([parseModule(rel, code)]);
       expect(errors, code).toHaveLength(1);
       expect(errors[0], code).toContain(expected);
     }
@@ -83,7 +83,7 @@ describe("style/tokens.mjs", () => {
 
   it("accepts tokens, the values tokens.toml allows, and properties that take no token", () => {
     for (const [rel, code] of ALLOWED) {
-      expect(checkStyleTokens([parseSource(rel, code)]), code).toEqual([]);
+      expect(checkStyleTokens([parseModule(rel, code)]), code).toEqual([]);
     }
   });
 
@@ -180,11 +180,11 @@ describe("style/tokens.mjs", () => {
   });
 
   it("allows one theme contract in the whole source", () => {
-    const first = parseSource(
+    const first = parseModule(
       "src/shared/ui/tokens.css.ts",
       "export const vars = createThemeContract(a);",
     );
-    const second = parseSource(
+    const second = parseModule(
       "src/widgets/x/ui/other.css.ts",
       "export const mine = createThemeContract(b);",
     );

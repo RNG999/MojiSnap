@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkJsxProjection } from "./jsx.mjs";
 
 describe("checkJsxProjection", () => {
   it("forbids && / || / ?? conditional rendering inside JSX children and expressions", () => {
-    const badAnd = parseSource("src/widgets/x/A.tsx", "const v = <div>{ok && <span />}</div>;");
-    const badOr = parseSource("src/widgets/x/B.tsx", "const v = <div>{a || <span />}</div>;");
-    const badNullish = parseSource("src/widgets/x/C.tsx", "const v = <div>{a ?? <span />}</div>;");
-    const badVarAnd = parseSource("src/widgets/x/D.tsx", "const v = ok && <span />;");
-    const badVarNullish = parseSource("src/widgets/x/E.tsx", "const v = opt ?? <span />;");
-    const badFragment = parseSource(
+    const badAnd = parseModule("src/widgets/x/A.tsx", "const v = <div>{ok && <span />}</div>;");
+    const badOr = parseModule("src/widgets/x/B.tsx", "const v = <div>{a || <span />}</div>;");
+    const badNullish = parseModule("src/widgets/x/C.tsx", "const v = <div>{a ?? <span />}</div>;");
+    const badVarAnd = parseModule("src/widgets/x/D.tsx", "const v = ok && <span />;");
+    const badVarNullish = parseModule("src/widgets/x/E.tsx", "const v = opt ?? <span />;");
+    const badFragment = parseModule(
       "src/widgets/x/F.tsx",
       "const v = <>{count && <span>{count}</span>}</>;",
     );
@@ -23,35 +23,35 @@ describe("checkJsxProjection", () => {
   });
 
   it("forbids nested ternaries and empty-branch ternaries in JSX children and standalone expressions", () => {
-    const badNestedAlt = parseSource(
+    const badNestedAlt = parseModule(
       "src/widgets/x/A.tsx",
       "const v = <div>{a ? <span /> : b ? <em /> : <b />}</div>;",
     );
-    const badNestedCons = parseSource(
+    const badNestedCons = parseModule(
       "src/widgets/x/B.tsx",
       "const v = <div>{a ? (b ? <span /> : <em />) : <b />}</div>;",
     );
-    const badUndefined = parseSource(
+    const badUndefined = parseModule(
       "src/widgets/x/C.tsx",
       "const v = <div>{ok ? <span /> : undefined}</div>;",
     );
-    const badNull = parseSource(
+    const badNull = parseModule(
       "src/widgets/x/D.tsx",
       "const v = <div>{ok ? <span /> : null}</div>;",
     );
-    const badFalse = parseSource(
+    const badFalse = parseModule(
       "src/widgets/x/E.tsx",
       "const v = <div>{ok ? false : <span />}</div>;",
     );
-    const badEmptyStr = parseSource(
+    const badEmptyStr = parseModule(
       "src/widgets/x/F.tsx",
       'const v = <div>{ok ? <span /> : ""}</div>;',
     );
-    const badVoid = parseSource(
+    const badVoid = parseModule(
       "src/widgets/x/G.tsx",
       "const v = <div>{ok ? <span /> : void 0}</div>;",
     );
-    const badStandalone = parseSource(
+    const badStandalone = parseModule(
       "src/widgets/x/H.tsx",
       "const el = ok ? <span /> : undefined;",
     );
@@ -67,27 +67,27 @@ describe("checkJsxProjection", () => {
   });
 
   it("allows two-branch ternary, text ternary, when, maybe, matchKind, and prop attribute ternaries", () => {
-    const goodTwoBranch = parseSource(
+    const goodTwoBranch = parseModule(
       "src/widgets/x/A.tsx",
       'const v = <div data-x={ok ? "true" : undefined}>{isCopied ? <Check /> : <Copy />}</div>;',
     );
-    const goodTextTernary = parseSource(
+    const goodTextTernary = parseModule(
       "src/widgets/x/B.tsx",
       'const v = <button>{isSelected ? order : ""}</button>;',
     );
-    const goodWhen = parseSource(
+    const goodWhen = parseModule(
       "src/widgets/x/C.tsx",
       "const v = <div hidden={a || b}>{when(ok, () => <span />)}</div>;",
     );
-    const goodMatch = parseSource(
+    const goodMatch = parseModule(
       "src/widgets/x/D.tsx",
       "const v = <div>{matchKind(state, { a: () => <span />, b: () => undefined })}</div>;",
     );
-    const goodMaybe = parseSource(
+    const goodMaybe = parseModule(
       "src/widgets/x/E.tsx",
       "const v = <div>{maybe(undefined, (x) => <span>{x}</span>, opt)}</div>;",
     );
-    const nonTsx = parseSource("src/widgets/x/helper.ts", "export const ok = a && b;");
+    const nonTsx = parseModule("src/widgets/x/helper.ts", "export const ok = a && b;");
 
     expect(
       checkJsxProjection([goodTwoBranch, goodTextTernary, goodWhen, goodMatch, goodMaybe, nonTsx]),
@@ -103,9 +103,9 @@ describe("jsx projection", () => {
       "const a = <div>{ok ? <>  </> : <b />}</div>;",
       "const a = ok ? <b /> : <></>;",
     ]) {
-      expect(checkJsxProjection([parseSource(view, code)]), code).toHaveLength(1);
+      expect(checkJsxProjection([parseModule(view, code)]), code).toHaveLength(1);
     }
     const both = "const a = <div>{ok ? <b /> : <><i /></>}</div>;";
-    expect(checkJsxProjection([parseSource(view, both)])).toEqual([]);
+    expect(checkJsxProjection([parseModule(view, both)])).toEqual([]);
   });
 });

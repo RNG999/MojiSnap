@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkNoNullable } from "./nullable.mjs";
 
 const optionalErrors = (code) =>
-  checkNoNullable([parseSource("src/entities/x/model/a.tsx", code)]).filter((error) =>
+  checkNoNullable([parseModule("src/entities/x/model/a.tsx", code)]).filter((error) =>
     error.includes("optional"),
   );
 
 describe("algebra/nullable.mjs", () => {
   it("catches a nullable union", () => {
-    expect(checkNoNullable([parseSource("src/a.ts", "type T = string | null;")]).length).toBe(1);
+    expect(checkNoNullable([parseModule("src/a.ts", "type T = string | null;")]).length).toBe(1);
   });
 
   it("reports a nullable inside a return type", () => {
     const code = "const f = (): Promise<A | undefined> => g();";
-    const errors = checkNoNullable([parseSource("src/entities/x/model/a.ts", code)]);
+    const errors = checkNoNullable([parseModule("src/entities/x/model/a.ts", code)]);
     expect(
       errors.some((error) => error.includes("return type")),
       `${code} -> ${errors}`,

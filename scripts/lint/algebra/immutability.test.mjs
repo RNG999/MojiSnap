@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkImmutability } from "./immutability.mjs";
 
 const MODEL = "src/entities/x/model/a.ts";
-const mutationErrors = (code) => checkImmutability([parseSource(MODEL, code)]);
+const mutationErrors = (code) => checkImmutability([parseModule(MODEL, code)]);
 
 /** [code, text the reported error must contain] */
 const FORBIDDEN = [
@@ -16,7 +16,7 @@ const FORBIDDEN = [
 
 describe("algebra/immutability.mjs", () => {
   it("catches let", () => {
-    expect(checkImmutability([parseSource("src/a.ts", "let x = 1;")]).length).toBe(1);
+    expect(checkImmutability([parseModule("src/a.ts", "let x = 1;")]).length).toBe(1);
   });
 
   it("reports every value it matches on when the code uses it", () => {

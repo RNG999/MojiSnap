@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkContentEntrypointBoundary } from "./entrypoint.mjs";
 
 describe("checkContentEntrypointBoundary", () => {
   it("forbids direct focus/blur and e.key branching in content entrypoint", () => {
-    const badFocus = parseSource("src/app/entrypoints/content/index.tsx", "input.focus();");
-    const badBlur = parseSource("src/app/entrypoints/content/index.tsx", "el.blur();");
-    const badKey = parseSource(
+    const badFocus = parseModule("src/app/entrypoints/content/index.tsx", "input.focus();");
+    const badBlur = parseModule("src/app/entrypoints/content/index.tsx", "el.blur();");
+    const badKey = parseModule(
       "src/app/entrypoints/content/index.tsx",
       'if (e.key === "Escape") { run(); }',
     );
-    const okWiring = parseSource(
+    const okWiring = parseModule(
       "src/app/entrypoints/content/index.tsx",
       'window.addEventListener("keydown", (e) => keydownToMsg(state, e.key, false)); document.body.append(host);',
     );
-    const otherFile = parseSource("src/app/api/content/interpreter.ts", "input.focus();");
+    const otherFile = parseModule("src/app/api/content/interpreter.ts", "input.focus();");
 
     expect(checkContentEntrypointBoundary([badFocus]).some((e) => e.includes(".focus()"))).toBe(
       true,
@@ -27,19 +27,19 @@ describe("checkContentEntrypointBoundary", () => {
   });
 
   it("forbids direct window/document access in View layers including ContentApp", () => {
-    const badWin = parseSource(
+    const badWin = parseModule(
       "src/widgets/clipboard/ui/Bad.tsx",
       'window.addEventListener("keydown", () => {});',
     );
-    const badDoc = parseSource(
+    const badDoc = parseModule(
       "src/shared/ui/components/Bad.tsx",
       'document.addEventListener("click", () => {});',
     );
-    const badApp = parseSource(
+    const badApp = parseModule(
       "src/app/entrypoints/content/ContentApp.tsx",
       "const h = window.innerHeight;",
     );
-    const okEntry = parseSource(
+    const okEntry = parseModule(
       "src/app/entrypoints/content/index.tsx",
       'window.addEventListener("keydown", () => {}); document.body.append(host);',
     );
@@ -51,7 +51,7 @@ describe("checkContentEntrypointBoundary", () => {
 });
 
 const VIEW = "src/widgets/x/ui/A.tsx";
-const viewErrors = (code) => checkContentEntrypointBoundary([parseSource(VIEW, code)]);
+const viewErrors = (code) => checkContentEntrypointBoundary([parseModule(VIEW, code)]);
 
 describe("view globals", () => {
   it("rejects page globals however they are reached", () => {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkNoDiscardedEffects } from "./discard.mjs";
 
 const MODEL = "src/entities/x/model/a.ts";
 
 describe("effect/discard.mjs", () => {
   it("catches standalone discarded Freer calls, allows returned/bound calls", () => {
-    const bad = parseSource("src/entities/x/model/a.ts", 'ocrPerform({ kind: "CheckAbort" });');
-    const good = parseSource(
+    const bad = parseModule("src/entities/x/model/a.ts", 'ocrPerform({ kind: "CheckAbort" });');
+    const good = parseModule(
       "src/entities/x/model/b.ts",
       'export const p = () => ocrPerform({ kind: "CheckAbort" });',
     );
@@ -18,7 +18,7 @@ describe("effect/discard.mjs", () => {
   it("reports every combinator it matches on when its result is dropped", () => {
     for (const name of ["pure", "perform", "flatMap", "map", "subst"]) {
       const code = `${name}(x);`;
-      const errors = checkNoDiscardedEffects([parseSource(MODEL, code)]);
+      const errors = checkNoDiscardedEffects([parseModule(MODEL, code)]);
       expect(
         errors.some((error) => error.includes(`"${name}()"`)),
         `${code} -> ${errors}`,
@@ -27,15 +27,15 @@ describe("effect/discard.mjs", () => {
   });
 
   it("knows the functions that return an effect, through type aliases", () => {
-    const types = parseSource(
+    const types = parseModule(
       "src/features/x/model/types.ts",
       "export type XEffect<A> = Effect<XOp, XAnswers, A>; export type YEffect<A> = XEffect<A>;",
     );
-    const ops = parseSource(
+    const ops = parseModule(
       "src/features/x/model/ops.ts",
       "export function load(): XEffect<number> { return pure(1); } export const save = (): YEffect<void> => pure(undefined); export function plain(): number { return 1; }",
     );
-    const errorsOf = (code) => checkNoDiscardedEffects([types, ops, parseSource(MODEL, code)]);
+    const errorsOf = (code) => checkNoDiscardedEffects([types, ops, parseModule(MODEL, code)]);
     expect(errorsOf("load();")).toHaveLength(1);
     expect(errorsOf("save();")).toHaveLength(1);
     expect(errorsOf("plain();")).toEqual([]);

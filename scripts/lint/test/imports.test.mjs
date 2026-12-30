@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkTestImports } from "./imports.mjs";
 
 describe("test/imports.mjs", () => {
   it("rejects production code importing .test/.pbt/.fuzz/.e2e modules, allows normal imports", () => {
-    const bad = parseSource(
+    const bad = parseModule(
       "src/app/model/a.ts",
       `
         import { x } from "./foo.test";
@@ -13,7 +13,7 @@ describe("test/imports.mjs", () => {
         import { w } from "../../../e2e/flow.e2e";
       `,
     );
-    const good = parseSource("src/app/model/b.ts", 'import { ok } from "./ok";');
+    const good = parseModule("src/app/model/b.ts", 'import { ok } from "./ok";');
 
     expect(checkTestImports([bad])).toHaveLength(4);
     expect(checkTestImports([good])).toEqual([]);
@@ -29,9 +29,9 @@ describe("test/imports.mjs", () => {
       'import { x } from "./foo.test.js";',
       'import x from "./foo.test.ts?raw";',
     ]) {
-      expect(checkTestImports([parseSource("src/app/model/a.ts", code)]), code).toHaveLength(1);
+      expect(checkTestImports([parseModule("src/app/model/a.ts", code)]), code).toHaveLength(1);
     }
-    const good = parseSource("src/app/model/b.ts", 'export * from "./latest"; export const a = 1;');
+    const good = parseModule("src/app/model/b.ts", 'export * from "./latest"; export const a = 1;');
     expect(checkTestImports([good])).toEqual([]);
   });
 });

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { parseSource } from "../shared/ast.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkNoSwitch } from "./switch.mjs";
 
 const MODEL = "src/entities/x/model/a.ts";
-const switchErrors = (code) => checkNoSwitch([parseSource(MODEL, code)]);
+const switchErrors = (code) => checkNoSwitch([parseModule(MODEL, code)]);
 
 describe("algebra/switch.mjs", () => {
   it("catches a switch statement", () => {
-    expect(checkNoSwitch([parseSource("src/a.ts", "switch (x) { default: break; }")]).length).toBe(
+    expect(checkNoSwitch([parseModule("src/a.ts", "switch (x) { default: break; }")]).length).toBe(
       1,
     );
   });
