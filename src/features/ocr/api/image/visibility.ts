@@ -20,9 +20,9 @@ function getSampleCtx(): CanvasRenderingContext2D {
 }
 
 /** 調べる範囲。検出結果の矩形でも、キャンバス全体でもよい。 */
-type Extent = Pick<DetectedBox, "x1" | "y1" | "x2" | "y2">;
+type BoxCorners = Pick<DetectedBox, "x1" | "y1" | "x2" | "y2">;
 
-export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: Extent): boolean {
+export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: BoxCorners): boolean {
   const sx = Math.max(0, Math.floor(box.x1));
   const sy = Math.max(0, Math.floor(box.y1));
   const sw = Math.min(sourceCanvas.width - sx, Math.ceil(box.x2 - sx));
