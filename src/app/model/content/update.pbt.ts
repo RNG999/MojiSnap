@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { ClipItem, CopySepId } from "../../../entities/clip";
+import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import { asClipId, just, nothing, type ClipId, type Maybe, type Rect } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
@@ -91,6 +91,14 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constant<ContentMsg>({ kind: "ClipboardClearSearch" }),
   fc.constant<ContentMsg>({ kind: "ClipboardFocusSearch" }),
   fc.constant<ContentMsg>({ kind: "ClipboardBlurSearch" }),
+  fc.constant<ContentMsg>({ kind: "ClipboardConfirmSearch" }),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipboardFocusItem", id })),
+  fc
+    .constantFrom<-1 | 1>(-1, 1)
+    .map((delta): ContentMsg => ({ kind: "ClipboardMoveFocus", delta })),
+  fc
+    .constantFrom<"copy" | "preview" | "select">("copy", "preview", "select")
+    .map((mode): ContentMsg => ({ kind: "ClipboardActivateFocused", mode })),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipboardToggleSelect", id })),
   fc.constant<ContentMsg>({ kind: "ClipboardClearSelection" }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipboardTogglePreview", id })),
@@ -156,10 +164,27 @@ function assertClipboardAndToastInvariants(model: ContentModel): void {
   expect(new Set(model.toasts.map((t) => t.id)).size).toBe(model.toasts.length);
 }
 
+const FOCUS_RECONCILING_MSGS = new Set<ContentMsg["kind"]>([
+  "ClipboardMoveFocus",
+  "ClipboardConfirmSearch",
+  "ClipboardSearchChanged",
+  "ClipboardClearSearch",
+  "DeleteClipCommitted",
+]);
+
 function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): void {
   if (msg.kind === "OcrResponseReceived" || msg.kind === "OcrRequestFailed") {
     expect(nextModel.activeJobs[msg.jobId]).toBeUndefined();
     expect(nextModel.toastHiddenForCapture).toBe(false);
+  }
+  if (
+    FOCUS_RECONCILING_MSGS.has(msg.kind) &&
+    nextModel.panel.kind === "clipboard" &&
+    nextModel.panel.focusedId.kind === "just"
+  ) {
+    const visible = getVisibleClips(nextModel.clips, nextModel.panel.searchQuery);
+    const focused = nextModel.panel.focusedId.value;
+    expect(visible.some((item) => item.id === focused)).toBe(true);
   }
 }
 

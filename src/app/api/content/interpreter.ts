@@ -20,8 +20,10 @@ import {
   fromMaybe,
   fromUndefined,
   just,
+  maybe,
   nothing,
   type CmdInterpreter,
+  type Maybe,
 } from "../../../shared/model";
 import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
@@ -55,6 +57,7 @@ export interface ContentDomHandles {
 }
 
 export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
+  let scrollTimer: Maybe<ReturnType<typeof setTimeout>> = nothing();
   return {
     focusSearch: () => {
       shadow.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
@@ -65,17 +68,24 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
       }
     },
     scrollFocusedIntoView: (delayMs) => {
-      const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth";
+      maybe(undefined, (timer) => clearTimeout(timer), scrollTimer);
+      scrollTimer = nothing();
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
+      const effectiveDelay = reducedMotion ? 0 : (delayMs ?? 0);
       const run = (): void => {
         shadow.querySelector<HTMLElement>('[data-focused="true"]')?.scrollIntoView({
           block: "nearest",
           behavior,
         });
       };
-      if (delayMs && delayMs > 0) {
-        setTimeout(() => requestAnimationFrame(run), delayMs);
+      if (effectiveDelay > 0) {
+        scrollTimer = just(
+          setTimeout(() => {
+            scrollTimer = nothing();
+            requestAnimationFrame(run);
+          }, effectiveDelay),
+        );
       } else {
         requestAnimationFrame(run);
       }

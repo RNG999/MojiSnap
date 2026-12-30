@@ -1,5 +1,6 @@
 import { COPY_SEPS, getVisibleClips, type ClipItem } from "../../../entities/clip";
 import {
+  fromUndefined,
   just,
   Maybe,
   maybe,
@@ -13,6 +14,9 @@ import type { ContentCmd } from "./cmd";
 import type { ClipboardPanelState, ContentModel } from "./state";
 
 type ContentTransition = Transition<ContentModel, ContentCmd>;
+
+// ClipboardFooter の grid-template-rows 展開時間 (MOTION_DURATION.base = 180ms) + 1 frame 余裕
+const BATCH_DRAWER_SCROLL_DELAY_MS = 200;
 
 function withClipboardPanel(
   model: ContentModel,
@@ -119,8 +123,12 @@ export function confirmClipboardSearch(model: ContentModel): ContentTransition {
     if (!latest) {
       return focusClipAndScroll(model, panel, nothing());
     }
-    const reconciled = reconcileFocusedId(model.clips, panel.searchQuery, panel.focusedId);
-    const nextFocused = reconciled.kind === "just" ? reconciled : just(latest.id);
+    const stillVisible = maybe(
+      false,
+      (id) => visible.some((item) => item.id === id),
+      panel.focusedId,
+    );
+    const nextFocused = stillVisible ? panel.focusedId : just(latest.id);
     return focusClipAndScroll(model, panel, nextFocused);
   });
 }
@@ -133,7 +141,9 @@ function toggleSelectionWithScroll(
   const selectedIds = toggleIdInList(panel.selectedIds, id);
   const nextModel = { ...model, panel: { ...panel, selectedIds, focusedId: just(id) } };
   return panel.selectedIds.length === 0 && selectedIds.length > 0
-    ? withCmds(nextModel, [{ kind: "ScrollFocusedClipIntoView", delayMs: 200 }])
+    ? withCmds(nextModel, [
+        { kind: "ScrollFocusedClipIntoView", delayMs: BATCH_DRAWER_SCROLL_DELAY_MS },
+      ])
     : noCmd(nextModel);
 }
 
@@ -145,10 +155,7 @@ export function activateFocusedClip(
     const visible = getVisibleClips(model.clips, panel.searchQuery);
     const target = maybe<ClipId, Maybe<ClipItem>>(
       nothing(),
-      (id) => {
-        const found = visible.find((item) => item.id === id);
-        return found ? just(found) : nothing();
-      },
+      (id) => fromUndefined(visible.find((item) => item.id === id)),
       panel.focusedId,
     );
     return maybe<ClipItem, Transition<ContentModel, ContentCmd>>(
@@ -205,7 +212,7 @@ export function closeClipboardPreview(model: ContentModel): ContentTransition {
 export function copyClipboardOne(model: ContentModel, item: ClipItem): ContentTransition {
   const nextModel =
     model.panel.kind === "clipboard"
-      ? { ...model, panel: { ...model.panel, focusedId: nothing() } }
+      ? { ...model, panel: { ...model.panel, focusedId: just(item.id) } }
       : model;
   return withCmds(nextModel, [{ kind: "CopyClipItem", id: item.id, text: item.text }]);
 }

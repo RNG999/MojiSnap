@@ -1,5 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
 
+const FORBIDDEN_LOGICAL_OPS = new Set(["&&", "||", "??"]);
+
 function unwrapParens(node) {
   let cur = node;
   while (cur?.type === "ParenthesizedExpression") {
@@ -13,7 +15,7 @@ function isJsxNode(node) {
   return inner?.type === "JSXElement" || inner?.type === "JSXFragment";
 }
 
-function isEmptyBranch(node) {
+function isEmptyBranch(node, otherIsJsx) {
   const inner = unwrapParens(node);
   if (!inner) {
     return false;
@@ -21,24 +23,32 @@ function isEmptyBranch(node) {
   if (inner.type === "Identifier" && inner.name === "undefined") {
     return true;
   }
-  return inner.type === "Literal" && (inner.value === null || inner.value === false);
+  if (inner.type === "UnaryExpression" && inner.operator === "void") {
+    return true;
+  }
+  if (inner.type === "Literal") {
+    return inner.value === null || inner.value === false || (otherIsJsx && inner.value === "");
+  }
+  return false;
 }
 
-function checkConditionalInJsx(rel, expr, errors) {
+function checkConditionalInJsx(rel, expr, errors, reportedCondNodes) {
   const cons = unwrapParens(expr.consequent);
   const alt = unwrapParens(expr.alternate);
   if (cons?.type === "ConditionalExpression" || alt?.type === "ConditionalExpression") {
+    reportedCondNodes.add(expr);
     errors.push(
       `${rel}: nested ternary in JSX is forbidden (model exclusive states as a discriminated sum type and use matchKind)`,
     );
-  } else if (isEmptyBranch(cons) || isEmptyBranch(alt)) {
+  } else if (isEmptyBranch(cons, isJsxNode(alt)) || isEmptyBranch(alt, isJsxNode(cons))) {
+    reportedCondNodes.add(expr);
     errors.push(
-      `${rel}: JSX ternary with empty branch (undefined/null/false) is forbidden (use maybe, matchKind, or when)`,
+      `${rel}: JSX ternary with empty branch (undefined/null/false/empty) is forbidden (use maybe, matchKind, or when)`,
     );
   }
 }
 
-function checkJsxChildren(rel, children, errors, reportedLogicalNodes) {
+function checkJsxChildren(rel, children, errors, reportedLogicalNodes, reportedCondNodes) {
   for (const child of children ?? []) {
     if (child?.type !== "JSXExpressionContainer") {
       continue;
@@ -47,13 +57,39 @@ function checkJsxChildren(rel, children, errors, reportedLogicalNodes) {
     if (!expr) {
       continue;
     }
-    if (expr.type === "LogicalExpression" && (expr.operator === "&&" || expr.operator === "||")) {
+    if (expr.type === "LogicalExpression" && FORBIDDEN_LOGICAL_OPS.has(expr.operator)) {
       reportedLogicalNodes.add(expr);
       errors.push(
         `${rel}: JSX conditional rendering with "${expr.operator}" is forbidden (use matchKind, maybe, or when)`,
       );
     } else if (expr.type === "ConditionalExpression") {
-      checkConditionalInJsx(rel, expr, errors);
+      checkConditionalInJsx(rel, expr, errors, reportedCondNodes);
+    }
+  }
+}
+
+function checkStandaloneJsxExpr(rel, node, errors, reportedLogicalNodes, reportedCondNodes) {
+  if (
+    node.type === "LogicalExpression" &&
+    FORBIDDEN_LOGICAL_OPS.has(node.operator) &&
+    !reportedLogicalNodes.has(node) &&
+    (isJsxNode(node.left) || isJsxNode(node.right))
+  ) {
+    reportedLogicalNodes.add(node);
+    errors.push(
+      `${rel}: JSX conditional rendering with "${node.operator}" is forbidden (use matchKind, maybe, or when)`,
+    );
+  } else if (node.type === "ConditionalExpression" && !reportedCondNodes.has(node)) {
+    const consIsJsx = isJsxNode(node.consequent);
+    const altIsJsx = isJsxNode(node.alternate);
+    if (
+      (consIsJsx && isEmptyBranch(node.alternate, true)) ||
+      (altIsJsx && isEmptyBranch(node.consequent, true))
+    ) {
+      reportedCondNodes.add(node);
+      errors.push(
+        `${rel}: JSX ternary with empty branch (undefined/null/false/empty) is forbidden (use maybe, matchKind, or when)`,
+      );
     }
   }
 }
@@ -65,19 +101,12 @@ export function checkJsxProjection(parsedFiles) {
       continue;
     }
     const reportedLogicalNodes = new Set();
+    const reportedCondNodes = new Set();
     walkAst(program, (node) => {
       if (node.type === "JSXElement" || node.type === "JSXFragment") {
-        checkJsxChildren(rel, node.children, errors, reportedLogicalNodes);
-      } else if (
-        node.type === "LogicalExpression" &&
-        (node.operator === "&&" || node.operator === "||") &&
-        !reportedLogicalNodes.has(node) &&
-        (isJsxNode(node.left) || isJsxNode(node.right))
-      ) {
-        reportedLogicalNodes.add(node);
-        errors.push(
-          `${rel}: JSX conditional rendering with "${node.operator}" is forbidden (use matchKind, maybe, or when)`,
-        );
+        checkJsxChildren(rel, node.children, errors, reportedLogicalNodes, reportedCondNodes);
+      } else {
+        checkStandaloneJsxExpr(rel, node, errors, reportedLogicalNodes, reportedCondNodes);
       }
     });
   }
