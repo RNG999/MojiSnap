@@ -11,11 +11,40 @@ function isConstAssertion(node) {
   );
 }
 
+/** `JSON.parse(…)` and `response.json()` return `any`, which a type annotation turns into a cast. */
+function anySourceName(node) {
+  if (node.type !== "CallExpression" || node.callee?.type !== "MemberExpression") {
+    return undefined;
+  }
+  const { object, property } = node.callee;
+  if (object?.name === "JSON" && property?.name === "parse") {
+    return "JSON.parse()";
+  }
+  return property?.name === "json" ? ".json()" : undefined;
+}
+
+function unwrapAwait(node) {
+  return node?.type === "AwaitExpression" ? node.argument : node;
+}
+
 export function checkNoTypeCasts(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     const fileErrors = [];
+    const boundAsUnknown = new Set();
     walkAst(program, (node) => {
+      if (
+        node.type === "VariableDeclarator" &&
+        node.id?.typeAnnotation?.typeAnnotation?.type === "TSUnknownKeyword"
+      ) {
+        boundAsUnknown.add(unwrapAwait(node.init));
+      }
+      const anySource = anySourceName(node);
+      if (anySource && !boundAsUnknown.has(node)) {
+        errors.push(
+          `${rel}: ${anySource} returns any; bind it to a const annotated ": unknown" and narrow it`,
+        );
+      }
       if (node.type === "TSAsExpression" && !isConstAssertion(node)) {
         fileErrors.push({
           kind: "as",

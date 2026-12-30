@@ -44,11 +44,12 @@ function handleProgressEmitted(
         kind: "SendProgressToBg",
         message: {
           target: "background",
-          type: "ocr:progress",
+          kind: "ocr:progress",
           jobId,
           tabId,
           status: nextStatus,
           progress: clamped,
+          thumb: "",
         },
       },
     ],
@@ -84,7 +85,7 @@ export function updateOffscreen(
           kind: "SendProgressToBg",
           message: {
             target: "background",
-            type: "ocr:progress",
+            kind: "ocr:progress",
             jobId,
             tabId,
             status: "レイアウト解析中...",

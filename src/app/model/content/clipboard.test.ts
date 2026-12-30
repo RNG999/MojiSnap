@@ -124,7 +124,7 @@ describe("content clipboard transitions", () => {
     expect(m3.panel.kind === "clipboard" && m3.panel.selectedIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.previewId).toEqual(nothing());
     expect(commitCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { type: "clips:delete", id: c1 } },
+      { kind: "SendRuntimeMessage", message: { kind: "clips:delete", id: c1 } },
     ]);
 
     // Preserves unrelated previewId on commitDeleteClip
@@ -138,7 +138,7 @@ describe("content clipboard transitions", () => {
     expect(mClosedDel.clips.map((c) => c.id)).toEqual([c2, c3]);
     expect(mClosedDel.panel.kind).toBe("closed");
     expect(closedCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { type: "clips:delete", id: c1 } },
+      { kind: "SendRuntimeMessage", message: { kind: "clips:delete", id: c1 } },
     ]);
   });
 
@@ -169,7 +169,7 @@ describe("content clipboard transitions", () => {
     expect(mInitDown.panel.kind === "clipboard" && mInitDown.panel.focusedId).toEqual(just(c3));
     expect(downCmds).toEqual([
       { kind: "BlurClipboardSearch" },
-      { kind: "ScrollFocusedClipIntoView" },
+      { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
     ]);
     const [mInitUp] = moveClipboardFocus(openClipboardModel, -1);
     expect(mInitUp.panel.kind === "clipboard" && mInitUp.panel.focusedId).toEqual(just(c3));
@@ -206,7 +206,7 @@ describe("content clipboard transitions", () => {
     expect(mConfirmed.panel.kind === "clipboard" && mConfirmed.panel.focusedId).toEqual(just(c1));
     expect(confirmCmds).toEqual([
       { kind: "BlurClipboardSearch" },
-      { kind: "ScrollFocusedClipIntoView" },
+      { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
     ]);
 
     // Focus item directly via row click blurs search and sets focusedId

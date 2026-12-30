@@ -21,6 +21,7 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w * 0.5,
     cy: y1 + h * 0.5,
     score,
+    className: "",
   }));
 
 describe("nms (PBT)", () => {

@@ -42,6 +42,7 @@ import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
 import { checkMealyTestObligation } from "./test/mealytest.mjs";
 import { checkAwaitedProperties } from "./test/unawaited.mjs";
+import { checkTestVisibility } from "./test/visibility.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
@@ -64,8 +65,9 @@ const errors = [
   ...checkTestColocation(allFiles),
   ...checkTestImports(parsedFiles),
   ...checkAwaitedProperties(parsedTestFiles),
-  ...checkWireTestObligation(parsedFiles),
-  ...checkMealyTestObligation(parsedFiles),
+  ...checkTestVisibility(parsedFiles, parsedTestFiles),
+  ...checkWireTestObligation(parsedFiles, parsedTestFiles),
+  ...checkMealyTestObligation(parsedFiles, parsedTestFiles),
   ...checkHandlerBoundary(parsedFiles),
   ...checkTypedChannels(parsedFiles),
   ...checkChromeApiAllowlist(parsedFiles),

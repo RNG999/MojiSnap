@@ -49,6 +49,7 @@ const box: DetectedBox = {
   cx: 100,
   cy: 20,
   score: 0.9,
+  className: "",
 };
 
 afterEach(() => {

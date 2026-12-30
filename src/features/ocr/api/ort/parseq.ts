@@ -46,8 +46,8 @@ export async function runParseqInference(params: {
   readonly pad: number;
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
-  readonly onProgress?: ProgressCb;
-  readonly fetchEnv?: FetchResourceEnv;
+  readonly onProgress: ProgressCb;
+  readonly fetchEnv: FetchResourceEnv;
 }): Promise<ParseqPrediction> {
   const {
     sourceCanvas,

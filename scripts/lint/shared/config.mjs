@@ -24,20 +24,23 @@ function parseStringLiteral(raw, filePath, lineNo) {
   throw new Error(`${filePath}:${lineNo}: unsupported TOML value: ${trimmed}`);
 }
 
+const STRING_RE = /"(?:[^"\\]|\\.)*"/gu;
+
 function parseArrayItems(inner, filePath, lineNo) {
-  const trimmed = inner.trim();
-  if (!trimmed) {
-    return [];
+  const rest = inner.replace(STRING_RE, "").replace(/[\s,]/gu, "");
+  if (rest) {
+    throw new Error(`${filePath}:${lineNo}: unsupported TOML value: ${rest}`);
   }
-  return trimmed
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .map((item) => parseStringLiteral(item, filePath, lineNo));
+  return (inner.match(STRING_RE) ?? []).map((item) => JSON.parse(item));
+}
+
+/** Where the array ends: the first `]` that is not inside a string. */
+function closingBracket(buf) {
+  return buf.replace(STRING_RE, (text) => " ".repeat(text.length)).indexOf("]");
 }
 
 /** `[name]` opens a table; `[[name]]` appends one entry to an array of tables. */
-function resolveSectionHeader(root, trimmed, where) {
+function openSection(root, trimmed, where) {
   const [, isArray, key] = /^\[(\[)?([a-z][a-z0-9_]*)\]\]?$/u.exec(trimmed) ?? [];
   if (!key || trimmed.endsWith("]]") !== Boolean(isArray)) {
     return undefined;
@@ -58,11 +61,11 @@ function resolveSectionHeader(root, trimmed, where) {
 function readMultilineArray(lines, startIndex, initialRest, filePath) {
   let buf = initialRest;
   let i = startIndex;
-  while (!buf.includes("]") && i + 1 < lines.length) {
+  while (closingBracket(buf) < 0 && i + 1 < lines.length) {
     i += 1;
     buf += `\n${stripComment(lines[i]).trim()}`;
   }
-  const endIdx = buf.indexOf("]");
+  const endIdx = closingBracket(buf);
   if (endIdx < 0) {
     throw new Error(`${filePath}:${startIndex + 1}: missing closing ']' in TOML array`);
   }
@@ -81,7 +84,7 @@ export function parseToml(text, filePath) {
       continue;
     }
 
-    const nextSection = resolveSectionHeader(root, trimmed, `${filePath}:${i + 1}`);
+    const nextSection = openSection(root, trimmed, `${filePath}:${i + 1}`);
     if (nextSection) {
       currentSection = nextSection;
       continue;

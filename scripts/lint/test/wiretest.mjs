@@ -1,7 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { walkAst } from "../shared/ast.mjs";
-import { ROOT_DIR } from "../shared/files.mjs";
+import { coLocatedTests, isExpectation, isPropertyAssertion } from "../shared/tests.mjs";
 
 const WIRE_BUILDERS = new Set(["createWire", "composeWire"]);
 
@@ -26,20 +24,17 @@ function definesWire(program) {
   return found;
 }
 
-function hasCoLocatedTest(rel) {
-  const base = path.join(ROOT_DIR, path.join(path.dirname(rel), path.parse(rel).name));
-  return fs.existsSync(`${base}.test.ts`) || fs.existsSync(`${base}.pbt.ts`);
-}
+const isCheck = (callee) => isExpectation(callee) || isPropertyAssertion(callee);
 
-export function checkWireTestObligation(parsedFiles) {
+export function checkWireTestObligation(parsedFiles, parsedTestFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     if (!definesWire(program)) {
       continue;
     }
-    if (!hasCoLocatedTest(rel)) {
+    if (coLocatedTests(rel, parsedTestFiles, [".test.ts", ".pbt.ts"], isCheck).length === 0) {
       errors.push(
-        `${rel}: module defines a Wire but has no co-located .test.ts or .pbt.ts verifying its behavior/laws`,
+        `${rel}: module defines a Wire but has no co-located .test.ts or .pbt.ts that imports it and checks its behavior/laws`,
       );
     }
   }

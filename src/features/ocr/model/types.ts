@@ -14,7 +14,7 @@ export interface DetectedBox {
   readonly cx: number;
   readonly cy: number;
   readonly score: number;
-  readonly className?: string;
+  readonly className: string;
 }
 
 export interface OrderedLine {

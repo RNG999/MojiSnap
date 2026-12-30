@@ -12,13 +12,17 @@ import {
   CLIP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
-import { maybe } from "../../../shared/model";
+import { matchKind, maybe } from "../../../shared/model";
 import { createContentInterpreter, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
 import { keydownToMsg } from "../../model/content/keymap";
 import { updateContent } from "../../model/content/update";
-import type { BgToContentMsg } from "../../model/messages";
+import {
+  parseBgToContentMsg,
+  type BgToContentMsg,
+  type BgToContentResponses,
+} from "../../model/messages";
 import { ContentApp } from "./ContentApp";
 
 // scripts/build.mjs の inlineContentCssPlugin が vanilla-extract 出力 CSS へ置換する
@@ -33,44 +37,48 @@ declare global {
 function handleRuntimeMessage(
   program: RunningProgram<ContentModel, ContentMsg>,
   msg: BgToContentMsg,
-): { readonly ok: boolean; readonly open?: boolean } {
-  if (msg.type === "ocr:toggle") {
-    program.dispatch({ kind: "ToggleOverlay" });
-    return { ok: true, open: program.getState().panel.kind === "overlay" };
-  }
-  if (msg.type === "ocr:close") {
-    program.dispatch({ kind: "CloseOverlay" });
-    return { ok: true };
-  }
-  if (msg.type === "clipboard:toggle") {
-    program.dispatch({ kind: "ToggleClipboard" });
-    return { ok: true };
-  }
-  if (msg.type === "ocr:captured") {
-    program.dispatch({ kind: "OcrCaptured", jobId: msg.jobId });
-    return { ok: true };
-  }
-  if (msg.type === "ocr:progress") {
-    program.dispatch({
-      kind: "OcrProgress",
-      jobId: msg.jobId,
-      status: msg.status || "OCR認識中...",
-      progress: typeof msg.progress === "number" ? msg.progress : 0,
-    });
-    return { ok: true };
-  }
-  return { ok: true };
+): BgToContentResponses[BgToContentMsg["kind"]] {
+  return matchKind<BgToContentMsg, BgToContentResponses[BgToContentMsg["kind"]]>(msg, {
+    "ocr:toggle": () => {
+      program.dispatch({ kind: "ToggleOverlay" });
+      return { ok: true, open: program.getState().panel.kind === "overlay" };
+    },
+    "ocr:close": () => {
+      program.dispatch({ kind: "CloseOverlay" });
+      return { ok: true };
+    },
+    "clipboard:toggle": () => {
+      program.dispatch({ kind: "ToggleClipboard" });
+      return { ok: true };
+    },
+    "ocr:captured": ({ jobId }) => {
+      program.dispatch({ kind: "OcrCaptured", jobId });
+      return { ok: true };
+    },
+    "ocr:progress": ({ jobId, status, progress }) => {
+      program.dispatch({
+        kind: "OcrProgress",
+        jobId,
+        status: status || "OCR認識中...",
+        progress,
+      });
+      return { ok: true };
+    },
+  });
 }
 
 function bindSubscriptions(
   program: RunningProgram<ContentModel, ContentMsg>,
   shadow: ShadowRoot,
 ): void {
-  chrome.runtime.onMessage.addListener((msg: BgToContentMsg, sender, sendResponse) => {
-    if (!isOwnExtensionSender(sender) || !msg || typeof msg !== "object") {
+  chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
+    if (!isOwnExtensionSender(sender)) {
       return false;
     }
-    sendResponse(handleRuntimeMessage(program, msg));
+    matchKind(parseBgToContentMsg(raw), {
+      just: ({ value }) => sendResponse(handleRuntimeMessage(program, value)),
+      nothing: () => sendResponse({ ok: true }),
+    });
     return false;
   });
 

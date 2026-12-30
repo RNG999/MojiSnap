@@ -12,11 +12,11 @@ async function runCaptureFlow(
   cmd: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>,
 ): Promise<OcrResultResponse> {
   const dataUrl = await chrome.tabs.captureVisibleTab(cmd.windowId, { format: "png" });
-  void sendToTab(cmd.tabId, { type: "ocr:captured", jobId: cmd.jobId }).catch(() => {});
+  void sendToTab(cmd.tabId, { kind: "ocr:captured", jobId: cmd.jobId }).catch(() => {});
   await ensureOffscreenDocument();
   return await sendToOffscreen({
     target: "offscreen",
-    type: "ocr:run",
+    kind: "ocr:run",
     jobId: cmd.jobId,
     dataUrl,
     rect: cmd.rect,
@@ -60,10 +60,10 @@ export function createBackgroundInterpreter(): BackgroundCommandExecutor {
           });
       },
       ForwardProgressToTab: ({ tabId, jobId, status, progress }) => {
-        void sendToTab(tabId, { type: "ocr:progress", jobId, status, progress }).catch(() => {});
+        void sendToTab(tabId, { kind: "ocr:progress", jobId, status, progress }).catch(() => {});
       },
       ForwardCancelToOffscreen: ({ jobId }) => {
-        void sendToOffscreen({ target: "offscreen", type: "ocr:cancel", jobId }).catch(() => {});
+        void sendToOffscreen({ target: "offscreen", kind: "ocr:cancel", jobId }).catch(() => {});
       },
       ReplyCapture: ({ jobId, response, clip }) => {
         const reply = pendingReplies.get(jobId);

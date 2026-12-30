@@ -8,6 +8,18 @@ function parseFixture(rel, code) {
 }
 
 describe("security/xss.mjs (raw HTML injection static ban)", () => {
+  it("forbids innerHTML, outerHTML, insertAdjacentHTML, document.write, and dangerouslySetInnerHTML", () => {
+    const badInner = parseFixture("src/a.ts", 'el.innerHTML = "<img/>";');
+    const badDoc = parseFixture("src/b.ts", 'document.write("x");');
+    const badJsx = parseFixture("src/c.tsx", '<div dangerouslySetInnerHTML={{ __html: "x" }} />');
+    const safe = parseFixture("src/d.tsx", "<div>{text}</div>");
+
+    expect(checkNoRawHtmlInjection([badInner]).length).toBe(1);
+    expect(checkNoRawHtmlInjection([badDoc]).length).toBe(1);
+    expect(checkNoRawHtmlInjection([badJsx]).length).toBe(1);
+    expect(checkNoRawHtmlInjection([safe])).toEqual([]);
+  });
+
   it("rejects innerHTML, outerHTML, insertAdjacentHTML, document.write/writeln, and dangerouslySetInnerHTML", () => {
     const badDom = parseFixture(
       "src/widgets/x/ui/bad.ts",

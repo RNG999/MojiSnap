@@ -6,19 +6,16 @@ let activeOverlayTabId: Maybe<number> = nothing();
 export function sendToTab<M extends BgToContentMsg>(
   tabId: number,
   msg: M,
-): Promise<BgToContentResponses[M["type"]]> {
-  return chrome.tabs.sendMessage<M, BgToContentResponses[M["type"]]>(tabId, msg);
+): Promise<BgToContentResponses[M["kind"]]> {
+  return chrome.tabs.sendMessage<M, BgToContentResponses[M["kind"]]>(tabId, msg);
 }
 
-function isInjectableUrl(url?: string): boolean {
-  if (!url) {
-    return false;
-  }
+function isInjectableUrl(url: string): boolean {
   return /^(https?|file):/iu.test(url);
 }
 
-async function ensureContentScript(tab?: chrome.tabs.Tab): Promise<boolean> {
-  if (!tab?.id) {
+async function ensureContentScript(tab: chrome.tabs.Tab): Promise<boolean> {
+  if (!tab.id) {
     return false;
   }
   if (tab.url && !isInjectableUrl(tab.url)) {
@@ -35,8 +32,8 @@ async function ensureContentScript(tab?: chrome.tabs.Tab): Promise<boolean> {
   }
 }
 
-export function clearActiveOverlayTab(tabId?: number): void {
-  if (tabId !== undefined && Maybe.contains(activeOverlayTabId, tabId)) {
+export function clearActiveOverlayTab(tabId: number): void {
+  if (Maybe.contains(activeOverlayTabId, tabId)) {
     activeOverlayTabId = nothing();
   }
 }
@@ -50,7 +47,7 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
     undefined,
     (prevId) => {
       if (prevId !== tab.id) {
-        void sendToTab(prevId, { type: "ocr:close" }).catch(() => {});
+        void sendToTab(prevId, { kind: "ocr:close" }).catch(() => {});
         activeOverlayTabId = nothing();
       }
     },
@@ -58,7 +55,7 @@ export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
   );
 
   try {
-    const res = await sendToTab(tab.id, { type: "ocr:toggle" });
+    const res = await sendToTab(tab.id, { kind: "ocr:toggle" });
     activeOverlayTabId = res?.open ? just(tab.id) : nothing();
   } catch {
     // 保護ページ等ではスキップ
@@ -70,7 +67,7 @@ export async function toggleClipboardOnTab(tab: chrome.tabs.Tab): Promise<void> 
     return;
   }
   try {
-    await sendToTab(tab.id, { type: "clipboard:toggle" });
+    await sendToTab(tab.id, { kind: "clipboard:toggle" });
   } catch {
     // 保護ページ等ではスキップ
   }

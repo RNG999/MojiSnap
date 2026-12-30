@@ -1,14 +1,7 @@
-import path from "node:path";
 import { walkAst } from "../shared/ast.mjs";
+import { importedFile } from "../shared/imports.mjs";
 
-function resolveImportTarget(fromRel, spec, byRel) {
-  if (typeof spec !== "string" || !spec.startsWith(".")) {
-    return undefined;
-  }
-  const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), spec));
-  const candidates = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
-  return candidates.find((c) => byRel.has(c));
-}
+const EDGE_NODES = new Set(["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration"]);
 
 function isTypeOnlyEdge(node) {
   return node.importKind === "type" || node.exportKind === "type";
@@ -19,10 +12,10 @@ function collectEdges(parsedFiles, byRel) {
   const valueEdges = [];
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => {
-      if (node.type !== "ImportDeclaration" && node.type !== "ExportNamedDeclaration") {
+      if (!EDGE_NODES.has(node.type)) {
         return;
       }
-      const target = resolveImportTarget(rel, node.source?.value, byRel);
+      const target = importedFile(rel, node.source?.value, byRel);
       if (!target || target === rel) {
         return;
       }

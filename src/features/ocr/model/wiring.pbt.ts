@@ -47,6 +47,7 @@ const arbBox: fc.Arbitrary<DetectedBox> = fc
     cx: x1 + w / 2,
     cy: y1 + h / 2,
     score,
+    className: "",
   }));
 
 const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, string>> = fc.oneof(

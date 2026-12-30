@@ -4,7 +4,7 @@ import { collectModuleSources } from "../shared/imports.mjs";
 
 const PATH_SPEC_RE = /^(?:\.{1,2}(?:\/|$)|\/|file:)/u;
 
-function resolvesInsideSrc(rel, spec) {
+function staysInsideSrc(rel, spec) {
   if (!spec.startsWith(".")) {
     return false;
   }
@@ -21,7 +21,7 @@ export function checkImportContainment(parsedFiles) {
         errors.push(
           `${rel}: module specifier must be a static string (dynamic target is unlintable)`,
         );
-      } else if (PATH_SPEC_RE.test(spec) && !resolvesInsideSrc(rel, spec)) {
+      } else if (PATH_SPEC_RE.test(spec) && !staysInsideSrc(rel, spec)) {
         errors.push(`${rel}: production code cannot import "${spec}" from outside src/`);
       }
     }

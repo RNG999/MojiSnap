@@ -32,69 +32,75 @@ interface ResolvedDeimOutputs {
   readonly scoresTensor: OrtTensor;
 }
 
-interface PartialDeimOutputs {
-  labelsTensor?: OrtTensor;
-  boxesTensor?: OrtTensor;
-  scoresTensor?: OrtTensor;
+interface FoundDeimOutputs {
+  readonly labelsTensor: Maybe<OrtTensor>;
+  readonly boxesTensor: Maybe<OrtTensor>;
+  readonly scoresTensor: Maybe<OrtTensor>;
 }
 
-function matchOutputsByName(
-  names: readonly string[],
-  outputs: Record<string, OrtTensor>,
-): PartialDeimOutputs {
-  const found: PartialDeimOutputs = {};
-  for (const name of names) {
-    const t = outputs[name];
-    if (!t) {
-      continue;
-    }
-    const lname = name.toLowerCase();
-    if (lname.includes("label") || lname.includes("class")) {
-      found.labelsTensor = t;
-    } else if (lname.includes("box")) {
-      found.boxesTensor = t;
-    } else if (lname.includes("score") || lname.includes("conf")) {
-      found.scoresTensor = t;
-    }
+const NO_OUTPUTS: FoundDeimOutputs = {
+  labelsTensor: nothing(),
+  boxesTensor: nothing(),
+  scoresTensor: nothing(),
+};
+
+function placeByName(found: FoundDeimOutputs, name: string, t: OrtTensor): FoundDeimOutputs {
+  const lname = name.toLowerCase();
+  if (lname.includes("label") || lname.includes("class")) {
+    return { ...found, labelsTensor: just(t) };
+  }
+  if (lname.includes("box")) {
+    return { ...found, boxesTensor: just(t) };
+  }
+  if (lname.includes("score") || lname.includes("conf")) {
+    return { ...found, scoresTensor: just(t) };
   }
   return found;
 }
 
-function fillOutputsByShape(
-  names: readonly string[],
-  outputs: Record<string, OrtTensor>,
-  found: PartialDeimOutputs,
-): void {
-  for (const name of names) {
-    const t = outputs[name];
-    if (!t) {
-      continue;
-    }
-    if (!found.boxesTensor && t.dims[t.dims.length - 1] === 4) {
-      found.boxesTensor = t;
-    } else if (!found.labelsTensor && (t.type === "int64" || t.type === "int32")) {
-      found.labelsTensor = t;
-    } else if (!found.scoresTensor && t.type === "float32") {
-      found.scoresTensor = t;
-    }
+/** Element types an ONNX export may give the class-label output. */
+const LABEL_TENSOR_TYPES: ReadonlySet<string> = new Set(["int64", "int32"]);
+
+/** 名前で決まらなかった枠だけを、テンソルの形と型から埋める。 */
+function placeByShape(found: FoundDeimOutputs, t: OrtTensor): FoundDeimOutputs {
+  if (found.boxesTensor.kind === "nothing" && t.dims[t.dims.length - 1] === 4) {
+    return { ...found, boxesTensor: just(t) };
   }
+  if (found.labelsTensor.kind === "nothing" && LABEL_TENSOR_TYPES.has(t.type)) {
+    return { ...found, labelsTensor: just(t) };
+  }
+  if (found.scoresTensor.kind === "nothing" && t.type === "float32") {
+    return { ...found, scoresTensor: just(t) };
+  }
+  return found;
+}
+
+function isComplete(found: FoundDeimOutputs): boolean {
+  return (
+    found.labelsTensor.kind === "just" &&
+    found.boxesTensor.kind === "just" &&
+    found.scoresTensor.kind === "just"
+  );
 }
 
 function resolveDeimOutputs(
   session: OrtSession,
   outputs: Record<string, OrtTensor>,
 ): Maybe<ResolvedDeimOutputs> {
-  const found = matchOutputsByName(session.outputNames, outputs);
-  if (!found.labelsTensor || !found.boxesTensor || !found.scoresTensor) {
-    fillOutputsByShape(session.outputNames, outputs, found);
-  }
-  if (!found.labelsTensor || !found.boxesTensor || !found.scoresTensor) {
-    return nothing();
-  }
-  return just({
-    labelsTensor: found.labelsTensor,
-    boxesTensor: found.boxesTensor,
-    scoresTensor: found.scoresTensor,
+  const present = session.outputNames.flatMap((name) => {
+    const t = outputs[name];
+    return t ? [{ name, t }] : [];
+  });
+  const byName = present.reduce((found, { name, t }) => placeByName(found, name, t), NO_OUTPUTS);
+  const found = isComplete(byName)
+    ? byName
+    : present.reduce((acc, { t }) => placeByShape(acc, t), byName);
+  return Maybe.gen(function* () {
+    return {
+      labelsTensor: yield* Maybe.unwrap(found.labelsTensor),
+      boxesTensor: yield* Maybe.unwrap(found.boxesTensor),
+      scoresTensor: yield* Maybe.unwrap(found.scoresTensor),
+    };
   });
 }
 
@@ -135,15 +141,12 @@ function buildDeimTensor(
   return tensorData;
 }
 
+function isLine(name: string): boolean {
+  return (LINE_CLASS_NAMES.has(name) || name.startsWith("line_")) && !name.includes("ruby");
+}
+
 function collectLineClassIds(classNames: ReadonlyMap<number, string>): Set<number> {
-  const lineClassIds = new Set<number>();
-  for (const [id, name] of classNames.entries()) {
-    const isLine = LINE_CLASS_NAMES.has(name) || name.startsWith("line_");
-    if (isLine && !name.includes("ruby")) {
-      lineClassIds.add(id);
-    }
-  }
-  return lineClassIds;
+  return new Set([...classNames.entries()].filter(([, name]) => isLine(name)).map(([id]) => id));
 }
 
 function extractDetectedBoxes(
@@ -198,8 +201,8 @@ function extractDetectedBoxes(
 export async function detectLines(
   sourceCanvas: HTMLCanvasElement,
   invertDark: boolean,
-  onProgress?: ProgressCb,
-  fetchEnv?: FetchResourceEnv,
+  onProgress: ProgressCb,
+  fetchEnv: FetchResourceEnv,
 ): Promise<DetectedBox[]> {
   const session = await getSession("deim", "レイアウトモデル", onProgress, fetchEnv);
   const { h: inH, w: inW } = extractInputHW(session, 800, 800);

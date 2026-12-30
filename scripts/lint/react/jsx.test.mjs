@@ -99,3 +99,18 @@ describe("checkJsxProjection", () => {
     ).toEqual([]);
   });
 });
+
+describe("jsx projection", () => {
+  it("treats an empty fragment as an empty branch", () => {
+    const view = "src/widgets/x/ui/A.tsx";
+    for (const code of [
+      "const a = <div>{ok ? <b /> : <></>}</div>;",
+      "const a = <div>{ok ? <>  </> : <b />}</div>;",
+      "const a = ok ? <b /> : <></>;",
+    ]) {
+      expect(checkJsxProjection([parseFixture(view, code)]), code).toHaveLength(1);
+    }
+    const both = "const a = <div>{ok ? <b /> : <><i /></>}</div>;";
+    expect(checkJsxProjection([parseFixture(view, both)])).toEqual([]);
+  });
+});

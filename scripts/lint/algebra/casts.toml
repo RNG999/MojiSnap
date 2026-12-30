@@ -9,3 +9,8 @@ reason = "kind から対応するハンドラを引く箇所で、TypeScript が
 files = ["src/shared/model/brand.ts", "src/shared/model/refinement.ts"]
 what = ["as"]
 reason = "検証を通った値に Brand 型を付ける（smart constructor の内部）"
+
+[[exceptions]]
+files = ["src/shared/model/parse.ts"]
+what = ["as"]
+reason = "フィールドごとの検査を通った値に、その variant の型を付ける（parseKinded の内部）"

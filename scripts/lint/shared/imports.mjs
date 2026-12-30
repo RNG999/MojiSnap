@@ -1,3 +1,4 @@
+import path from "node:path";
 import { walkAst } from "./ast.mjs";
 import { staticString } from "./globals.mjs";
 
@@ -34,4 +35,14 @@ export function collectModuleSources(program) {
     }
   });
   return sources;
+}
+
+/** The source file a relative specifier points at, or undefined (packages, missing files). */
+export function importedFile(fromRel, spec, byRel) {
+  if (typeof spec !== "string" || !spec.startsWith(".")) {
+    return undefined;
+  }
+  const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), spec));
+  const candidates = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
+  return candidates.find((candidate) => byRel.has(candidate));
 }

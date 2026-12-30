@@ -1,6 +1,6 @@
 export interface ThumbnailProps {
   readonly src: string;
-  readonly className?: string;
+  readonly className: string;
   readonly stopPropagation?: boolean;
   readonly onZoom: (src: string) => void;
 }

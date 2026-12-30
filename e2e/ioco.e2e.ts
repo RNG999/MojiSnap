@@ -15,7 +15,7 @@ const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" :
 type ObservedPanel = "closed" | "overlay" | "clipboard";
 
 type IocoInput =
-  | { readonly kind: "msg"; readonly type: "ocr:toggle" | "clipboard:toggle" | "ocr:close" }
+  | { readonly kind: "msg"; readonly message: "ocr:toggle" | "clipboard:toggle" | "ocr:close" }
   | { readonly kind: "key"; readonly key: "Escape" | "c" | "s" | "v" };
 
 interface IocoGlobal {
@@ -26,27 +26,27 @@ interface IocoGlobal {
 }
 
 const IOCO_TRACE: readonly IocoInput[] = [
-  { kind: "msg", type: "ocr:toggle" },
+  { kind: "msg", message: "ocr:toggle" },
   { kind: "key", key: "v" },
   { kind: "key", key: "c" },
   { kind: "key", key: "s" },
   { kind: "key", key: "Escape" },
-  { kind: "msg", type: "clipboard:toggle" },
+  { kind: "msg", message: "clipboard:toggle" },
   { kind: "key", key: "Escape" },
-  { kind: "msg", type: "ocr:toggle" },
-  { kind: "msg", type: "ocr:close" },
-  { kind: "msg", type: "clipboard:toggle" },
-  { kind: "msg", type: "clipboard:toggle" },
+  { kind: "msg", message: "ocr:toggle" },
+  { kind: "msg", message: "ocr:close" },
+  { kind: "msg", message: "clipboard:toggle" },
+  { kind: "msg", message: "clipboard:toggle" },
 ];
 
 function stepSpecModel(model: ContentModel, input: IocoInput): ContentModel {
   if (input.kind === "msg") {
-    const msgMap: Record<typeof input.type, ContentMsg> = {
+    const msgMap: Record<typeof input.message, ContentMsg> = {
       "ocr:toggle": { kind: "ToggleOverlay" },
       "clipboard:toggle": { kind: "ToggleClipboard" },
       "ocr:close": { kind: "CloseOverlay" },
     };
-    return updateContent(model, msgMap[input.type])[0];
+    return updateContent(model, msgMap[input.message])[0];
   }
   return maybe(model, (msg) => updateContent(model, msg)[0], keydownToMsg(model, input.key, false));
 }
@@ -184,8 +184,8 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       specModel = stepSpecModel(specModel, input);
       if (input.kind === "msg") {
         await page.evaluate(
-          (type) => (globalThis as unknown as IocoGlobal).mojisnapSend({ type }),
-          input.type,
+          (kind) => (globalThis as unknown as IocoGlobal).mojisnapSend({ kind }),
+          input.message,
         );
       } else {
         await page.keyboard.press(input.key);
@@ -204,7 +204,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
     // 3. Pressing "s" while focused in search input does NOT open overlay
     // 4. First Escape clears search query; second Escape closes clipboard panel
     await page.evaluate(() =>
-      (globalThis as unknown as IocoGlobal).mojisnapSend({ type: "clipboard:toggle" }),
+      (globalThis as unknown as IocoGlobal).mojisnapSend({ kind: "clipboard:toggle" }),
     );
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 

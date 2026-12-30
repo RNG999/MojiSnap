@@ -30,11 +30,12 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
         kind: "SendProgressToBg",
         message: {
           target: "background",
-          type: "ocr:progress",
+          kind: "ocr:progress",
           jobId: j1,
           tabId: 7,
           status: "OCR処理中...",
           progress: clampRatio(0.2),
+          thumb: "",
         },
       },
     ]);
@@ -85,7 +86,7 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
         kind: "SendProgressToBg",
         message: {
           target: "background",
-          type: "ocr:progress",
+          kind: "ocr:progress",
           jobId: j1,
           tabId: 3,
           status: "レイアウト解析中...",

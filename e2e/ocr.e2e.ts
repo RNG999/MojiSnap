@@ -104,7 +104,7 @@ function runOcrViaOffscreen(
     (p) =>
       chrome.runtime.sendMessage({
         target: "offscreen",
-        type: "ocr:run",
+        kind: "ocr:run",
         jobId: p.jobId,
         dataUrl: p.dataUrl,
         rect: p.rect,

@@ -53,3 +53,34 @@ describe("checkContentEntrypointBoundary", () => {
     expect(checkContentEntrypointBoundary([okEntry])).toEqual([]);
   });
 });
+
+const VIEW = "src/widgets/x/ui/A.tsx";
+const viewErrors = (code) => checkContentEntrypointBoundary([parseFixture(VIEW, code)]);
+
+describe("view globals", () => {
+  it("rejects page globals however they are reached", () => {
+    for (const code of [
+      "const { innerHeight } = window;",
+      "const h = innerHeight;",
+      "const w = window; w.scrollTo(0, 0);",
+      "const saved = localStorage.getItem(key);",
+      "globalThis.document.title = name;",
+      "const d = document;",
+      "const now = Date.now();",
+      "navigator.clipboard.writeText(text);",
+    ]) {
+      expect(viewErrors(code).length, code).toBeGreaterThan(0);
+    }
+  });
+
+  it("accepts pure built-ins, local names and type positions", () => {
+    for (const code of [
+      "const View = (props) => Math.max(1, props.x === undefined ? 1 : 2);",
+      "const s = String(3); const b = Boolean(s); const m = new Map(); const t = new Set();",
+      "const cast = (el) => el as HTMLInputElement; const kinds = ['a'] as const;",
+      "const View = ({ window }) => window.close();",
+    ]) {
+      expect(viewErrors(code), code).toEqual([]);
+    }
+  });
+});

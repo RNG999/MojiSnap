@@ -208,8 +208,32 @@ export function checkInlineSuppressionsSource(rel, content) {
   return errors;
 }
 
+const TEST_SUFFIX = ".test.mjs";
+
+/**
+ * The tests of a rule live beside it as `<rule>.test.mjs`: every rule has one, and no test file
+ * collects the tests of several rules.
+ */
+export function checkTestPlacement(lintFiles) {
+  const errors = [];
+  const present = new Set(lintFiles);
+  for (const rel of lintFiles) {
+    if (rel.endsWith(TEST_SUFFIX)) {
+      const script = `${rel.slice(0, -TEST_SUFFIX.length)}.mjs`;
+      if (!present.has(script)) {
+        errors.push(`${rel}: a test file must sit beside the script it tests (${script})`);
+      }
+    } else if (isRuleScript(rel) && !present.has(rel.replace(/\.mjs$/u, TEST_SUFFIX))) {
+      errors.push(`${rel}: rule has no test file (${rel.replace(/\.mjs$/u, TEST_SUFFIX)})`);
+    }
+  }
+  return errors;
+}
+
 export function checkMetaLint(allSrcFiles) {
   const errors = [];
+  const lintFiles = walkFiles(LINT_DIR).map((full) => path.relative(ROOT_DIR, full));
+  errors.push(...checkTestPlacement(lintFiles));
   for (const full of walkFiles(LINT_DIR)) {
     const rel = path.relative(ROOT_DIR, full);
     if (isRuleScript(rel)) {

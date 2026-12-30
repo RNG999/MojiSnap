@@ -95,7 +95,7 @@ export function updateContent(
           ...model,
           panel: willOpen ? INITIAL_OVERLAY_PANEL : CLOSED_PANEL,
         },
-        willOpen ? [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }] : [],
+        willOpen ? [{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }] : [],
       );
     },
 
@@ -105,7 +105,7 @@ export function updateContent(
           ...model,
           panel: INITIAL_OVERLAY_PANEL,
         },
-        [{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }],
+        [{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }],
       ),
 
     CloseOverlay: () =>
@@ -147,7 +147,7 @@ export function updateContent(
           clips: [],
           panel: model.panel.kind === "clipboard" ? INITIAL_CLIPBOARD_PANEL : model.panel,
         },
-        [{ kind: "SendRuntimeMessage", message: { type: "clips:clear" } }],
+        [{ kind: "SendRuntimeMessage", message: { kind: "clips:clear" } }],
       ),
 
     OverlayTogglePanel: () => toggleOverlayPanel(model),

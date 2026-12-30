@@ -1,4 +1,8 @@
-# .tsx で window / document を直接使ってよいファイル。
+# .tsx（画面の部品）が使ってよいグローバルと、それ以外を直接使ってよいファイル。
+
+[[allow]]
+what = ["Boolean", "Map", "Math", "Set", "String", "undefined"]
+reason = "ページの状態を読まず、同じ引数に同じ結果を返す組み込み"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
@@ -8,4 +12,4 @@ reason = "Shadow DOM のホスト要素を作り、ページに取り付ける"
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["window"]
-reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得"
+reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得、要素の種類の判定、chrome.runtime の呼び出し"

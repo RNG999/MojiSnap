@@ -4,7 +4,6 @@ import type { ClipItem } from "../model/clip";
 import {
   filterClips,
   findMatchSpans,
-  matchesSearchQuery,
   mergeSpans,
   normalizeSearchUnit,
   sliceHighlightSegments,
@@ -13,6 +12,10 @@ import {
 
 function makeClip(id: string, text: string, createdAt = 1000): ClipItem {
   return { id: asClipId(id), text, thumb: "", createdAt };
+}
+
+function matchesSearchQuery(text: string, query: string): boolean {
+  return filterClips([makeClip("probe", text)], query).length === 1;
 }
 
 describe("clip search engine", () => {

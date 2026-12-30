@@ -3,6 +3,7 @@ import {
   checkConfigSource,
   checkInlineSuppressionsSource,
   checkRuleScriptSource,
+  checkTestPlacement,
 } from "./rules.mjs";
 
 const ALWAYS_EXISTS = () => true;
@@ -174,5 +175,28 @@ expiry = "2027-03-31"
       "export const ok = 1; // clean\n",
     );
     expect(clean).toEqual([]);
+  });
+});
+
+describe("checkTestPlacement", () => {
+  it("requires a test file beside every rule and a script beside every test file", () => {
+    const rule = "scripts/lint/algebra/casts.mjs";
+    expect(checkTestPlacement([rule, "scripts/lint/algebra/casts.test.mjs"])).toEqual([]);
+    expect(checkTestPlacement([rule])).toEqual([
+      `${rule}: rule has no test file (scripts/lint/algebra/casts.test.mjs)`,
+    ]);
+    const stray = checkTestPlacement([
+      rule,
+      "scripts/lint/algebra/casts.test.mjs",
+      "scripts/lint/rules.test.mjs",
+    ]);
+    expect(stray).toHaveLength(1);
+    expect(stray[0]).toContain("scripts/lint/rules.test.mjs");
+  });
+
+  it("does not require tests of shared helpers", () => {
+    expect(checkTestPlacement(["scripts/lint/shared/files.mjs", "scripts/lint/index.mjs"])).toEqual(
+      [],
+    );
   });
 });

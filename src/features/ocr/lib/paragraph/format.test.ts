@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DetectedBox, RecognizedLine } from "../../model/types";
 import { formatRecognizedLines } from "./format";
 
-function makeBox(x1: number, y1: number, x2: number, y2: number, className?: string): DetectedBox {
+function makeBox(x1: number, y1: number, x2: number, y2: number, className = ""): DetectedBox {
   return {
     x1,
     y1,
@@ -13,7 +13,7 @@ function makeBox(x1: number, y1: number, x2: number, y2: number, className?: str
     cx: (x1 + x2) * 0.5,
     cy: (y1 + y2) * 0.5,
     score: 0.9,
-    ...(className ? { className } : {}),
+    className,
   };
 }
 

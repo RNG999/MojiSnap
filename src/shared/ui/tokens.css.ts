@@ -16,8 +16,12 @@ const PALETTE = {
 
 type PaletteChannel = (typeof PALETTE)[keyof typeof PALETTE];
 
-function rgb(channel: PaletteChannel, alpha?: number): string {
-  return alpha === undefined ? `rgb(${channel})` : `rgb(${channel} / ${alpha})`;
+function rgb(channel: PaletteChannel): string {
+  return `rgb(${channel})`;
+}
+
+function rgba(channel: PaletteChannel, alpha: number): string {
+  return `rgb(${channel} / ${alpha})`;
 }
 
 export const themeClass = style({});
@@ -25,23 +29,23 @@ export const themeClass = style({});
 const THEME_VALUES = {
   color: {
     surface: {
-      base: rgb(PALETTE.gray5, 0.96),
-      scrim: rgb(PALETTE.black, 0.4),
+      base: rgba(PALETTE.gray5, 0.96),
+      scrim: rgba(PALETTE.black, 0.4),
       deep: rgb(PALETTE.gray6),
     },
     tint: {
-      subtle: rgb(PALETTE.white, 0.05),
-      base: rgb(PALETTE.white, 0.08),
-      strong: rgb(PALETTE.white, 0.16),
+      subtle: rgba(PALETTE.white, 0.05),
+      base: rgba(PALETTE.white, 0.08),
+      strong: rgba(PALETTE.white, 0.16),
     },
     backdrop: {
-      subtle: rgb(PALETTE.gray6, 0.35),
-      strong: rgb(PALETTE.gray6, 0.78),
+      subtle: rgba(PALETTE.gray6, 0.35),
+      strong: rgba(PALETTE.gray6, 0.78),
     },
     border: {
-      subtle: rgb(PALETTE.white, 0.08),
-      base: rgb(PALETTE.white, 0.1),
-      strong: rgb(PALETTE.white, 0.24),
+      subtle: rgba(PALETTE.white, 0.08),
+      base: rgba(PALETTE.white, 0.1),
+      strong: rgba(PALETTE.white, 0.24),
     },
     text: {
       primary: rgb(PALETTE.gray1),
@@ -54,15 +58,15 @@ const THEME_VALUES = {
       solid: rgb(PALETTE.gray1),
       hover: rgb(PALETTE.white),
       selection: rgb(PALETTE.blue),
-      focus: rgb(PALETTE.blue, 0.85),
+      focus: rgba(PALETTE.blue, 0.85),
     },
     highlight: {
-      bg: rgb(PALETTE.blue, 0.3),
+      bg: rgba(PALETTE.blue, 0.3),
       fg: rgb(PALETTE.white),
     },
     danger: {
       fg: rgb(PALETTE.red1),
-      bg: rgb(PALETTE.red2, 0.85),
+      bg: rgba(PALETTE.red2, 0.85),
     },
   },
   font: {
@@ -85,10 +89,10 @@ const THEME_VALUES = {
     full: "9999px",
   },
   shadow: {
-    sm: `0 4px 16px ${rgb(PALETTE.black, 0.32)}`,
-    md: `0 10px 28px ${rgb(PALETTE.black, 0.4)}`,
-    lg: `0 16px 42px ${rgb(PALETTE.black, 0.48)}`,
-    xl: `0 24px 64px ${rgb(PALETTE.black, 0.65)}`,
+    sm: `0 4px 16px ${rgba(PALETTE.black, 0.32)}`,
+    md: `0 10px 28px ${rgba(PALETTE.black, 0.4)}`,
+    lg: `0 16px 42px ${rgba(PALETTE.black, 0.48)}`,
+    xl: `0 24px 64px ${rgba(PALETTE.black, 0.65)}`,
   },
   layout: {
     edge: "20px",

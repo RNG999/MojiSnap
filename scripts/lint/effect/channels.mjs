@@ -65,12 +65,28 @@ function checkSendMessage(rel, { path, role, node }, errors) {
   }
 }
 
+/** A type on the message parameter is a cast: nothing has checked what actually arrived. */
+function takesMessageAsUnknown(callback) {
+  const message = unwrapExpr(callback)?.params?.[0];
+  return message?.typeAnnotation?.typeAnnotation?.type === "TSUnknownKeyword";
+}
+
 function checkOnMessage(rel, { path, role, node }, guards, errors) {
   if (role !== "call" || path.length !== 4) {
     errors.push(`${rel}: chrome.runtime.onMessage must not be aliased or passed`);
-  } else if (path[3] === "addListener" && !rejectsForeignSenderFirst(node.arguments[0], guards)) {
+    return;
+  }
+  if (path[3] !== "addListener") {
+    return;
+  }
+  const [callback] = node.arguments;
+  if (!rejectsForeignSenderFirst(callback, guards)) {
     errors.push(
       `${rel}: chrome.runtime.onMessage.addListener callback must verify sender with isOwnExtensionSender() or isOffscreenSender() and return in its first statement`,
+    );
+  } else if (!takesMessageAsUnknown(callback)) {
+    errors.push(
+      `${rel}: chrome.runtime.onMessage.addListener callback must take the message as ": unknown" and parse it (a type there is an unchecked cast)`,
     );
   }
 }

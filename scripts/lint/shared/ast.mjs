@@ -12,7 +12,7 @@ export function parseSourceFiles(allFiles) {
     }
     const code = fs.readFileSync(full, "utf8");
     const result = parseSync(rel, code, { sourceType: "module" });
-    parsed.push({ rel, program: result.program });
+    parsed.push({ rel, program: result.program, comments: result.comments });
   }
   return parsed;
 }
@@ -26,7 +26,7 @@ export function parseTestFiles(allFiles) {
     }
     const code = fs.readFileSync(full, "utf8");
     const result = parseSync(rel, code, { sourceType: "module" });
-    parsed.push({ rel, program: result.program });
+    parsed.push({ rel, program: result.program, comments: result.comments });
   }
   return parsed;
 }

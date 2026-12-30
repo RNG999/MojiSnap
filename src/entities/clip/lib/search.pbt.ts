@@ -5,7 +5,6 @@ import type { ClipItem } from "../model/clip";
 import {
   filterClips,
   findMatchSpans,
-  matchesSearchQuery,
   mergeSpans,
   normalizeSearchUnit,
   sliceHighlightSegments,
@@ -160,7 +159,8 @@ describe("clip search algebraic laws (PBT)", () => {
 
         const hasTokens = tokenizeSearchQuery(query).length > 0;
         if (hasTokens) {
-          expect(matchesSearchQuery(text, query)).toBe(spans.length > 0);
+          const probe = { id: asClipId("probe"), text, thumb: "", createdAt: 0 };
+          expect(filterClips([probe], query).length === 1).toBe(spans.length > 0);
           expect(segments.some((s) => s.matched)).toBe(spans.length > 0);
         } else {
           expect(spans).toEqual([]);

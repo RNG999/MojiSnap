@@ -70,3 +70,24 @@ reason = "参照の種類の語彙（呼び出し、typeof）"
 [[allow]]
 what = ["shared/globals.mjs: new"]
 reason = "参照の種類の語彙（new）。この値で分岐するルールはまだない"
+
+[[allow]]
+what = ["shared/tests.mjs: assert", "shared/tests.mjs: expect", "shared/tests.mjs: fc"]
+reason = "テストに必ず書かせる呼び出し（fc.assert / expect）。無効にすると要求を満たせなくなるだけで、許可ではない"
+
+[[allow]]
+what = [
+  "style/tokens.mjs: /[\\s,]+/u",
+  "style/tokens.mjs: 1",
+  "style/tokens.mjs: createThemeContract",
+  "style/tokens.mjs: vars",
+]
+reason = "トークンの置き場所（vars とそれを作る関数）と、テンプレート内の語の区切り方・2 つ目以降の数え方（ルールの定義）"
+
+[[allow]]
+what = ["test/mealytest.mjs: .pbt.ts", "test/wiretest.mjs: .test.ts"]
+reason = "必ず置かせるテストファイルの名前。無効にすると要求を満たせなくなるだけで、許可ではない"
+
+[[allow]]
+what = ["test/visibility.mjs: /@visibleForTesting\\b/u", "test/visibility.mjs: Block"]
+reason = "テスト専用の公開に付ける印とその置き場所（ルールの定義。印を付けた箇所は本番から import されるとエラーになる）"

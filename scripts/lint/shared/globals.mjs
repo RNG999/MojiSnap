@@ -258,7 +258,7 @@ function findGlobalUses(program) {
     if (typeof node?.type !== "string" || TYPE_ONLY.has(node.type) || node.declare === true) {
       return;
     }
-    if (isPropertyNameSlot(parent, key)) {
+    if (isPropertyNameSlot(parent, key) || key === "typeAnnotation") {
       return;
     }
     const scopes = SCOPES.has(node.type) ? [scopeNames(node), ...outer] : outer;

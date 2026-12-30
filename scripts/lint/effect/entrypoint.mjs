@@ -1,10 +1,12 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
+import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import { CONTENT_ENTRYPOINT_DIR } from "../shared/files.mjs";
+import { collectGlobalUses } from "../shared/globals.mjs";
 
 const reportDomExceptions = createExceptionFilter(import.meta.url);
 const FORBIDDEN_DOM_METHODS = new Set(["focus", "blur"]);
-const GLOBAL_DOM_OBJECTS = new Set(["window", "document"]);
+/** Globals a view may use: anything else reaches the page, however it is spelled. */
+const viewGlobals = loadAllow(import.meta.url);
 
 function isKeyPropertyAccess(node) {
   return (
@@ -41,19 +43,17 @@ function checkContentEntrypoint(rel, program, errors) {
 }
 
 function checkTsxDomPurity(rel, program, domErrors) {
-  walkAst(program, (node) => {
-    if (
-      node.type === "MemberExpression" &&
-      node.object?.type === "Identifier" &&
-      GLOBAL_DOM_OBJECTS.has(node.object.name)
-    ) {
-      const prop = node.property?.type === "Identifier" ? `.${node.property.name}` : "";
-      domErrors.push({
-        kind: node.object.name,
-        message: `${rel}: direct ${node.object.name}${prop} access is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
-      });
+  for (const { path } of collectGlobalUses(program)) {
+    const [root] = path;
+    if (viewGlobals.has(root)) {
+      continue;
     }
-  });
+    const name = path.length > 0 ? path.join(".") : "the global object";
+    domErrors.push({
+      kind: root === "document" ? "document" : "window",
+      message: `${rel}: direct use of ${name} is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
+    });
+  }
 }
 
 /**

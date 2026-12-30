@@ -106,14 +106,12 @@ function loadGenerations(target, mutants) {
       const [generation] = GENERATION_RE.exec(context.parentURL ?? "") ?? [];
       // A replayed test collects its cases through the shim; the shim itself uses the real vitest.
       const isReplayedTest = generation && !context.parentURL.startsWith(SHIM_URL);
-      const resolved =
+      const found =
         specifier === "vitest" && isReplayedTest
           ? { url: SHIM_URL, shortCircuit: true }
           : nextResolve(specifier, context);
-      const isLintModule = resolved.url.startsWith(LINT_URL) && !GENERATION_RE.test(resolved.url);
-      return generation && isLintModule
-        ? { ...resolved, url: resolved.url + generation }
-        : resolved;
+      const isLintModule = found.url.startsWith(LINT_URL) && !GENERATION_RE.test(found.url);
+      return generation && isLintModule ? { ...found, url: found.url + generation } : found;
     },
     load(url, context, nextLoad) {
       const generation = Number(url.split("?g=")[1] ?? 0);

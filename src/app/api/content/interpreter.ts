@@ -29,10 +29,7 @@ import type { ContentCmd } from "../../model/content/cmd";
 import type { ContentMsg } from "../../model/content/msg";
 import { sendToBackground } from "../channels";
 
-interface ToastTimerEntry {
-  fadeTimer?: ReturnType<typeof setTimeout>;
-  removeTimer?: ReturnType<typeof setTimeout>;
-}
+type Timer = ReturnType<typeof setTimeout>;
 
 function waitUntilCleanPaint(): Promise<void> {
   return new Promise((resolve) => {
@@ -53,7 +50,7 @@ function waitUntilCleanPaint(): Promise<void> {
 export interface ContentDomHandles {
   readonly focusSearch: () => void;
   readonly blurActive: () => void;
-  readonly scrollFocusedIntoView: (delayMs?: number) => void;
+  readonly scrollFocusedIntoView: (delayMs: number) => void;
 }
 
 export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
@@ -72,7 +69,7 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
       scrollTimer = nothing();
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
-      const effectiveDelay = reducedMotion ? 0 : (delayMs ?? 0);
+      const effectiveDelay = reducedMotion ? 0 : delayMs;
       const run = (): void => {
         shadow.querySelector<HTMLElement>('[data-focused="true"]')?.scrollIntoView({
           block: "nearest",
@@ -94,17 +91,16 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
 }
 
 export function createContentInterpreter(
-  dom?: ContentDomHandles,
+  dom: ContentDomHandles,
 ): CmdInterpreter<ContentCmd, ContentMsg> {
-  const toastTimers = new Map<string, ToastTimerEntry>();
+  const toastTimers = new Map<string, readonly Timer[]>();
+  const keepTimer = (id: string, timer: Timer): void => {
+    toastTimers.set(id, [...(toastTimers.get(id) ?? []), timer]);
+  };
 
   const clearTimers = (id: string): void => {
-    const entry = toastTimers.get(id);
-    if (entry?.fadeTimer) {
-      clearTimeout(entry.fadeTimer);
-    }
-    if (entry?.removeTimer) {
-      clearTimeout(entry.removeTimer);
+    for (const timer of toastTimers.get(id) ?? []) {
+      clearTimeout(timer);
     }
     toastTimers.delete(id);
   };
@@ -153,7 +149,7 @@ export function createContentInterpreter(
       void (async () => {
         try {
           const response = await sendToBackground({
-            type: "ocr:capture",
+            kind: "ocr:capture",
             jobId,
             rect,
             scale: {
@@ -206,19 +202,21 @@ export function createContentInterpreter(
     },
 
     ScheduleToastFade: ({ id, delayMs }, dispatch) => {
-      const entry = toastTimers.get(id) ?? {};
-      entry.fadeTimer = setTimeout(() => {
-        dispatch({ kind: "ToastFadeStarted", id });
-      }, delayMs);
-      toastTimers.set(id, entry);
+      keepTimer(
+        id,
+        setTimeout(() => {
+          dispatch({ kind: "ToastFadeStarted", id });
+        }, delayMs),
+      );
     },
 
     ScheduleToastRemove: ({ id, delayMs }, dispatch) => {
-      const entry = toastTimers.get(id) ?? {};
-      entry.removeTimer = setTimeout(() => {
-        dispatch({ kind: "ToastRemoved", id });
-      }, delayMs);
-      toastTimers.set(id, entry);
+      keepTimer(
+        id,
+        setTimeout(() => {
+          dispatch({ kind: "ToastRemoved", id });
+        }, delayMs),
+      );
     },
 
     CancelToastTimers: ({ id }) => {
@@ -226,15 +224,15 @@ export function createContentInterpreter(
     },
 
     FocusClipboardSearch: () => {
-      dom?.focusSearch();
+      dom.focusSearch();
     },
 
     BlurClipboardSearch: () => {
-      dom?.blurActive();
+      dom.blurActive();
     },
 
     ScrollFocusedClipIntoView: ({ delayMs }) => {
-      dom?.scrollFocusedIntoView(delayMs);
+      dom.scrollFocusedIntoView(delayMs);
     },
   };
 }

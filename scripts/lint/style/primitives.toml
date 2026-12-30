@@ -1,5 +1,5 @@
 [[exceptions]]
-files = ["src/shared/ui/components/Button.tsx"]
+files = ["src/shared/ui/components/Button.tsx", "src/shared/ui/components/ToggleButton.tsx"]
 what = ["button"]
 reason = "生の <button> を包む共通部品そのもの"
 

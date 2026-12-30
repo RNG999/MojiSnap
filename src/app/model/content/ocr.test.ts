@@ -127,7 +127,7 @@ describe("content OCR TEA transitions", () => {
     expect(mCancel2.activeJobs["job-1"]?.cancelled).toBe(false);
     expect(cCancel2).toContainEqual({
       kind: "SendRuntimeMessage",
-      message: { type: "ocr:cancel", jobId: "job-2" },
+      message: { kind: "ocr:cancel", jobId: "job-2" },
     });
 
     // Re-cancelling job-2 is a no-op; late progress is ignored; response shows cancel toast
@@ -143,7 +143,7 @@ describe("content OCR TEA transitions", () => {
     // Cancelling unknown jobId still forwards ocr:cancel to background
     const [, cUnknown] = handleCancelJob(INITIAL_CONTENT_MODEL, "orphan");
     expect(cUnknown).toEqual([
-      { kind: "SendRuntimeMessage", message: { type: "ocr:cancel", jobId: "orphan" } },
+      { kind: "SendRuntimeMessage", message: { kind: "ocr:cancel", jobId: "orphan" } },
     ]);
   });
 });

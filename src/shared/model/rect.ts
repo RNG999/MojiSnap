@@ -1,6 +1,8 @@
 import { asDevicePx, asModelPx, type DevicePx, type ModelPx } from "./brand";
 import { matchKind } from "./match";
 import { just, nothing, type Maybe } from "./maybe";
+import { isFiniteNumber, isRecord } from "../lib/guard";
+import { parseKinded } from "./parse";
 
 export interface Rect {
   readonly x: number;
@@ -25,25 +27,32 @@ export interface DeviceRect {
   readonly height: DevicePx;
 }
 
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
+function hasNumbers<K extends string>(
+  raw: unknown,
+  keys: readonly K[],
+): raw is { readonly [P in K]: number } {
+  return isRecord(raw) && keys.every((key) => isFiniteNumber(raw[key]));
+}
+
+/** The shape of a Rect; whether it is a usable selection is isValidRect's question. */
+export function isRect(raw: unknown): raw is Rect {
+  return hasNumbers(raw, ["x", "y", "width", "height"]);
 }
 
 export function isValidRect(raw: unknown): raw is Rect {
-  if (!raw || typeof raw !== "object") {
-    return false;
-  }
-  if (!("x" in raw && "y" in raw && "width" in raw && "height" in raw)) {
-    return false;
-  }
-  return (
-    isFiniteNumber(raw.x) &&
-    isFiniteNumber(raw.y) &&
-    isFiniteNumber(raw.width) &&
-    raw.width > 0 &&
-    isFiniteNumber(raw.height) &&
-    raw.height > 0
-  );
+  return isRect(raw) && raw.width > 0 && raw.height > 0;
+}
+
+function isSize(raw: unknown): raw is Size {
+  return hasNumbers(raw, ["width", "height"]);
+}
+
+export function isCaptureScale(raw: unknown): raw is CaptureScale {
+  const parsed = parseKinded<CaptureScale>(raw, {
+    viewport: { size: isSize },
+    dpr: { dpr: isFiniteNumber },
+  });
+  return parsed.kind === "just";
 }
 
 /**

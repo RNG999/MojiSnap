@@ -15,24 +15,27 @@ export function getCharset(): readonly string[] {
   return fromMaybe([], charset);
 }
 
+/** 語彙ファイルは小さいので、取得の進み具合は伝えない。 */
+function ignoreRatio(): void {}
+
 async function loadAndParseWithSelfHeal<T>(
   asset: OcrAssetSpec,
   parse: (text: string) => Result<T, string>,
-  env?: FetchResourceEnv,
+  env: FetchResourceEnv,
 ): Promise<T> {
-  const first = parse(await getOpfsText(asset, undefined, env));
+  const first = parse(await getOpfsText(asset, ignoreRatio, env));
   if (first.ok) {
     return first.value;
   }
   await removeOpfsEntry(asset.file);
-  const second = parse(await getOpfsText(asset, undefined, env));
+  const second = parse(await getOpfsText(asset, ignoreRatio, env));
   if (second.ok) {
     return second.value;
   }
   throw new Error(second.error);
 }
 
-export async function ensureVocab(env?: FetchResourceEnv): Promise<void> {
+export async function ensureVocab(env: FetchResourceEnv): Promise<void> {
   if (classNames.kind === "nothing") {
     classNames = just(
       await loadAndParseWithSelfHeal(NDLOCR_ASSETS.ndlYaml, (text) => ok(parseNdlYaml(text)), env),

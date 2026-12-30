@@ -59,5 +59,6 @@ export function hasVisibleCanvasContrast(sourceCanvas: HTMLCanvasElement): boole
     cx: sourceCanvas.width * 0.5,
     cy: sourceCanvas.height * 0.5,
     score: 1,
+    className: "",
   });
 }

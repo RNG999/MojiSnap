@@ -15,8 +15,6 @@ export {
   createWire,
   flatMap,
   interpretAsync,
-  interpretSync,
-  map,
   perform,
   pure,
   subst,
@@ -26,23 +24,15 @@ export {
   type Kinded,
   type LawfulAnswers,
   type NonPromise,
-  type SyncHandler,
   type Wire,
   type WireMap,
 } from "./effect";
 export { matchKind } from "./match";
+export { parseKinded, type VariantGuards } from "./parse";
+export { fromMaybe, fromNonEmpty, fromUndefined, just, Maybe, maybe, nothing } from "./maybe";
 export {
-  bind,
-  fmap,
-  fromMaybe,
-  fromNonEmpty,
-  fromUndefined,
-  just,
-  Maybe,
-  maybe,
-  nothing,
-} from "./maybe";
-export {
+  isCaptureScale,
+  isRect,
   isValidRect,
   scaleCssRectToDevice,
   scaleDeviceToModel,

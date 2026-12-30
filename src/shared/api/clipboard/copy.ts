@@ -1,3 +1,5 @@
+import { isRecord } from "../../lib/guard";
+
 function legacyCopy(text: string): boolean {
   let copied = false;
   const onCopy = (e: ClipboardEvent): void => {
@@ -24,13 +26,13 @@ export async function copyText(text: string): Promise<boolean> {
     }
     try {
       const res = await chrome.runtime.sendMessage<
-        { readonly type: "clipboard:write"; readonly text: string },
-        { readonly ok?: boolean }
+        { readonly kind: "clipboard:write"; readonly text: string },
+        unknown
       >({
-        type: "clipboard:write",
+        kind: "clipboard:write",
         text,
       });
-      return Boolean(res?.ok);
+      return isRecord(res) && res["ok"] === true;
     } catch {
       return false;
     }

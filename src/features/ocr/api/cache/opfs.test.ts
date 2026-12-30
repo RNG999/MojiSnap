@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getOpfsBytes, removeOpfsEntry } from "./opfs";
 
+const FETCH_ENV = { timeoutMs: 1_000 };
+const ignoreRatio = (): void => {};
+
 describe("model-cache (Handler security boundaries)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -10,11 +13,15 @@ describe("model-cache (Handler security boundaries)", () => {
     await expect(removeOpfsEntry("../evil.onnx")).rejects.toThrow("不正なキャッシュファイル名");
     await expect(removeOpfsEntry("dir/file.onnx")).rejects.toThrow("不正なキャッシュファイル名");
     await expect(
-      getOpfsBytes({
-        file: "../bad.onnx",
-        urls: ["https://raw.githubusercontent.com/ndl-lab/ndlocr-lite/2.0.0/src/x"],
-        sha256: "0".repeat(64),
-      }),
+      getOpfsBytes(
+        {
+          file: "../bad.onnx",
+          urls: ["https://raw.githubusercontent.com/ndl-lab/ndlocr-lite/2.0.0/src/x"],
+          sha256: "0".repeat(64),
+        },
+        ignoreRatio,
+        FETCH_ENV,
+      ),
     ).rejects.toThrow("不正なキャッシュファイル名");
   });
 
@@ -32,11 +39,15 @@ describe("model-cache (Handler security boundaries)", () => {
     vi.stubGlobal("navigator", { storage: mockStorage });
 
     await expect(
-      getOpfsBytes({
-        file: "evil.onnx",
-        urls: ["https://evil.example.com/model.onnx"],
-        sha256: "0".repeat(64),
-      }),
+      getOpfsBytes(
+        {
+          file: "evil.onnx",
+          urls: ["https://evil.example.com/model.onnx"],
+          sha256: "0".repeat(64),
+        },
+        ignoreRatio,
+        FETCH_ENV,
+      ),
     ).rejects.toThrow("取得に失敗しました");
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();

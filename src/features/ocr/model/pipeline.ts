@@ -17,6 +17,7 @@ function createFullImageBox(width: number, height: number): DetectedBox {
     cx: width * 0.5,
     cy: height * 0.5,
     score: 1,
+    className: "",
   };
 }
 
@@ -56,7 +57,7 @@ function recognizeLinesSequentially(
   );
 }
 
-/** 抽象エフェクト PipelineOp のみで記述した OCR パイプライン（PARSeq 実装を知らない） */
+/** 抽象エフェクト PipelineOp のみで記述した OCR パイプライン（PARSeq 実装を知らない） @visibleForTesting */
 export function buildOcrPipelineProgram(
   dirMode: DirMode,
   imageWidth: number,

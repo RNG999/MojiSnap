@@ -19,12 +19,12 @@ interface SelectionOverlayProps {
   readonly rect?: Maybe<Rect>;
   readonly viewportHeight?: number;
   readonly onChangeDir: (next: DirMode) => void;
-  readonly onTogglePanel?: () => void;
-  readonly onPointerDown?: (x: number, y: number) => void;
-  readonly onPointerMove?: (x: number, y: number) => void;
-  readonly onPointerUp?: (x: number, y: number) => void;
-  readonly onPointerCancel?: () => void;
-  readonly onHideGuide?: () => void;
+  readonly onTogglePanel: () => void;
+  readonly onPointerDown: (x: number, y: number) => void;
+  readonly onPointerMove: (x: number, y: number) => void;
+  readonly onPointerUp: (x: number, y: number) => void;
+  readonly onPointerCancel: () => void;
+  readonly onHideGuide: () => void;
   readonly onOpenClipboard: () => void;
   readonly onClose: () => void;
 }
@@ -182,20 +182,20 @@ export function SelectionOverlay({
           }
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
-          onPointerDown?.(e.clientX, e.clientY);
+          onPointerDown(e.clientX, e.clientY);
         }}
         onPointerMove={(e) => {
           if (e.isPrimary) {
-            onPointerMove?.(e.clientX, e.clientY);
+            onPointerMove(e.clientX, e.clientY);
           }
         }}
         onPointerUp={(e) => {
           if (e.isPrimary) {
-            onPointerUp?.(e.clientX, e.clientY);
+            onPointerUp(e.clientX, e.clientY);
           }
         }}
-        onPointerCancel={() => onPointerCancel?.()}
-        onPointerLeave={() => onHideGuide?.()}
+        onPointerCancel={() => onPointerCancel()}
+        onPointerLeave={() => onHideGuide()}
         className={cx(styles.backdrop, isBackdropClear, styles.backdropDragging)}
       />
 
@@ -214,7 +214,7 @@ export function SelectionOverlay({
 
       <div
         onPointerDown={(e) => e.stopPropagation()}
-        onPointerEnter={() => onHideGuide?.()}
+        onPointerEnter={() => onHideGuide()}
         className={cx(styles.dock, dragging, styles.dockHidden)}
       >
         <div className={cx(styles.panel, panelOpen, styles.panelOpen)}>
@@ -234,7 +234,7 @@ export function SelectionOverlay({
             aria-label="読み取りモードを切替"
             onClick={(e) => {
               e.stopPropagation();
-              onTogglePanel?.();
+              onTogglePanel();
             }}
             className={styles.modeBtn}
           >

@@ -3,7 +3,7 @@ import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type ClipItem, type SnippetParts } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
 import { fromNonEmpty, matchKind, maybe, type ClipId } from "../../../shared/model";
-import { Button, Icon, Thumbnail } from "../../../shared/ui";
+import { Button, Icon, Thumbnail, ToggleButton } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
 
 interface ClipCardProps {
@@ -145,10 +145,10 @@ export function ClipCard({
         }}
         className={styles.itemRow}
       >
-        <Button
+        <ToggleButton
           title="まとめてコピーの対象に追加 / 解除 (Space)"
           aria-label="クリップを選択"
-          aria-pressed={isSelected}
+          pressed={isSelected}
           onClick={(e) => {
             e.stopPropagation();
             onToggleSelect(item.id);
@@ -158,7 +158,7 @@ export function ClipCard({
           }
         >
           {isSelected ? order : ""}
-        </Button>
+        </ToggleButton>
 
         {maybe(
           undefined,

@@ -21,18 +21,18 @@ describe("background tab injection and overlay tracking", () => {
 
     await triggerOcrOnTab({ id: 1, url: "https://example.com" } as chrome.tabs.Tab);
     expect(executeScript).toHaveBeenCalledWith({ target: { tabId: 1 }, files: ["content.js"] });
-    expect(sendMessage).toHaveBeenCalledWith(1, { type: "ocr:toggle" });
+    expect(sendMessage).toHaveBeenCalledWith(1, { kind: "ocr:toggle" });
 
     // Switching to another tab closes the previous tab's overlay
     await triggerOcrOnTab({ id: 2, url: "https://example.org" } as chrome.tabs.Tab);
-    expect(sendMessage).toHaveBeenCalledWith(1, { type: "ocr:close" });
-    expect(sendMessage).toHaveBeenCalledWith(2, { type: "ocr:toggle" });
+    expect(sendMessage).toHaveBeenCalledWith(1, { kind: "ocr:close" });
+    expect(sendMessage).toHaveBeenCalledWith(2, { kind: "ocr:toggle" });
 
     // Clearing active overlay tab prevents redundant ocr:close
     sendMessage.mockClear();
     clearActiveOverlayTab(2);
     await triggerOcrOnTab({ id: 1, url: "https://example.com" } as chrome.tabs.Tab);
-    expect(sendMessage).not.toHaveBeenCalledWith(2, { type: "ocr:close" });
+    expect(sendMessage).not.toHaveBeenCalledWith(2, { kind: "ocr:close" });
   });
 
   it("toggles clipboard on injectable tabs and swallows script injection errors", async () => {
@@ -44,7 +44,7 @@ describe("background tab injection and overlay tracking", () => {
     });
 
     await toggleClipboardOnTab({ id: 1, url: "file:///tmp/doc.html" } as chrome.tabs.Tab);
-    expect(sendMessage).toHaveBeenCalledWith(1, { type: "clipboard:toggle" });
+    expect(sendMessage).toHaveBeenCalledWith(1, { kind: "clipboard:toggle" });
 
     executeScript.mockRejectedValueOnce(new Error("Cannot access contents of url"));
     sendMessage.mockClear();

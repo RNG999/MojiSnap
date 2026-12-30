@@ -1,4 +1,9 @@
-# 値の書き換え（let・代入・++ など）を使ってよいファイル。
+# 値の書き換え（let・代入・++・Map や Set の変更など）を使ってよいファイルと、
+# .set() などを呼んでも Map や Set の変更とは見なさない対象。
+
+[[allow]]
+what = ["chrome"]
+reason = "chrome.storage.local.set() などはブラウザへの書き込みで、effect/io が別に検査する"
 
 [[exceptions]]
 files = [
@@ -12,9 +17,29 @@ what = ["++"]
 reason = "画素や配列を添字で走査する for ループ"
 
 [[exceptions]]
+files = ["src/shared/api/tea.ts"]
+what = [".add()", ".delete()"]
+reason = "TEA のランタイムが、状態の購読者を登録し、解除時に外す"
+
+[[exceptions]]
+files = ["src/app/api/background/interpreter.ts"]
+what = [".delete()", ".set()"]
+reason = "OCR の結果を待っている返信先を、ジョブ ID ごとに登録し、返信後に外す"
+
+[[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
-what = ["assign"]
-reason = "トーストごとのタイマーを記録する"
+what = [".delete()", ".set()"]
+reason = "トーストごとのタイマーを登録し、消えたら外す"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts", "src/features/ocr/api/ort/session.ts"]
+what = [".delete()", ".set()"]
+reason = "同じ読み込みを二重に始めないための、処理中・読み込み済みの表"
+
+[[exceptions]]
+files = ["src/app/api/background/session.ts"]
+what = [".set()"]
+reason = "chrome.storage.session への書き込み（関数経由で取得しているため、Map の変更と区別できない）"
 
 [[exceptions]]
 files = [
@@ -33,14 +58,14 @@ what = ["assign"]
 reason = "二重起動を防ぐ目印と、ホスト要素の id を設定する"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts", "src/features/ocr/api/engine/interpreter.ts"]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
 what = ["assign"]
 reason = "中断を表す Error の name を AbortError にする"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/deim.ts"]
 what = ["assign"]
-reason = "モデルの出力テンソルの振り分けと、入力テンソルへの画素の書き込み"
+reason = "入力テンソルへの画素の書き込み"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
@@ -104,11 +129,6 @@ what = ["let"]
 reason = "Effect を 1 段ずつ進めるループの現在位置"
 
 [[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
-what = ["mutable property"]
-reason = "トーストのタイマーを後から記録する型"
-
-[[exceptions]]
 files = ["src/app/api/offscreen/canvas.ts"]
 what = ["mutable property"]
 reason = "Readonly<...> で包んだ型（ルールは readonly 修飾子しか見ない）"
@@ -117,11 +137,6 @@ reason = "Readonly<...> で包んだ型（ルールは readonly 修飾子しか�
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["mutable property"]
 reason = "二重起動を防ぐ目印を Window に足す型宣言"
-
-[[exceptions]]
-files = ["src/features/ocr/api/ort/deim.ts"]
-what = ["mutable property"]
-reason = "モデルの出力を 1 つずつ埋めていく途中の型"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]

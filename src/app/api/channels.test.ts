@@ -10,18 +10,19 @@ describe("typed session channels", () => {
     const sendMessage = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("chrome", { runtime: { sendMessage } });
 
-    await expect(sendToBackground({ type: "ocr:warm" })).resolves.toEqual({ ok: true });
-    await expect(sendToOffscreen({ target: "offscreen", type: "ocr:warm" })).resolves.toEqual({
+    await expect(sendToBackground({ kind: "ocr:warm" })).resolves.toEqual({ ok: true });
+    await expect(sendToOffscreen({ target: "offscreen", kind: "ocr:warm" })).resolves.toEqual({
       ok: true,
     });
     await expect(
       sendOffscreenToBg({
         target: "background",
-        type: "ocr:progress",
+        kind: "ocr:progress",
         jobId: "j1",
         tabId: 1,
         status: "running",
         progress: 0.5,
+        thumb: "",
       }),
     ).resolves.toEqual({ ok: true });
 

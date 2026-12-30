@@ -4,12 +4,31 @@ import {
   composeWire,
   flatMap,
   interpretAsync,
-  interpretSync,
   perform,
   pure,
   subst,
+  type AnswersOf,
+  type Effect,
+  type Kinded,
   type Wire,
 } from "./effect";
+
+type SyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
+  readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Answers[K];
+};
+
+/** Reference fold of an Effect with pure handlers: the observation the laws below are stated in. */
+function interpretSync<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+  program: Effect<Op, Answers, A>,
+  handler: SyncHandler<Op, Answers>,
+): A {
+  let step: Effect<Op, Answers, A> = program;
+  while (step.tag === "impure") {
+    const fn = handler[step.op.kind as Op["kind"]] as (op: Op) => unknown;
+    step = step.cont(fn(step.op));
+  }
+  return step.value;
+}
 
 type OpA = { readonly kind: "Inc"; readonly n: number };
 type AnsA = { readonly Inc: number };

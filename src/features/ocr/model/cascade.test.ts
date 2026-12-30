@@ -4,7 +4,7 @@ import { recognizeLineProgram } from "./cascade";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
 function makeBox(w: number, h: number): DetectedBox {
-  return { x1: 0, y1: 0, x2: w, y2: h, w, h, cx: w / 2, cy: h / 2, score: 0.95 };
+  return { x1: 0, y1: 0, x2: w, y2: h, w, h, cx: w / 2, cy: h / 2, score: 0.95, className: "" };
 }
 
 function pred(text: string, geo = 0.96, min = 0.9): ParseqPrediction {

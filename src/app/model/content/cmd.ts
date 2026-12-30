@@ -22,4 +22,4 @@ export type ContentCmd =
   | { readonly kind: "CancelToastTimers"; readonly id: string }
   | { readonly kind: "FocusClipboardSearch" }
   | { readonly kind: "BlurClipboardSearch" }
-  | { readonly kind: "ScrollFocusedClipIntoView"; readonly delayMs?: number };
+  | { readonly kind: "ScrollFocusedClipIntoView"; readonly delayMs: number };

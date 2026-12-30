@@ -20,6 +20,9 @@ export function checkTestColocation(allFiles, { exists = fs.existsSync } = {}) {
     if (!CO_LOCATED_TEST_RE.test(rel)) {
       continue;
     }
+    if (rel.endsWith(".tsx")) {
+      errors.push(`${rel}: tests must be .ts files (vitest does not run .tsx tests here)`);
+    }
     const base = full.replace(CO_LOCATED_TEST_RE, "");
     const hasSource = exists(`${base}.ts`) || exists(`${base}.tsx`);
     if (!hasSource) {

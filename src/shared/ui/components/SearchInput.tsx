@@ -8,11 +8,10 @@ import * as styles from "./SearchInput.css";
 export interface SearchInputProps {
   readonly "aria-label": string;
   readonly value: string;
-  readonly placeholder?: string;
+  readonly placeholder: string;
   readonly shortcutHint?: string;
   readonly matchCountLabel?: string;
   readonly clearLabel?: string;
-  readonly className?: string;
   readonly onChange: (value: string) => void;
   readonly onClear: () => void;
 }
@@ -52,12 +51,11 @@ export function SearchInput({
   shortcutHint = "",
   matchCountLabel = "",
   clearLabel = "検索をクリア",
-  className,
   onChange,
   onClear,
 }: SearchInputProps) {
   return (
-    <div className={className ? `${styles.root} ${className}` : styles.root}>
+    <div className={styles.root}>
       <span className={styles.icon} aria-hidden="true">
         <Icon icon={Search} size={14} />
       </span>

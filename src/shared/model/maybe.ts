@@ -28,16 +28,6 @@ export function fromMaybe<T>(fallback: T, ma: Maybe<T>): T {
   return ma.kind === "just" ? ma.value : fallback;
 }
 
-/** Haskell `Functor.fmap :: (a -> b) -> Maybe a -> Maybe b` */
-export function fmap<A, B>(f: (a: A) => B, ma: Maybe<A>): Maybe<B> {
-  return ma.kind === "just" ? just(f(ma.value)) : NOTHING;
-}
-
-/** Haskell `Monad.(>>=) :: Maybe a -> (a -> Maybe b) -> Maybe b` */
-export function bind<A, B>(ma: Maybe<A>, f: (a: A) => Maybe<B>): Maybe<B> {
-  return ma.kind === "just" ? f(ma.value) : NOTHING;
-}
-
 /** Setoid / Eq lifting: returns true iff ma is Just and equals expected */
 function contains<T>(ma: Maybe<T>, expected: T): boolean {
   return maybe(false, (value) => value === expected, ma);

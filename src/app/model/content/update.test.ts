@@ -43,7 +43,7 @@ describe("TEA updateContent", () => {
   it("opens, toggles, and closes overlay and clipboard panels", () => {
     const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, { kind: "ToggleOverlay" });
     expect(opened.panel.kind).toBe("overlay");
-    expect(openCmds).toEqual([{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }]);
+    expect(openCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
 
     const [toggledOff, offCmds] = updateContent(opened, { kind: "ToggleOverlay" });
     expect(toggledOff.panel.kind).toBe("closed");
@@ -53,7 +53,7 @@ describe("TEA updateContent", () => {
       kind: "OpenOverlay",
     });
     expect(explicitOpen.panel.kind).toBe("overlay");
-    expect(explicitCmds).toEqual([{ kind: "SendRuntimeMessage", message: { type: "ocr:warm" } }]);
+    expect(explicitCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
 
     const [closedOverlay] = updateContent(explicitOpen, { kind: "CloseOverlay" });
     expect(closedOverlay.panel.kind).toBe("closed");
@@ -102,7 +102,7 @@ describe("TEA updateContent", () => {
     const [cleared, clearCmds] = updateContent(sel, { kind: "ClearClips" });
     expect(cleared.clips).toEqual([]);
     expect(cleared.panel.kind === "clipboard" && cleared.panel.selectedIds).toEqual([]);
-    expect(clearCmds).toEqual([{ kind: "SendRuntimeMessage", message: { type: "clips:clear" } }]);
+    expect(clearCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "clips:clear" } }]);
 
     const [clearedClosed] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
@@ -245,7 +245,7 @@ describe("TEA updateContent", () => {
     expect(cbConfirmed.panel.kind === "clipboard" && cbConfirmed.panel.focusedId).toEqual(just(c1));
     expect(confirmCmds).toEqual([
       { kind: "BlurClipboardSearch" },
-      { kind: "ScrollFocusedClipIntoView" },
+      { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
     ]);
     const [cbFocused] = updateContent(cb, { kind: "ClipboardMoveFocus", delta: 1 });
     expect(keydownToMsg(cbFocused, "Enter", false)).toEqual(

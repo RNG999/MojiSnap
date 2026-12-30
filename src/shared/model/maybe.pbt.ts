@@ -1,12 +1,17 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { bind, fmap, just, Maybe, nothing } from "./maybe";
+import { just, Maybe, nothing } from "./maybe";
 
 const halveIfEven = (n: number): Maybe<number> => (n % 2 === 0 ? just(n / 2) : nothing());
 const inc = (n: number): Maybe<number> => just(n + 1);
 
-describe("Maybe Monad & Functor laws (PBT)", () => {
-  it("satisfies Functor identity, Monad laws, and Maybe.gen equivalence with bind", async () => {
+/** Reference model, Haskell `(>>=) :: Maybe a -> (a -> Maybe b) -> Maybe b`: the oracle for Maybe.gen. */
+function bind<A, B>(ma: Maybe<A>, f: (a: A) => Maybe<B>): Maybe<B> {
+  return ma.kind === "just" ? f(ma.value) : nothing();
+}
+
+describe("Maybe.gen (PBT)", () => {
+  it("is a lawful monad: Maybe.gen agrees with the reference bind, which satisfies the monad laws", async () => {
     await fc.assert(
       fc.property(
         fc.integer({ min: -1000, max: 1000 }),
@@ -14,8 +19,6 @@ describe("Maybe Monad & Functor laws (PBT)", () => {
         (a, b) => {
           const m = halveIfEven(a);
           const n = halveIfEven(b);
-          // Functor identity: fmap id === id
-          expect(fmap((x: number) => x, m)).toEqual(m);
           // Left identity: bind (just a) f === f a
           expect(bind(just(a), halveIfEven)).toEqual(halveIfEven(a));
           // Right identity: bind m just === m
@@ -30,7 +33,7 @@ describe("Maybe Monad & Functor laws (PBT)", () => {
             const y = yield* Maybe.unwrap(n);
             return x + y;
           });
-          const viaBind = bind(m, (x) => fmap((y) => x + y, n));
+          const viaBind = bind(m, (x) => bind(n, (y) => just(x + y)));
           expect(viaGen).toEqual(viaBind);
         },
       ),

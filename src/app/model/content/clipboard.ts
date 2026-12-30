@@ -85,7 +85,7 @@ function focusClipAndScroll(
 ): ContentTransition {
   const cmds: readonly ContentCmd[] =
     focusedId.kind === "just"
-      ? [{ kind: "BlurClipboardSearch" }, { kind: "ScrollFocusedClipIntoView" }]
+      ? [{ kind: "BlurClipboardSearch" }, { kind: "ScrollFocusedClipIntoView", delayMs: 0 }]
       : [{ kind: "BlurClipboardSearch" }];
   return withCmds({ ...model, panel: { ...panel, focusedId } }, cmds);
 }
@@ -287,7 +287,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
       clips: nextItems,
       panel: nextPanel,
     },
-    [{ kind: "SendRuntimeMessage", message: { type: "clips:delete", id } }],
+    [{ kind: "SendRuntimeMessage", message: { kind: "clips:delete", id } }],
   );
 }
 

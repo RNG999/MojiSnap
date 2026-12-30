@@ -1,5 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
+import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 
 const reportStrictExceptions = createExceptionFilter(import.meta.url);
 
@@ -13,6 +13,19 @@ const GLOBAL_BANNED_ARRAY_METHODS = new Set([
 ]);
 
 const BOUNDARY_ONLY_ARRAY_METHODS = new Set(["push", "fill", "copyWithin"]);
+/** Map and Set change in place through these; build a new one from entries instead. */
+const COLLECTION_MUTATORS = new Set(["set", "add", "delete", "clear"]);
+
+/** Objects whose `.set()` and the like are not a Map or Set changing in place. */
+const otherReceivers = loadAllow(import.meta.url);
+
+function isOtherReceiver(callee) {
+  let root = callee;
+  while (root?.type === "MemberExpression") {
+    root = root.object;
+  }
+  return root?.type === "Identifier" && otherReceivers.has(root.name);
+}
 
 function getMethodName(callee) {
   if (callee?.type === "MemberExpression" && callee.property?.type === "Identifier") {
@@ -72,6 +85,12 @@ function checkStrictImmutability(rel, node, strictErrors) {
       strictErrors.push({
         kind: method,
         message: `${rel}: mutating array method .${method}() is forbidden`,
+      });
+    }
+    if (COLLECTION_MUTATORS.has(method) && !isOtherReceiver(node.callee)) {
+      strictErrors.push({
+        kind: `.${method}()`,
+        message: `${rel}: mutating Map/Set method .${method}() is forbidden (build a new Map/Set from entries)`,
       });
     }
   }
