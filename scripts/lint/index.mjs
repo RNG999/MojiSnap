@@ -7,18 +7,18 @@ import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
-import { checkChromeApiAllowlist } from "./effect/chromeapi.mjs";
+import { checkChromeApiAllowlist } from "./security/chromeapi.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
-import { checkPrivacyNoninterference } from "./effect/privacy.mjs";
+import { checkPrivacyNoninterference } from "./security/privacy.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
-import { checkNoRawHtmlInjection } from "./effect/xss.mjs";
+import { checkNoRawHtmlInjection } from "./security/xss.mjs";
 import { checkModuleCohesion } from "./fsd/cohesion.mjs";
 import { checkImportContainment } from "./fsd/containment.mjs";
 import { checkReachableModules } from "./fsd/deadcode.mjs";
@@ -99,5 +99,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  "[lint:structure] OK (meta, fsd, test, effect, algebra, react & style checks verified)",
+  "[lint:structure] OK (meta, fsd, test, effect, security, algebra, react & style checks verified)",
 );

@@ -7,7 +7,7 @@ function parseFixture(rel, code) {
   return { rel, program };
 }
 
-describe("effect/xss.mjs (raw HTML injection static ban)", () => {
+describe("security/xss.mjs (raw HTML injection static ban)", () => {
   it("rejects innerHTML, outerHTML, insertAdjacentHTML, document.write/writeln, and dangerouslySetInnerHTML", () => {
     const badDom = parseFixture(
       "src/widgets/x/ui/bad.ts",

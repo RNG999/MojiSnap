@@ -2,7 +2,7 @@ import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 import { checkTypedChannels } from "./channels.mjs";
 import { checkUnusedEffects } from "./unused.mjs";
-import { checkNoRawHtmlInjection } from "./xss.mjs";
+import { checkNoRawHtmlInjection } from "../security/xss.mjs";
 
 function parseFixture(rel, code) {
   return { rel, program: parseSync(rel, code).program };

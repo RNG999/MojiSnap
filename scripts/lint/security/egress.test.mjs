@@ -1,7 +1,7 @@
 import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
 import { checkChromeApiAllowlist } from "./chromeapi.mjs";
-import { checkNoDirectIo } from "./io.mjs";
+import { checkNoDirectIo } from "../effect/io.mjs";
 import { checkPrivacyNoninterference } from "./privacy.mjs";
 
 const OPFS = "src/features/ocr/api/cache/opfs.ts";
@@ -77,7 +77,7 @@ describe("effect/io.mjs evasions", () => {
   });
 });
 
-describe("effect/privacy.mjs evasions", () => {
+describe("security/privacy.mjs evasions", () => {
   it("rejects aliased fetch even inside the allowed asset fetcher", () => {
     const direct = 'fetch(u, { credentials: "omit" });';
     expect(run(checkPrivacyNoninterference, direct, OPFS)).toEqual([]);
@@ -150,7 +150,7 @@ describe("effect/privacy.mjs evasions", () => {
   });
 });
 
-describe("effect/chromeapi.mjs", () => {
+describe("security/chromeapi.mjs", () => {
   it("rejects unreviewed APIs and aliases", () => {
     expectAllRejected(checkChromeApiAllowlist, [
       "chrome.storage.sync.set({ s });",
