@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { just, nothing } from "../../shared/model";
+import { asJobId, just, nothing } from "../../shared/model";
 import { sendOffscreenToBg, sendToBackground, sendToOffscreen } from "./channels";
 
 describe("typed session channels", () => {
@@ -19,7 +19,7 @@ describe("typed session channels", () => {
       sendOffscreenToBg({
         target: "background",
         kind: "ocr:progress",
-        jobId: "j1",
+        jobId: asJobId("j1"),
         tabId: 1,
         status: "running",
         progress: 0.5,
@@ -37,7 +37,7 @@ describe("typed session channels", () => {
     for (const answer of [undefined, {}, { ok: "yes" }, "ok", { kind: "ok", text: "t" }]) {
       sendMessage.mockResolvedValue(answer);
       await expect(sendToBackground({ kind: "ocr:warm" })).resolves.toEqual(nothing());
-      await expect(sendToBackground({ kind: "ocr:cancel", jobId: "j1" })).resolves.toEqual(
+      await expect(sendToBackground({ kind: "ocr:cancel", jobId: asJobId("j1") })).resolves.toEqual(
         nothing(),
       );
       await expect(sendToOffscreen({ target: "offscreen", kind: "ocr:warm" })).resolves.toEqual(
@@ -46,9 +46,11 @@ describe("typed session channels", () => {
     }
 
     sendMessage.mockResolvedValue({ ok: true });
-    await expect(sendToBackground({ kind: "ocr:cancel", jobId: "j1" })).resolves.toEqual(nothing());
+    await expect(sendToBackground({ kind: "ocr:cancel", jobId: asJobId("j1") })).resolves.toEqual(
+      nothing(),
+    );
     sendMessage.mockResolvedValue({ ok: true, cancelledCount: 2 });
-    await expect(sendToBackground({ kind: "ocr:cancel", jobId: "j1" })).resolves.toEqual(
+    await expect(sendToBackground({ kind: "ocr:cancel", jobId: asJobId("j1") })).resolves.toEqual(
       just({ ok: true, cancelledCount: 2 }),
     );
   });

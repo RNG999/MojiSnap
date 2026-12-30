@@ -17,8 +17,15 @@ export interface RunningJob {
   readonly thumb: Maybe<SafeImageDataUrl>;
 }
 
-/** The shape kept in chrome.storage.session: a job without a thumbnail stores "". */
-export function toStoredRunningJobs(jobs: readonly RunningJob[]): readonly unknown[] {
+/** A job as chrome.storage.session keeps it; a job without a thumbnail stores "". */
+interface StoredRunningJob {
+  readonly id: string;
+  readonly status: string;
+  readonly progress: number;
+  readonly thumb: string;
+}
+
+export function toStoredRunningJobs(jobs: readonly RunningJob[]): readonly StoredRunningJob[] {
   return jobs.map((job) => ({ ...job, thumb: fromMaybe<string>("", job.thumb) }));
 }
 

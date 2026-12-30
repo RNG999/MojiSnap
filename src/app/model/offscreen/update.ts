@@ -2,6 +2,7 @@ import {
   clampRatio,
   just,
   matchKind,
+  Maybe,
   noCmd,
   nothing,
   withCmds,
@@ -29,7 +30,7 @@ function handleProgressEmitted(
   const nextStatus = status || "OCR処理中...";
   const clamped = clampRatio(progress);
   if (
-    nextStatus === lastProgressStatus &&
+    Maybe.contains(lastProgressStatus, nextStatus) &&
     clamped > 0 &&
     clamped < 1 &&
     now - lastProgressSentAt < PROGRESS_THROTTLE_MS
@@ -44,7 +45,7 @@ function handleProgressEmitted(
         jobId,
         tabId,
         lastProgressSentAt: now,
-        lastProgressStatus: nextStatus,
+        lastProgressStatus: just(nextStatus),
       },
     },
     [
@@ -77,7 +78,7 @@ export function updateOffscreen(
           jobId,
           tabId,
           lastProgressSentAt: 0,
-          lastProgressStatus: "",
+          lastProgressStatus: nothing(),
         },
       }),
 

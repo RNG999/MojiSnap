@@ -2,7 +2,6 @@ import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
-  asJobId,
   isValidRect,
   matchKind,
   matchKindWithReply,
@@ -113,7 +112,7 @@ function handleRunMessage(
   }
 
   const next = jobQueue
-    .then(() => runOcrJob({ ...msg, jobId: asJobId(msg.jobId) }))
+    .then(() => runOcrJob(msg))
     .catch((err: unknown): OcrResultResponse => ({
       kind: "error",
       error: err instanceof Error ? err.message : String(err),
@@ -126,7 +125,7 @@ function handleRunMessage(
 function handleMessage(msg: BgToOffscreenMsg, sendResponse: (response: unknown) => void): boolean {
   return matchKindWithReply<BgToOffscreenMsg, BgToOffscreenResponses, boolean>(msg, sendResponse, {
     "ocr:cancel": ({ jobId }, reply) => {
-      offscreenProgram.dispatch({ kind: "CancelReceived", jobId: asJobId(jobId) });
+      offscreenProgram.dispatch({ kind: "CancelReceived", jobId });
       reply({ ok: true });
       return false;
     },

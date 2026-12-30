@@ -1,4 +1,4 @@
-import type { JobId } from "../../../shared/model";
+import type { JobId, Maybe } from "../../../shared/model";
 
 export type OffscreenActiveJob =
   | { readonly kind: "idle" }
@@ -7,7 +7,7 @@ export type OffscreenActiveJob =
       readonly jobId: JobId;
       readonly tabId: number;
       readonly lastProgressSentAt: number;
-      readonly lastProgressStatus: string;
+      readonly lastProgressStatus: Maybe<string>;
     };
 
 export interface OffscreenModel {

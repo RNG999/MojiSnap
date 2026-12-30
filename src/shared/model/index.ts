@@ -2,6 +2,7 @@ export {
   asClipId,
   asDevicePx,
   asJobId,
+  isJobId,
   asModelPx,
   type Brand,
   type ClipId,
@@ -29,16 +30,7 @@ export {
 } from "./effect";
 export { matchKind, matchKindWithReply } from "./match";
 export { isKinded, isRecordOf, parseKinded, type VariantGuards } from "./parse";
-export {
-  fromMaybe,
-  fromNonEmpty,
-  fromUndefined,
-  isMaybeOf,
-  just,
-  Maybe,
-  maybe,
-  nothing,
-} from "./maybe";
+export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 export {
   isCaptureScale,
   isRect,

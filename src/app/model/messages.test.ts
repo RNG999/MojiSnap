@@ -90,6 +90,15 @@ describe("runtime message parsing", () => {
     expect(parseContentToBgMsg({ ...report, target: "background" })).toEqual(nothing());
   });
 
+  it("rejects an empty job id on every channel", () => {
+    expect(parseContentToBgMsg({ kind: "ocr:cancel", jobId: "" })).toEqual(nothing());
+    expect(parseContentToBgMsg({ ...CAPTURE, jobId: "" })).toEqual(nothing());
+    expect(parseBgToContentMsg({ kind: "ocr:captured", jobId: "" })).toEqual(nothing());
+    expect(parseBgToOffscreenMsg({ target: "offscreen", kind: "ocr:cancel", jobId: "" })).toEqual(
+      nothing(),
+    );
+  });
+
   it("rejects a progress that is not a finite number", () => {
     const progress = { kind: "ocr:progress", jobId: "j1", status: "s" };
     expect(parseBgToContentMsg({ ...progress, progress: "50%" })).toEqual(nothing());

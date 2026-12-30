@@ -1,13 +1,6 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
-import {
-  fromNonEmpty,
-  matchKind,
-  maybe,
-  nothing,
-  type Maybe,
-  type ToastItem,
-} from "../../../shared/model";
+import { just, matchKind, maybe, nothing, type Maybe, type ToastItem } from "../../../shared/model";
 import { Button, Icon, ProgressRing, vars, when } from "../../../shared/ui";
 import * as styles from "./ToastStack.css";
 
@@ -63,9 +56,9 @@ function resolveMetaText(item: ToastItem): Maybe<string> {
   return matchKind<ToastItem, Maybe<string>>(item, {
     progress: ({ progress, meta }) => {
       const pct = Math.round(progress * 100);
-      return fromNonEmpty(meta || (pct > 0 ? `${pct}%` : ""));
+      return maybe<string, Maybe<string>>(pct > 0 ? just(`${pct}%`) : nothing(), just, meta);
     },
-    ok: ({ meta }) => fromNonEmpty(meta),
+    ok: ({ meta }) => meta,
     cancel: () => nothing(),
     error: () => nothing(),
   });

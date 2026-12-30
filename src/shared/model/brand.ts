@@ -11,6 +11,11 @@ export function asJobId(raw: string): JobId {
   return raw as JobId;
 }
 
+/** A job id that arrived from outside the type system: any string that says something. */
+export function isJobId(raw: unknown): raw is JobId {
+  return typeof raw === "string" && raw.length > 0;
+}
+
 export function asClipId(raw: string): ClipId {
   return raw as ClipId;
 }

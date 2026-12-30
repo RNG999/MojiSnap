@@ -7,6 +7,7 @@ import {
 import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../shared/lib/guard";
 import {
   isCaptureScale,
+  isJobId,
   isRect,
   isMaybeOf,
   isSafeImageDataUrl,
@@ -16,6 +17,7 @@ import {
   parseKinded,
   type CaptureScale,
   type ClipId,
+  type JobId,
   type Maybe,
   type Rect,
   type SafeImageDataUrl,
@@ -25,10 +27,10 @@ import {
 /** Content -> Background 間のローカルセッション型 */
 export type ContentToBgMsg =
   | { readonly kind: "ocr:warm" }
-  | { readonly kind: "ocr:cancel"; readonly jobId: string }
+  | { readonly kind: "ocr:cancel"; readonly jobId: JobId }
   | {
       readonly kind: "ocr:capture";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly rect: Rect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
@@ -51,10 +53,10 @@ export type BgToContentMsg =
   | { readonly kind: "ocr:toggle" }
   | { readonly kind: "ocr:close" }
   | { readonly kind: "clipboard:toggle" }
-  | { readonly kind: "ocr:captured"; readonly jobId: string }
+  | { readonly kind: "ocr:captured"; readonly jobId: JobId }
   | {
       readonly kind: "ocr:progress";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly status: string;
       readonly progress: number;
     };
@@ -70,11 +72,11 @@ export interface BgToContentResponses {
 /** Background -> Offscreen 間のローカルセッション型（target: "offscreen" 必須） */
 export type BgToOffscreenMsg =
   | { readonly target: "offscreen"; readonly kind: "ocr:warm" }
-  | { readonly target: "offscreen"; readonly kind: "ocr:cancel"; readonly jobId: string }
+  | { readonly target: "offscreen"; readonly kind: "ocr:cancel"; readonly jobId: JobId }
   | {
       readonly target: "offscreen";
       readonly kind: "ocr:run";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly dataUrl: string;
       readonly rect: Rect;
       readonly scale: CaptureScale;
@@ -94,7 +96,7 @@ export interface BgToOffscreenResponses {
 export type OffscreenToBgMsg = {
   readonly target: "background";
   readonly kind: "ocr:progress";
-  readonly jobId: string;
+  readonly jobId: JobId;
   readonly tabId: number;
   readonly status: string;
   readonly progress: number;
@@ -116,8 +118,8 @@ function isClipId(value: unknown): value is ClipId {
 
 const CONTENT_TO_BG_GUARDS: VariantGuards<ContentToBgMsg> = {
   "ocr:warm": {},
-  "ocr:cancel": { jobId: isString },
-  "ocr:capture": { jobId: isString, rect: isRect, scale: isCaptureScale, dir: isDirMode },
+  "ocr:cancel": { jobId: isJobId },
+  "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
   "clipboard:write": { text: isString },
   "clips:delete": { id: isClipId },
   "clips:clear": {},
@@ -127,18 +129,18 @@ const BG_TO_CONTENT_GUARDS: VariantGuards<BgToContentMsg> = {
   "ocr:toggle": {},
   "ocr:close": {},
   "clipboard:toggle": {},
-  "ocr:captured": { jobId: isString },
-  "ocr:progress": { jobId: isString, status: isString, progress: isFiniteNumber },
+  "ocr:captured": { jobId: isJobId },
+  "ocr:progress": { jobId: isJobId, status: isString, progress: isFiniteNumber },
 };
 
 const toOffscreen = isLiteral("offscreen");
 
 const BG_TO_OFFSCREEN_GUARDS: VariantGuards<BgToOffscreenMsg> = {
   "ocr:warm": { target: toOffscreen },
-  "ocr:cancel": { target: toOffscreen, jobId: isString },
+  "ocr:cancel": { target: toOffscreen, jobId: isJobId },
   "ocr:run": {
     target: toOffscreen,
-    jobId: isString,
+    jobId: isJobId,
     dataUrl: isString,
     rect: isRect,
     scale: isCaptureScale,
@@ -151,7 +153,7 @@ const BG_TO_OFFSCREEN_GUARDS: VariantGuards<BgToOffscreenMsg> = {
 const OFFSCREEN_TO_BG_GUARDS: VariantGuards<OffscreenToBgMsg> = {
   "ocr:progress": {
     target: isLiteral("background"),
-    jobId: isString,
+    jobId: isJobId,
     tabId: isFiniteNumber,
     status: isString,
     progress: isFiniteNumber,

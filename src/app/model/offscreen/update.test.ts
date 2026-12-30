@@ -16,7 +16,7 @@ describe("Offscreen Mealy updateOffscreen transitions", () => {
       jobId: j1,
       tabId: 7,
       lastProgressSentAt: 0,
-      lastProgressStatus: "",
+      lastProgressStatus: nothing(),
     });
 
     const [m2, c2] = updateOffscreen(m1, {

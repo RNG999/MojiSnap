@@ -2,7 +2,15 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import { asClipId, just, nothing, type ClipId, type Maybe, type Rect } from "../../../shared/model";
+import {
+  asClipId,
+  asJobId,
+  just,
+  nothing,
+  type ClipId,
+  type Maybe,
+  type Rect,
+} from "../../../shared/model";
 import type { ContentMsg } from "./msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
@@ -11,7 +19,7 @@ const arbClipId: fc.Arbitrary<ClipId> = fc
   .constantFrom("clip-1", "clip-2", "clip-3")
   .map((id) => asClipId(id));
 
-const arbJobId = fc.constantFrom("job-1", "job-2", "job-3");
+const arbJobId = fc.constantFrom("job-1", "job-2", "job-3").map(asJobId);
 
 const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
 

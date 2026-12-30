@@ -1,6 +1,6 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
-import type { ClipId, Maybe, Rect } from "../../../shared/model";
+import type { ClipId, JobId, Maybe, Rect } from "../../../shared/model";
 
 export type ContentMsg =
   | {
@@ -58,30 +58,30 @@ export type ContentMsg =
   | { readonly kind: "ClipboardCloseZoom" }
   | {
       readonly kind: "CleanPaintReady";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly rect: Rect;
       readonly overlapsToast: boolean;
     }
-  | { readonly kind: "OcrCaptured"; readonly jobId: string }
+  | { readonly kind: "OcrCaptured"; readonly jobId: JobId }
   | {
       readonly kind: "OcrProgress";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly status: string;
       readonly progress: number;
     }
   | {
       readonly kind: "OcrResponseReceived";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly response: Maybe<OcrResultResponse>;
     }
-  | { readonly kind: "OcrRequestFailed"; readonly jobId: string; readonly message: string }
+  | { readonly kind: "OcrRequestFailed"; readonly jobId: JobId; readonly message: string }
   | {
       readonly kind: "CopyFallbackFinished";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly ok: boolean;
       readonly charCount: number;
     }
-  | { readonly kind: "CancelJob"; readonly jobId: string }
+  | { readonly kind: "CancelJob"; readonly jobId: JobId }
   | { readonly kind: "CancelLatestActiveJob" }
   | { readonly kind: "ToastFadeStarted"; readonly id: string }
   | { readonly kind: "ToastRemoved"; readonly id: string }

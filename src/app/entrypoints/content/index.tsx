@@ -60,7 +60,7 @@ function handleRuntimeMessage(
       program.dispatch({
         kind: "OcrProgress",
         jobId,
-        status: status || "OCR認識中...",
+        status,
         progress,
       });
       reply({ ok: true });

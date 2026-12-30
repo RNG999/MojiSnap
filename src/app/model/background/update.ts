@@ -110,11 +110,10 @@ function handleProgressReported(
   if (!job || job.cancelled) {
     return noCmd(model);
   }
-  const status = msg.status || "OCR認識中...";
   const progress = clampRatio(msg.progress);
   const updated: BackgroundJob = {
     ...job,
-    status,
+    status: msg.status,
     progress,
     thumb: msg.thumb.kind === "just" ? msg.thumb : job.thumb,
   };
@@ -123,7 +122,9 @@ function handleProgressReported(
     { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
     ...maybe<number, readonly BackgroundCmd[]>(
       [],
-      (tabId) => [{ kind: "ForwardProgressToTab", tabId, jobId: msg.jobId, status, progress }],
+      (tabId) => [
+        { kind: "ForwardProgressToTab", tabId, jobId: msg.jobId, status: msg.status, progress },
+      ],
       msg.tabId,
     ),
   ];

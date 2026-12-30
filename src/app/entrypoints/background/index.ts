@@ -1,20 +1,12 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
+import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
-  createId,
-  isOffscreenSender,
-  isOwnExtensionSender,
-  startProgram,
-} from "../../../shared/api";
-import {
-  asJobId,
   fromMaybe,
   fromUndefined,
   isValidRect,
   just,
-  nothing,
   matchKind,
   matchKindWithReply,
-  type JobId,
 } from "../../../shared/model";
 import { clearClips, deleteClip } from "../../api/background/clip";
 import { createBackgroundInterpreter } from "../../api/background/interpreter";
@@ -74,7 +66,7 @@ function handleCaptureMessage(
     sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
     return false;
   }
-  const jobId: JobId = asJobId(msg.jobId || createId());
+  const { jobId } = msg;
   bgExecutor.registerReply(jobId, sendResponse);
   bgProgram.dispatch({
     kind: "CaptureRequested",
@@ -98,7 +90,7 @@ function handleProgressMessage(
   }
   bgProgram.dispatch({
     kind: "ProgressReported",
-    jobId: asJobId(msg.jobId),
+    jobId: msg.jobId,
     tabId: just(msg.tabId),
     status: msg.status,
     progress: msg.progress,
@@ -116,7 +108,7 @@ function handleCancelMessage(
   const beforeActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
   bgProgram.dispatch({
     kind: "CancelRequested",
-    jobId: msg.jobId ? just(asJobId(msg.jobId)) : nothing(),
+    jobId: just(msg.jobId),
     senderTabId: fromUndefined(sender.tab?.id),
   });
   const afterActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;

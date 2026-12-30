@@ -15,8 +15,18 @@ export interface ClipItem {
   readonly createdAt: number;
 }
 
-/** The shape kept in chrome.storage.local: a clip without a thumbnail stores "". */
-export function toStoredClipItems(items: readonly ClipItem[]): readonly unknown[] {
+/**
+ * A clip as chrome.storage.local keeps it; a clip without a thumbnail stores "". Users already
+ * have data in this shape, so a change here needs parseClipItems to keep reading the old one.
+ */
+interface StoredClipItem {
+  readonly id: string;
+  readonly text: string;
+  readonly thumb: string;
+  readonly createdAt: number;
+}
+
+export function toStoredClipItems(items: readonly ClipItem[]): readonly StoredClipItem[] {
   return items.map((item) => ({ ...item, thumb: fromMaybe<string>("", item.thumb) }));
 }
 

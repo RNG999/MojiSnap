@@ -127,7 +127,7 @@ describe("Background Mealy updateBackground transitions", () => {
       kind: "ProgressReported",
       jobId: j1,
       tabId: just(10),
-      status: "",
+      status: "OCR認識中...",
       progress: 0.6,
       thumb: toSafeImageDataUrl(validThumb),
     });

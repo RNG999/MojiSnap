@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { OcrResultResponse } from "../../entities/ocr";
-import { asJobId, just, nothing, type Rect } from "../../shared/model";
+import { asJobId, just, nothing, type JobId, type Rect } from "../../shared/model";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./background/state";
 import { updateBackground } from "./background/update";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./content/state";
@@ -10,10 +10,10 @@ import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./offscreen/state"
 import { updateOffscreen } from "./offscreen/update";
 
 type SystemEvent =
-  | { readonly kind: "StartOcr"; readonly jobId: string }
-  | { readonly kind: "CancelOcr"; readonly jobId: string }
+  | { readonly kind: "StartOcr"; readonly jobId: JobId }
+  | { readonly kind: "CancelOcr"; readonly jobId: JobId }
   | { readonly kind: "OffscreenProgress"; readonly progress: number; readonly now: number }
-  | { readonly kind: "OffscreenComplete"; readonly jobId: string; readonly text: string }
+  | { readonly kind: "OffscreenComplete"; readonly jobId: JobId; readonly text: string }
   | { readonly kind: "ToggleClipboard" };
 
 interface ComposedState {
@@ -21,12 +21,12 @@ interface ComposedState {
   readonly bg: BackgroundModel;
   readonly offscreen: OffscreenModel;
   readonly savedClips: readonly string[];
-  readonly inflightJobs: readonly string[];
+  readonly inflightJobs: readonly JobId[];
 }
 
 const SAMPLE_RECT: Rect = { x: 10, y: 10, width: 120, height: 60 };
 
-const arbJobId = fc.constantFrom("job-1", "job-2");
+const arbJobId = fc.constantFrom("job-1", "job-2").map(asJobId);
 
 const arbSystemEvent: fc.Arbitrary<SystemEvent> = fc.oneof(
   arbJobId.map((jobId): SystemEvent => ({ kind: "StartOcr", jobId })),
@@ -43,7 +43,7 @@ const arbSystemEvent: fc.Arbitrary<SystemEvent> = fc.oneof(
   fc.constant<SystemEvent>({ kind: "ToggleClipboard" }),
 );
 
-function stepStartOcr(state: ComposedState, jobId: string): ComposedState {
+function stepStartOcr(state: ComposedState, jobId: JobId): ComposedState {
   if (state.inflightJobs.includes(jobId)) {
     return state;
   }
@@ -55,7 +55,7 @@ function stepStartOcr(state: ComposedState, jobId: string): ComposedState {
   });
   const [bg1] = updateBackground(state.bg, {
     kind: "CaptureRequested",
-    jobId: asJobId(jobId),
+    jobId,
     tabId: just(1),
     windowId: just(1),
     rect: SAMPLE_RECT,
@@ -64,7 +64,7 @@ function stepStartOcr(state: ComposedState, jobId: string): ComposedState {
   });
   const [off1] = updateOffscreen(state.offscreen, {
     kind: "JobStarted",
-    jobId: asJobId(jobId),
+    jobId,
     tabId: 1,
   });
   return {
@@ -76,11 +76,11 @@ function stepStartOcr(state: ComposedState, jobId: string): ComposedState {
   };
 }
 
-function stepCancelOcr(state: ComposedState, jobId: string): ComposedState {
+function stepCancelOcr(state: ComposedState, jobId: JobId): ComposedState {
   const [c1] = updateContent(state.content, { kind: "CancelJob", jobId });
   const [bg1, bgCmds] = updateBackground(state.bg, {
     kind: "CancelRequested",
-    jobId: just(asJobId(jobId)),
+    jobId: just(jobId),
     senderTabId: just(1),
   });
   const off1 = bgCmds.reduce<OffscreenModel>((acc, cmd) => {
@@ -105,7 +105,7 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
       const m = cmd.message;
       const [bg1, bgCmds] = updateBackground(acc.bg, {
         kind: "ProgressReported",
-        jobId: asJobId(m.jobId),
+        jobId: m.jobId,
         tabId: just(m.tabId),
         status: m.status,
         progress: m.progress,
@@ -129,11 +129,11 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
   );
 }
 
-function stepOffscreenComplete(state: ComposedState, jobId: string, text: string): ComposedState {
+function stepOffscreenComplete(state: ComposedState, jobId: JobId, text: string): ComposedState {
   if (!state.inflightJobs.includes(jobId)) {
     return state;
   }
-  const jid = asJobId(jobId);
+  const jid = jobId;
   const offCancelled = state.offscreen.cancelledJobIds.includes(jid);
   const rawResponse: OcrResultResponse = offCancelled
     ? { kind: "cancelled" }

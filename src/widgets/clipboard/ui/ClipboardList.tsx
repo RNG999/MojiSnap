@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ClipItem } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
-import { matchKind, type ClipId, type JobId } from "../../../shared/model";
+import { matchKind, Maybe, type ClipId, type JobId } from "../../../shared/model";
 import { ClipCard } from "./ClipCard";
 import * as styles from "./ClipboardPanel.css";
 import { RunningJobRow } from "./RunningJobRow";
@@ -34,10 +34,10 @@ interface ClipboardListProps {
   readonly view: ClipboardListView;
   readonly now: number;
   readonly orderMap: ReadonlyMap<ClipId, number>;
-  readonly focusedIdValue: string;
-  readonly previewItemId: string;
+  readonly focusedId: Maybe<ClipId>;
+  readonly previewItemId: Maybe<ClipId>;
   readonly removingSet: ReadonlySet<ClipId>;
-  readonly copiedIdValue: string;
+  readonly copiedId: Maybe<ClipId>;
   readonly onToggleSelect: (id: ClipId) => void;
   readonly onFocusItem: (id: ClipId) => void;
   readonly onTogglePreview: (id: ClipId) => void;
@@ -51,10 +51,10 @@ export function ClipboardList({
   view,
   now,
   orderMap,
-  focusedIdValue,
+  focusedId,
   previewItemId,
   removingSet,
-  copiedIdValue,
+  copiedId,
   onToggleSelect,
   onFocusItem,
   onTogglePreview,
@@ -84,10 +84,10 @@ export function ClipboardList({
             item={item}
             now={now > 0 ? now : item.createdAt}
             order={orderMap.get(item.id) ?? 0}
-            isFocused={focusedIdValue === item.id}
-            isPreviewing={previewItemId === item.id}
+            isFocused={Maybe.contains(focusedId, item.id)}
+            isPreviewing={Maybe.contains(previewItemId, item.id)}
             isRemoving={removingSet.has(item.id)}
-            isCopied={copiedIdValue === item.id}
+            isCopied={Maybe.contains(copiedId, item.id)}
             onToggleSelect={onToggleSelect}
             onFocus={onFocusItem}
             onTogglePreview={onTogglePreview}

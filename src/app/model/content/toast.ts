@@ -1,4 +1,11 @@
-import { clampRatio, withCmds, type ToastItem, type Transition } from "../../../shared/model";
+import {
+  clampRatio,
+  nothing,
+  withCmds,
+  type Maybe,
+  type ToastItem,
+  type Transition,
+} from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
 
@@ -29,13 +36,13 @@ export function showProgressToast(
     id,
     message,
     progress,
-    meta = "",
+    meta = nothing(),
     extraCmds = [],
   }: {
     readonly id: string;
     readonly message: string;
     readonly progress: number;
-    readonly meta?: string;
+    readonly meta?: Maybe<string>;
     readonly extraCmds?: readonly ContentCmd[];
   },
 ): Transition<ContentModel, ContentCmd> {
@@ -61,13 +68,13 @@ export function showOkToast(
   {
     id,
     message,
-    meta = "",
+    meta = nothing(),
     durationMs = 2200,
     extraCmds = [],
   }: {
     readonly id: string;
     readonly message: string;
-    readonly meta?: string;
+    readonly meta?: Maybe<string>;
     readonly durationMs?: number;
     readonly extraCmds?: readonly ContentCmd[];
   },

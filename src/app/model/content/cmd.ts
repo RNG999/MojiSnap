@@ -1,5 +1,5 @@
 import type { DirMode } from "../../../entities/ocr";
-import type { ClipId, Rect } from "../../../shared/model";
+import type { ClipId, JobId, Rect } from "../../../shared/model";
 import type { ContentToBgMsg } from "../messages";
 
 export type ContentCmd =
@@ -9,11 +9,11 @@ export type ContentCmd =
   | { readonly kind: "WaitCleanPaint"; readonly rect: Rect; readonly overlapsToast: boolean }
   | {
       readonly kind: "CaptureAndRunOcr";
-      readonly jobId: string;
+      readonly jobId: JobId;
       readonly rect: Rect;
       readonly dir: DirMode;
     }
-  | { readonly kind: "CopyTextFallback"; readonly jobId: string; readonly text: string }
+  | { readonly kind: "CopyTextFallback"; readonly jobId: JobId; readonly text: string }
   | { readonly kind: "CopyClipItem"; readonly id: ClipId; readonly text: string }
   | { readonly kind: "CopyBatchClips"; readonly text: string }
   | { readonly kind: "ScheduleDeleteClip"; readonly id: ClipId; readonly delayMs: number }

@@ -17,6 +17,7 @@ import {
 } from "../../../shared/config";
 import { isRecord } from "../../../shared/lib/guard";
 import {
+  asJobId,
   fromMaybe,
   just,
   maybe,
@@ -147,7 +148,7 @@ export function createContentInterpreter(
 
     WaitCleanPaint: ({ rect, overlapsToast }, dispatch) => {
       void waitUntilCleanPaint().then(() => {
-        dispatch({ kind: "CleanPaintReady", jobId: createId(), rect, overlapsToast });
+        dispatch({ kind: "CleanPaintReady", jobId: asJobId(createId()), rect, overlapsToast });
       });
     },
 
