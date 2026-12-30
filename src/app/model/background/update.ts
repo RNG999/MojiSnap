@@ -36,21 +36,6 @@ function omitJob(
   return Object.fromEntries(Object.entries(jobs).filter(([id]) => id !== jobId));
 }
 
-function matchesCancelTarget(
-  job: BackgroundJob,
-  targetJobId: Maybe<JobId>,
-  senderTabId: Maybe<number>,
-): boolean {
-  if (job.cancelled) {
-    return false;
-  }
-  return maybe(
-    maybe(true, (tabId) => Maybe.contains(job.tabId, tabId), senderTabId),
-    (id) => job.id === id,
-    targetJobId,
-  );
-}
-
 function handleCaptureRequested(
   model: BackgroundModel,
   msg: Extract<BackgroundMsg, { readonly kind: "CaptureRequested" }>,
@@ -133,29 +118,16 @@ function handleProgressReported(
 
 function handleCancelRequested(
   model: BackgroundModel,
-  msg: Extract<BackgroundMsg, { readonly kind: "CancelRequested" }>,
+  jobId: JobId,
 ): Transition<BackgroundModel, BackgroundCmd> {
-  const targetIds = Object.values(model.jobs)
-    .filter((job) => matchesCancelTarget(job, msg.jobId, msg.senderTabId))
-    .map((job) => job.id);
-
-  if (targetIds.length === 0) {
+  const job = model.jobs[jobId];
+  if (!job || job.cancelled) {
     return noCmd(model);
   }
-  const targetSet = new Set<string>(targetIds);
-  const nextJobs = Object.fromEntries(
-    Object.entries(model.jobs).map(([id, job]) => [
-      id,
-      targetSet.has(id) ? { ...job, cancelled: true } : job,
-    ]),
-  );
-  const cancelCmds: readonly BackgroundCmd[] = targetIds.map((jobId) => ({
-    kind: "ForwardCancelToOffscreen",
-    jobId,
-  }));
+  const nextJobs = { ...model.jobs, [jobId]: { ...job, cancelled: true } };
   return withCmds({ jobs: nextJobs }, [
     { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
-    ...cancelCmds,
+    { kind: "ForwardCancelToOffscreen", jobId },
   ]);
 }
 
@@ -207,7 +179,7 @@ export function updateBackground(
   return matchKind(msg, {
     CaptureRequested: (m) => handleCaptureRequested(model, m),
     ProgressReported: (m) => handleProgressReported(model, m),
-    CancelRequested: (m) => handleCancelRequested(model, m),
+    CancelRequested: ({ jobId }) => handleCancelRequested(model, jobId),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
   });

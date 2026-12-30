@@ -1,10 +1,6 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkEffectPurity } from "./purity.mjs";
-
-function parse(rel, code) {
-  return { rel, program: parseSync(rel, code, { sourceType: "module" }).program };
-}
 
 const MODEL = "src/entities/x/model/a.ts";
 
@@ -50,11 +46,11 @@ const ALLOWED = [
 
 describe("effect/purity.mjs", () => {
   it("catches async, timers, Date.now, Math.random, and DOM globals in pure layers", () => {
-    const badAsync = parse("src/entities/x/model/a.ts", "async function f() { return 1; }");
-    const badClock = parse("src/entities/x/model/b.ts", "const t = Date.now();");
-    const badRand = parse("src/entities/x/model/c.ts", "const r = Math.random();");
-    const badDom = parse("src/entities/x/model/d.ts", "const h = window.innerHeight;");
-    const good = parse(
+    const badAsync = parseSource("src/entities/x/model/a.ts", "async function f() { return 1; }");
+    const badClock = parseSource("src/entities/x/model/b.ts", "const t = Date.now();");
+    const badRand = parseSource("src/entities/x/model/c.ts", "const r = Math.random();");
+    const badDom = parseSource("src/entities/x/model/d.ts", "const h = window.innerHeight;");
+    const good = parseSource(
       "src/entities/x/model/e.ts",
       "export const add = (a: number, b: number) => a + b;",
     );
@@ -68,7 +64,7 @@ describe("effect/purity.mjs", () => {
 
   it("follows bindings, so a local name that shadows a global is not reported", () => {
     for (const code of ALLOWED) {
-      const errors = checkEffectPurity([parse(MODEL, code)]).filter(
+      const errors = checkEffectPurity([parseSource(MODEL, code)]).filter(
         (error) => !error.includes("async"),
       );
       expect(errors, code).toEqual([]);
@@ -77,7 +73,7 @@ describe("effect/purity.mjs", () => {
 
   it("reports every value it matches on when the code uses it", () => {
     for (const [code, expected] of FORBIDDEN) {
-      const errors = checkEffectPurity([parse(MODEL, code)]);
+      const errors = checkEffectPurity([parseSource(MODEL, code)]);
       expect(
         errors.some((error) => error.includes(expected)),
         `${code} -> ${errors}`,

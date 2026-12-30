@@ -77,11 +77,8 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(m2.jobs[j2]?.status).toBe("待機中...");
 
     // Cancel both jobs; a new job should start as "OCRを準備中..." (not waiting)
-    const [mCanceled] = updateBackground(m2, {
-      kind: "CancelRequested",
-      jobId: nothing(),
-      senderTabId: nothing(),
-    });
+    const [mCanceledOne] = updateBackground(m2, { kind: "CancelRequested", jobId: j1 });
+    const [mCanceled] = updateBackground(mCanceledOne, { kind: "CancelRequested", jobId: j2 });
     const [m3, c3] = updateBackground(mCanceled, captureReq(j3, just(30), "h"));
     expect(m3.jobs[j3]?.status).toBe("OCRを準備中...");
     expect(c3[0]).toEqual({
@@ -156,8 +153,7 @@ describe("Background Mealy updateBackground transitions", () => {
     // Cancelled job ignores subsequent progress
     const [mCanceled] = updateBackground(m3, {
       kind: "CancelRequested",
-      jobId: just(j1),
-      senderTabId: nothing(),
+      jobId: j1,
     });
     expect(
       updateBackground(mCanceled, {
@@ -171,69 +167,36 @@ describe("Background Mealy updateBackground transitions", () => {
     ).toEqual([mCanceled, []]);
   });
 
-  it("cancels by specific jobId, by senderTabId, or all active jobs, and ignores empty targets", () => {
+  it("cancels the job with the given id, once, and ignores an unknown id", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
     const j3 = asJobId("j3");
 
     expect(
-      updateBackground(INITIAL_BACKGROUND_MODEL, {
-        kind: "CancelRequested",
-        jobId: nothing(),
-        senderTabId: nothing(),
-      }),
+      updateBackground(INITIAL_BACKGROUND_MODEL, { kind: "CancelRequested", jobId: j1 }),
     ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
 
     const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
     const [m2] = updateBackground(m1, captureReq(j2, just(20)));
     const [m3] = updateBackground(m2, captureReq(j3, just(30)));
 
-    // Cancel by specific jobId
-    const [mById, cById] = updateBackground(m3, {
-      kind: "CancelRequested",
-      jobId: just(j1),
-      senderTabId: just(20),
-    });
+    const [mById, cById] = updateBackground(m3, { kind: "CancelRequested", jobId: j1 });
     expect(mById.jobs[j1]?.cancelled).toBe(true);
     expect(mById.jobs[j2]?.cancelled).toBe(false);
-    expect(cById[0]).toEqual({
-      kind: "SyncRunningJobs",
-      jobs: [
-        { id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
-        { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
-      ],
-    });
-    expect(cById).toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j1 });
-    expect(cById).not.toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j2 });
+    expect(mById.jobs[j3]?.cancelled).toBe(false);
+    expect(cById).toEqual([
+      {
+        kind: "SyncRunningJobs",
+        jobs: [
+          { id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
+          { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
+        ],
+      },
+      { kind: "ForwardCancelToOffscreen", jobId: j1 },
+    ]);
 
     // Re-cancelling an already-cancelled job is a no-op
-    expect(
-      updateBackground(mById, {
-        kind: "CancelRequested",
-        jobId: just(j1),
-        senderTabId: nothing(),
-      }),
-    ).toEqual([mById, []]);
-
-    // Cancel by senderTabId leaves jobs on other tabs untouched
-    const [mByTab, cByTab] = updateBackground(mById, {
-      kind: "CancelRequested",
-      jobId: nothing(),
-      senderTabId: just(20),
-    });
-    expect(mByTab.jobs[j2]?.cancelled).toBe(true);
-    expect(mByTab.jobs[j3]?.cancelled).toBe(false);
-    expect(cByTab).toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j2 });
-    expect(cByTab).not.toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j3 });
-
-    // Cancel all remaining active jobs
-    const [mAll, cAll] = updateBackground(mByTab, {
-      kind: "CancelRequested",
-      jobId: nothing(),
-      senderTabId: nothing(),
-    });
-    expect(mAll.jobs[j3]?.cancelled).toBe(true);
-    expect(cAll).toContainEqual({ kind: "ForwardCancelToOffscreen", jobId: j3 });
+    expect(updateBackground(mById, { kind: "CancelRequested", jobId: j1 })).toEqual([mById, []]);
   });
 
   it("replies with clip on non-empty ok, without clip on empty/cancelled/error completion", () => {
@@ -288,8 +251,7 @@ describe("Background Mealy updateBackground transitions", () => {
     // Job marked cancelled before ok response still replies cancelled without clip
     const [mCanceled] = updateBackground(m1, {
       kind: "CancelRequested",
-      jobId: just(j1),
-      senderTabId: nothing(),
+      jobId: j1,
     });
     const [mAfterCancel, cAfterCancel] = updateBackground(mCanceled, {
       kind: "CaptureCompleted",

@@ -1,14 +1,9 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkAwaitedProperties } from "./unawaited.mjs";
 
-function parseFixture(rel, code) {
-  const { program } = parseSync(rel, code, { sourceType: "module" });
-  return { rel, program };
-}
-
 const checkAwaited = (code) =>
-  checkAwaitedProperties([parseFixture("src/shared/lib/a.pbt.ts", code)]);
+  checkAwaitedProperties([parseSource("src/shared/lib/a.pbt.ts", code)]);
 
 describe("test/unawaited.mjs", () => {
   it("rejects fast-check assertions whose promise is dropped, allows awaited ones", () => {

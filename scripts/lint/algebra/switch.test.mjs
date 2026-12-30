@@ -1,17 +1,15 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkNoSwitch } from "./switch.mjs";
 
-function parse(rel, code) {
-  return { rel, program: parseSync(rel, code, { sourceType: "module" }).program };
-}
-
 const MODEL = "src/entities/x/model/a.ts";
-const switchErrors = (code) => checkNoSwitch([parse(MODEL, code)]);
+const switchErrors = (code) => checkNoSwitch([parseSource(MODEL, code)]);
 
 describe("algebra/switch.mjs", () => {
   it("catches a switch statement", () => {
-    expect(checkNoSwitch([parse("src/a.ts", "switch (x) { default: break; }")]).length).toBe(1);
+    expect(checkNoSwitch([parseSource("src/a.ts", "switch (x) { default: break; }")]).length).toBe(
+      1,
+    );
   });
 
   it("rejects comparing one tag with two or more variants in a function", () => {

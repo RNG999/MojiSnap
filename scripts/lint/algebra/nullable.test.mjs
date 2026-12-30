@@ -1,24 +1,20 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkNoNullable } from "./nullable.mjs";
 
-function parse(rel, code) {
-  return { rel, program: parseSync(rel, code, { sourceType: "module" }).program };
-}
-
 const optionalErrors = (code) =>
-  checkNoNullable([parse("src/entities/x/model/a.tsx", code)]).filter((error) =>
+  checkNoNullable([parseSource("src/entities/x/model/a.tsx", code)]).filter((error) =>
     error.includes("optional"),
   );
 
 describe("algebra/nullable.mjs", () => {
   it("catches a nullable union", () => {
-    expect(checkNoNullable([parse("src/a.ts", "type T = string | null;")]).length).toBe(1);
+    expect(checkNoNullable([parseSource("src/a.ts", "type T = string | null;")]).length).toBe(1);
   });
 
   it("reports a nullable inside a return type", () => {
     const code = "const f = (): Promise<A | undefined> => g();";
-    const errors = checkNoNullable([parse("src/entities/x/model/a.ts", code)]);
+    const errors = checkNoNullable([parseSource("src/entities/x/model/a.ts", code)]);
     expect(
       errors.some((error) => error.includes("return type")),
       `${code} -> ${errors}`,

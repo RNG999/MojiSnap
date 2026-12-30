@@ -24,11 +24,6 @@ const arbMaybeTabId: fc.Arbitrary<Maybe<number>> = fc.oneof(
   fc.constantFrom(1, 2).map((id) => just(id)),
 );
 
-const arbMaybeJobId: fc.Arbitrary<Maybe<JobId>> = fc.oneof(
-  fc.constant(nothing<JobId>()),
-  arbJobId.map((id) => just(id)),
-);
-
 const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
 
 const arbRect: fc.Arbitrary<Rect> = fc.record({
@@ -69,9 +64,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       thumb: fc.constantFrom("", "data:image/jpeg;base64,AA==").map(toSafeImageDataUrl),
     })
     .map((p): BackgroundMsg => ({ kind: "ProgressReported", ...p })),
-  fc
-    .record({ jobId: arbMaybeJobId, senderTabId: arbMaybeTabId })
-    .map((p): BackgroundMsg => ({ kind: "CancelRequested", ...p })),
+  fc.record({ jobId: arbJobId }).map((p): BackgroundMsg => ({ kind: "CancelRequested", ...p })),
   fc
     .record({ jobId: arbJobId, response: arbResponse })
     .map((p): BackgroundMsg => ({ kind: "CaptureCompleted", ...p })),

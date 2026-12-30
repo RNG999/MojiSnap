@@ -1,18 +1,13 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkNoRawHtmlInjection } from "./xss.mjs";
-
-function parseFixture(rel, code) {
-  const { program } = parseSync(rel, code, { sourceType: "module" });
-  return { rel, program };
-}
 
 describe("security/xss.mjs (raw HTML injection static ban)", () => {
   it("forbids innerHTML, outerHTML, insertAdjacentHTML, document.write, and dangerouslySetInnerHTML", () => {
-    const badInner = parseFixture("src/a.ts", 'el.innerHTML = "<img/>";');
-    const badDoc = parseFixture("src/b.ts", 'document.write("x");');
-    const badJsx = parseFixture("src/c.tsx", '<div dangerouslySetInnerHTML={{ __html: "x" }} />');
-    const safe = parseFixture("src/d.tsx", "<div>{text}</div>");
+    const badInner = parseSource("src/a.ts", 'el.innerHTML = "<img/>";');
+    const badDoc = parseSource("src/b.ts", 'document.write("x");');
+    const badJsx = parseSource("src/c.tsx", '<div dangerouslySetInnerHTML={{ __html: "x" }} />');
+    const safe = parseSource("src/d.tsx", "<div>{text}</div>");
 
     expect(checkNoRawHtmlInjection([badInner]).length).toBe(1);
     expect(checkNoRawHtmlInjection([badDoc]).length).toBe(1);
@@ -21,7 +16,7 @@ describe("security/xss.mjs (raw HTML injection static ban)", () => {
   });
 
   it("rejects innerHTML, outerHTML, insertAdjacentHTML, document.write/writeln, and dangerouslySetInnerHTML", () => {
-    const badDom = parseFixture(
+    const badDom = parseSource(
       "src/widgets/x/ui/bad.ts",
       `
         el.innerHTML = s;
@@ -39,7 +34,7 @@ describe("security/xss.mjs (raw HTML injection static ban)", () => {
     expect(domErrs.some((e) => e.includes("document.write()"))).toBe(true);
     expect(domErrs.some((e) => e.includes("document.writeln()"))).toBe(true);
 
-    const badJsx = parseFixture(
+    const badJsx = parseSource(
       "src/widgets/x/ui/Bad.tsx",
       "export const Bad = ({ html }: { html: string }) => <div dangerouslySetInnerHTML={{ __html: html }} />;",
     );
@@ -49,7 +44,7 @@ describe("security/xss.mjs (raw HTML injection static ban)", () => {
   });
 
   it("allows safe DOM/React text rendering and non-document write methods", () => {
-    const good = parseFixture(
+    const good = parseSource(
       "src/widgets/x/ui/Good.tsx",
       `
         export function render(el: HTMLElement, stream: { write: (v: string) => void }, text: string) {
@@ -88,13 +83,13 @@ describe("security/xss.mjs (raw HTML injection static ban)", () => {
       "const { write } = document;",
       "el.ownerDocument.write(s);",
     ]) {
-      const errs = checkNoRawHtmlInjection([parseFixture("src/widgets/x/ui/A.tsx", code)]);
+      const errs = checkNoRawHtmlInjection([parseSource("src/widgets/x/ui/A.tsx", code)]);
       expect(errs.length, code).toBeGreaterThan(0);
     }
   });
 
   it("allows static attributes, copy command, and same-named locals", () => {
-    const good = parseFixture(
+    const good = parseSource(
       "src/widgets/x/ui/A.tsx",
       'el.setAttribute("readonly", ""); el.setAttributeNS(null, "href", "#a"); document.execCommand("copy"); const f = (document: Out) => document.write(s);',
     );

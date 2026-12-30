@@ -1,13 +1,9 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkMealyTestObligation } from "./mealytest.mjs";
 
-function parse(rel, code) {
-  return { rel, program: parseSync(rel, code, { sourceType: "module" }).program };
-}
-
-const source = (code) => parse("src/app/model/foo/update.ts", code);
-const pbt = (code) => parse("src/app/model/foo/update.pbt.ts", code);
+const source = (code) => parseSource("src/app/model/foo/update.ts", code);
+const pbt = (code) => parseSource("src/app/model/foo/update.pbt.ts", code);
 
 const UPDATE = "export function updateFoo(m: S, msg: M): Transition<S, C> { return [m, []]; }";
 const ARROW = "export const updateFoo = (m: S, msg: M): Transition<S, C> => [m, []];";
@@ -16,7 +12,7 @@ const REAL_PBT =
 
 describe("test/mealytest.mjs", () => {
   it("requires co-located .pbt.ts for modules defining Mealy update transitions", () => {
-    const untestedMealy = parse(
+    const untestedMealy = parseSource(
       "src/app/model/untested/update.ts",
       "export function updateFoo(m: S, msg: M): Transition<S, C> { return [m, []]; }",
     );
@@ -38,7 +34,7 @@ describe("test/mealytest.mjs", () => {
     ]) {
       expect(checkMealyTestObligation([source(UPDATE)], [pbt(code)]), code).toHaveLength(1);
     }
-    const elsewhere = parse("src/app/model/bar/update.pbt.ts", REAL_PBT);
+    const elsewhere = parseSource("src/app/model/bar/update.pbt.ts", REAL_PBT);
     expect(checkMealyTestObligation([source(UPDATE)], [elsewhere])).toHaveLength(1);
   });
 });

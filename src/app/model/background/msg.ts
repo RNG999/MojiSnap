@@ -21,8 +21,7 @@ export type BackgroundMsg =
     }
   | {
       readonly kind: "CancelRequested";
-      readonly jobId: Maybe<JobId>;
-      readonly senderTabId: Maybe<number>;
+      readonly jobId: JobId;
     }
   | {
       readonly kind: "CaptureCompleted";

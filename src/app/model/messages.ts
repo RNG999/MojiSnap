@@ -7,6 +7,7 @@ import {
 import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../shared/lib/guard";
 import {
   isCaptureScale,
+  isClipId,
   isJobId,
   isRect,
   isMaybeOf,
@@ -111,10 +112,6 @@ export interface OffscreenToBgResponses {
  * A runtime message arrives as `unknown`: every listener parses it with one of the functions
  * below before acting on it. A message meant for another page, or from another build, is nothing().
  */
-
-function isClipId(value: unknown): value is ClipId {
-  return isString(value);
-}
 
 const CONTENT_TO_BG_GUARDS: VariantGuards<ContentToBgMsg> = {
   "ocr:warm": {},

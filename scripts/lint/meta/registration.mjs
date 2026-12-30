@@ -8,7 +8,8 @@ const INDEX_REL = "scripts/lint/index.mjs";
 const SHARED_DIR = "scripts/lint/shared/";
 const CHECK_NAME_RE = /^check[A-Z]/u;
 
-function isRuleModule(rel) {
+/** A module of the lint that must export a check: everything but the index, shared code and tests. */
+export function isRuleModule(rel) {
   return (
     rel.endsWith(".mjs") &&
     !rel.endsWith(".test.mjs") &&
@@ -78,25 +79,30 @@ function spreadCall(element) {
   return call?.type === "CallExpression" ? call : undefined;
 }
 
-/** Names spread directly into the `errors` array of index.mjs: `...checkX(…)`. */
-function reportedNames(program) {
-  const init = program.body.flatMap(declaredFunctions).find(([name]) => name === "errors")?.[1];
+/** Every `...checkX(a, b)` in the `errors` array of index.mjs, with the module checkX comes from. */
+export function listRegisteredCalls(indexProgram) {
+  const sourceOf = new Map();
+  for (const statement of indexProgram.body.filter((s) => s.type === "ImportDeclaration")) {
+    const module = path.posix.join(path.posix.dirname(INDEX_REL), statement.source.value);
+    for (const specifier of statement.specifiers.filter((s) => s.type === "ImportSpecifier")) {
+      sourceOf.set(specifier.local.name, { module, name: specifier.imported.name });
+    }
+  }
+  const init = indexProgram.body
+    .flatMap(declaredFunctions)
+    .find(([name]) => name === "errors")?.[1];
   const elements = init?.type === "ArrayExpression" ? init.elements : [];
-  return new Set(elements.map((element) => spreadCall(element)?.callee.name).filter(Boolean));
+  return elements.flatMap((element) => {
+    const call = spreadCall(element);
+    const source = sourceOf.get(call?.callee.name);
+    return source ? [{ ...source, args: call.arguments.map((argument) => argument.name) }] : [];
+  });
 }
 
 function registeredChecks(indexProgram) {
-  const reported = reportedNames(indexProgram);
   const byModule = new Map();
-  for (const statement of indexProgram.body) {
-    if (statement.type !== "ImportDeclaration") {
-      continue;
-    }
-    const rel = path.posix.join(path.posix.dirname(INDEX_REL), statement.source.value);
-    const names = statement.specifiers
-      .filter((s) => s.type === "ImportSpecifier" && reported.has(s.local.name))
-      .map((s) => s.imported.name);
-    byModule.set(rel, [...(byModule.get(rel) ?? []), ...names]);
+  for (const { module, name } of listRegisteredCalls(indexProgram)) {
+    byModule.set(module, [...(byModule.get(module) ?? []), name]);
   }
   return byModule;
 }

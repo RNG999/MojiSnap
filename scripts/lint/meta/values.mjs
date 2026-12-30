@@ -6,9 +6,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseSync } from "oxc-parser";
 import { findHiddenAllowances, findUnneededAllowances, listMutants } from "../shared/mutants.mjs";
-import { parseSourceFiles, parseTestFiles, walkAst } from "../shared/ast.mjs";
+import { parseSourceFiles, parseTestFiles } from "../shared/ast.mjs";
 import { listAllowances } from "../shared/config.mjs";
 import { LINT_DIR, ROOT_DIR, SRC_DIR, walkFiles } from "../shared/files.mjs";
+import { listRegisteredCalls } from "./registration.mjs";
 
 const SELF_PATH = fileURLToPath(import.meta.url);
 const LINT_URL = pathToFileURL(LINT_DIR).href;
@@ -59,20 +60,13 @@ function dependenciesOf(module, seen = new Set()) {
 
 /** The rules index.mjs runs, with the arguments it passes: meta checks judge the lint itself. */
 function registeredRules() {
-  const moduleOf = new Map();
   const rules = new Map();
-  walkAst(parseModule(INDEX_PATH), (node) => {
-    if (node.type === "ImportDeclaration") {
-      node.specifiers.forEach((s) => moduleOf.set(s.local.name, node.source.value));
+  for (const { module, name, args } of listRegisteredCalls(parseModule(INDEX_PATH))) {
+    const rule = path.relative(LINT_DIR, path.join(ROOT_DIR, module));
+    if (!rule.startsWith("meta/")) {
+      rules.set(rule, [...(rules.get(rule) ?? []), { name, args }]);
     }
-    const call = node.type === "SpreadElement" ? node.argument : undefined;
-    const module = moduleOf.get(call?.callee?.name)?.replace("./", "");
-    if (module && !module.startsWith("meta/")) {
-      const calls = rules.get(module) ?? [];
-      const args = call.arguments.map((argument) => argument.name);
-      rules.set(module, [...calls, { name: call.callee.name, args }]);
-    }
-  });
+  }
   return rules;
 }
 

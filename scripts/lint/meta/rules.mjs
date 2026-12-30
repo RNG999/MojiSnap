@@ -5,21 +5,16 @@ import { walkAst } from "../shared/ast.mjs";
 import { findConfigFiles } from "../shared/config.mjs";
 import { parseToml } from "../shared/toml.mjs";
 import { ANY_TEST_RE, LINT_DIR, ROOT_DIR, walkFiles } from "../shared/files.mjs";
+import { isRuleModule } from "./registration.mjs";
 
 const INLINE_PATH_RE = /^src\//u;
 const DIR_FILTER_REGEX_RE = /\\\/(?:model|lib|ui|widgets|entities|features|shared|app)\\\//u;
 const INLINE_SUPPRESSION_RE =
   /(?:oxlint-disable|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck|oxfmt-ignore)/u;
 
+/** A rule that judges src: a rule module outside meta/, which judges the lint itself. */
 export function isRuleScript(rel) {
-  if (!rel.endsWith(".mjs") || rel.endsWith(".test.mjs")) {
-    return false;
-  }
-  return (
-    rel !== "scripts/lint/index.mjs" &&
-    !rel.startsWith("scripts/lint/shared/") &&
-    !rel.startsWith("scripts/lint/meta/")
-  );
+  return isRuleModule(rel) && !rel.startsWith("scripts/lint/meta/");
 }
 
 export function checkRuleScriptSource(rel, code) {

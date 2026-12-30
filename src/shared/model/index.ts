@@ -2,6 +2,7 @@ export {
   asClipId,
   asDevicePx,
   asJobId,
+  isClipId,
   isJobId,
   asModelPx,
   type Brand,

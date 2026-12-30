@@ -1,36 +1,31 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkTypedChannels } from "./channels.mjs";
-
-function parseFixture(rel, code) {
-  return { rel, program: parseSync(rel, code).program };
-}
 
 const GUARD_IMPORT = 'import { isOwnExtensionSender } from "../../shared/api";';
 const listener = (body, params = "msg: unknown, sender, send") =>
   `${GUARD_IMPORT} chrome.runtime.onMessage.addListener((${params}) => { ${body} });`;
-const channelErrors = (code) =>
-  checkTypedChannels([parseFixture("src/app/entrypoints/x.ts", code)]);
+const channelErrors = (code) => checkTypedChannels([parseSource("src/app/entrypoints/x.ts", code)]);
 
 const guardedListener = (param) =>
   `${GUARD_IMPORT} chrome.runtime.onMessage.addListener((${param}, sender) => { if (!isOwnExtensionSender(sender)) return false; });`;
 
 describe("effect/channels.mjs", () => {
   it("channels: requires sender guard in onMessage listeners and bans raw storage.onChanged", () => {
-    const unguarded = parseFixture(
+    const unguarded = parseSource(
       "src/app/entrypoints/x.ts",
       "chrome.runtime.onMessage.addListener((msg) => { handle(msg); });",
     );
-    const guarded = parseFixture(
+    const guarded = parseSource(
       "src/app/entrypoints/y.ts",
       GUARD_IMPORT +
         "chrome.runtime.onMessage.addListener((msg: unknown, sender) => { if (!isOwnExtensionSender(sender)) return false; });",
     );
-    const rawStorage = parseFixture(
+    const rawStorage = parseSource(
       "src/app/entrypoints/content/index.tsx",
       "chrome.storage.onChanged.addListener(() => {});",
     );
-    const ssotStorage = parseFixture(
+    const ssotStorage = parseSource(
       "src/shared/api/chrome/storage.ts",
       "chrome.storage.onChanged.addListener(() => {});",
     );
@@ -81,11 +76,11 @@ describe("effect/channels.mjs", () => {
   });
 
   it("channels: requires explicit type argument on chrome.*.sendMessage calls", () => {
-    const untyped = parseFixture(
+    const untyped = parseSource(
       "src/app/entrypoints/x.ts",
       'chrome.runtime.sendMessage({ type: "ocr:warm" });',
     );
-    const typed = parseFixture(
+    const typed = parseSource(
       "src/app/entrypoints/y.ts",
       'chrome.runtime.sendMessage<ContentToBgMsg, Res>({ type: "ocr:warm" });',
     );

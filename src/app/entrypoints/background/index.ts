@@ -102,14 +102,12 @@ function handleProgressMessage(
 
 function handleCancelMessage(
   msg: Extract<ContentToBgMsg, { readonly kind: "ocr:cancel" }>,
-  sender: chrome.runtime.MessageSender,
   sendResponse: (response: ContentToBgResponses["ocr:cancel"]) => void,
 ): boolean {
   const beforeActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
   bgProgram.dispatch({
     kind: "CancelRequested",
-    jobId: just(msg.jobId),
-    senderTabId: fromUndefined(sender.tab?.id),
+    jobId: msg.jobId,
   });
   const afterActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
   sendResponse({ ok: true, cancelledCount: Math.max(0, beforeActive - afterActive) });
@@ -146,7 +144,7 @@ function handleContentMessage(
       reply({ ok: true });
       return false;
     },
-    "ocr:cancel": (cancel, reply) => handleCancelMessage(cancel, sender, reply),
+    "ocr:cancel": (cancel, reply) => handleCancelMessage(cancel, reply),
     "ocr:capture": (capture, reply) => handleCaptureMessage(capture, sender, reply),
   });
 }

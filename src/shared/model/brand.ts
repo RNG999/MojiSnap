@@ -20,6 +20,11 @@ export function asClipId(raw: string): ClipId {
   return raw as ClipId;
 }
 
+/** A clip id that arrived from outside the type system: any string that says something. */
+export function isClipId(raw: unknown): raw is ClipId {
+  return typeof raw === "string" && raw.length > 0;
+}
+
 export function asDevicePx(value: number): DevicePx {
   return value as DevicePx;
 }

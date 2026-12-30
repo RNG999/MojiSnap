@@ -1,5 +1,6 @@
 import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { FETCH_EVASIONS } from "../shared/vitest/evasions.mjs";
 import { checkNoDirectIo } from "./io.mjs";
 
 function run(code, rel = "src/shared/api/x/a.tsx") {
@@ -7,28 +8,6 @@ function run(code, rel = "src/shared/api/x/a.tsx") {
   expect(errors, code).toEqual([]);
   return checkNoDirectIo([{ rel, program }]);
 }
-
-const FETCH_EVASIONS = [
-  "globalThis.fetch(u);",
-  "window.fetch(u);",
-  "self.window.fetch(u);",
-  'globalThis["fetch"](u);',
-  "document.defaultView.fetch(u);",
-  "const f = fetch; f(u);",
-  "const { fetch: f } = globalThis; f(u);",
-  "let f; ({ fetch: f } = window);",
-  "function g({ fetch: f } = globalThis) { f(u); }",
-  "fetch.call(undefined, u);",
-  "urls.map(fetch);",
-  "(fetch)(u);",
-  "(0, fetch)(u);",
-  "fetch!(u);",
-  "(fetch as F)(u);",
-  "fetch?.(u);",
-  "const api = { fetch };",
-  "declare const fetch: F; fetch(u);",
-  "{ const fetch = 1; } fetch(u);",
-];
 
 describe("effect/io.mjs", () => {
   it("catches direct I/O in a pure layer", () => {

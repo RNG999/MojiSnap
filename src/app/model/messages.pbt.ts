@@ -80,8 +80,7 @@ function stepCancelOcr(state: ComposedState, jobId: JobId): ComposedState {
   const [c1] = updateContent(state.content, { kind: "CancelJob", jobId });
   const [bg1, bgCmds] = updateBackground(state.bg, {
     kind: "CancelRequested",
-    jobId: just(jobId),
-    senderTabId: just(1),
+    jobId: jobId,
   });
   const off1 = bgCmds.reduce<OffscreenModel>((acc, cmd) => {
     if (cmd.kind !== "ForwardCancelToOffscreen") {

@@ -1,18 +1,17 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
+import { parseSource } from "../shared/ast.mjs";
 import { checkInterpreterBoundary } from "./interpreter.mjs";
 
-function parse(rel, code) {
-  return { rel, program: parseSync(rel, code, { sourceType: "module" }).program };
-}
-
-const model = (code) => checkInterpreterBoundary([parse("src/entities/x/model/a.ts", code)]);
+const model = (code) => checkInterpreterBoundary([parseSource("src/entities/x/model/a.ts", code)]);
 
 describe("effect/interpreter.mjs", () => {
   it("catches unauthorized interpret and startProgram calls", () => {
-    const badInterp = parse("src/entities/x/model/b.ts", "interpretAsync(p, h);");
-    const badProgram = parse("src/entities/x/model/p.ts", "startProgram(cfg);");
-    const goodProgram = parse("src/app/entrypoints/background/index.ts", "startProgram(cfg);");
+    const badInterp = parseSource("src/entities/x/model/b.ts", "interpretAsync(p, h);");
+    const badProgram = parseSource("src/entities/x/model/p.ts", "startProgram(cfg);");
+    const goodProgram = parseSource(
+      "src/app/entrypoints/background/index.ts",
+      "startProgram(cfg);",
+    );
 
     expect(checkInterpreterBoundary([badInterp]).length).toBeGreaterThan(0);
     expect(checkInterpreterBoundary([badProgram]).length).toBe(1);
@@ -42,7 +41,7 @@ describe("effect/interpreter.mjs", () => {
 
   it("reports interpretSync too", () => {
     const code = "interpretSync(program, handlers);";
-    const errors = checkInterpreterBoundary([parse("src/entities/x/model/a.ts", code)]);
+    const errors = checkInterpreterBoundary([parseSource("src/entities/x/model/a.ts", code)]);
     expect(
       errors.some((error) => error.includes("using interpretSync is")),
       `${code} -> ${errors}`,
