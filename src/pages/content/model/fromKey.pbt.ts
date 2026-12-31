@@ -18,8 +18,8 @@ const clips = ["clip-1", "clip-2"].map((id) => ({
 
 const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constantFrom<ContentMsg>(
-    { kind: "ToggleOverlay" },
-    { kind: "ToggleClipboard" },
+    { kind: "Background", msg: { kind: "ocr:toggle" } },
+    { kind: "Background", msg: { kind: "clipboard:toggle" } },
     { kind: "ClipsChanged", items: clips },
     { kind: "Overlay", msg: { kind: "TogglePanel" } },
     { kind: "Clipboard", msg: { kind: "ChangeSearch", query: "テ" } },
@@ -68,7 +68,7 @@ const arbSameStep: fc.Arbitrary<SameStep> = fc.oneof(
     ],
     [
       (model) => updateFromKey(model, { kind: "CloseOverlay" }),
-      (model) => updateContent(model, { kind: "CloseOverlay" }),
+      (model) => updateContent(model, { kind: "Background", msg: { kind: "ocr:close" } }),
     ],
     [
       (model) => updateFromKey(model, { kind: "OpenOverlay" }),

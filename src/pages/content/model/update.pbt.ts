@@ -56,10 +56,10 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
 );
 
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
-  fc.constant<ContentMsg>({ kind: "ToggleOverlay" }),
+  fc.constant<ContentMsg>({ kind: "Background", msg: { kind: "ocr:toggle" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenOverlay" } }),
-  fc.constant<ContentMsg>({ kind: "CloseOverlay" }),
-  fc.constant<ContentMsg>({ kind: "ToggleClipboard" }),
+  fc.constant<ContentMsg>({ kind: "Background", msg: { kind: "ocr:close" } }),
+  fc.constant<ContentMsg>({ kind: "Background", msg: { kind: "clipboard:toggle" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenClipboard" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "CloseClipboard" } }),
   arbDir.map((dir): ContentMsg => ({ kind: "Key", msg: { kind: "ChangeDir", dir } })),
@@ -131,14 +131,17 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .record({ jobId: arbJobId, rect: arbRect, overlapsToast: fc.boolean() })
     .map((p): ContentMsg => ({ kind: "CleanPaintReady", ...p })),
-  arbJobId.map((jobId): ContentMsg => ({ kind: "OcrCaptured", jobId })),
+  arbJobId.map((jobId): ContentMsg => ({
+    kind: "Background",
+    msg: { kind: "ocr:captured", jobId },
+  })),
   fc
     .record({
       jobId: arbJobId,
       status: fc.constantFrom("", "認識中..."),
       progress: fc.double({ min: -1, max: 2, noNaN: true }),
     })
-    .map((p): ContentMsg => ({ kind: "OcrProgress", ...p })),
+    .map((p): ContentMsg => ({ kind: "Background", msg: { kind: "ocr:progress", ...p } })),
   fc
     .record({ jobId: arbJobId, response: arbOcrResponse })
     .map((p): ContentMsg => ({ kind: "OcrResponseReceived", ...p })),

@@ -17,12 +17,25 @@ export function openOverlay(model: ContentModel): Step {
   ]);
 }
 
+export function toggleOverlay(model: ContentModel): Step {
+  return model.panel.kind === "overlay"
+    ? noCmd({ ...model, panel: CLOSED_PANEL })
+    : openOverlay(model);
+}
+
 export function closeOverlay(model: ContentModel): Step {
   return noCmd(model.panel.kind === "overlay" ? { ...model, panel: CLOSED_PANEL } : model);
 }
 
 export function openClipboard(model: ContentModel): Step {
   return noCmd({ ...model, panel: INITIAL_CLIPBOARD_PANEL });
+}
+
+export function toggleClipboard(model: ContentModel): Step {
+  return noCmd({
+    ...model,
+    panel: model.panel.kind === "clipboard" ? CLOSED_PANEL : INITIAL_CLIPBOARD_PANEL,
+  });
 }
 
 export function closeClipboard(model: ContentModel): Step {
