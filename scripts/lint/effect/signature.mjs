@@ -80,7 +80,7 @@ function checkTypeBody(ctx, fileRel, declNode, trace) {
   }
 }
 
-function genericOf(node) {
+export function genericOf(node) {
   if (node.type === "VariableDeclarator" && FUNCTION_NODES.has(node.init?.type)) {
     return [node.id?.name, node.init];
   }
@@ -94,28 +94,38 @@ function referencedName(typeNode) {
 }
 
 /**
- * Which type parameters of each generic stand for operations or their answers: a parameter
- * constrained by AnswersOf<P>, that P, and whatever those are themselves constrained by.
+ * Which type parameters of a generic stand for operations or their answers: a parameter
+ * constrained by AnswersOf<P>, that P, and whatever constrains those or is constrained by them.
  */
+export function effectParams(generic) {
+  const params = generic?.typeParameters?.params ?? [];
+  const named = (typeNode) => params.filter((p) => p.name?.name === referencedName(typeNode));
+  const marked = new Set(
+    params
+      .filter((p) => referencedName(p.constraint) === ANSWERS_CONSTRAINT)
+      .flatMap((p) => [p, ...named(p.constraint.typeArguments?.params[0])]),
+  );
+  for (const param of marked) {
+    for (const bound of named(param.constraint)) {
+      marked.add(bound);
+    }
+    for (const narrowed of params.filter((p) => named(p.constraint).includes(param))) {
+      marked.add(narrowed);
+    }
+  }
+  return marked;
+}
+
 function effectPositions(parsedFiles) {
   const positions = new Map();
   for (const { program } of parsedFiles) {
     walkAst(program, (node) => {
       const [name, generic] = genericOf(node);
-      const params = generic?.typeParameters?.params ?? [];
-      const named = (typeNode) => params.filter((p) => p.name?.name === referencedName(typeNode));
-      const marked = new Set(
-        params
-          .filter((p) => referencedName(p.constraint) === ANSWERS_CONSTRAINT)
-          .flatMap((p) => [p, ...named(p.constraint.typeArguments?.params[0])]),
-      );
-      for (const param of marked) {
-        for (const bound of named(param.constraint)) {
-          marked.add(bound);
-        }
-      }
+      const marked = effectParams(generic);
       if (name !== undefined && marked.size > 0) {
-        const indexes = params.flatMap((p, index) => (marked.has(p) ? [index] : []));
+        const indexes = generic.typeParameters.params.flatMap((p, index) =>
+          marked.has(p) ? [index] : [],
+        );
         positions.set(name, new Set([...(positions.get(name) ?? []), ...indexes]));
       }
     });

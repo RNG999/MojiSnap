@@ -108,7 +108,9 @@ export function pure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
 export function perform<Op extends Kinded, Answers extends AnswersOf<Op>, O extends Op>(
   op: O,
 ): Effect<Op, Answers, Answers[O["kind"]]> {
-  return impure(op, (answer) => pure(answer as Answers[O["kind"]]));
+  return impure<Op, Answers, Answers[O["kind"]]>(op, (answer) =>
+    pure(answer as Answers[O["kind"]]),
+  );
 }
 
 export function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
@@ -118,7 +120,7 @@ export function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
   if (fa.tag === "pure") {
     return f(fa.value);
   }
-  return impure(fa.op, (answer) => flatMap(fa.cont(answer), f));
+  return impure<Op, Answers, B>(fa.op, (answer) => flatMap(fa.cont(answer), f));
 }
 
 export function subst<
