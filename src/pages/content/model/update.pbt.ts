@@ -57,12 +57,12 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
 
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constant<ContentMsg>({ kind: "ToggleOverlay" }),
-  fc.constant<ContentMsg>({ kind: "OpenOverlay" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenOverlay" } }),
   fc.constant<ContentMsg>({ kind: "CloseOverlay" }),
   fc.constant<ContentMsg>({ kind: "ToggleClipboard" }),
-  fc.constant<ContentMsg>({ kind: "OpenClipboard" }),
-  fc.constant<ContentMsg>({ kind: "CloseClipboard" }),
-  arbDir.map((dir): ContentMsg => ({ kind: "ChangeDir", dir })),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenClipboard" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "CloseClipboard" } }),
+  arbDir.map((dir): ContentMsg => ({ kind: "Key", msg: { kind: "ChangeDir", dir } })),
   arbCopySep.map((copySepId): ContentMsg => ({
     kind: "Clipboard",
     msg: { kind: "ChangeCopySep", copySepId },
@@ -74,7 +74,7 @@ const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
 );
 
 const arbOverlayMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
-  fc.constant<ContentMsg>({ kind: "OverlayTogglePanel" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OverlayTogglePanel" } }),
   fc
     .record({ x: arbCoord, y: arbCoord })
     .map(({ x, y }): ContentMsg => ({ kind: "Overlay", msg: { kind: "PointerDown", x, y } })),
@@ -95,24 +95,24 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .constantFrom("", "猫", "テスト 2026")
     .map((query): ContentMsg => ({ kind: "Clipboard", msg: { kind: "ChangeSearch", query } })),
-  fc.constant<ContentMsg>({ kind: "ClipboardClearSearch" }),
-  fc.constant<ContentMsg>({ kind: "ClipboardFocusSearch" }),
-  fc.constant<ContentMsg>({ kind: "ClipboardBlurSearch" }),
-  fc.constant<ContentMsg>({ kind: "ClipboardConfirmSearch" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardClearSearch" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardFocusSearch" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardBlurSearch" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardConfirmSearch" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "FocusItem", id } })),
   fc
     .constantFrom<-1 | 1>(-1, 1)
-    .map((delta): ContentMsg => ({ kind: "ClipboardMoveFocus", delta })),
+    .map((delta): ContentMsg => ({ kind: "Key", msg: { kind: "ClipboardMoveFocus", delta } })),
   fc
     .constantFrom<"copy" | "preview" | "select">("copy", "preview", "select")
-    .map((mode): ContentMsg => ({ kind: "ClipboardActivateFocused", mode })),
+    .map((mode): ContentMsg => ({ kind: "Key", msg: { kind: "ClipboardActivateFocused", mode } })),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "ToggleSelect", id } })),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClearSelection" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "TogglePreview", id } })),
-  fc.constant<ContentMsg>({ kind: "ClipboardClosePreview" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardClosePreview" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipboardCopiedOne", id })),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipboardClearCopiedOne", id })),
-  fc.constant<ContentMsg>({ kind: "ClipboardBatchCopy" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardBatchCopy" } }),
   fc.integer({ min: 1, max: 100 }).map((charCount): ContentMsg => ({
     kind: "ClipboardBatchCopied",
     charCount,
@@ -122,7 +122,7 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     kind: "Clipboard",
     msg: { kind: "Zoom", src: "data:image/png;base64,AA==" },
   }),
-  fc.constant<ContentMsg>({ kind: "ClipboardCloseZoom" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ClipboardCloseZoom" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "DeleteItem", id } })),
   arbClipId.map((id): ContentMsg => ({ kind: "DeleteClipCommitted", id })),
 );
@@ -146,34 +146,10 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     .record({ jobId: arbJobId, message: fc.constant("failed") })
     .map((p): ContentMsg => ({ kind: "OcrRequestFailed", ...p })),
   arbJobId.map((jobId): ContentMsg => ({ kind: "Clipboard", msg: { kind: "CancelJob", jobId } })),
-  fc.constant<ContentMsg>({ kind: "CancelLatestActiveJob" }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "CancelLatestActiveJob" } }),
   arbJobId.map((id): ContentMsg => ({ kind: "ToastFadeStarted", id })),
   arbJobId.map((id): ContentMsg => ({ kind: "ToastRemoved", id })),
   arbJobId.map((id): ContentMsg => ({ kind: "Toast", msg: { kind: "ClickOk", id } })),
-);
-
-type SameStep = readonly [fromView: ContentMsg, other: ContentMsg];
-
-const arbSameStep: fc.Arbitrary<SameStep> = fc.oneof(
-  arbDir.map((dir): SameStep => [
-    { kind: "Overlay", msg: { kind: "ChangeDir", dir } },
-    { kind: "ChangeDir", dir },
-  ]),
-  arbJobId.map((jobId): SameStep => [
-    { kind: "Toast", msg: { kind: "Cancel", id: jobId } },
-    { kind: "Clipboard", msg: { kind: "CancelJob", jobId } },
-  ]),
-  fc.constantFrom<SameStep>(
-    [{ kind: "Overlay", msg: { kind: "TogglePanel" } }, { kind: "OverlayTogglePanel" }],
-    [{ kind: "Overlay", msg: { kind: "OpenClipboard" } }, { kind: "OpenClipboard" }],
-    [{ kind: "Overlay", msg: { kind: "Close" } }, { kind: "CloseOverlay" }],
-    [{ kind: "Clipboard", msg: { kind: "StartOcr" } }, { kind: "OpenOverlay" }],
-    [{ kind: "Clipboard", msg: { kind: "Close" } }, { kind: "CloseClipboard" }],
-    [{ kind: "Clipboard", msg: { kind: "ClearSearch" } }, { kind: "ClipboardClearSearch" }],
-    [{ kind: "Clipboard", msg: { kind: "ClosePreview" } }, { kind: "ClipboardClosePreview" }],
-    [{ kind: "Clipboard", msg: { kind: "BatchCopy" } }, { kind: "ClipboardBatchCopy" }],
-    [{ kind: "Clipboard", msg: { kind: "CloseZoom" } }, { kind: "ClipboardCloseZoom" }],
-  ),
 );
 
 const arbContentMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
@@ -181,7 +157,6 @@ const arbContentMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   arbOverlayMsg,
   arbClipboardMsg,
   arbOcrToastMsg,
-  arbSameStep.map(([fromView]) => fromView),
 );
 
 function assertOverlayInvariants(model: ContentModel): void {
@@ -214,7 +189,9 @@ function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): voi
     expect(nextModel.toastHiddenForCapture).toBe(false);
   }
   if (
-    FOCUS_RECONCILING_MSGS.has(msg.kind === "Clipboard" ? msg.msg.kind : msg.kind) &&
+    FOCUS_RECONCILING_MSGS.has(
+      msg.kind === "Clipboard" || msg.kind === "Key" ? msg.msg.kind : msg.kind,
+    ) &&
     nextModel.panel.kind === "clipboard" &&
     nextModel.panel.focusedId.kind === "just"
   ) {
@@ -236,23 +213,6 @@ describe("Content update: invariants that hold after any sequence of messages", 
           return nextModel;
         }, INITIAL_CONTENT_MODEL);
       }),
-      { numRuns: 150 },
-    );
-  });
-
-  it("steps the same way for a view's message and the message that means the same from elsewhere", async () => {
-    await fc.assert(
-      fc.property(
-        fc.array(arbContentMsg, { maxLength: 40 }),
-        arbSameStep,
-        (msgs, [fromView, other]) => {
-          const model = msgs.reduce<ContentModel>(
-            (acc, msg) => updateContent(acc, msg)[0],
-            INITIAL_CONTENT_MODEL,
-          );
-          expect(updateContent(model, fromView)).toEqual(updateContent(model, other));
-        },
-      ),
       { numRuns: 150 },
     );
   });

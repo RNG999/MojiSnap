@@ -68,6 +68,15 @@ describe("test/update.mjs", () => {
     expect(checkUpdateTestObligation([untested], []).length).toBe(1);
   });
 
+  it("sees an update whatever its return type is written as", () => {
+    for (const code of [
+      "type Step = Transition<S, C>; export function updateFoo(m: S, msg: M): Step { return [m, []]; }",
+      "export function updateFoo(m: S, msg: M) { return [m, []]; }",
+    ]) {
+      expect(checkUpdateTestObligation([source(code)], []), code).toHaveLength(1);
+    }
+  });
+
   it("sees updates written as arrow functions", () => {
     expect(checkUpdateTestObligation([source(ARROW)], [])).toHaveLength(1);
     expect(checkUpdateTestObligation([source(ARROW)], [pbt(REAL_PBT)])).toEqual([]);

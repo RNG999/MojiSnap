@@ -1,27 +1,18 @@
 import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
 import {
-  activateFocusedClip,
-  batchCopyClipboard,
-  blurClipboardSearch,
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
-  clearClipboardSearch,
-  closeClipboardPreview,
-  closeClipboardZoom,
   commitDeleteClip,
-  confirmClipboardSearch,
-  focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
-  moveClipboardFocus,
   reconcileFocusedId,
 } from "./clipboard";
 import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
+import { updateFromKey } from "./fromKey";
 import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
 import type { ContentMsg } from "./msg";
 import {
-  handleCancelLatestActiveJob,
   handleCleanPaintReady,
   handleCopyFallbackFinished,
   handleOcrCaptured,
@@ -29,8 +20,7 @@ import {
   handleOcrRequestFailed,
   handleOcrResponse,
 } from "./ocr";
-import { toggleOverlayPanel } from "./overlay";
-import { changeDir, closeClipboard, closeOverlay, openClipboard, openOverlay } from "./panel";
+import { closeOverlay } from "./panel";
 import {
   CLOSED_PANEL,
   INITIAL_CLIPBOARD_PANEL,
@@ -90,7 +80,6 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
 
     DeleteClipCommitted: ({ id }) => commitDeleteClip(model, id),
 
-    OverlayTogglePanel: () => toggleOverlayPanel(model),
     ClockTicked: ({ now }) => clockTicked(model, now),
     ViewportResized: ({ width, height }) =>
       noCmd(
@@ -99,19 +88,10 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
           : { ...model, viewport: { width, height } },
       ),
 
-    ClipboardClearSearch: () => clearClipboardSearch(model),
-    ClipboardFocusSearch: () => focusClipboardSearch(model),
-    ClipboardBlurSearch: () => blurClipboardSearch(model),
-    ClipboardConfirmSearch: () => confirmClipboardSearch(model),
-    ClipboardMoveFocus: ({ delta }) => moveClipboardFocus(model, delta),
-    ClipboardActivateFocused: ({ mode }) => activateFocusedClip(model, mode),
-    ClipboardClosePreview: () => closeClipboardPreview(model),
     ClipboardCopiedOne: ({ id }) => markClipboardCopiedOne(model, id),
     ClipboardClearCopiedOne: ({ id }) => clearClipboardCopiedOne(model, id),
-    ClipboardBatchCopy: () => batchCopyClipboard(model),
     ClipboardBatchCopied: ({ charCount }) => markClipboardBatchCopied(model, charCount),
     ClipboardClearBatchCopied: () => clearClipboardBatchCopied(model),
-    ClipboardCloseZoom: () => closeClipboardZoom(model),
 
     CleanPaintReady: ({ jobId, rect, overlapsToast }) =>
       handleCleanPaintReady(model, jobId, rect, overlapsToast),
@@ -127,18 +107,13 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
     CopyFallbackFinished: ({ jobId, ok, charCount }) =>
       handleCopyFallbackFinished(model, jobId, ok, charCount),
 
-    CancelLatestActiveJob: () => handleCancelLatestActiveJob(model),
-
     ToastFadeStarted: ({ id }) => fadeToast(model, id),
 
     ToastRemoved: ({ id }) => removeToast(model, id),
 
-    OpenOverlay: () => openOverlay(model),
     CloseOverlay: () => closeOverlay(model),
-    OpenClipboard: () => openClipboard(model),
-    CloseClipboard: () => closeClipboard(model),
-    ChangeDir: ({ dir }) => changeDir(model, dir),
 
+    Key: ({ msg: own }) => updateFromKey(model, own),
     Overlay: ({ msg: own }) => updateFromOverlay(model, own),
     Clipboard: ({ msg: own }) => updateFromClipboard(model, own),
     Toast: ({ msg: own }) => updateFromToast(model, own),

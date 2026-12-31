@@ -1,0 +1,64 @@
+import * as fc from "fast-check";
+import { expect, it } from "vitest";
+import { asClipId, asJobId, nothing } from "../../../shared/model";
+import type { ContentMsg } from "./msg";
+import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
+import { updateContent } from "./update";
+import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
+
+const arbDir = fc.constantFrom<"auto" | "v" | "h">("auto", "v", "h");
+const arbJobId = fc.constantFrom("job-1", "job-2").map(asJobId);
+const clips = ["clip-1", "clip-2"].map((id) => ({
+  id: asClipId(id),
+  text: "テスト",
+  createdAt: 1,
+  thumb: nothing(),
+}));
+
+const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
+  fc.constantFrom<ContentMsg>(
+    { kind: "ToggleOverlay" },
+    { kind: "ToggleClipboard" },
+    { kind: "ClipsChanged", items: clips },
+    { kind: "Overlay", msg: { kind: "TogglePanel" } },
+    { kind: "Clipboard", msg: { kind: "ChangeSearch", query: "テ" } },
+    { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
+    { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
+    { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
+    { kind: "Key", msg: { kind: "ClipboardMoveFocus", delta: 1 } },
+  ),
+  arbJobId.map((jobId): ContentMsg => ({
+    kind: "CleanPaintReady",
+    jobId,
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+    overlapsToast: false,
+  })),
+);
+
+const arbModel: fc.Arbitrary<ContentModel> = fc
+  .array(arbEarlier, { maxLength: 12 })
+  .map((msgs) =>
+    msgs.reduce<ContentModel>((model, msg) => updateContent(model, msg)[0], INITIAL_CONTENT_MODEL),
+  );
+
+it("cancels a job the same way from a toast and from the clipboard panel", async () => {
+  await fc.assert(
+    fc.property(arbModel, arbJobId, (model, jobId) => {
+      expect(updateFromToast(model, { kind: "Cancel", id: jobId })).toEqual(
+        updateFromClipboard(model, { kind: "CancelJob", jobId }),
+      );
+    }),
+    { numRuns: 200 },
+  );
+});
+
+it("steps for a view's message as the page does for the same message under the view's name", async () => {
+  await fc.assert(
+    fc.property(arbModel, arbDir, (model, dir) => {
+      expect(updateContent(model, { kind: "Overlay", msg: { kind: "ChangeDir", dir } })[0]).toEqual(
+        updateFromOverlay(model, { kind: "ChangeDir", dir })[0],
+      );
+    }),
+    { numRuns: 100 },
+  );
+});

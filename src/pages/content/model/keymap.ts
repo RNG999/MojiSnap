@@ -1,6 +1,6 @@
 import { DIR_MODES } from "../../../entities/ocr";
 import { just, matchKind, maybe, nothing, type Maybe } from "../../../shared/model";
-import type { ContentMsg } from "./msg";
+import type { ContentMsg, KeyMsg } from "./msg";
 import type { ClipboardPanelState, ContentModel, OverlayPanelState } from "./state";
 
 function overlayKeyToMsg(
@@ -8,7 +8,7 @@ function overlayKeyToMsg(
   hasModifier: boolean,
   panel: OverlayPanelState,
   dir: ContentModel["dir"],
-): Maybe<ContentMsg> {
+): Maybe<KeyMsg> {
   if (key === "Escape") {
     return just(panel.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
   }
@@ -27,7 +27,7 @@ function overlayKeyToMsg(
   return nothing();
 }
 
-function clipboardEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<ContentMsg> {
+function clipboardEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<KeyMsg> {
   if (searchQuery.length > 0) {
     return just({ kind: "ClipboardClearSearch" });
   }
@@ -38,7 +38,7 @@ function clipboardNavKeyToMsg(
   key: string,
   panel: ClipboardPanelState,
   isEditing: boolean,
-): Maybe<ContentMsg> {
+): Maybe<KeyMsg> {
   if (key === "ArrowDown") {
     return just({ kind: "ClipboardMoveFocus", delta: 1 });
   }
@@ -65,11 +65,11 @@ function clipboardKeyToMsg(
   panel: ClipboardPanelState,
   isEditing: boolean,
   hasSearchInput: boolean,
-): Maybe<ContentMsg> {
+): Maybe<KeyMsg> {
   if (key === "Escape") {
     const closeOrClearSearch = clipboardEscapeToMsg(panel.searchQuery, isEditing);
-    return maybe<string, Maybe<ContentMsg>>(
-      maybe<string, Maybe<ContentMsg>>(
+    return maybe<string, Maybe<KeyMsg>>(
+      maybe<string, Maybe<KeyMsg>>(
         closeOrClearSearch,
         () => just({ kind: "ClipboardClosePreview" }),
         panel.previewId,
@@ -107,7 +107,7 @@ export function keydownToMsg(
   hasModifier: boolean,
   isEditing = false,
 ): Maybe<ContentMsg> {
-  return matchKind(model.panel, {
+  const asked = matchKind<ContentModel["panel"], Maybe<KeyMsg>>(model.panel, {
     overlay: (panel) => overlayKeyToMsg(key, hasModifier, panel, model.dir),
     clipboard: (panel) =>
       clipboardKeyToMsg(
@@ -122,4 +122,5 @@ export function keydownToMsg(
         ? just({ kind: "CancelLatestActiveJob" })
         : nothing(),
   });
+  return maybe<KeyMsg, Maybe<ContentMsg>>(nothing(), (msg) => just({ kind: "Key", msg }), asked);
 }

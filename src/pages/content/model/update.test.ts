@@ -51,7 +51,8 @@ describe("TEA updateContent", () => {
     expect(offCmds).toEqual([]);
 
     const [explicitOpen, explicitCmds] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "OpenOverlay",
+      kind: "Key",
+      msg: { kind: "OpenOverlay" },
     });
     expect(explicitOpen.panel.kind).toBe("overlay");
     expect(explicitCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
@@ -67,19 +68,25 @@ describe("TEA updateContent", () => {
     const [clipToggledOff] = updateContent(clipOpen, { kind: "ToggleClipboard" });
     expect(clipToggledOff.panel.kind).toBe("closed");
 
-    const [clipExplicit] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenClipboard" });
+    const [clipExplicit] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "Key",
+      msg: { kind: "OpenClipboard" },
+    });
     expect(clipExplicit.panel.kind).toBe("clipboard");
-    const [clipClosed] = updateContent(clipExplicit, { kind: "CloseClipboard" });
+    const [clipClosed] = updateContent(clipExplicit, {
+      kind: "Key",
+      msg: { kind: "CloseClipboard" },
+    });
     expect(clipClosed.panel.kind).toBe("closed");
-    expect(updateContent(INITIAL_CONTENT_MODEL, { kind: "CloseClipboard" })[0]).toBe(
-      INITIAL_CONTENT_MODEL,
-    );
+    expect(
+      updateContent(INITIAL_CONTENT_MODEL, { kind: "Key", msg: { kind: "CloseClipboard" } })[0],
+    ).toBe(INITIAL_CONTENT_MODEL);
   });
 
   it("persists settings and clears/deletes clips", () => {
     const [dirModel, dirCmds] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "ChangeDir",
-      dir: "v",
+      kind: "Key",
+      msg: { kind: "ChangeDir", dir: "v" },
     });
     expect(dirModel.dir).toBe("v");
     expect(dirCmds).toEqual([
@@ -97,7 +104,7 @@ describe("TEA updateContent", () => {
 
     const [clipOpen] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
-      { kind: "OpenClipboard" },
+      { kind: "Key", msg: { kind: "OpenClipboard" } },
     );
     const [sel] = updateContent(clipOpen, {
       kind: "Clipboard",
@@ -119,8 +126,11 @@ describe("TEA updateContent", () => {
   });
 
   it("routes overlay, clipboard, OCR, and toast messages to their sub-reducers", () => {
-    const [ov] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenOverlay" });
-    const [ov1] = updateContent(ov, { kind: "OverlayTogglePanel" });
+    const [ov] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "Key",
+      msg: { kind: "OpenOverlay" },
+    });
+    const [ov1] = updateContent(ov, { kind: "Key", msg: { kind: "OverlayTogglePanel" } });
     expect(ov1.panel.kind === "overlay" && ov1.panel.panelOpen).toBe(true);
     const [ov2] = updateContent(ov1, {
       kind: "Overlay",
@@ -145,10 +155,12 @@ describe("TEA updateContent", () => {
 
     const [cb] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
-      { kind: "OpenClipboard" },
+      { kind: "Key", msg: { kind: "OpenClipboard" } },
     );
     const [cb1] = updateContent(cb, { kind: "Clipboard", msg: { kind: "ToggleSelect", id: c1 } });
-    expect(updateContent(cb1, { kind: "ClipboardBatchCopy" })[1][0]?.kind).toBe("CopyBatchClips");
+    expect(
+      updateContent(cb1, { kind: "Key", msg: { kind: "ClipboardBatchCopy" } })[1][0]?.kind,
+    ).toBe("CopyBatchClips");
     expect(
       updateContent(cb1, { kind: "Clipboard", msg: { kind: "ClearSelection" } })[0].panel.kind,
     ).toBe("clipboard");
@@ -156,9 +168,9 @@ describe("TEA updateContent", () => {
       kind: "Clipboard",
       msg: { kind: "TogglePreview", id: c1 },
     });
-    expect(updateContent(cbPrev, { kind: "ClipboardClosePreview" })[0].panel.kind).toBe(
-      "clipboard",
-    );
+    expect(
+      updateContent(cbPrev, { kind: "Key", msg: { kind: "ClipboardClosePreview" } })[0].panel.kind,
+    ).toBe("clipboard");
     expect(
       updateContent(cb, { kind: "Clipboard", msg: { kind: "CopyOne", item: sampleClip } })[1][0]
         ?.kind,
@@ -172,13 +184,18 @@ describe("TEA updateContent", () => {
       "clipboard",
     );
     const [cbZoom] = updateContent(cb, { kind: "Clipboard", msg: { kind: "Zoom", src: "x" } });
-    expect(updateContent(cbZoom, { kind: "ClipboardCloseZoom" })[0].panel.kind).toBe("clipboard");
+    expect(
+      updateContent(cbZoom, { kind: "Key", msg: { kind: "ClipboardCloseZoom" } })[0].panel.kind,
+    ).toBe("clipboard");
     expect(
       updateContent(cb, { kind: "Clipboard", msg: { kind: "DeleteItem", id: c1 } })[1][0]?.kind,
     ).toBe("DispatchAfter");
     expect(updateContent(cb, { kind: "DeleteClipCommitted", id: c1 })[0].clips).toEqual([]);
 
-    const [s0] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenOverlay" });
+    const [s0] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "Key",
+      msg: { kind: "OpenOverlay" },
+    });
     const [sDown] = updateContent(s0, {
       kind: "Overlay",
       msg: { kind: "PointerDown", x: 0, y: 0 },
@@ -235,7 +252,10 @@ describe("TEA updateContent", () => {
       msg: { kind: "CancelJob", jobId: j1 },
     });
     expect(cancelCmds.some((c) => c.kind === "SendRuntimeMessage")).toBe(true);
-    const [, cancelLatestCmds] = updateContent(s2, { kind: "CancelLatestActiveJob" });
+    const [, cancelLatestCmds] = updateContent(s2, {
+      kind: "Key",
+      msg: { kind: "CancelLatestActiveJob" },
+    });
     expect(cancelLatestCmds.some((c) => c.kind === "SendRuntimeMessage")).toBe(true);
   });
 

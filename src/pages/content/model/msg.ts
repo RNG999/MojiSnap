@@ -5,6 +5,24 @@ import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
 
+export type KeyMsg =
+  | { readonly kind: "CloseOverlay" }
+  | { readonly kind: "OverlayTogglePanel" }
+  | { readonly kind: "ChangeDir"; readonly dir: DirMode }
+  | { readonly kind: "OpenClipboard" }
+  | { readonly kind: "ClipboardClearSearch" }
+  | { readonly kind: "ClipboardBlurSearch" }
+  | { readonly kind: "CloseClipboard" }
+  | { readonly kind: "ClipboardMoveFocus"; readonly delta: -1 | 1 }
+  | { readonly kind: "ClipboardConfirmSearch" }
+  | { readonly kind: "ClipboardBatchCopy" }
+  | { readonly kind: "ClipboardActivateFocused"; readonly mode: "copy" | "preview" | "select" }
+  | { readonly kind: "ClipboardClosePreview" }
+  | { readonly kind: "ClipboardCloseZoom" }
+  | { readonly kind: "OpenOverlay" }
+  | { readonly kind: "ClipboardFocusSearch" }
+  | { readonly kind: "CancelLatestActiveJob" };
+
 export type ContentMsg =
   | {
       readonly kind: "StorageHydrated";
@@ -17,29 +35,15 @@ export type ContentMsg =
   | { readonly kind: "CopySepChanged"; readonly copySepId: CopySepId }
   | { readonly kind: "RunningJobsChanged"; readonly jobs: readonly RunningJob[] }
   | { readonly kind: "ToggleOverlay" }
-  | { readonly kind: "OpenOverlay" }
   | { readonly kind: "CloseOverlay" }
   | { readonly kind: "ToggleClipboard" }
-  | { readonly kind: "OpenClipboard" }
-  | { readonly kind: "CloseClipboard" }
-  | { readonly kind: "ChangeDir"; readonly dir: DirMode }
   | { readonly kind: "DeleteClipCommitted"; readonly id: ClipId }
-  | { readonly kind: "OverlayTogglePanel" }
   | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
   | { readonly kind: "ClockTicked"; readonly now: number }
-  | { readonly kind: "ClipboardClearSearch" }
-  | { readonly kind: "ClipboardFocusSearch" }
-  | { readonly kind: "ClipboardBlurSearch" }
-  | { readonly kind: "ClipboardConfirmSearch" }
-  | { readonly kind: "ClipboardMoveFocus"; readonly delta: -1 | 1 }
-  | { readonly kind: "ClipboardActivateFocused"; readonly mode: "copy" | "preview" | "select" }
-  | { readonly kind: "ClipboardClosePreview" }
   | { readonly kind: "ClipboardCopiedOne"; readonly id: ClipId }
   | { readonly kind: "ClipboardClearCopiedOne"; readonly id: ClipId }
-  | { readonly kind: "ClipboardBatchCopy" }
   | { readonly kind: "ClipboardBatchCopied"; readonly charCount: number }
   | { readonly kind: "ClipboardClearBatchCopied" }
-  | { readonly kind: "ClipboardCloseZoom" }
   | {
       readonly kind: "CleanPaintReady";
       readonly jobId: JobId;
@@ -65,9 +69,9 @@ export type ContentMsg =
       readonly ok: boolean;
       readonly charCount: number;
     }
-  | { readonly kind: "CancelLatestActiveJob" }
   | { readonly kind: "ToastFadeStarted"; readonly id: string }
   | { readonly kind: "ToastRemoved"; readonly id: string }
+  | { readonly kind: "Key"; readonly msg: KeyMsg }
   | { readonly kind: "Overlay"; readonly msg: OverlayMsg }
   | { readonly kind: "Clipboard"; readonly msg: ClipboardMsg }
   | { readonly kind: "Toast"; readonly msg: ToastMsg };
