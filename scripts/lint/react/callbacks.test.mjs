@@ -13,31 +13,26 @@ const inView = (body) =>
 const taken = (code, rel = VIEW) => checkViewCallbacks([parseModule(rel, code)]);
 
 describe("react/callbacks.mjs", () => {
-  it("lets an entry point give a view only messages and functions that build one", () => {
+  it("lets an entry point hand a view only the program's state and dispatch", () => {
     for (const jsx of [
-      "<A onClose={() => run()} />",
-      "<A onClose={() => ({ kind: 'Close', ...run() }.x)} />",
-      "<A onClose={() => { run(); return { kind: 'Close' }; }} />",
-      "<A onClose={run} />",
-      "<A onClose={dispatch} />",
-      "<A onClose={() => { dispatch({ kind: 'Close' }); }} />",
-      "<A onClose={() => (run(), dispatch({ kind: 'Close' }))} />",
-      "<A onClose={() => dispatch({ kind: 'Close' }) || run()} />",
-      "<A onClose={() => dispatch({ kind: 'Close' })} />",
-      "<A onClose={() => ({ kind: 'Close', sent: dispatch({ kind: 'Other' }) })} />",
-      "<A onClose={() => props.dispatch({ kind: 'Close' })} />",
-      "<A onClose={() => dispatch(...messages)} />",
-      "<A onClose={function () { return dispatch({ kind: 'Close' }); }} />",
-      "<A onClose />",
+      "<A model={program.getState()} now={Date.now()} dispatch={program.dispatch} />",
+      "<A model={program.getState()} width={window.innerWidth} />",
+      "<A model={model} />",
+      "<A model={program.getState(1)} />",
+      "<A model={program['getState']()} />",
+      "<A model={make().getState()} />",
+      "<A dispatch={dispatch} />",
+      "<A dispatch={(msg) => program.dispatch(msg)} />",
+      "<A onClose={{ kind: 'Close' }} />",
+      "<A open />",
       "<A {...handlers} />",
       "<button onClick={() => run()} />",
-      "A({ onClose: run })",
     ]) {
       expect(given(jsx), jsx).toHaveLength(1);
     }
     for (const code of [
-      "const App = ({ run }) => { const dispatch = run; return <A dispatch={dispatch} />; };",
-      "const App = (props) => { const { dispatch } = props; return <A dispatch={dispatch} />; };",
+      "const App = ({ run }) => { const dispatch = run; return <A />; };",
+      "const App = (props) => { const { dispatch } = props; return <A />; };",
       "let send; dispatch = run;",
       "function dispatch() {}",
     ]) {
@@ -45,10 +40,7 @@ describe("react/callbacks.mjs", () => {
         expect.stringContaining("must stay the parameter"),
       ]);
     }
-    for (const jsx of [
-      "<A onPick={(id) => ({ kind: 'Pick', id: asId(id) })} title={title} open />",
-      "<A dispatch={dispatch} onClose={{ kind: 'Close' }} onPick={(id) => ({ kind: 'Pick', id })} />",
-    ]) {
+    for (const jsx of ["<A model={program.getState()} dispatch={program.dispatch} />", "<A />"]) {
       expect(given(jsx), jsx).toEqual([]);
     }
   });
@@ -144,16 +136,16 @@ describe("react/callbacks.mjs", () => {
       expect(inView(body), body).toEqual([]);
     }
     for (const code of [
-      "const A = ({ dispatch }) => <B dispatch={relayDispatch(dispatch, (own) => own)} />;",
-      "const relayDispatch = (d) => d(1); const A = ({ dispatch }) => <B dispatch={relayDispatch(dispatch)} />;",
+      "const A = ({ dispatch, w, m }) => <B shown={w.show(m)} dispatch={relayDispatch(dispatch, (own) => w.send(m, own))} />;",
+      "const relayDispatch = (d) => d(1); const A = ({ dispatch, w, m }) => <B shown={w.show(m)} dispatch={relayDispatch(dispatch, (own) => w.send(m, own))} />;",
       "import { relayDispatch } from 'm'; const A = ({ dispatch }) => { const d = relayDispatch(dispatch, f); return <B dispatch={d} />; };",
       "import { relayDispatch } from 'm'; const A = ({ dispatch }) => <B send={relayDispatch(dispatch, f)} />;",
-      "import { run as relayDispatch } from 'm'; const A = ({ dispatch }) => <B dispatch={relayDispatch(dispatch, f)} />;",
+      "import { run as relayDispatch } from 'm'; const A = ({ dispatch, w, m }) => <B shown={w.show(m)} dispatch={relayDispatch(dispatch, (own) => w.send(m, own))} />;",
     ]) {
       expect(taken(code).length, code).toBeGreaterThan(0);
     }
     for (const code of [
-      "import { relayDispatch } from 'm'; const A = ({ dispatch, wire, model }) => <B dispatch={relayDispatch(dispatch, (own) => wire.send(model, own))} />;",
+      "import { relayDispatch } from 'm'; const A = ({ dispatch, wire, model }) => <B shown={wire.show(model)} dispatch={relayDispatch(dispatch, (own) => wire.send(model, own))} />;",
       "const A = ({ dispatch }: { readonly dispatch: Dispatch<M> }) => <B dispatch={dispatch} />;",
     ]) {
       expect(taken(code), code).toEqual([]);

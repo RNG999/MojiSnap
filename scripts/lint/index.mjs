@@ -31,6 +31,7 @@ import { checkNaming } from "./module/naming.mjs";
 import { checkViewCallbacks } from "./react/callbacks.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
+import { checkWiredViews } from "./react/wired.mjs";
 import { checkChromeApiAllowlist } from "./security/chrome.mjs";
 import { checkNoDataEgress } from "./security/privacy.mjs";
 import { checkNoRawHtmlInjection } from "./security/xss.mjs";
@@ -96,6 +97,7 @@ const errors = [
   ...checkNoNullable(parsedFiles),
   ...checkNoReactHooks(parsedFiles),
   ...checkViewCallbacks(parsedFiles),
+  ...checkWiredViews(parsedFiles),
   ...checkJsxProjection(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkImmutability(parsedFiles),

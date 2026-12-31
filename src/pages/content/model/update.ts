@@ -1,4 +1,3 @@
-import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
 import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
 import {
   activateFocusedClip,
@@ -7,29 +6,21 @@ import {
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
   clearClipboardSearch,
-  clearClipboardSelection,
   closeClipboardPreview,
   closeClipboardZoom,
   commitDeleteClip,
   confirmClipboardSearch,
-  copyClipboardOne,
-  focusClipboardItem,
   focusClipboardSearch,
   markClipboardBatchCopied,
   markClipboardCopiedOne,
   moveClipboardFocus,
   reconcileFocusedId,
-  setClipboardSearch,
-  startDeleteClip,
-  toggleClipboardPreview,
-  toggleClipboardSelect,
-  zoomClipboardThumbnail,
 } from "./clipboard";
 import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
+import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
 import type { ContentMsg } from "./msg";
 import {
-  handleCancelJob,
   handleCancelLatestActiveJob,
   handleCleanPaintReady,
   handleCopyFallbackFinished,
@@ -38,21 +29,15 @@ import {
   handleOcrRequestFailed,
   handleOcrResponse,
 } from "./ocr";
-import {
-  overlayHideGuide,
-  overlayPointerCancel,
-  overlayPointerDown,
-  overlayPointerMove,
-  overlayPointerUp,
-  toggleOverlayPanel,
-} from "./overlay";
+import { toggleOverlayPanel } from "./overlay";
+import { changeDir, closeClipboard, closeOverlay, openClipboard, openOverlay } from "./panel";
 import {
   CLOSED_PANEL,
   INITIAL_CLIPBOARD_PANEL,
   INITIAL_OVERLAY_PANEL,
   type ContentModel,
 } from "./state";
-import { clickOkToast, fadeToast, removeToast } from "./toast";
+import { fadeToast, removeToast } from "./toast";
 
 function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, ContentCmd> {
   return matchKind(msg, {
@@ -97,61 +82,15 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
       );
     },
 
-    OpenOverlay: () =>
-      withCmds(
-        {
-          ...model,
-          panel: INITIAL_OVERLAY_PANEL,
-        },
-        [{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }],
-      ),
-
-    CloseOverlay: () =>
-      noCmd(model.panel.kind === "overlay" ? { ...model, panel: CLOSED_PANEL } : model),
-
     ToggleClipboard: () =>
       noCmd({
         ...model,
         panel: model.panel.kind === "clipboard" ? CLOSED_PANEL : INITIAL_CLIPBOARD_PANEL,
       }),
 
-    OpenClipboard: () =>
-      noCmd({
-        ...model,
-        panel: INITIAL_CLIPBOARD_PANEL,
-      }),
-
-    CloseClipboard: () =>
-      noCmd(model.panel.kind === "clipboard" ? { ...model, panel: CLOSED_PANEL } : model),
-
-    ChangeDir: ({ dir }) =>
-      withCmds({ ...model, dir }, [
-        { kind: "WriteLocalStorage", items: { [SETTINGS_STORAGE_KEY]: { dir } } },
-      ]),
-
-    ChangeCopySep: ({ copySepId }) =>
-      withCmds({ ...model, copySepId }, [
-        { kind: "WriteLocalStorage", items: { [COPY_SEP_STORAGE_KEY]: copySepId } },
-      ]),
-
-    DeleteClip: ({ id }) => startDeleteClip(model, id),
-
     DeleteClipCommitted: ({ id }) => commitDeleteClip(model, id),
 
-    ClearClips: () =>
-      withCmds(
-        {
-          ...model,
-          clips: [],
-          panel: model.panel.kind === "clipboard" ? INITIAL_CLIPBOARD_PANEL : model.panel,
-        },
-        [{ kind: "SendRuntimeMessage", message: { kind: "clips:clear" } }],
-      ),
-
     OverlayTogglePanel: () => toggleOverlayPanel(model),
-    OverlayPointerDown: ({ x, y }) => overlayPointerDown(model, x, y),
-    OverlayPointerMove: ({ x, y }) => overlayPointerMove(model, x, y),
-    OverlayPointerUp: ({ x, y }) => overlayPointerUp(model, x, y),
     ClockTicked: ({ now }) => clockTicked(model, now),
     ViewportResized: ({ width, height }) =>
       noCmd(
@@ -159,28 +98,19 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
           ? model
           : { ...model, viewport: { width, height } },
       ),
-    OverlayPointerCancel: () => overlayPointerCancel(model),
-    OverlayHideGuide: () => overlayHideGuide(model),
 
-    ClipboardSearchChanged: ({ query }) => setClipboardSearch(model, query),
     ClipboardClearSearch: () => clearClipboardSearch(model),
     ClipboardFocusSearch: () => focusClipboardSearch(model),
     ClipboardBlurSearch: () => blurClipboardSearch(model),
     ClipboardConfirmSearch: () => confirmClipboardSearch(model),
-    ClipboardFocusItem: ({ id }) => focusClipboardItem(model, id),
     ClipboardMoveFocus: ({ delta }) => moveClipboardFocus(model, delta),
     ClipboardActivateFocused: ({ mode }) => activateFocusedClip(model, mode),
-    ClipboardToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
-    ClipboardClearSelection: () => clearClipboardSelection(model),
-    ClipboardTogglePreview: ({ id }) => toggleClipboardPreview(model, id),
     ClipboardClosePreview: () => closeClipboardPreview(model),
-    ClipboardCopyOne: ({ item }) => copyClipboardOne(model, item),
     ClipboardCopiedOne: ({ id }) => markClipboardCopiedOne(model, id),
     ClipboardClearCopiedOne: ({ id }) => clearClipboardCopiedOne(model, id),
     ClipboardBatchCopy: () => batchCopyClipboard(model),
     ClipboardBatchCopied: ({ charCount }) => markClipboardBatchCopied(model, charCount),
     ClipboardClearBatchCopied: () => clearClipboardBatchCopied(model),
-    ClipboardZoom: ({ src }) => zoomClipboardThumbnail(model, src),
     ClipboardCloseZoom: () => closeClipboardZoom(model),
 
     CleanPaintReady: ({ jobId, rect, overlapsToast }) =>
@@ -197,15 +127,21 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
     CopyFallbackFinished: ({ jobId, ok, charCount }) =>
       handleCopyFallbackFinished(model, jobId, ok, charCount),
 
-    CancelJob: ({ jobId }) => handleCancelJob(model, jobId),
-
     CancelLatestActiveJob: () => handleCancelLatestActiveJob(model),
 
     ToastFadeStarted: ({ id }) => fadeToast(model, id),
 
     ToastRemoved: ({ id }) => removeToast(model, id),
 
-    ClickOkToast: ({ id }) => clickOkToast(model, id),
+    OpenOverlay: () => openOverlay(model),
+    CloseOverlay: () => closeOverlay(model),
+    OpenClipboard: () => openClipboard(model),
+    CloseClipboard: () => closeClipboard(model),
+    ChangeDir: ({ dir }) => changeDir(model, dir),
+
+    Overlay: ({ msg: own }) => updateFromOverlay(model, own),
+    Clipboard: ({ msg: own }) => updateFromClipboard(model, own),
+    Toast: ({ msg: own }) => updateFromToast(model, own),
   });
 }
 

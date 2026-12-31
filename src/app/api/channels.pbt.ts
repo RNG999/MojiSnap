@@ -140,7 +140,10 @@ function stepStartOcr(state: ComposedState, jobId: JobId): ComposedState {
 }
 
 function stepCancelOcr(state: ComposedState, jobId: JobId): ComposedState {
-  const [c1] = updateContent(state.content, { kind: "CancelJob", jobId });
+  const [c1] = updateContent(state.content, {
+    kind: "Clipboard",
+    msg: { kind: "CancelJob", jobId },
+  });
   const [bg1, bgCmds] = updateBackground(state.bg, {
     kind: "CancelRequested",
     jobId: jobId,

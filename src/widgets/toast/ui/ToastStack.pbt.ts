@@ -2,7 +2,8 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { startProgram } from "../../../shared/api";
 import { clampRatio, just, noCmd, nothing, type ToastItem } from "../../../shared/model";
-import { ToastStack, type ToastMsg } from "./ToastStack";
+import type { ToastMsg } from "../model/msg";
+import { ToastStack } from "./ToastStack";
 
 interface Tree {
   readonly type: unknown;

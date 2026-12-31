@@ -61,8 +61,22 @@ what = ["fsd/segments.mjs: app"]
 reason = "検査するディレクトリ名。fs を読むだけの関数で、判定のテストは checkAppSegmentEntries にある"
 
 [[allow]]
-what = ["react/callbacks.mjs: Dispatch", "react/callbacks.mjs: relayDispatch"]
-reason = "部品に渡してよい唯一の権限の型と、それを部品のメッセージ用に写す唯一の関数。型検査が本物（startProgram が作ったもの）かを確かめ、型述語での偽造はこのルールが止める（ルールの定義）"
+what = ["react/callbacks.mjs: Dispatch", "react/callbacks.mjs: getState"]
+reason = "部品に渡してよい唯一の権限の型と、起動点が画面に渡してよいモデルの読み方。型検査が本物（startProgram が作ったもの）かを確かめ、型述語での偽造はこのルールが止める（ルールの定義）"
+
+[[allow]]
+what = [
+  "react/wired.mjs: 0",
+  "react/wired.mjs: 1",
+  "react/wired.mjs: dispatch",
+  "react/wired.mjs: kind",
+  "react/wired.mjs: msg",
+  "react/wired.mjs: relayDispatch",
+  "react/wired.mjs: send",
+  "react/wired.mjs: show",
+  "react/wired.mjs: shown",
+]
+reason = "配線でつなぐ書き方を決める名前と引数の個数（ViewWire の項目名、relayDispatch の形、部品のメッセージを包む形。ルールの定義）"
 
 [[allow]]
 what = ["security/xss.mjs: 0"]
