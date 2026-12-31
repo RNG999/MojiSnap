@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { startProgram } from "../../../shared/api/tea";
+import { startProgram } from "../../../shared/api";
 import { clampRatio, just, noCmd, nothing, type ToastItem } from "../../../shared/model";
 import { ToastStack } from "./ToastStack";
 
