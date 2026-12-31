@@ -15,6 +15,7 @@ import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkExternalTypes } from "./effect/externaltypes.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
+import { checkInferredOperations } from "./effect/inferred.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
 import { checkWiringBoundary } from "./effect/wiring.mjs";
@@ -84,6 +85,7 @@ const errors = [
   ...checkFreerEncapsulation(parsedFiles),
   ...checkNoDiscardedEffects(parsedFiles),
   ...checkEffectSignatures(parsedFiles),
+  ...checkInferredOperations(parsedFiles),
   ...checkRightAssocFlatMap(parsedFiles),
   ...checkReplayableGen(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),

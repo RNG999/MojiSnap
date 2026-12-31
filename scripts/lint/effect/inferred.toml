@@ -1,0 +1,3 @@
+[[allow]]
+what = ["Effect", "Wire"]
+reason = "操作を運ぶ型。値を作れるのは、操作の型を明示して呼ぶ関数（perform・createWire）だけなので、この型の引数から推論される操作の型は、すでに検査されている"
