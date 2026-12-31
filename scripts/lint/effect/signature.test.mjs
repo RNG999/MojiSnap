@@ -15,6 +15,58 @@ const through = (definition) =>
     parseModule("src/entities/x/model/c.ts", definition),
   ]);
 
+const CORE = parseModule(
+  "src/shared/model/effect.ts",
+  `export interface Kinded { readonly kind: string }
+   export type AnswersOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
+   export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> = { readonly op: Op; readonly answers: Answers; readonly a: A };
+   export function perform<Op extends Kinded, Answers extends AnswersOf<Op>, O extends Op>(op: O): Effect<Op, Answers, 1> { return op; }
+   export const relay = <Cmd extends Kinded, Op extends Cmd, Answers extends AnswersOf<Op>, Out>(out: Out) => out;
+   export type Tagged<U extends Kinded> = U;`,
+);
+const USER = "src/entities/x/model/use.ts";
+const usedAs = (code) =>
+  checkEffectSignatures([
+    CORE,
+    parseModule(
+      USER,
+      `import { perform, relay, type Effect, type Tagged } from "../../../shared/model/effect"; ${code}`,
+    ),
+  ]);
+const BAD = 'type Instruction = { readonly kind: "Go"; readonly done: () => void };';
+const REPLIES = "interface Replies { readonly Go: Promise<number> }";
+const GOOD = 'type Step = { readonly kind: "Go" }; interface Done { readonly Go: number }';
+
+describe("types given where a generic expects operations or answers", () => {
+  it("are judged whatever they are named, in a type, a call and an arrow function's call", () => {
+    for (const [code, name] of [
+      [`${BAD} ${GOOD} type P = Effect<Instruction, Done, 1>;`, '"Instruction"'],
+      [`${REPLIES} ${GOOD} type P = Effect<Step, Replies, 1>;`, '"Replies"'],
+      [`${BAD} ${GOOD} const p = perform<Instruction, Done, Instruction>(op);`, '"Instruction"'],
+      [`${BAD} ${GOOD} const r = relay<Instruction, Step, Done, 1>(1);`, '"Instruction"'],
+      [
+        `${GOOD} type P = Effect<{ readonly kind: "Go"; readonly el: HTMLElement }, Done, 1>;`,
+        "type argument of Effect",
+      ],
+    ]) {
+      const errors = usedAs(code);
+      expect(errors, code).toHaveLength(1);
+      expect(errors[0]).toContain(name);
+    }
+  });
+
+  it("are not judged in the other positions, nor when they are the type parameters in scope", () => {
+    expect(usedAs(`${GOOD} type P = Effect<Step, Done, () => void>;`)).toEqual([]);
+    expect(usedAs(`${BAD} type T = Tagged<Instruction>;`)).toEqual([]);
+    expect(
+      usedAs(
+        `${GOOD} function lift<Op extends Step, An extends Done>(e: Effect<Op, An, 1>) { return e; }`,
+      ),
+    ).toEqual([]);
+    expect(usedAs(`${GOOD} type P = Effect<Step, Done, 1>;`)).toEqual([]);
+  });
+});
+
 describe("effect/signature.mjs", () => {
   it("transitive fail-closed allowlist rejects Promise, DOM, WebSocket, and nested capability escapes", () => {
     const badPromise = parseModule(
