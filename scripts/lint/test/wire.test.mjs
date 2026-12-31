@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
-import { checkWireTestObligation } from "./wiretest.mjs";
+import { checkWireTestObligation } from "./wire.mjs";
 
 const CORE = parseModule(
   "src/shared/model/effect.ts",
@@ -17,7 +17,7 @@ const obligations = (files, tests) =>
 
 const testFile = (code) => parseModule("src/entities/x/model/wire.test.ts", code);
 
-describe("test/wiretest.mjs", () => {
+describe("test/wire.mjs", () => {
   it("requires co-located test file for modules defining Wire", () => {
     const untestedWire = parseModule(
       "src/entities/x/model/untested.ts",

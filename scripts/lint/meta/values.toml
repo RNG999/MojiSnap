@@ -101,7 +101,7 @@ what = [
 reason = "トークンの置き場所（vars とそれを作る関数）と、テンプレート内の語の区切り方・2 つ目以降の数え方（ルールの定義）"
 
 [[allow]]
-what = ["test/updatetest.mjs: .pbt.ts", "test/wiretest.mjs: .test.ts"]
+what = ["test/update.mjs: .pbt.ts", "test/wire.mjs: .test.ts"]
 reason = "必ず置かせるテストファイルの名前。無効にすると要求を満たせなくなるだけで、許可ではない"
 
 [[allow]]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
-import { checkUpdateTestObligation } from "./updatetest.mjs";
+import { checkUpdateTestObligation } from "./update.mjs";
 
 const source = (code) => parseModule("src/app/model/foo/update.ts", code);
 const pbt = (code) => parseModule("src/app/model/foo/update.pbt.ts", code);
@@ -59,7 +59,7 @@ describe("the update a program is started with", () => {
   });
 });
 
-describe("test/updatetest.mjs", () => {
+describe("test/update.mjs", () => {
   it("requires co-located .pbt.ts for modules defining update transitions", () => {
     const untested = parseModule(
       "src/app/model/untested/update.ts",
