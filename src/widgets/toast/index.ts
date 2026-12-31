@@ -1,1 +1,2 @@
-export { ToastStack, type ToastMsg, type ToastStackProps } from "./ui/ToastStack";
+export type { ToastMsg } from "./model/msg";
+export { ToastStack, type ToastStackProps } from "./ui/ToastStack";

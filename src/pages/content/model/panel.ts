@@ -1,0 +1,36 @@
+import type { DirMode } from "../../../entities/ocr";
+import { SETTINGS_STORAGE_KEY } from "../../../shared/config";
+import { noCmd, withCmds, type Transition } from "../../../shared/model";
+import type { ContentCmd } from "./cmd";
+import {
+  CLOSED_PANEL,
+  INITIAL_CLIPBOARD_PANEL,
+  INITIAL_OVERLAY_PANEL,
+  type ContentModel,
+} from "./state";
+
+type Step = Transition<ContentModel, ContentCmd>;
+
+export function openOverlay(model: ContentModel): Step {
+  return withCmds({ ...model, panel: INITIAL_OVERLAY_PANEL }, [
+    { kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } },
+  ]);
+}
+
+export function closeOverlay(model: ContentModel): Step {
+  return noCmd(model.panel.kind === "overlay" ? { ...model, panel: CLOSED_PANEL } : model);
+}
+
+export function openClipboard(model: ContentModel): Step {
+  return noCmd({ ...model, panel: INITIAL_CLIPBOARD_PANEL });
+}
+
+export function closeClipboard(model: ContentModel): Step {
+  return noCmd(model.panel.kind === "clipboard" ? { ...model, panel: CLOSED_PANEL } : model);
+}
+
+export function changeDir(model: ContentModel, dir: DirMode): Step {
+  return withCmds({ ...model, dir }, [
+    { kind: "WriteLocalStorage", items: { [SETTINGS_STORAGE_KEY]: { dir } } },
+  ]);
+}

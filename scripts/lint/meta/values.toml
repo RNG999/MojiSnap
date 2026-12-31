@@ -69,12 +69,14 @@ what = [
   "react/wired.mjs: 0",
   "react/wired.mjs: 1",
   "react/wired.mjs: dispatch",
+  "react/wired.mjs: kind",
+  "react/wired.mjs: msg",
   "react/wired.mjs: relayDispatch",
   "react/wired.mjs: send",
   "react/wired.mjs: show",
   "react/wired.mjs: shown",
 ]
-reason = "配線でつなぐ書き方を決める名前と引数の個数（ViewWire の項目名と、relayDispatch の形。ルールの定義）"
+reason = "配線でつなぐ書き方を決める名前と引数の個数（ViewWire の項目名、relayDispatch の形、部品のメッセージを包む形。ルールの定義）"
 
 [[allow]]
 what = ["security/xss.mjs: 0"]

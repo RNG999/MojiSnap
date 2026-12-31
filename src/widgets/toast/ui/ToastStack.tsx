@@ -10,11 +10,8 @@ import {
   type ToastItem,
 } from "../../../shared/model";
 import { Button, Icon, ProgressRing, vars, when } from "../../../shared/ui";
+import type { ToastMsg } from "../model/msg";
 import * as styles from "./ToastStack.css";
-
-export type ToastMsg =
-  | { readonly kind: "Cancel"; readonly id: string }
-  | { readonly kind: "ClickOk"; readonly id: string };
 
 export interface ToastStackProps {
   readonly items: readonly ToastItem[];

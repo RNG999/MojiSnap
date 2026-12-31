@@ -1,4 +1,4 @@
-import { asJobId, just, matchKind, nothing, type ViewWire } from "../../../shared/model";
+import { just, nothing, type ViewWire } from "../../../shared/model";
 import type { ClipboardMsg, ClipboardPanelProps } from "../../../widgets/clipboard";
 import type { OverlayMsg, SelectionOverlayProps } from "../../../widgets/overlay";
 import type { ToastMsg, ToastStackProps } from "../../../widgets/toast";
@@ -25,18 +25,7 @@ export const overlayWire: ViewWire<OverlayScene, ContentMsg, SelectionOverlayPro
     rect: panel.drag.kind === "dragging" ? just(panel.drag.rect) : nothing(),
     viewportHeight: model.viewport.height,
   }),
-  send: (_scene, own) =>
-    matchKind<OverlayMsg, ContentMsg>(own, {
-      ChangeDir: ({ dir }) => ({ kind: "ChangeDir", dir }),
-      TogglePanel: () => ({ kind: "OverlayTogglePanel" }),
-      PointerDown: ({ x, y }) => ({ kind: "OverlayPointerDown", x, y }),
-      PointerMove: ({ x, y }) => ({ kind: "OverlayPointerMove", x, y }),
-      PointerUp: ({ x, y }) => ({ kind: "OverlayPointerUp", x, y }),
-      PointerCancel: () => ({ kind: "OverlayPointerCancel" }),
-      HideGuide: () => ({ kind: "OverlayHideGuide" }),
-      OpenClipboard: () => ({ kind: "OpenClipboard" }),
-      Close: () => ({ kind: "CloseOverlay" }),
-    }),
+  send: (_scene, own) => ({ kind: "Overlay", msg: own }),
 };
 
 export const clipboardWire: ViewWire<
@@ -60,26 +49,7 @@ export const clipboardWire: ViewWire<
     batchCopiedChars: panel.batchCopiedChars,
     zoomedThumbnail: panel.zoomedThumbnail,
   }),
-  send: (_scene, own) =>
-    matchKind<ClipboardMsg, ContentMsg>(own, {
-      ChangeSearch: ({ query }) => ({ kind: "ClipboardSearchChanged", query }),
-      ClearSearch: () => ({ kind: "ClipboardClearSearch" }),
-      ChangeCopySep: ({ copySepId }) => ({ kind: "ChangeCopySep", copySepId }),
-      CancelJob: ({ jobId }) => ({ kind: "CancelJob", jobId }),
-      DeleteItem: ({ id }) => ({ kind: "DeleteClip", id }),
-      ClearAll: () => ({ kind: "ClearClips" }),
-      StartOcr: () => ({ kind: "OpenOverlay" }),
-      Close: () => ({ kind: "CloseClipboard" }),
-      ToggleSelect: ({ id }) => ({ kind: "ClipboardToggleSelect", id }),
-      ClearSelection: () => ({ kind: "ClipboardClearSelection" }),
-      FocusItem: ({ id }) => ({ kind: "ClipboardFocusItem", id }),
-      TogglePreview: ({ id }) => ({ kind: "ClipboardTogglePreview", id }),
-      ClosePreview: () => ({ kind: "ClipboardClosePreview" }),
-      CopyOne: ({ item }) => ({ kind: "ClipboardCopyOne", item }),
-      BatchCopy: () => ({ kind: "ClipboardBatchCopy" }),
-      Zoom: ({ src }) => ({ kind: "ClipboardZoom", src }),
-      CloseZoom: () => ({ kind: "ClipboardCloseZoom" }),
-    }),
+  send: (_scene, own) => ({ kind: "Clipboard", msg: own }),
 };
 
 export const toastWire: ViewWire<ContentModel, ContentMsg, ToastStackProps, ToastMsg> = {
@@ -87,9 +57,5 @@ export const toastWire: ViewWire<ContentModel, ContentMsg, ToastStackProps, Toas
     items: model.toasts,
     hidden: model.toastHiddenForCapture || model.panel.kind === "clipboard",
   }),
-  send: (_model, own) =>
-    matchKind<ToastMsg, ContentMsg>(own, {
-      Cancel: ({ id }) => ({ kind: "CancelJob", jobId: asJobId(id) }),
-      ClickOk: ({ id }) => ({ kind: "ClickOkToast", id }),
-    }),
+  send: (_model, own) => ({ kind: "Toast", msg: own }),
 };

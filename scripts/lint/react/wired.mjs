@@ -1,4 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
+import { keyName, staticString } from "../shared/globals.mjs";
 
 export const RELAY = "relayDispatch";
 const DISPATCH = "dispatch";
@@ -65,6 +66,51 @@ export function wiredRelay(element) {
   return isWired ? relay : undefined;
 }
 
+const WRAP_FORM = `${SEND}: (_state, own) => ({ kind: "View", msg: own })`;
+
+function propertyNamed(object, name) {
+  return object.properties.find(
+    (property) => property.type === "Property" && keyName(property) === name,
+  );
+}
+
+/** `{ kind: "View", msg: own }` and nothing more. */
+function wrapsUnderName(wrapped, own) {
+  const kind = propertyNamed(wrapped, "kind")?.value;
+  return (
+    wrapped.properties.length === 2 &&
+    kind?.type === "Literal" &&
+    staticString(kind) !== undefined &&
+    isNamed(propertyNamed(wrapped, "msg")?.value, own.name)
+  );
+}
+
+/** `(_state, own) => ({ kind: "View", msg: own })`: the view's message, untouched, under a name. */
+function wrapsOwnMessage(send) {
+  const [, own, ...others] = send?.type === "ArrowFunctionExpression" ? send.params : [];
+  return (
+    others.length === 0 &&
+    own?.type === "Identifier" &&
+    send.body.type === "ParenthesizedExpression" &&
+    send.body.expression.type === "ObjectExpression" &&
+    wrapsUnderName(send.body.expression, own)
+  );
+}
+
+/**
+ * Views laid over one model send the disjoint sum of their messages, so a wire's send only names
+ * which view spoke; what the message means is update's to say.
+ */
+function checkWireSends(rel, program, errors) {
+  walkAst(program, (node) => {
+    const isWire =
+      node.type === "ObjectExpression" && propertyNamed(node, SHOW) && propertyNamed(node, SEND);
+    if (isWire && !wrapsOwnMessage(propertyNamed(node, SEND).value)) {
+      errors.push(`${rel}: a wire's send only wraps the view's message, as ${WRAP_FORM}`);
+    }
+  });
+}
+
 /**
  * A view's own dispatch is made only where the view is joined to a wire, and from the same wire
  * and state as what it is shown: the message it sends is read against what was drawn.
@@ -72,6 +118,7 @@ export function wiredRelay(element) {
 export function checkWiredViews(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
+    checkWireSends(rel, program, errors);
     const wired = new Set();
     walkAst(program, (node) => {
       if (node.type === "JSXOpeningElement") {

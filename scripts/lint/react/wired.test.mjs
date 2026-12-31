@@ -40,4 +40,26 @@ describe("react/wired.mjs", () => {
     expect(inPage(`<A shown={wire.show(scene)} dispatch={${RELAY}} />`)).toEqual([]);
     expect(inPage("<A shown={wire.show(scene)} dispatch={dispatch} />")).toEqual([]);
   });
+
+  it("lets a wire's send only wrap the view's message under a name", () => {
+    const wire = (send) =>
+      checkWiredViews([parseModule(PAGE, `export const w = { show: (s) => s, send: ${send} };`)]);
+    for (const send of [
+      '(_s, own) => ({ kind: "Close" })',
+      '(_s, own) => ({ kind: "View", msg: other })',
+      '(_s, own) => ({ kind: "View", msg: { ...own, id: 1 } })',
+      '(_s, own) => ({ kind: "View", msg: own, more: 1 })',
+      "(_s, own) => ({ kind: pick(own), msg: own })",
+      '(s, own) => (s.open ? { kind: "View", msg: own } : { kind: "Other", msg: own })',
+      '(_s, own) => { run(); return { kind: "View", msg: own }; }',
+      '(_s, own) => matchKind(own, { Close: () => ({ kind: "CloseView" }) })',
+      '(_s, own, more) => ({ kind: "View", msg: own })',
+      '({ kind: "View", msg: own })',
+      "wrap",
+    ]) {
+      expect(wire(send), send).toEqual([expect.stringContaining("only wraps the view's message")]);
+    }
+    expect(wire('(_s, own) => ({ kind: "View", msg: own })')).toEqual([]);
+    expect(checkWiredViews([parseModule(PAGE, "export const a = { show: 1 };")])).toEqual([]);
+  });
 });
