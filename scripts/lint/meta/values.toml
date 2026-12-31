@@ -84,12 +84,12 @@ what = ["shared/globals.mjs: call", "shared/globals.mjs: typeof"]
 reason = "参照の種類を表す名前。変えると各ルールが呼び出しや typeof を見分けられなくなる。何を許すかは各ルールが決める"
 
 [[allow]]
-what = ["shared/globals.mjs: window"]
-reason = "グローバルオブジェクトの名前。window.x を x と同じものとして扱うための語彙で、何を許すかは各ルールが決める"
-
-[[allow]]
 what = ["shared/globals.mjs: globalThis"]
 reason = "グローバルオブジェクトの名前。読み飛ばして、その先の名前（globalThis.crossOriginIsolated なら crossOriginIsolated）で各ルールが判定する"
+
+[[allow]]
+what = ["shared/globals.mjs: window"]
+reason = "グローバルオブジェクトの名前。window.x を x と同じものとして扱うための語彙で、何を許すかは各ルールが決める"
 
 [[allow]]
 what = ["shared/tests.mjs: assert", "shared/tests.mjs: expect", "shared/tests.mjs: fc"]
