@@ -47,6 +47,7 @@ export interface Viewport {
 
 export interface ContentModel {
   readonly viewport: Viewport;
+  readonly now: number;
   readonly dir: DirMode;
   readonly copySepId: CopySepId;
   readonly panel: PanelState;
@@ -80,6 +81,7 @@ export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
 
 export const INITIAL_CONTENT_MODEL: ContentModel = {
   viewport: { width: 0, height: 0 },
+  now: 0,
   dir: "auto",
   copySepId: "blank",
   panel: CLOSED_PANEL,

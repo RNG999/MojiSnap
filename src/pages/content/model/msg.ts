@@ -29,6 +29,7 @@ export type ContentMsg =
   | { readonly kind: "OverlayPointerMove"; readonly x: number; readonly y: number }
   | { readonly kind: "OverlayPointerUp"; readonly x: number; readonly y: number }
   | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
+  | { readonly kind: "ClockTicked"; readonly now: number }
   | { readonly kind: "OverlayPointerCancel" }
   | { readonly kind: "OverlayHideGuide" }
   | { readonly kind: "ClipboardSearchChanged"; readonly query: string }

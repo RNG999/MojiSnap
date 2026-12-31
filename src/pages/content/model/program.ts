@@ -128,6 +128,22 @@ function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView
   });
 }
 
+const CLOCK_SCOPE = "clock";
+
+/** One watch at a time: a new one replaces the one still waiting. */
+function watchClock({ afterMs }: CmdOf<"WatchClock">): Outcome {
+  return Effect.gen(function* () {
+    yield* contentPerform({ kind: "CancelSleeps", scope: CLOCK_SCOPE });
+    if (afterMs > 0) {
+      const woke = yield* contentPerform({ kind: "Sleep", ms: afterMs, scope: CLOCK_SCOPE });
+      if (woke === "cancelled") {
+        return nothing();
+      }
+    }
+    return just({ kind: "ClockTicked", now: yield* contentPerform({ kind: "ReadNow" }) });
+  });
+}
+
 export const contentCmdProgram = relayWire<
   ContentCmd,
   ContentOp,
@@ -143,6 +159,7 @@ export const contentCmdProgram = relayWire<
     CopyBatchClips: copyBatchClips,
     DispatchAfter: dispatchAfter,
     ScrollFocusedClipIntoView: scrollFocusedClipIntoView,
+    WatchClock: watchClock,
   },
   nothing(),
 );
