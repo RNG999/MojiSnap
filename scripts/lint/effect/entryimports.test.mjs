@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
-import { checkEntrypointApiImports } from "./entryapi.mjs";
+import { checkEntrypointImports } from "./entryimports.mjs";
 
 const ENTRY = "src/app/entrypoints/background/index.ts";
-const errorsOf = (rel, code) => checkEntrypointApiImports([parseModule(rel, code)]);
+const errorsOf = (rel, code) => checkEntrypointImports([parseModule(rel, code)]);
 
-describe("checkEntrypointApiImports", () => {
+describe("checkEntrypointImports", () => {
   it("lets an entrypoint import the handlers and nothing else of the api layer or a feature", () => {
     expect(
       errorsOf(ENTRY, 'import { backgroundHandlers } from "../../api/background/interpreter";'),

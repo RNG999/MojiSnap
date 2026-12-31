@@ -70,7 +70,7 @@ function replyCapture({
     if (clip.kind === "just") {
       yield* backgroundPerform({ kind: "AppendClip", ...clip.value });
     }
-    yield* backgroundPerform({ kind: "SendReply", jobId, response });
+    yield* backgroundPerform({ kind: "SendCaptureReply", jobId, response });
     return nothing();
   });
 }

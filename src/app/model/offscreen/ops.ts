@@ -22,8 +22,8 @@ export interface OcrRunRequest {
 
 export type OffscreenOp =
   | { readonly kind: "SendProgressToBg"; readonly message: OffscreenToBgMsg }
-  | { readonly kind: "ReadJobAborted"; readonly jobId: JobId }
-  | { readonly kind: "AbortJob"; readonly jobId: JobId }
+  | { readonly kind: "ReadJobCancelled"; readonly jobId: JobId }
+  | { readonly kind: "CancelJob"; readonly jobId: JobId }
   | {
       readonly kind: "CropImage";
       readonly jobId: JobId;
@@ -40,8 +40,8 @@ export type OffscreenOp =
 
 export interface OffscreenAnswers {
   readonly SendProgressToBg: undefined;
-  readonly ReadJobAborted: boolean;
-  readonly AbortJob: undefined;
+  readonly ReadJobCancelled: boolean;
+  readonly CancelJob: undefined;
   /** The cropped image stays with the handler; the answer is its thumbnail. */
   readonly CropImage: Result<Maybe<SafeImageDataUrl>, string>;
   readonly RecognizeText: Result<string, string>;

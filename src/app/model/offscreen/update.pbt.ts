@@ -6,6 +6,8 @@ import type { OcrRunRequest } from "./ops";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./state";
 import { updateOffscreen } from "./update";
 
+const MAX_CANCELLED_JOBS = 64;
+
 const arbJobId: fc.Arbitrary<JobId> = fc
   .constantFrom("job-1", "job-2", "job-3")
   .map((id) => asJobId(id));
@@ -48,6 +50,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
           const [nextModel, cmds] = updateOffscreen(model, msg);
 
           expect(new Set(nextModel.cancelledJobIds).size).toBe(nextModel.cancelledJobIds.length);
+          expect(nextModel.cancelledJobIds.length).toBeLessThanOrEqual(MAX_CANCELLED_JOBS);
 
           if (msg.kind === "ProgressEmitted") {
             if (

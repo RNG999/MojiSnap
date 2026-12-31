@@ -11,7 +11,7 @@ import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
-import { checkEntrypointApiImports } from "./effect/entryapi.mjs";
+import { checkEntrypointImports } from "./effect/entryimports.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
@@ -87,7 +87,7 @@ const errors = [
   ...checkReplayableGen(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),
   ...checkContentEntrypointBoundary(parsedFiles),
-  ...checkEntrypointApiImports(parsedFiles),
+  ...checkEntrypointImports(parsedFiles),
   ...checkWiringBoundary(parsedFiles),
   ...checkNoRawHtmlInjection(parsedFiles),
   ...checkUnusedEffects(parsedFiles),

@@ -36,7 +36,7 @@ const offscreenEnv: OffscreenEnv = {
   },
   reportProgress: (status, progress) =>
     offscreenProgram.dispatch({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
-  abortedJobs: new Set(),
+  cancelledJobs: new Set(),
   croppedImages: new Map(),
   pendingRunReplies: new Map(),
   pendingCopyReplies: new Map(),

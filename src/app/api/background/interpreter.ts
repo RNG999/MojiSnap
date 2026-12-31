@@ -1,14 +1,6 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
-import type { RuntimeMessaging } from "../../../shared/api";
-import {
-  err,
-  maybe,
-  ok,
-  type AsyncHandler,
-  type JobId,
-  type NeedsOf,
-  type Result,
-} from "../../../shared/model";
+import { settle, type RuntimeMessaging } from "../../../shared/api";
+import { maybe, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import type { BackgroundAnswers, BackgroundOp } from "../../model/background/ops";
 import type { BgToOffscreenMsg } from "../../model/messages";
 import { sendToOffscreen } from "../channels";
@@ -20,8 +12,8 @@ import { readActiveTab, sendToTab, type TabMessaging, type TabQuery } from "./ta
 type Reply = (response: OcrResultResponse) => void;
 type CopyReply = (response: { readonly ok: boolean }) => void;
 
-interface NeedsReplies {
-  readonly pendingReplies: Map<JobId, Reply>;
+interface NeedsCaptureReplies {
+  readonly pendingCaptureReplies: Map<JobId, Reply>;
 }
 
 interface NeedsCopyReplies {
@@ -54,8 +46,12 @@ interface NeedsOffscreenChannel {
   readonly chrome: RuntimeMessaging<BgToOffscreenMsg>;
 }
 
-export function registerReply({ pendingReplies }: NeedsReplies, jobId: JobId, reply: Reply): void {
-  pendingReplies.set(jobId, reply);
+export function registerCaptureReply(
+  { pendingCaptureReplies }: NeedsCaptureReplies,
+  jobId: JobId,
+  reply: Reply,
+): void {
+  pendingCaptureReplies.set(jobId, reply);
 }
 
 export function registerCopyReply(
@@ -64,14 +60,6 @@ export function registerCopyReply(
   reply: CopyReply,
 ): void {
   pendingCopyReplies.set(requestId, reply);
-}
-
-async function settle<T>(task: () => Promise<T>): Promise<Result<T, string>> {
-  try {
-    return ok(await task());
-  } catch (error: unknown) {
-    return err(error instanceof Error ? error.message : String(error));
-  }
 }
 
 export const backgroundHandlers = {
@@ -121,9 +109,9 @@ export const backgroundHandlers = {
     ),
   DeleteClip: ({ id }, env: ClipNeeds) => deleteClip(env, id).then(() => undefined),
   ClearClips: (_op, env: ClipNeeds) => clearClips(env).then(() => undefined),
-  SendReply: ({ jobId, response }, { pendingReplies }: NeedsReplies) => {
-    const reply = pendingReplies.get(jobId);
-    pendingReplies.delete(jobId);
+  SendCaptureReply: ({ jobId, response }, { pendingCaptureReplies }: NeedsCaptureReplies) => {
+    const reply = pendingCaptureReplies.get(jobId);
+    pendingCaptureReplies.delete(jobId);
     reply?.(response);
   },
   SendCopyReply: ({ requestId, ok: copied }, { pendingCopyReplies }: NeedsCopyReplies) => {

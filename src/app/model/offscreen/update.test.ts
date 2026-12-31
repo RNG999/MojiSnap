@@ -4,6 +4,8 @@ import type { OcrRunRequest } from "./ops";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
 import { updateOffscreen } from "./update";
 
+const MAX_CANCELLED_JOBS = 64;
+
 const rect = { x: 0, y: 0, width: 10, height: 10 };
 
 function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
@@ -126,7 +128,7 @@ describe("updateOffscreen transitions", () => {
     expect(m3.cancelledJobIds).toEqual([]);
 
     const [m4, running] = updateOffscreen(m3, { kind: "CancelReceived", jobId: j1 });
-    expect(running).toEqual([{ kind: "AbortJob", jobId: j1 }]);
+    expect(running).toEqual([{ kind: "CancelJob", jobId: j1 }]);
     expect(m4.cancelledJobIds).toEqual([j1]);
     expect(updateOffscreen(m4, { kind: "CancelReceived", jobId: j1 })).toEqual([m4, []]);
 
@@ -155,6 +157,15 @@ describe("updateOffscreen transitions", () => {
     const [m5] = updateOffscreen(m4, { kind: "JobFinished", jobId: j1 });
     expect(m5.active.kind).toBe("idle");
     expect(m5.cancelledJobIds).toEqual([]);
+  });
+
+  it("forgets the oldest cancel once more than the limit are kept for jobs that never came", () => {
+    const ids = Array.from({ length: MAX_CANCELLED_JOBS + 1 }, (_unused, i) => asJobId(`j${i}`));
+    const model = ids.reduce(
+      (acc, jobId) => updateOffscreen(acc, { kind: "CancelReceived", jobId })[0],
+      INITIAL_OFFSCREEN_MODEL,
+    );
+    expect(model.cancelledJobIds).toEqual(ids.slice(1));
   });
 
   it("hands warming and a clipboard write to their commands", () => {

@@ -15,6 +15,8 @@ import type { OcrRunRequest } from "./ops";
 import type { OffscreenModel } from "./state";
 
 const PROGRESS_THROTTLE_MS = 100;
+/** A cancel whose job never arrives is dropped once this many newer ones are kept. */
+const MAX_CANCELLED_JOBS = 64;
 
 function handleProgressEmitted(
   model: OffscreenModel,
@@ -121,9 +123,12 @@ export function updateOffscreen(
       if (model.cancelledJobIds.includes(jobId)) {
         return noCmd(model);
       }
-      const cancelled = { ...model, cancelledJobIds: [...model.cancelledJobIds, jobId] };
+      const cancelled = {
+        ...model,
+        cancelledJobIds: [...model.cancelledJobIds, jobId].slice(-MAX_CANCELLED_JOBS),
+      };
       return model.active.kind === "running" && model.active.jobId === jobId
-        ? withCmds(cancelled, [{ kind: "AbortJob", jobId }])
+        ? withCmds(cancelled, [{ kind: "CancelJob", jobId }])
         : noCmd(cancelled);
     },
 

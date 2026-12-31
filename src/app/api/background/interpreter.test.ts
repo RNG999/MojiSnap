@@ -52,7 +52,7 @@ function envWith(parts: {
     Date: { now: () => 0 },
     Math: { random: () => 0 },
     state: { clipWrites: Promise.resolve(), creatingOffscreen: nothing() },
-    pendingReplies: new Map(),
+    pendingCaptureReplies: new Map(),
     pendingCopyReplies: new Map(),
   };
 }
@@ -70,7 +70,7 @@ describe("background commands on the real handlers", () => {
     });
     const jobId = asJobId("job-order");
     const done = new Promise<void>((resolve) => {
-      env.pendingReplies.set(jobId, () => {
+      env.pendingCaptureReplies.set(jobId, () => {
         order.push("reply");
         resolve();
       });

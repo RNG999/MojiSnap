@@ -1,14 +1,7 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
-import type { RuntimeMessaging } from "../../../shared/api";
-import {
-  err,
-  ok,
-  type AsyncHandler,
-  type JobId,
-  type NeedsOf,
-  type Result,
-} from "../../../shared/model";
+import { settle, type RuntimeMessaging } from "../../../shared/api";
+import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import type { OffscreenToBgMsg } from "../../model/messages";
 import type { OffscreenAnswers, OffscreenOp } from "../../model/offscreen/ops";
 import { sendOffscreenToBg } from "../channels";
@@ -22,8 +15,8 @@ interface NeedsChannel {
   readonly chrome: RuntimeMessaging<OffscreenToBgMsg>;
 }
 
-interface NeedsAborts {
-  readonly abortedJobs: Set<JobId>;
+interface NeedsCancels {
+  readonly cancelledJobs: Set<JobId>;
 }
 
 interface NeedsImages {
@@ -58,21 +51,13 @@ export function registerCopyReply(
   pendingCopyReplies.set(requestId, reply);
 }
 
-async function settle<T>(task: () => Promise<T>): Promise<Result<T, string>> {
-  try {
-    return ok(await task());
-  } catch (error: unknown) {
-    return err(error instanceof Error ? error.message : String(error));
-  }
-}
-
 export const offscreenHandlers = {
   SendProgressToBg: ({ message }, { chrome }: NeedsChannel) => {
     void sendOffscreenToBg(chrome, message).catch(() => {});
   },
-  ReadJobAborted: ({ jobId }, { abortedJobs }: NeedsAborts) => abortedJobs.has(jobId),
-  AbortJob: ({ jobId }, { abortedJobs }: NeedsAborts) => {
-    abortedJobs.add(jobId);
+  ReadJobCancelled: ({ jobId }, { cancelledJobs }: NeedsCancels) => cancelledJobs.has(jobId),
+  CancelJob: ({ jobId }, { cancelledJobs }: NeedsCancels) => {
+    cancelledJobs.add(jobId);
   },
   CropImage: ({ jobId, dataUrl, rect, scale }, { croppedImages }: NeedsImages) =>
     settle(async () => {
@@ -82,17 +67,17 @@ export const offscreenHandlers = {
     }),
   RecognizeText: (
     { jobId, dir },
-    { croppedImages, abortedJobs, reportProgress }: NeedsImages & NeedsAborts & NeedsProgress,
+    { croppedImages, cancelledJobs, reportProgress }: NeedsImages & NeedsCancels & NeedsProgress,
   ) => {
     const canvas = croppedImages.get(jobId);
     return canvas === undefined
       ? err("切り出した画像がありません")
-      : settle(() => recognizeNdlOcr(canvas, dir, reportProgress, () => abortedJobs.has(jobId)));
+      : settle(() => recognizeNdlOcr(canvas, dir, reportProgress, () => cancelledJobs.has(jobId)));
   },
   CopyText: ({ text }) => copyInOffscreen(text),
-  ReleaseJob: ({ jobId }, { croppedImages, abortedJobs }: NeedsImages & NeedsAborts) => {
+  ReleaseJob: ({ jobId }, { croppedImages, cancelledJobs }: NeedsImages & NeedsCancels) => {
     croppedImages.delete(jobId);
-    abortedJobs.delete(jobId);
+    cancelledJobs.delete(jobId);
   },
   SendRunReply: ({ jobId, response }, { pendingRunReplies }: NeedsRunReplies) => {
     const reply = pendingRunReplies.get(jobId);

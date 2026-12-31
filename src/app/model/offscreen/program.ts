@@ -30,13 +30,13 @@ function recognizeRegion({
   dir,
   tabId,
 }: OcrRunRequest): OffscreenEffect<OcrResultResponse> {
-  const aborted = offscreenPerform({ kind: "ReadJobAborted", jobId });
+  const cancelled = offscreenPerform({ kind: "ReadJobCancelled", jobId });
   return Effect.gen(function* () {
-    if (yield* aborted) {
+    if (yield* cancelled) {
       return CANCELLED;
     }
     const cropped = yield* offscreenPerform({ kind: "CropImage", jobId, dataUrl, rect, scale });
-    if (yield* aborted) {
+    if (yield* cancelled) {
       return CANCELLED;
     }
     if (!cropped.ok) {
@@ -58,7 +58,7 @@ function recognizeRegion({
       });
     }
     const recognized = yield* offscreenPerform({ kind: "RecognizeText", jobId, dir });
-    if (yield* aborted) {
+    if (yield* cancelled) {
       return CANCELLED;
     }
     if (!recognized.ok) {

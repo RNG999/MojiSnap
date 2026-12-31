@@ -18,7 +18,7 @@ import {
 import {
   backgroundHandlers,
   registerCopyReply,
-  registerReply,
+  registerCaptureReply,
   type BackgroundEnv,
 } from "../../api/background/interpreter";
 import type { TabTarget } from "../../model/background/ops";
@@ -66,7 +66,7 @@ const bgEnv: BackgroundEnv = {
   Date: { now: () => Date.now() },
   Math: { random: () => Math.random() },
   state: { clipWrites: Promise.resolve(), creatingOffscreen: nothing() },
-  pendingReplies: new Map(),
+  pendingCaptureReplies: new Map(),
   pendingCopyReplies: new Map(),
 };
 const bgProgram = startProgram({
@@ -108,7 +108,7 @@ function handleCaptureMessage(
     return false;
   }
   const { jobId } = msg;
-  registerReply(bgEnv, jobId, sendResponse);
+  registerCaptureReply(bgEnv, jobId, sendResponse);
   bgProgram.dispatch({
     kind: "CaptureRequested",
     jobId,

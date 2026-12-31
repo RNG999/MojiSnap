@@ -40,6 +40,7 @@ files = [
   "src/features/ocr/api/ort/session.ts",
   "src/shared/api/chrome/storage.ts",
   "src/shared/api/clipboard/copy.ts",
+  "src/shared/api/promise/settle.ts",
 ]
 what = ["async"]
 reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・クリップボード・SHA-256 の計算・画像の読み込み）の完了を待つ"

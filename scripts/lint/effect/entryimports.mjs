@@ -12,7 +12,7 @@ const HANDLER_ONLY_DIRS = [APP_API_DIR, FEATURES_DIR];
  * An entrypoint reaches the app's api layer and the features only through the handlers it hands
  * to the program: calling them directly would skip update and the command programs.
  */
-export function checkEntrypointApiImports(parsedFiles) {
+export function checkEntrypointImports(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     if (!rel.startsWith(ENTRYPOINTS_DIR)) {

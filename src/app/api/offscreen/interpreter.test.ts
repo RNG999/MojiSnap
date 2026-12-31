@@ -14,7 +14,7 @@ function emptyEnv(): OffscreenEnv {
   return {
     chrome: { runtime: { id: "ext", sendMessage: async () => undefined } },
     reportProgress: () => {},
-    abortedJobs: new Set(),
+    cancelledJobs: new Set(),
     croppedImages: new Map(),
     pendingRunReplies: new Map(),
     pendingCopyReplies: new Map(),
@@ -24,16 +24,16 @@ function emptyEnv(): OffscreenEnv {
 const jobId = asJobId("job-1");
 
 describe("offscreen commands on the real handlers", () => {
-  it("sees a job as aborted from AbortJob until ReleaseJob", async () => {
+  it("sees a job as cancelled from CancelJob until ReleaseJob", async () => {
     const env = emptyEnv();
-    const aborted = () =>
-      interpretAsync(offscreenPerform({ kind: "ReadJobAborted", jobId }), offscreenHandlers, env);
+    const cancelled = () =>
+      interpretAsync(offscreenPerform({ kind: "ReadJobCancelled", jobId }), offscreenHandlers, env);
 
-    expect(await aborted()).toBe(false);
-    await interpretAsync(offscreenCmdProgram({ kind: "AbortJob", jobId }), offscreenHandlers, env);
-    expect(await aborted()).toBe(true);
+    expect(await cancelled()).toBe(false);
+    await interpretAsync(offscreenCmdProgram({ kind: "CancelJob", jobId }), offscreenHandlers, env);
+    expect(await cancelled()).toBe(true);
     await interpretAsync(offscreenPerform({ kind: "ReleaseJob", jobId }), offscreenHandlers, env);
-    expect(await aborted()).toBe(false);
+    expect(await cancelled()).toBe(false);
   });
 
   it("answers the registered run request once", async () => {

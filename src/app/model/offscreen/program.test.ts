@@ -16,9 +16,9 @@ import type { OffscreenCmd } from "./cmd";
 import type { OffscreenAnswers, OffscreenOp } from "./ops";
 import { offscreenCmdProgram } from "./program";
 
-type Scripted = Partial<Omit<OffscreenAnswers, "ReadJobAborted">> & {
-  /** One answer per ReadJobAborted, in order; false once they run out. */
-  readonly aborted?: readonly boolean[];
+type Scripted = Partial<Omit<OffscreenAnswers, "ReadJobCancelled">> & {
+  /** One answer per ReadJobCancelled, in order; false once they run out. */
+  readonly cancelled?: readonly boolean[];
 };
 
 /** Handlers that touch nothing: they record each op and answer from the script. */
@@ -27,7 +27,7 @@ function recording(
   ops: OffscreenOp[],
 ): AsyncHandler<OffscreenOp, OffscreenAnswers> {
   const answer =
-    <K extends Exclude<OffscreenOp["kind"], "ReadJobAborted">>(
+    <K extends Exclude<OffscreenOp["kind"], "ReadJobCancelled">>(
       kind: K,
       fallback: OffscreenAnswers[K],
     ) =>
@@ -37,9 +37,9 @@ function recording(
     };
   return {
     SendProgressToBg: answer("SendProgressToBg", undefined),
-    ReadJobAborted: () =>
-      script.aborted?.[ops.filter((op) => op.kind !== "ReadJobAborted").length] ?? false,
-    AbortJob: answer("AbortJob", undefined),
+    ReadJobCancelled: () =>
+      script.cancelled?.[ops.filter((op) => op.kind !== "ReadJobCancelled").length] ?? false,
+    CancelJob: answer("CancelJob", undefined),
     CropImage: answer("CropImage", ok(nothing())),
     RecognizeText: answer("RecognizeText", ok("認識テキスト")),
     CopyText: answer("CopyText", true),
@@ -135,19 +135,19 @@ describe("offscreenCmdProgram", () => {
     expect(recognize.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "timeout" } });
   });
 
-  it("replies cancelled as soon as the job is seen aborted, whatever the step answered", async () => {
+  it("replies cancelled as soon as the job is seen cancelled, whatever the step answered", async () => {
     const cancelled = { response: { kind: "cancelled" } };
 
-    const before = await run(runCmd(), { aborted: [true] });
+    const before = await run(runCmd(), { cancelled: [true] });
     expect(before.trace).toEqual(["ReleaseJob", "SendRunReply"]);
     expect(before.ops.at(-1)).toMatchObject(cancelled);
 
-    const afterCrop = await run(runCmd(), { aborted: [false, true] });
+    const afterCrop = await run(runCmd(), { cancelled: [false, true] });
     expect(afterCrop.trace).toEqual(["CropImage", "ReleaseJob", "SendRunReply"]);
     expect(afterCrop.ops.at(-1)).toMatchObject(cancelled);
 
     const afterRecognize = await run(runCmd(), {
-      aborted: [false, false, true],
+      cancelled: [false, false, true],
       RecognizeText: err("cancelled"),
     });
     expect(afterRecognize.trace).toEqual([
@@ -173,8 +173,8 @@ describe("offscreenCmdProgram", () => {
   });
 
   it("runs a command that is an operation as that operation, without a message", async () => {
-    const { trace, outcome } = await run({ kind: "AbortJob", jobId });
-    expect(trace).toEqual(["AbortJob"]);
+    const { trace, outcome } = await run({ kind: "CancelJob", jobId });
+    expect(trace).toEqual(["CancelJob"]);
     expect(outcome).toEqual(nothing());
   });
 });

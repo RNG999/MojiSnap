@@ -42,7 +42,7 @@ function recording(
     AppendClip: answer("AppendClip", undefined),
     DeleteClip: answer("DeleteClip", undefined),
     ClearClips: answer("ClearClips", undefined),
-    SendReply: answer("SendReply", undefined),
+    SendCaptureReply: answer("SendCaptureReply", undefined),
     SendCopyReply: answer("SendCopyReply", undefined),
   };
 }
@@ -95,12 +95,12 @@ describe("backgroundCmdProgram", () => {
       jobId,
       response: { kind: "cancelled" },
     } as const;
-    expect((await run({ ...reply, clip: nothing() })).trace).toEqual(["SendReply"]);
+    expect((await run({ ...reply, clip: nothing() })).trace).toEqual(["SendCaptureReply"]);
     const text = toNonEmptyText("認識テキスト");
     expect(text.kind).toBe("just");
     if (text.kind === "just") {
       const clip = just({ text: text.value, thumb: nothing() });
-      expect((await run({ ...reply, clip })).trace).toEqual(["AppendClip", "SendReply"]);
+      expect((await run({ ...reply, clip })).trace).toEqual(["AppendClip", "SendCaptureReply"]);
     }
   });
 

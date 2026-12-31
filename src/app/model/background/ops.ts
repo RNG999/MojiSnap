@@ -42,7 +42,11 @@ export type BackgroundOp =
     }
   | { readonly kind: "DeleteClip"; readonly id: ClipId }
   | { readonly kind: "ClearClips" }
-  | { readonly kind: "SendReply"; readonly jobId: JobId; readonly response: OcrResultResponse }
+  | {
+      readonly kind: "SendCaptureReply";
+      readonly jobId: JobId;
+      readonly response: OcrResultResponse;
+    }
   | { readonly kind: "SendCopyReply"; readonly requestId: string; readonly ok: boolean };
 
 export interface BackgroundAnswers {
@@ -60,7 +64,7 @@ export interface BackgroundAnswers {
   readonly AppendClip: undefined;
   readonly DeleteClip: undefined;
   readonly ClearClips: undefined;
-  readonly SendReply: undefined;
+  readonly SendCaptureReply: undefined;
   readonly SendCopyReply: undefined;
 }
 
