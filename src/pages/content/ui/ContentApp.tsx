@@ -30,38 +30,18 @@ interface ClipboardProps {
 }
 
 function Overlay({ scene, dispatch }: OverlayProps): ReactNode {
-  const shown = overlayWire.show(scene);
   return (
     <SelectionOverlay
-      dir={shown.dir}
-      clipCount={shown.clipCount}
-      panelOpen={shown.panelOpen}
-      dragging={shown.dragging}
-      guide={shown.guide}
-      rect={shown.rect}
-      viewportHeight={shown.viewportHeight}
+      shown={overlayWire.show(scene)}
       dispatch={relayDispatch(dispatch, (own) => overlayWire.send(scene, own))}
     />
   );
 }
 
 function Clipboard({ scene, dispatch }: ClipboardProps): ReactNode {
-  const shown = clipboardWire.show(scene);
   return (
     <ClipboardPanel
-      items={shown.items}
-      runningJobs={shown.runningJobs}
-      copySepId={shown.copySepId}
-      now={shown.now}
-      visible={shown.visible}
-      searchQuery={shown.searchQuery}
-      focusedId={shown.focusedId}
-      selectedIds={shown.selectedIds}
-      previewId={shown.previewId}
-      removingIds={shown.removingIds}
-      copiedId={shown.copiedId}
-      batchCopiedChars={shown.batchCopiedChars}
-      zoomedThumbnail={shown.zoomedThumbnail}
+      shown={clipboardWire.show(scene)}
       dispatch={relayDispatch(dispatch, (own) => clipboardWire.send(scene, own))}
     />
   );
@@ -76,11 +56,9 @@ function renderPanel({ model, dispatch }: ContentAppProps): ReactNode {
 }
 
 function renderToasts({ model, dispatch }: ContentAppProps): ReactNode {
-  const { items, hidden } = toastWire.show(model);
   return (
     <ToastStack
-      items={items}
-      hidden={hidden}
+      shown={toastWire.show(model)}
       dispatch={relayDispatch(dispatch, (own) => toastWire.send(model, own))}
     />
   );

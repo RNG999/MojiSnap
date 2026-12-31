@@ -31,7 +31,8 @@ export interface SelectionOverlayProps {
   readonly viewportHeight: number;
 }
 
-interface Wired extends SelectionOverlayProps {
+interface Wired {
+  readonly shown: SelectionOverlayProps;
   readonly dispatch: Dispatch<OverlayMsg>;
 }
 
@@ -142,16 +143,8 @@ function SelectionBox({
   );
 }
 
-export function SelectionOverlay({
-  dir,
-  clipCount,
-  panelOpen,
-  dragging,
-  guide,
-  rect,
-  viewportHeight,
-  dispatch,
-}: Wired) {
+export function SelectionOverlay({ shown, dispatch }: Wired) {
+  const { dir, clipCount, panelOpen, dragging, guide, rect, viewportHeight } = shown;
   const activeIdx = Math.max(
     0,
     DIR_MODES.findIndex((m) => m.id === dir),

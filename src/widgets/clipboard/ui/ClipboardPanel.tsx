@@ -40,7 +40,8 @@ export interface ClipboardPanelProps {
   readonly zoomedThumbnail: Maybe<string>;
 }
 
-interface Wired extends ClipboardPanelProps {
+interface Wired {
+  readonly shown: ClipboardPanelProps;
   readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
@@ -101,22 +102,22 @@ function getPanelClass(visible: boolean, hasPreview: boolean): string {
     .join(" ");
 }
 
-export function ClipboardPanel({
-  items,
-  runningJobs,
-  copySepId,
-  now,
-  visible,
-  searchQuery,
-  focusedId,
-  selectedIds,
-  previewId,
-  removingIds,
-  copiedId,
-  batchCopiedChars,
-  zoomedThumbnail,
-  dispatch,
-}: Wired) {
+export function ClipboardPanel({ shown, dispatch }: Wired) {
+  const {
+    items,
+    runningJobs,
+    copySepId,
+    now,
+    visible,
+    searchQuery,
+    focusedId,
+    selectedIds,
+    previewId,
+    removingIds,
+    copiedId,
+    batchCopiedChars,
+    zoomedThumbnail,
+  } = shown;
   const {
     orderedItems,
     activeSelectedIds,
