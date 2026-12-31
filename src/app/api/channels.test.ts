@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { asJobId, just, nothing } from "../../shared/model";
-import { sendOffscreenToBg, sendToBackground, sendToOffscreen } from "./channels";
+import { sendOffscreenToBackground, sendToBackground, sendToOffscreen } from "./channels";
 
 describe("typed session channels", () => {
-  it("forwards ContentToBg, BgToOffscreen, and OffscreenToBg messages through chrome.runtime.sendMessage", async () => {
+  it("forwards ContentToBackground, BackgroundToOffscreen, and OffscreenToBackground messages through chrome.runtime.sendMessage", async () => {
     const sendMessage = vi.fn().mockResolvedValue({ ok: true });
     const chrome = { runtime: { id: "ext", sendMessage } };
 
@@ -14,7 +14,7 @@ describe("typed session channels", () => {
       sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:warm" }),
     ).resolves.toEqual(just({ ok: true }));
     await expect(
-      sendOffscreenToBg(chrome, {
+      sendOffscreenToBackground(chrome, {
         target: "background",
         kind: "ocr:progress",
         jobId: asJobId("j1"),

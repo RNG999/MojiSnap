@@ -45,7 +45,7 @@ function recognizeRegion({
     const thumb = cropped.value;
     if (thumb.kind === "just") {
       yield* offscreenPerform({
-        kind: "SendProgressToBg",
+        kind: "SendProgressToBackground",
         message: {
           target: "background",
           kind: "ocr:progress",

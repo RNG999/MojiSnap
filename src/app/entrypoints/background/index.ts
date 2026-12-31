@@ -24,23 +24,24 @@ import { backgroundCmdProgram } from "../../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
 import {
-  parseContentToBgMsg,
-  parseOffscreenToBgMsg,
-  type BgToContentMsg,
-  type BgToOffscreenMsg,
-  type ContentToBgMsg,
-  type ContentToBgResponses,
-  type OffscreenToBgMsg,
-  type OffscreenToBgResponses,
+  parseContentToBackgroundMsg,
+  parseOffscreenToBackgroundMsg,
+  type BackgroundToContentMsg,
+  type BackgroundToOffscreenMsg,
+  type ContentToBackgroundMsg,
+  type ContentToBackgroundResponses,
+  type OffscreenToBackgroundMsg,
+  type OffscreenToBackgroundResponses,
 } from "../../../entities/messaging";
 
-const bgEnv: BackgroundEnv = {
+const backgroundEnv: BackgroundEnv = {
   chrome: {
     runtime: {
       get id() {
         return chrome.runtime.id;
       },
-      sendMessage: (message) => chrome.runtime.sendMessage<BgToOffscreenMsg, unknown>(message),
+      sendMessage: (message) =>
+        chrome.runtime.sendMessage<BackgroundToOffscreenMsg, unknown>(message),
       getURL: (path) => chrome.runtime.getURL(path),
       getContexts: (filter) => chrome.runtime.getContexts(filter),
     },
@@ -55,7 +56,7 @@ const bgEnv: BackgroundEnv = {
       captureVisibleTab: (windowId, options) => chrome.tabs.captureVisibleTab(windowId, options),
       query: (queryInfo) => chrome.tabs.query(queryInfo),
       sendMessage: (tabId, message) =>
-        chrome.tabs.sendMessage<BgToContentMsg, unknown>(tabId, message),
+        chrome.tabs.sendMessage<BackgroundToContentMsg, unknown>(tabId, message),
     },
     scripting: { executeScript: (injection) => chrome.scripting.executeScript(injection) },
     offscreen: { createDocument: (parameters) => chrome.offscreen.createDocument(parameters) },
@@ -67,10 +68,10 @@ const bgEnv: BackgroundEnv = {
   pendingCaptureReplies: new Map(),
   pendingCopyReplies: new Map(),
 };
-const bgProgram = startProgram({
+const backgroundProgram = startProgram({
   init: [INITIAL_BACKGROUND_MODEL, []],
   update: updateBackground,
-  run: runCmdPrograms(backgroundCmdProgram, backgroundHandlers, bgEnv),
+  run: runCmdPrograms(backgroundCmdProgram, backgroundHandlers, backgroundEnv),
 });
 
 void chrome.storage.session
@@ -85,26 +86,32 @@ function toTabTarget(tab: Maybe<chrome.tabs.Tab>): Maybe<TabTarget> {
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  bgProgram.dispatch({ kind: "OcrToggleRequested", tab: toTabTarget(just(tab)) });
+  backgroundProgram.dispatch({ kind: "OcrToggleRequested", tab: toTabTarget(just(tab)) });
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "start_ocr") {
-    bgProgram.dispatch({ kind: "OcrToggleRequested", tab: toTabTarget(fromUndefined(tab)) });
+    backgroundProgram.dispatch({
+      kind: "OcrToggleRequested",
+      tab: toTabTarget(fromUndefined(tab)),
+    });
   } else if (command === "open_clipboard") {
-    bgProgram.dispatch({ kind: "ClipboardToggleRequested", tab: toTabTarget(fromUndefined(tab)) });
+    backgroundProgram.dispatch({
+      kind: "ClipboardToggleRequested",
+      tab: toTabTarget(fromUndefined(tab)),
+    });
   }
 });
 
 function handleProgressMessage(
-  msg: OffscreenToBgMsg,
+  msg: OffscreenToBackgroundMsg,
   sender: chrome.runtime.MessageSender,
-  sendResponse: (response: OffscreenToBgResponses["ocr:progress"]) => void,
+  sendResponse: (response: OffscreenToBackgroundResponses["ocr:progress"]) => void,
 ): boolean {
   if (!isOffscreenSender(sender)) {
     return false;
   }
-  bgProgram.dispatch({
+  backgroundProgram.dispatch({
     kind: "ProgressReported",
     jobId: msg.jobId,
     tabId: just(msg.tabId),
@@ -117,17 +124,17 @@ function handleProgressMessage(
 }
 
 function activeJobCount(): number {
-  return Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
+  return Object.values(backgroundProgram.getState().jobs).filter((j) => !j.cancelled).length;
 }
 
 function handleContentMessage(
-  msg: ContentToBgMsg,
+  msg: ContentToBackgroundMsg,
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: unknown) => void,
 ): boolean {
-  const requestId = createId(bgEnv);
+  const requestId = createId(backgroundEnv);
   const tell = (): void => {
-    bgProgram.dispatch({
+    backgroundProgram.dispatch({
       kind: "Content",
       msg,
       from: { tabId: fromUndefined(sender.tab?.id), windowId: fromUndefined(sender.tab?.windowId) },
@@ -139,37 +146,41 @@ function handleContentMessage(
     reply({ ok: true });
     return false;
   };
-  return matchKindWithReply<ContentToBgMsg, ContentToBgResponses, boolean>(msg, sendResponse, {
-    "ocr:warm": (_warm, reply) => tellAndConfirm(reply),
-    "clips:delete": (_delete, reply) => tellAndConfirm(reply),
-    "clips:clear": (_clear, reply) => tellAndConfirm(reply),
-    "clipboard:write": (_write, reply) => {
-      registerCopyReply(bgEnv, requestId, reply);
-      tell();
-      return true;
+  return matchKindWithReply<ContentToBackgroundMsg, ContentToBackgroundResponses, boolean>(
+    msg,
+    sendResponse,
+    {
+      "ocr:warm": (_warm, reply) => tellAndConfirm(reply),
+      "clips:delete": (_delete, reply) => tellAndConfirm(reply),
+      "clips:clear": (_clear, reply) => tellAndConfirm(reply),
+      "clipboard:write": (_write, reply) => {
+        registerCopyReply(backgroundEnv, requestId, reply);
+        tell();
+        return true;
+      },
+      "ocr:cancel": (_cancel, reply) => {
+        const before = activeJobCount();
+        tell();
+        reply({ ok: true, cancelledCount: Math.max(0, before - activeJobCount()) });
+        return false;
+      },
+      "ocr:capture": ({ jobId }, reply) => {
+        registerCaptureReply(backgroundEnv, jobId, reply);
+        tell();
+        return true;
+      },
     },
-    "ocr:cancel": (_cancel, reply) => {
-      const before = activeJobCount();
-      tell();
-      reply({ ok: true, cancelledCount: Math.max(0, before - activeJobCount()) });
-      return false;
-    },
-    "ocr:capture": ({ jobId }, reply) => {
-      registerCaptureReply(bgEnv, jobId, reply);
-      tell();
-      return true;
-    },
-  });
+  );
 }
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender)) {
     return false;
   }
-  return matchKind(parseOffscreenToBgMsg(raw), {
+  return matchKind(parseOffscreenToBackgroundMsg(raw), {
     just: ({ value }) => handleProgressMessage(value, sender, sendResponse),
     nothing: () =>
-      matchKind(parseContentToBgMsg(raw), {
+      matchKind(parseContentToBackgroundMsg(raw), {
         just: ({ value }) => handleContentMessage(value, sender, sendResponse),
         nothing: () => false,
       }),

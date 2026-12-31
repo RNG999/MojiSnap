@@ -8,10 +8,10 @@ import {
   type OffscreenEnv,
 } from "../../api/offscreen/interpreter";
 import {
-  parseBgToOffscreenMsg,
-  type BgToOffscreenMsg,
-  type BgToOffscreenResponses,
-  type OffscreenToBgMsg,
+  parseBackgroundToOffscreenMsg,
+  type BackgroundToOffscreenMsg,
+  type BackgroundToOffscreenResponses,
+  type OffscreenToBackgroundMsg,
 } from "../../../entities/messaging";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
@@ -31,7 +31,8 @@ const offscreenEnv: OffscreenEnv = {
       get id() {
         return chrome.runtime.id;
       },
-      sendMessage: (message) => chrome.runtime.sendMessage<OffscreenToBgMsg, unknown>(message),
+      sendMessage: (message) =>
+        chrome.runtime.sendMessage<OffscreenToBackgroundMsg, unknown>(message),
     },
   },
   reportProgress: (status, progress) =>
@@ -56,8 +57,8 @@ function handleRunMessage(
     scale,
     dir,
     tabId,
-  }: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>,
-  sendResponse: (response: BgToOffscreenResponses["ocr:run"]) => void,
+  }: Extract<BackgroundToOffscreenMsg, { readonly kind: "ocr:run" }>,
+  sendResponse: (response: BackgroundToOffscreenResponses["ocr:run"]) => void,
 ): boolean {
   if (
     !dataUrl.startsWith("data:image/png;base64,") ||
@@ -78,33 +79,40 @@ function handleRunMessage(
   return true;
 }
 
-function handleMessage(msg: BgToOffscreenMsg, sendResponse: (response: unknown) => void): boolean {
-  return matchKindWithReply<BgToOffscreenMsg, BgToOffscreenResponses, boolean>(msg, sendResponse, {
-    "ocr:cancel": ({ jobId }, reply) => {
-      offscreenProgram.dispatch({ kind: "CancelReceived", jobId });
-      reply({ ok: true });
-      return false;
+function handleMessage(
+  msg: BackgroundToOffscreenMsg,
+  sendResponse: (response: unknown) => void,
+): boolean {
+  return matchKindWithReply<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, boolean>(
+    msg,
+    sendResponse,
+    {
+      "ocr:cancel": ({ jobId }, reply) => {
+        offscreenProgram.dispatch({ kind: "CancelReceived", jobId });
+        reply({ ok: true });
+        return false;
+      },
+      "ocr:warm": (_warm, reply) => {
+        offscreenProgram.dispatch({ kind: "WarmRequested" });
+        reply({ ok: true });
+        return false;
+      },
+      "clipboard:write": ({ text }, reply) => {
+        const requestId = createId(idSource);
+        registerCopyReply(offscreenEnv, requestId, reply);
+        offscreenProgram.dispatch({ kind: "ClipboardWriteRequested", requestId, text });
+        return true;
+      },
+      "ocr:run": (run, reply) => handleRunMessage(run, reply),
     },
-    "ocr:warm": (_warm, reply) => {
-      offscreenProgram.dispatch({ kind: "WarmRequested" });
-      reply({ ok: true });
-      return false;
-    },
-    "clipboard:write": ({ text }, reply) => {
-      const requestId = createId(idSource);
-      registerCopyReply(offscreenEnv, requestId, reply);
-      offscreenProgram.dispatch({ kind: "ClipboardWriteRequested", requestId, text });
-      return true;
-    },
-    "ocr:run": (run, reply) => handleRunMessage(run, reply),
-  });
+  );
 }
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender)) {
     return false;
   }
-  return matchKind(parseBgToOffscreenMsg(raw), {
+  return matchKind(parseBackgroundToOffscreenMsg(raw), {
     just: ({ value }) => handleMessage(value, sendResponse),
     nothing: () => false,
   });

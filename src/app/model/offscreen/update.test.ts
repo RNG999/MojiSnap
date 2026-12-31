@@ -51,7 +51,7 @@ describe("updateOffscreen transitions", () => {
     });
     expect(c2).toEqual([
       {
-        kind: "SendProgressToBg",
+        kind: "SendProgressToBackground",
         message: {
           target: "background",
           kind: "ocr:progress",

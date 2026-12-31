@@ -1,4 +1,4 @@
-import type { BgToContentMsg } from "../../../entities/messaging";
+import type { BackgroundToContentMsg } from "../../../entities/messaging";
 import { matchKind, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { handleOcrCaptured, handleOcrProgress } from "./ocr";
@@ -7,7 +7,7 @@ import type { ContentModel } from "./state";
 
 export function updateFromBackground(
   model: ContentModel,
-  own: BgToContentMsg,
+  own: BackgroundToContentMsg,
 ): Transition<ContentModel, ContentCmd> {
   return matchKind(own, {
     "ocr:toggle": () => toggleOverlay(model),

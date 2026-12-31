@@ -36,7 +36,7 @@ function recording(
       return script[kind] ?? fallback;
     };
   return {
-    SendProgressToBg: answer("SendProgressToBg", undefined),
+    SendProgressToBackground: answer("SendProgressToBackground", undefined),
     ReadJobCancelled: () =>
       script.cancelled?.[ops.filter((op) => op.kind !== "ReadJobCancelled").length] ?? false,
     CancelJob: answer("CancelJob", undefined),
@@ -100,7 +100,7 @@ describe("offscreenCmdProgram", () => {
     expect(thumb.kind).toBe("just");
     const { ops } = await run(runCmd(), { CropImage: ok(thumb), CopyText: false });
     expect(ops[1]).toEqual({
-      kind: "SendProgressToBg",
+      kind: "SendProgressToBackground",
       message: {
         target: "background",
         kind: "ocr:progress",

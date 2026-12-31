@@ -1,15 +1,15 @@
 import { fromUndefined, just, nothing, type Maybe } from "../../../shared/model";
 import type { TabTarget } from "../../model/background/ops";
 import {
-  parseBgToContentResponse,
-  type BgToContentMsg,
-  type BgToContentResponses,
+  parseBackgroundToContentResponse,
+  type BackgroundToContentMsg,
+  type BackgroundToContentResponses,
 } from "../../../entities/messaging";
 
 export interface TabMessaging {
   readonly chrome: {
     readonly tabs: {
-      readonly sendMessage: (tabId: number, message: BgToContentMsg) => Promise<unknown>;
+      readonly sendMessage: (tabId: number, message: BackgroundToContentMsg) => Promise<unknown>;
     };
   };
 }
@@ -25,13 +25,13 @@ export interface TabQuery {
   };
 }
 
-export async function sendToTab<K extends BgToContentMsg["kind"]>(
+export async function sendToTab<K extends BackgroundToContentMsg["kind"]>(
   { chrome }: TabMessaging,
   tabId: number,
-  msg: Extract<BgToContentMsg, { readonly kind: K }>,
-): Promise<Maybe<BgToContentResponses[K]>> {
+  msg: Extract<BackgroundToContentMsg, { readonly kind: K }>,
+): Promise<Maybe<BackgroundToContentResponses[K]>> {
   const raw = await chrome.tabs.sendMessage(tabId, msg);
-  return parseBgToContentResponse(msg.kind, raw);
+  return parseBackgroundToContentResponse(msg.kind, raw);
 }
 
 export async function readActiveTab({ chrome }: TabQuery): Promise<Maybe<TabTarget>> {

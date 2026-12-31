@@ -2,9 +2,9 @@ import type { OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
-import type { OffscreenToBgMsg } from "../../../entities/messaging";
+import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
 import type { OffscreenAnswers, OffscreenOp } from "../../model/offscreen/ops";
-import { sendOffscreenToBg } from "../channels";
+import { sendOffscreenToBackground } from "../channels";
 import { createThumbnailDataUrl, cropImage } from "./canvas";
 import { copyInOffscreen } from "./clipboard";
 
@@ -12,7 +12,7 @@ type RunReply = (response: OcrResultResponse) => void;
 type CopyReply = (response: { readonly ok: boolean }) => void;
 
 interface NeedsChannel {
-  readonly chrome: RuntimeMessaging<OffscreenToBgMsg>;
+  readonly chrome: RuntimeMessaging<OffscreenToBackgroundMsg>;
 }
 
 interface NeedsCancels {
@@ -52,8 +52,8 @@ export function registerCopyReply(
 }
 
 export const offscreenHandlers = {
-  SendProgressToBg: ({ message }, { chrome }: NeedsChannel) => {
-    void sendOffscreenToBg(chrome, message).catch(() => {});
+  SendProgressToBackground: ({ message }, { chrome }: NeedsChannel) => {
+    void sendOffscreenToBackground(chrome, message).catch(() => {});
   },
   ReadJobCancelled: ({ jobId }, { cancelledJobs }: NeedsCancels) => cancelledJobs.has(jobId),
   CancelJob: ({ jobId }, { cancelledJobs }: NeedsCancels) => {

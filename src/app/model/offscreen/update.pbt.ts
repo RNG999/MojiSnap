@@ -64,7 +64,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
             expect(nextModel.cancelledJobIds).not.toContain(msg.jobId);
           }
           for (const cmd of cmds) {
-            if (cmd.kind === "SendProgressToBg") {
+            if (cmd.kind === "SendProgressToBackground") {
               expect(cmd.message.progress).toBeGreaterThanOrEqual(0);
               expect(cmd.message.progress).toBeLessThanOrEqual(1);
             }

@@ -21,10 +21,10 @@ import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../../pages/content
 import { keydownToMsg } from "../../../pages/content";
 import { updateContent } from "../../../pages/content";
 import {
-  parseBgToContentMsg,
-  type BgToContentMsg,
-  type BgToContentResponses,
-  type ContentToBgMsg,
+  parseBackgroundToContentMsg,
+  type BackgroundToContentMsg,
+  type BackgroundToContentResponses,
+  type ContentToBackgroundMsg,
 } from "../../../entities/messaging";
 import { ContentApp } from "../../../pages/content";
 
@@ -34,8 +34,8 @@ const platform = {
       get id() {
         return chrome.runtime.id;
       },
-      sendMessage: (message: ContentToBgMsg) =>
-        chrome.runtime.sendMessage<ContentToBgMsg, unknown>(message),
+      sendMessage: (message: ContentToBackgroundMsg) =>
+        chrome.runtime.sendMessage<ContentToBackgroundMsg, unknown>(message),
     },
     storage: {
       local: {
@@ -79,27 +79,31 @@ declare global {
 
 function handleRuntimeMessage(
   program: RunningProgram<ContentModel, ContentMsg>,
-  msg: BgToContentMsg,
+  msg: BackgroundToContentMsg,
   sendResponse: (response: unknown) => void,
 ): void {
   program.dispatch({ kind: "Background", msg });
-  matchKindWithReply<BgToContentMsg, BgToContentResponses, void>(msg, sendResponse, {
-    "ocr:toggle": (_toggle, reply) => {
-      reply({ ok: true, open: program.getState().panel.kind === "overlay" });
+  matchKindWithReply<BackgroundToContentMsg, BackgroundToContentResponses, void>(
+    msg,
+    sendResponse,
+    {
+      "ocr:toggle": (_toggle, reply) => {
+        reply({ ok: true, open: program.getState().panel.kind === "overlay" });
+      },
+      "ocr:close": (_close, reply) => {
+        reply({ ok: true });
+      },
+      "clipboard:toggle": (_toggle, reply) => {
+        reply({ ok: true });
+      },
+      "ocr:captured": (_captured, reply) => {
+        reply({ ok: true });
+      },
+      "ocr:progress": (_progress, reply) => {
+        reply({ ok: true });
+      },
     },
-    "ocr:close": (_close, reply) => {
-      reply({ ok: true });
-    },
-    "clipboard:toggle": (_toggle, reply) => {
-      reply({ ok: true });
-    },
-    "ocr:captured": (_captured, reply) => {
-      reply({ ok: true });
-    },
-    "ocr:progress": (_progress, reply) => {
-      reply({ ok: true });
-    },
-  });
+  );
 }
 
 function bindSubscriptions(
@@ -110,7 +114,7 @@ function bindSubscriptions(
     if (!isOwnExtensionSender(sender)) {
       return false;
     }
-    matchKind(parseBgToContentMsg(raw), {
+    matchKind(parseBackgroundToContentMsg(raw), {
       just: ({ value }) => handleRuntimeMessage(program, value, sendResponse),
       nothing: () => sendResponse({ ok: true }),
     });

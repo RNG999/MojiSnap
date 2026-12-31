@@ -13,7 +13,7 @@ import {
 } from "../../../shared/api";
 import { asJobId, err, maybe, ok, type AsyncHandler, type NeedsOf } from "../../../shared/model";
 import type { ContentAnswers, ContentOp } from "../../../pages/content";
-import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import { sendToBackground } from "../channels";
 
 interface Timers {
@@ -36,7 +36,7 @@ interface MotionPreference {
 }
 
 function copyViaBackground(
-  chrome: RuntimeMessaging<ContentToBgMsg>,
+  chrome: RuntimeMessaging<ContentToBackgroundMsg>,
   text: string,
 ): Promise<boolean> {
   return sendToBackground(chrome, { kind: "clipboard:write", text }).then((response) =>
@@ -109,7 +109,10 @@ export const contentHandlers = {
   WriteLocalStorage: ({ items }, { chrome }: NeedsChrome<StorageAreas>) => {
     safeStorageLocalSet(chrome, items);
   },
-  SendRuntimeMessage: ({ message }, { chrome }: NeedsChrome<RuntimeMessaging<ContentToBgMsg>>) => {
+  SendRuntimeMessage: (
+    { message },
+    { chrome }: NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,
+  ) => {
     safeSendRuntimeMessage(chrome, message);
   },
   WaitForFrame: ({ withinMs }, { window }: NeedsWindow<Timers>) =>
@@ -126,7 +129,10 @@ export const contentHandlers = {
     height: window.innerHeight,
   }),
   ReadNow: (_op, { Date }: Clock) => Date.now(),
-  RequestCapture: ({ request }, { chrome }: NeedsChrome<RuntimeMessaging<ContentToBgMsg>>) =>
+  RequestCapture: (
+    { request },
+    { chrome }: NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,
+  ) =>
     sendToBackground(chrome, request).then(
       (response) => ok(response),
       (error: unknown) =>
@@ -135,8 +141,10 @@ export const contentHandlers = {
           contextInvalidated: isContextInvalidatedError(error),
         }),
     ),
-  CopyText: ({ text }, page: ClipboardPage & NeedsChrome<RuntimeMessaging<ContentToBgMsg>>) =>
-    copyText(page, text, (fallbackText) => copyViaBackground(page.chrome, fallbackText)),
+  CopyText: (
+    { text },
+    page: ClipboardPage & NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,
+  ) => copyText(page, text, (fallbackText) => copyViaBackground(page.chrome, fallbackText)),
   Sleep: ({ ms, scope }, { window, sleeps }: NeedsWindow<Timers> & NeedsSleeps) =>
     new Promise<"elapsed" | "cancelled">((resolve) => {
       const pending: PendingSleep = {

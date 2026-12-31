@@ -1,4 +1,4 @@
-import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
@@ -196,7 +196,7 @@ function handleCaptureFailed(
 
 function updateFromContent(
   model: BackgroundModel,
-  own: ContentToBgMsg,
+  own: ContentToBackgroundMsg,
   from: ContentSender,
   requestId: string,
 ): Transition<BackgroundModel, BackgroundCmd> {

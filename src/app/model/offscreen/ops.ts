@@ -9,7 +9,7 @@ import {
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
-import type { OffscreenToBgMsg } from "../../../entities/messaging";
+import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
 
 export interface OcrRunRequest {
   readonly jobId: JobId;
@@ -21,7 +21,7 @@ export interface OcrRunRequest {
 }
 
 export type OffscreenOp =
-  | { readonly kind: "SendProgressToBg"; readonly message: OffscreenToBgMsg }
+  | { readonly kind: "SendProgressToBackground"; readonly message: OffscreenToBackgroundMsg }
   | { readonly kind: "ReadJobCancelled"; readonly jobId: JobId }
   | { readonly kind: "CancelJob"; readonly jobId: JobId }
   | {
@@ -39,7 +39,7 @@ export type OffscreenOp =
   | { readonly kind: "SendCopyReply"; readonly requestId: string; readonly ok: boolean };
 
 export interface OffscreenAnswers {
-  readonly SendProgressToBg: undefined;
+  readonly SendProgressToBackground: undefined;
   readonly ReadJobCancelled: boolean;
   readonly CancelJob: undefined;
   /** The cropped image stays with the handler; the answer is its thumbnail. */

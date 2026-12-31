@@ -26,7 +26,7 @@ import {
 } from "../../../shared/model";
 
 /** Content -> Background 間のローカルセッション型 */
-export type ContentToBgMsg =
+export type ContentToBackgroundMsg =
   | { readonly kind: "ocr:warm" }
   | { readonly kind: "ocr:cancel"; readonly jobId: JobId }
   | {
@@ -40,7 +40,7 @@ export type ContentToBgMsg =
   | { readonly kind: "clips:delete"; readonly id: ClipId }
   | { readonly kind: "clips:clear" };
 
-export interface ContentToBgResponses {
+export interface ContentToBackgroundResponses {
   readonly "ocr:warm": { readonly ok: boolean };
   readonly "ocr:cancel": { readonly ok: boolean; readonly cancelledCount: number };
   readonly "ocr:capture": OcrResultResponse;
@@ -50,7 +50,7 @@ export interface ContentToBgResponses {
 }
 
 /** Background -> Content 間のローカルセッション型 */
-export type BgToContentMsg =
+export type BackgroundToContentMsg =
   | { readonly kind: "ocr:toggle" }
   | { readonly kind: "ocr:close" }
   | { readonly kind: "clipboard:toggle" }
@@ -62,7 +62,7 @@ export type BgToContentMsg =
       readonly progress: number;
     };
 
-export interface BgToContentResponses {
+export interface BackgroundToContentResponses {
   readonly "ocr:toggle": { readonly ok: boolean; readonly open: boolean };
   readonly "ocr:close": { readonly ok: boolean };
   readonly "clipboard:toggle": { readonly ok: boolean };
@@ -71,7 +71,7 @@ export interface BgToContentResponses {
 }
 
 /** Background -> Offscreen 間のローカルセッション型（target: "offscreen" 必須） */
-export type BgToOffscreenMsg =
+export type BackgroundToOffscreenMsg =
   | { readonly target: "offscreen"; readonly kind: "ocr:warm" }
   | { readonly target: "offscreen"; readonly kind: "ocr:cancel"; readonly jobId: JobId }
   | {
@@ -86,7 +86,7 @@ export type BgToOffscreenMsg =
     }
   | { readonly target: "offscreen"; readonly kind: "clipboard:write"; readonly text: string };
 
-export interface BgToOffscreenResponses {
+export interface BackgroundToOffscreenResponses {
   readonly "ocr:warm": { readonly ok: boolean };
   readonly "ocr:cancel": { readonly ok: boolean };
   readonly "ocr:run": OcrResultResponse;
@@ -94,7 +94,7 @@ export interface BgToOffscreenResponses {
 }
 
 /** Offscreen -> Background 間のローカルセッション型（target: "background" 必須） */
-export type OffscreenToBgMsg = {
+export type OffscreenToBackgroundMsg = {
   readonly target: "background";
   readonly kind: "ocr:progress";
   readonly jobId: JobId;
@@ -104,7 +104,7 @@ export type OffscreenToBgMsg = {
   readonly thumb: Maybe<SafeImageDataUrl>;
 };
 
-export interface OffscreenToBgResponses {
+export interface OffscreenToBackgroundResponses {
   readonly "ocr:progress": { readonly ok: boolean };
 }
 
@@ -113,7 +113,7 @@ export interface OffscreenToBgResponses {
  * below before acting on it. A message meant for another page, or from another build, is nothing().
  */
 
-const CONTENT_TO_BG_GUARDS: KindGuards<ContentToBgMsg> = {
+const CONTENT_TO_BG_GUARDS: KindGuards<ContentToBackgroundMsg> = {
   "ocr:warm": {},
   "ocr:cancel": { jobId: isJobId },
   "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
@@ -122,7 +122,7 @@ const CONTENT_TO_BG_GUARDS: KindGuards<ContentToBgMsg> = {
   "clips:clear": {},
 };
 
-const BG_TO_CONTENT_GUARDS: KindGuards<BgToContentMsg> = {
+const BG_TO_CONTENT_GUARDS: KindGuards<BackgroundToContentMsg> = {
   "ocr:toggle": {},
   "ocr:close": {},
   "clipboard:toggle": {},
@@ -132,7 +132,7 @@ const BG_TO_CONTENT_GUARDS: KindGuards<BgToContentMsg> = {
 
 const toOffscreen = isLiteral("offscreen");
 
-const BG_TO_OFFSCREEN_GUARDS: KindGuards<BgToOffscreenMsg> = {
+const BG_TO_OFFSCREEN_GUARDS: KindGuards<BackgroundToOffscreenMsg> = {
   "ocr:warm": { target: toOffscreen },
   "ocr:cancel": { target: toOffscreen, jobId: isJobId },
   "ocr:run": {
@@ -147,7 +147,7 @@ const BG_TO_OFFSCREEN_GUARDS: KindGuards<BgToOffscreenMsg> = {
   "clipboard:write": { target: toOffscreen, text: isString },
 };
 
-const OFFSCREEN_TO_BG_GUARDS: KindGuards<OffscreenToBgMsg> = {
+const OFFSCREEN_TO_BG_GUARDS: KindGuards<OffscreenToBackgroundMsg> = {
   "ocr:progress": {
     target: isLiteral("background"),
     jobId: isJobId,
@@ -158,19 +158,19 @@ const OFFSCREEN_TO_BG_GUARDS: KindGuards<OffscreenToBgMsg> = {
   },
 };
 
-export function parseContentToBgMsg(raw: unknown): Maybe<ContentToBgMsg> {
+export function parseContentToBackgroundMsg(raw: unknown): Maybe<ContentToBackgroundMsg> {
   return parseKind(raw, CONTENT_TO_BG_GUARDS);
 }
 
-export function parseBgToContentMsg(raw: unknown): Maybe<BgToContentMsg> {
+export function parseBackgroundToContentMsg(raw: unknown): Maybe<BackgroundToContentMsg> {
   return parseKind(raw, BG_TO_CONTENT_GUARDS);
 }
 
-export function parseBgToOffscreenMsg(raw: unknown): Maybe<BgToOffscreenMsg> {
+export function parseBackgroundToOffscreenMsg(raw: unknown): Maybe<BackgroundToOffscreenMsg> {
   return parseKind(raw, BG_TO_OFFSCREEN_GUARDS);
 }
 
-export function parseOffscreenToBgMsg(raw: unknown): Maybe<OffscreenToBgMsg> {
+export function parseOffscreenToBackgroundMsg(raw: unknown): Maybe<OffscreenToBackgroundMsg> {
   return parseKind(raw, OFFSCREEN_TO_BG_GUARDS);
 }
 
@@ -178,7 +178,7 @@ type ResponseGuards<R> = { readonly [K in keyof R]: (value: unknown) => value is
 
 const isAck = isRecordOf<{ readonly ok: boolean }>({ ok: isBoolean });
 
-const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<ContentToBgResponses> = {
+const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<ContentToBackgroundResponses> = {
   "ocr:warm": isAck,
   "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
   "ocr:capture": isOcrResultResponse,
@@ -187,7 +187,7 @@ const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<ContentToBgResponses> = {
   "clips:clear": isAck,
 };
 
-const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<BgToContentResponses> = {
+const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<BackgroundToContentResponses> = {
   "ocr:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
   "ocr:close": isAck,
   "clipboard:toggle": isAck,
@@ -195,14 +195,14 @@ const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<BgToContentResponses> = {
   "ocr:progress": isAck,
 };
 
-const BG_TO_OFFSCREEN_RESPONSE_GUARDS: ResponseGuards<BgToOffscreenResponses> = {
+const BG_TO_OFFSCREEN_RESPONSE_GUARDS: ResponseGuards<BackgroundToOffscreenResponses> = {
   "ocr:warm": isAck,
   "ocr:cancel": isAck,
   "ocr:run": isOcrResultResponse,
   "clipboard:write": isAck,
 };
 
-const OFFSCREEN_TO_BG_RESPONSE_GUARDS: ResponseGuards<OffscreenToBgResponses> = {
+const OFFSCREEN_TO_BG_RESPONSE_GUARDS: ResponseGuards<OffscreenToBackgroundResponses> = {
   "ocr:progress": isAck,
 };
 
@@ -214,30 +214,30 @@ function parseResponse<R, K extends keyof R>(
   return guards[kind](raw) ? just(raw) : nothing();
 }
 
-export function parseContentToBgResponse<K extends keyof ContentToBgResponses>(
+export function parseContentToBackgroundResponse<K extends keyof ContentToBackgroundResponses>(
   kind: K,
   raw: unknown,
-): Maybe<ContentToBgResponses[K]> {
+): Maybe<ContentToBackgroundResponses[K]> {
   return parseResponse(CONTENT_TO_BG_RESPONSE_GUARDS, kind, raw);
 }
 
-export function parseBgToContentResponse<K extends keyof BgToContentResponses>(
+export function parseBackgroundToContentResponse<K extends keyof BackgroundToContentResponses>(
   kind: K,
   raw: unknown,
-): Maybe<BgToContentResponses[K]> {
+): Maybe<BackgroundToContentResponses[K]> {
   return parseResponse(BG_TO_CONTENT_RESPONSE_GUARDS, kind, raw);
 }
 
-export function parseBgToOffscreenResponse<K extends keyof BgToOffscreenResponses>(
+export function parseBackgroundToOffscreenResponse<K extends keyof BackgroundToOffscreenResponses>(
   kind: K,
   raw: unknown,
-): Maybe<BgToOffscreenResponses[K]> {
+): Maybe<BackgroundToOffscreenResponses[K]> {
   return parseResponse(BG_TO_OFFSCREEN_RESPONSE_GUARDS, kind, raw);
 }
 
-export function parseOffscreenToBgResponse<K extends keyof OffscreenToBgResponses>(
+export function parseOffscreenToBackgroundResponse<K extends keyof OffscreenToBackgroundResponses>(
   kind: K,
   raw: unknown,
-): Maybe<OffscreenToBgResponses[K]> {
+): Maybe<OffscreenToBackgroundResponses[K]> {
   return parseResponse(OFFSCREEN_TO_BG_RESPONSE_GUARDS, kind, raw);
 }

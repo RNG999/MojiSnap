@@ -20,7 +20,7 @@ import {
   type ContentCmd,
   type ContentModel,
 } from "../../pages/content";
-import type { ContentToBgMsg } from "../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../entities/messaging";
 import type { OffscreenCmd } from "../model/offscreen/cmd";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../model/offscreen/state";
 import { updateOffscreen } from "../model/offscreen/update";
@@ -40,7 +40,7 @@ type SystemEvent =
   | { readonly kind: "ToggleClipboard" };
 
 type ContentProgram = ReturnType<typeof contentCmdProgram>;
-type CaptureRequest = Extract<ContentToBgMsg, { readonly kind: "ocr:capture" }>;
+type CaptureRequest = Extract<ContentToBackgroundMsg, { readonly kind: "ocr:capture" }>;
 
 /** A content program stopped where it asks background for a capture, with what it asked. */
 interface AwaitedCapture {
@@ -68,7 +68,7 @@ function capturesAsked(cmds: readonly ContentCmd[]): readonly AwaitedCapture[] {
     .map((cmd) => untilCaptureRequest(contentCmdProgram(cmd)));
 }
 
-function fromContent(msg: ContentToBgMsg): BackgroundMsg {
+function fromContent(msg: ContentToBackgroundMsg): BackgroundMsg {
   return { kind: "Content", msg, from: { tabId: just(1), windowId: just(1) }, requestId: "r1" };
 }
 
@@ -208,7 +208,7 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
   });
   return offCmds.reduce<ComposedState>(
     (acc, cmd) => {
-      if (cmd.kind !== "SendProgressToBg") {
+      if (cmd.kind !== "SendProgressToBackground") {
         return acc;
       }
       const m = cmd.message;
