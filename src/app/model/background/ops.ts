@@ -9,7 +9,7 @@ import {
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
-import type { BgToContentMsg, BgToOffscreenMsg } from "../messages";
+import type { BgToContentMsg, BgToOffscreenMsg } from "../../../entities/messaging";
 
 export interface TabTarget {
   readonly id: number;

@@ -7,7 +7,7 @@ import {
   type Result,
   type Size,
 } from "../../../shared/model";
-import type { ContentToBgMsg } from "../messages";
+import type { ContentToBgMsg } from "../../../entities/messaging";
 
 export type ContentOp =
   | { readonly kind: "ReadLocalStorage"; readonly keys: readonly string[] }

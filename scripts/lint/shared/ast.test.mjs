@@ -9,7 +9,7 @@ describe("shared/ast.mjs", () => {
     const tests = parseTestFiles(allFiles).map(({ rel }) => rel);
     expect(sources).toContain("src/shared/model/effect.ts");
     expect(sources).toContain("src/app/entrypoints/content/index.tsx");
-    expect(tests).toContain("src/app/model/content/update.test.ts");
+    expect(tests).toContain("src/pages/content/model/update.test.ts");
     expect(sources.filter((rel) => tests.includes(rel))).toEqual([]);
   });
 });

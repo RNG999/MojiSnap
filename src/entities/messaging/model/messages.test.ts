@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { just, nothing } from "../../shared/model";
+import { just, nothing } from "../../../shared/model";
 import {
   parseBgToContentMsg,
   parseBgToContentResponse,

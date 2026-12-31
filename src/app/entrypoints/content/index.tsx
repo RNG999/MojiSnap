@@ -15,18 +15,18 @@ import {
 } from "../../../shared/config";
 import { matchKind, matchKindWithReply, maybe } from "../../../shared/model";
 import { contentHandlers, createShadowDomHandles } from "../../api/content/interpreter";
-import type { ContentMsg } from "../../model/content/msg";
-import { contentCmdProgram } from "../../model/content/program";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
-import { keydownToMsg } from "../../model/content/keymap";
-import { updateContent } from "../../model/content/update";
+import type { ContentMsg } from "../../../pages/content";
+import { contentCmdProgram } from "../../../pages/content";
+import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../../pages/content";
+import { keydownToMsg } from "../../../pages/content";
+import { updateContent } from "../../../pages/content";
 import {
   parseBgToContentMsg,
   type BgToContentMsg,
   type BgToContentResponses,
   type ContentToBgMsg,
-} from "../../model/messages";
-import { ContentApp } from "./ContentApp";
+} from "../../../entities/messaging";
+import { ContentApp } from "../../../pages/content";
 
 const platform = {
   chrome: {

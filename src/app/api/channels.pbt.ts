@@ -10,13 +10,13 @@ import {
   isNonEmptyRect,
   type NonEmptyRect,
 } from "../../shared/model";
-import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./background/state";
-import { updateBackground } from "./background/update";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "./content/state";
-import { updateContent } from "./content/update";
-import type { OffscreenCmd } from "./offscreen/cmd";
-import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./offscreen/state";
-import { updateOffscreen } from "./offscreen/update";
+import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "../model/background/state";
+import { updateBackground } from "../model/background/update";
+import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../pages/content";
+import { updateContent } from "../../pages/content";
+import type { OffscreenCmd } from "../model/offscreen/cmd";
+import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../model/offscreen/state";
+import { updateOffscreen } from "../model/offscreen/update";
 
 function withArea(rect: Rect): NonEmptyRect {
   if (!isNonEmptyRect(rect)) {

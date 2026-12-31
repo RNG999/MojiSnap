@@ -9,7 +9,7 @@ import {
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
-import type { OffscreenToBgMsg } from "../messages";
+import type { OffscreenToBgMsg } from "../../../entities/messaging";
 
 export interface OcrRunRequest {
   readonly jobId: JobId;

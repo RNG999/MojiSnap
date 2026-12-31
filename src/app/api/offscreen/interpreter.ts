@@ -2,7 +2,7 @@ import type { OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
-import type { OffscreenToBgMsg } from "../../model/messages";
+import type { OffscreenToBgMsg } from "../../../entities/messaging";
 import type { OffscreenAnswers, OffscreenOp } from "../../model/offscreen/ops";
 import { sendOffscreenToBg } from "../channels";
 import { createThumbnailDataUrl, cropImage } from "./canvas";

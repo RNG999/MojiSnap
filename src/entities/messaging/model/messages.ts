@@ -3,8 +3,8 @@ import {
   isOcrResultResponse,
   type DirMode,
   type OcrResultResponse,
-} from "../../entities/ocr";
-import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../shared/lib/guard";
+} from "../../ocr/@x/messaging";
+import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../../shared/lib/guard";
 import {
   isCaptureScale,
   isClipId,
@@ -23,7 +23,7 @@ import {
   type Rect,
   type SafeImageDataUrl,
   type KindGuards,
-} from "../../shared/model";
+} from "../../../shared/model";
 
 /** Content -> Background 間のローカルセッション型 */
 export type ContentToBgMsg =

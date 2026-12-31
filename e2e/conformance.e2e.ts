@@ -3,10 +3,10 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { chromium, expect, test } from "@playwright/test";
-import type { ContentMsg } from "../src/app/model/content/msg";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/app/model/content/state";
-import { keydownToMsg } from "../src/app/model/content/keymap";
-import { updateContent } from "../src/app/model/content/update";
+import type { ContentMsg } from "../src/pages/content/model/msg";
+import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/pages/content/model/state";
+import { keydownToMsg } from "../src/pages/content/model/keymap";
+import { updateContent } from "../src/pages/content/model/update";
 import { maybe } from "../src/shared/model";
 import { installContentHarness, type ContentHarness } from "./harness";
 

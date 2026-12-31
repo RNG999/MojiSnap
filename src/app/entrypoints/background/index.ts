@@ -34,7 +34,7 @@ import {
   type ContentToBgResponses,
   type OffscreenToBgMsg,
   type OffscreenToBgResponses,
-} from "../../model/messages";
+} from "../../../entities/messaging";
 
 const bgEnv: BackgroundEnv = {
   chrome: {
