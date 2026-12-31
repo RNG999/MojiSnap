@@ -36,7 +36,10 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
           }
         },
       ),
-      { numRuns: 150 },
+      {
+        numRuns: 150,
+        examples: [[{ x: 0, y: 0, width: 0, height: 0 }, Number.MIN_VALUE, Number.MIN_VALUE, 1, 1]],
+      },
     );
   });
 

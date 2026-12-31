@@ -1,5 +1,4 @@
 import { asDevicePx, asModelPx, type Brand, type DevicePx, type ModelPx } from "./brand";
-import { matchKind } from "./match";
 import { just, nothing, type Maybe } from "./maybe";
 import { isFiniteNumber, isRecord } from "../lib/guard";
 import { parseKind } from "./parse";
@@ -56,22 +55,22 @@ export function isCaptureScale(raw: unknown): raw is CaptureScale {
   return parsed.kind === "just";
 }
 
+function imagePxPerCssPx(image: number, viewport: number): number {
+  const ratio = image / viewport;
+  return isFiniteNumber(ratio) && ratio > 0 ? ratio : 1;
+}
+
 /**
  * CSS px 座標を物理 px（DeviceRect）へ変換し、画像境界内へ収める。
- * CaptureScale が viewport の場合は実画像サイズとの比率（bounds / size）から厳密に算出し、
- * DevTools モバイルエミュレーション等の擬似 DPR ずれを回避する。
+ * 倍率は実画像サイズと viewport の比から求め、DevTools モバイルエミュレーション等の擬似 DPR ずれを回避する。
  */
 export function scaleCssRectToDevice(
   rect: Rect,
   scale: CaptureScale,
   bounds: Size,
 ): Maybe<DeviceRect> {
-  const { sx, sy } = matchKind<CaptureScale, { readonly sx: number; readonly sy: number }>(scale, {
-    viewport: ({ size }) => ({
-      sx: isFiniteNumber(size.width) && size.width > 0 ? bounds.width / size.width : 1,
-      sy: isFiniteNumber(size.height) && size.height > 0 ? bounds.height / size.height : 1,
-    }),
-  });
+  const sx = imagePxPerCssPx(bounds.width, scale.size.width);
+  const sy = imagePxPerCssPx(bounds.height, scale.size.height);
   const x = Math.max(0, Math.round(rect.x * sx));
   const y = Math.max(0, Math.round(rect.y * sy));
   const width = Math.min(bounds.width - x, Math.round(rect.width * sx));
