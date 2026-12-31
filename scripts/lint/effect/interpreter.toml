@@ -11,6 +11,25 @@ what = ["interpretAsync"]
 reason = "TEA のコマンドを Effect のプログラムとして実行する（runCmdPrograms）"
 
 [[exceptions]]
+files = ["src/app/entrypoints/offscreen/index.ts"]
+what = ["offscreenHandlers"]
+reason = "OCR の処理を実行する操作を含む一覧を、offscreen のプログラムに渡す"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/interpreter.ts"]
+what = ["recognizeNdlOcr"]
+reason = "文字認識の操作（RecognizeText）の中身として、OCR の処理を実行する"
+
+[[exceptions]]
+files = [
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+]
+what = ["runCmdPrograms"]
+reason = "background・content・offscreen のそれぞれで、TEA のコマンドを実行する関数を作る"
+
+[[exceptions]]
 files = [
   "src/app/entrypoints/background/index.ts",
   "src/app/entrypoints/content/index.tsx",

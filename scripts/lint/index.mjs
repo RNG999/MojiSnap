@@ -44,10 +44,10 @@ import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
-import { checkUpdateTestObligation } from "./test/updatetest.mjs";
+import { checkUpdateTestObligation } from "./test/update.mjs";
 import { checkAwaitedProperties } from "./test/unawaited.mjs";
 import { checkTestVisibility } from "./test/visibility.mjs";
-import { checkWireTestObligation } from "./test/wiretest.mjs";
+import { checkWireTestObligation } from "./test/wire.mjs";
 
 const allFiles = walkFiles(SRC_DIR);
 const parsedFiles = parseFiles(allFiles);

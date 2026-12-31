@@ -60,7 +60,7 @@ async function launchExtensionContext(
   const context = await chromium.launchPersistentContext(userDataDir, {
     ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
     headless: false,
-    viewport: { width: 800, height: 500 },
+    viewport: VIEWPORT,
     deviceScaleFactor,
     args: [
       "--headless=new",
@@ -86,13 +86,14 @@ async function launchExtensionContext(
   return { context, sw };
 }
 
+const VIEWPORT = { width: 800, height: 500 };
+
 function runOcrViaOffscreen(
   sw: Worker,
   payload: {
     readonly jobId: string;
     readonly dataUrl: string;
     readonly dir: "auto" | "h" | "v";
-    readonly dpr: number;
     readonly rect: {
       readonly x: number;
       readonly y: number;
@@ -109,11 +110,11 @@ function runOcrViaOffscreen(
         jobId: p.jobId,
         dataUrl: p.dataUrl,
         rect: p.rect,
-        scale: { kind: "dpr", dpr: p.dpr },
+        scale: { kind: "viewport", size: p.viewport },
         dir: p.dir,
         tabId: 1,
       }),
-    payload,
+    { ...payload, viewport: VIEWPORT },
   );
 }
 
@@ -177,7 +178,6 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
         jobId: `e2e-${c.id}`,
         dataUrl: `data:image/png;base64,${png.toString("base64")}`,
         dir: c.dir,
-        dpr: 1,
         rect: c.rect ?? { x: 0, y: 0, width: 800, height: 500 },
       });
       expect(reply.kind, `${c.id} failed: ${reply.error ?? ""}`).toBe("ok");
@@ -196,7 +196,6 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
       jobId: "e2e-no-area",
       dataUrl: shot,
       dir: "auto",
-      dpr: 1,
       rect: { x: 0, y: 0, width: 0, height: 500 },
     });
     expect(noArea).toEqual({ kind: "error", error: "OCR 入力データが不正です" });
@@ -204,7 +203,6 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
       jobId: "",
       dataUrl: shot,
       dir: "auto",
-      dpr: 1,
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
     expect(noJobId).toBeUndefined();
@@ -224,7 +222,6 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
       jobId: "e2e-secret-alpha",
       dataUrl: `data:image/png;base64,${(await page.screenshot({ type: "png" })).toString("base64")}`,
       dir: "h",
-      dpr: 1,
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
     const reqsAlpha = externalReqs.slice(beforeAlpha);
@@ -235,7 +232,6 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
       jobId: "e2e-secret-beta",
       dataUrl: `data:image/png;base64,${(await page.screenshot({ type: "png" })).toString("base64")}`,
       dir: "h",
-      dpr: 1,
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
     const reqsBeta = externalReqs.slice(beforeBeta);
@@ -246,13 +242,13 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
     expect(reqsAlpha).toEqual([]);
     expect(reqsBeta).toEqual([]);
 
-    // A 2x DPR capture of the same page, passed with dpr=2, must read the same text
+    // A 2x DPR capture of the same page must read the same text: the scale comes from image / viewport
     const hiDpiContext = await chromium.launchPersistentContext(
       path.join(PROFILE_ROOT, "hidpi-shot"),
       {
         ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
         headless: false,
-        viewport: { width: 800, height: 500 },
+        viewport: VIEWPORT,
         deviceScaleFactor: 2,
         args: ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-crash-reporter"],
       },
@@ -265,7 +261,6 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
         jobId: "e2e-dpr2",
         dataUrl: `data:image/png;base64,${hiPng.toString("base64")}`,
         dir: "auto",
-        dpr: 2,
         rect: { x: 0, y: 0, width: 800, height: 500 },
       });
       expect(hiReply.kind).toBe("ok");
@@ -305,7 +300,6 @@ test("the lab.ndl.go.jp mirror fallback reads the same text as the primary GitHu
       jobId: "e2e-mirror-fallback",
       dataUrl,
       dir: "auto",
-      dpr: 1,
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
 

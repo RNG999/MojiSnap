@@ -26,7 +26,7 @@ function captureReq(
   jobId: ReturnType<typeof asJobId>,
   tabId: ReturnType<typeof just<number>> | ReturnType<typeof nothing<number>>,
   dir: "auto" | "h" | "v" = "auto",
-  dpr = 1,
+  width = 800,
 ) {
   return {
     kind: "CaptureRequested" as const,
@@ -34,7 +34,7 @@ function captureReq(
     tabId,
     windowId: just(1),
     rect,
-    scale: { kind: "dpr" as const, dpr },
+    scale: { kind: "viewport" as const, size: { width, height: 600 } },
     dir,
   };
 }
@@ -47,7 +47,7 @@ describe("updateBackground transitions", () => {
 
     const [m1, c1] = updateBackground(
       INITIAL_BACKGROUND_MODEL,
-      captureReq(j1, just(10), "auto", 2),
+      captureReq(j1, just(10), "auto", 390),
     );
     expect(m1.jobs[j1]?.status).toBe("OCRを準備中...");
     expect(c1).toEqual([
@@ -61,7 +61,7 @@ describe("updateBackground transitions", () => {
         tabId: 10,
         windowId: 1,
         rect,
-        scale: { kind: "dpr", dpr: 2 },
+        scale: { kind: "viewport", size: { width: 390, height: 600 } },
         dir: "auto",
       },
     ]);

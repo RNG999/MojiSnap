@@ -15,13 +15,14 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
     await fc.assert(
       fc.property(
         arbRect,
-        fc.double({ min: -2, max: 4, noNaN: true }),
+        fc.double({ min: -2, max: 4000, noNaN: true }),
+        fc.double({ min: -2, max: 4000, noNaN: true }),
         fc.integer({ min: 1, max: 4000 }),
         fc.integer({ min: 1, max: 4000 }),
-        (rect, dpr, maxW, maxH) => {
+        (rect, vw, vh, maxW, maxH) => {
           const res = scaleCssRectToDevice(
             rect,
-            { kind: "dpr", dpr },
+            { kind: "viewport", size: { width: vw, height: vh } },
             { width: maxW, height: maxH },
           );
           if (res.kind === "just") {
@@ -35,7 +36,10 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
           }
         },
       ),
-      { numRuns: 150 },
+      {
+        numRuns: 150,
+        examples: [[{ x: 0, y: 0, width: 0, height: 0 }, Number.MIN_VALUE, Number.MIN_VALUE, 1, 1]],
+      },
     );
   });
 
@@ -50,10 +54,10 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
         (x, y, width, height, k) => {
           const res = scaleCssRectToDevice(
             { x, y, width, height },
-            { kind: "dpr", dpr: k },
+            { kind: "viewport", size: { width: 1000, height: 1000 } },
             {
-              width: 4000,
-              height: 4000,
+              width: 1000 * k,
+              height: 1000 * k,
             },
           );
           expect(res.kind).toBe("just");

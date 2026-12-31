@@ -64,7 +64,7 @@ function runCmd(): OffscreenCmd {
       tabId: 4,
       dataUrl: "data:image/png;base64,AA==",
       rect,
-      scale: { kind: "dpr", dpr: 1 },
+      scale: { kind: "viewport", size: { width: 800, height: 600 } },
       dir: "auto",
     },
   };

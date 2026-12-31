@@ -22,6 +22,21 @@ describe("effect/unused.mjs", () => {
     );
     const caller = parseModule("src/app/entrypoints/x/index.ts", 'dispatch({ kind: "Used" });');
     const errs = checkUnusedEffects([msgDef, caller]);
-    expect(errs).toEqual(['src/app/model/x/msg.ts: unused SampleMsg effect "DeadMsg"']);
+    expect(errs).toEqual([
+      'src/app/model/x/msg.ts: unused SampleMsg variant "DeadMsg" (nothing builds it)',
+    ]);
+  });
+
+  it("checks a tagged union whatever it is called, and counts a build in its own file", () => {
+    const def = parseModule(
+      "src/entities/x/model/step.ts",
+      [
+        'export type Instruction = { readonly kind: "Go" } | { readonly kind: "Halt" };',
+        'export const go = (): Instruction => ({ kind: "Go" });',
+      ].join("\n"),
+    );
+    expect(checkUnusedEffects([def])).toEqual([
+      'src/entities/x/model/step.ts: unused Instruction variant "Halt" (nothing builds it)',
+    ]);
   });
 });
