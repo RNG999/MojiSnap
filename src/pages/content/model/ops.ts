@@ -17,6 +17,7 @@ export type ContentOp =
   | { readonly kind: "WaitForFrame"; readonly withinMs: number }
   | { readonly kind: "CreateJobId" }
   | { readonly kind: "ReadViewportSize" }
+  | { readonly kind: "ReadNow" }
   | {
       readonly kind: "RequestCapture";
       readonly request: Extract<ContentToBgMsg, { readonly kind: "ocr:capture" }>;
@@ -42,6 +43,7 @@ export interface ContentAnswers {
   readonly WaitForFrame: "arrived" | "timedOut";
   readonly CreateJobId: JobId;
   readonly ReadViewportSize: Size;
+  readonly ReadNow: number;
   readonly RequestCapture: Result<Maybe<OcrResultResponse>, CaptureFailure>;
   readonly CopyText: boolean;
   readonly Sleep: "elapsed" | "cancelled";

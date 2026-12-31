@@ -13,7 +13,6 @@ export interface OverlayScene {
 export interface ClipboardScene {
   readonly model: ContentModel;
   readonly panel: ClipboardPanelState;
-  readonly now: number;
 }
 
 export const overlayWire: ViewWire<OverlayScene, ContentMsg, SelectionOverlayProps, OverlayMsg> = {
@@ -46,11 +45,11 @@ export const clipboardWire: ViewWire<
   ClipboardPanelProps,
   ClipboardMsg
 > = {
-  show: ({ model, panel, now }) => ({
+  show: ({ model, panel }) => ({
     items: model.clips,
     runningJobs: model.runningJobs,
     copySepId: model.copySepId,
-    now,
+    now: model.now,
     visible: true,
     searchQuery: panel.searchQuery,
     focusedId: panel.focusedId,

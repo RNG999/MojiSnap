@@ -18,6 +18,7 @@ export type ContentCmd =
   | { readonly kind: "CopyClipItem"; readonly id: ClipId; readonly text: string }
   | { readonly kind: "CopyBatchClips"; readonly text: string }
   | { readonly kind: "ScrollFocusedClipIntoView"; readonly delayMs: number }
+  | { readonly kind: "WatchClock"; readonly afterMs: number }
   | {
       readonly kind: "DispatchAfter";
       readonly delayMs: number;

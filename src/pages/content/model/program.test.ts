@@ -37,6 +37,7 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentOp
     WaitForFrame: answer("WaitForFrame", "arrived"),
     CreateJobId: answer("CreateJobId", asJobId("made")),
     ReadViewportSize: answer("ReadViewportSize", { width: 800, height: 600 }),
+    ReadNow: answer("ReadNow", 5000),
     RequestCapture: answer("RequestCapture", ok(nothing())),
     CopyText: answer("CopyText", true),
     Sleep: answer("Sleep", "elapsed"),
@@ -167,6 +168,23 @@ describe("contentCmdProgram", () => {
     expect(elapsed.trace).toEqual([{ kind: "Sleep", ms: 170, scope: "toast:t" }]);
     expect(elapsed.outcome).toEqual(just(msg));
     expect((await run(cmd, { Sleep: "cancelled" })).outcome).toEqual(nothing());
+  });
+
+  it("reads the clock at once or after a wait, replacing a waiting watch, and gives way to a later one", async () => {
+    const atOnce = await run({ kind: "WatchClock", afterMs: 0 });
+    expect(atOnce.kinds).toEqual(["CancelSleeps", "ReadNow"]);
+    expect(atOnce.outcome).toEqual(just({ kind: "ClockTicked", now: 5000 }));
+
+    const later = await run({ kind: "WatchClock", afterMs: 10_000 });
+    expect(later.trace).toEqual([
+      { kind: "CancelSleeps", scope: "clock" },
+      { kind: "Sleep", ms: 10_000, scope: "clock" },
+      { kind: "ReadNow" },
+    ]);
+
+    const replaced = await run({ kind: "WatchClock", afterMs: 10_000 }, { Sleep: "cancelled" });
+    expect(replaced.kinds).toEqual(["CancelSleeps", "Sleep"]);
+    expect(replaced.outcome).toEqual(nothing());
   });
 
   it("scrolls after the delay, replacing a waiting scroll, and gives way to a later one", async () => {

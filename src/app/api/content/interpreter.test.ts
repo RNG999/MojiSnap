@@ -131,6 +131,9 @@ describe("content commands on the real handlers", () => {
     expect(
       await interpretAsync(perform({ kind: "ReadViewportSize" }), contentHandlers, env),
     ).toEqual({ width: 800, height: 600 });
+    expect(await interpretAsync(perform({ kind: "ReadNow" }), contentHandlers, env)).toBe(
+      env.Date.now(),
+    );
     expect(await interpretAsync(perform({ kind: "CreateJobId" }), contentHandlers, env)).toBe(
       "job-1",
     );

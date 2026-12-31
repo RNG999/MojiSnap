@@ -27,6 +27,10 @@ interface Viewport {
   readonly innerHeight: number;
 }
 
+interface Clock {
+  readonly Date: { readonly now: () => number };
+}
+
 interface MotionPreference {
   readonly matchMedia: (query: string) => { readonly matches: boolean };
 }
@@ -121,6 +125,7 @@ export const contentHandlers = {
     width: window.innerWidth,
     height: window.innerHeight,
   }),
+  ReadNow: (_op, { Date }: Clock) => Date.now(),
   RequestCapture: ({ request }, { chrome }: NeedsChrome<RuntimeMessaging<ContentToBgMsg>>) =>
     sendToBackground(chrome, request).then(
       (response) => ok(response),

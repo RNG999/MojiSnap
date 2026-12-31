@@ -25,6 +25,7 @@ import {
   toggleClipboardSelect,
   zoomClipboardThumbnail,
 } from "./clipboard";
+import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
 import {
@@ -53,10 +54,7 @@ import {
 } from "./state";
 import { clickOkToast, fadeToast, removeToast } from "./toast";
 
-export function updateContent(
-  model: ContentModel,
-  msg: ContentMsg,
-): Transition<ContentModel, ContentCmd> {
+function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, ContentCmd> {
   return matchKind(msg, {
     StorageHydrated: ({ dir, copySepId, clips, runningJobs }) =>
       noCmd({
@@ -154,6 +152,7 @@ export function updateContent(
     OverlayPointerDown: ({ x, y }) => overlayPointerDown(model, x, y),
     OverlayPointerMove: ({ x, y }) => overlayPointerMove(model, x, y),
     OverlayPointerUp: ({ x, y }) => overlayPointerUp(model, x, y),
+    ClockTicked: ({ now }) => clockTicked(model, now),
     ViewportResized: ({ width, height }) =>
       noCmd(
         model.viewport.width === width && model.viewport.height === height
@@ -208,4 +207,11 @@ export function updateContent(
 
     ClickOkToast: ({ id }) => clickOkToast(model, id),
   });
+}
+
+export function updateContent(
+  model: ContentModel,
+  msg: ContentMsg,
+): Transition<ContentModel, ContentCmd> {
+  return watchClockOnOpen(model, step(model, msg));
 }
