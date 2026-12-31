@@ -3,12 +3,13 @@ import { loadAllow } from "../shared/config.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import { keyName } from "../shared/globals.mjs";
 import { buildTypeGraph, findTypeDefinition } from "../shared/typegraph.mjs";
+import { RELAY, wiredRelay } from "./wired.mjs";
 
 const CALLBACK_NAME_RE = /^on[A-Z]/u;
 const callbackDirs = loadAllow(import.meta.url);
 const DISPATCH = "dispatch";
 const DISPATCH_TYPE = "Dispatch";
-const RELAY = "relayDispatch";
+const GET_STATE = "getState";
 const SPREADS = new Set(["JSXSpreadAttribute", "SpreadElement", "RestElement"]);
 const TYPE_DECLARATIONS = new Set([
   "TSInterfaceDeclaration",
@@ -21,14 +22,17 @@ function isHandlerLayer(rel) {
   return rel.split("/").some((part) => HANDLER_SEGMENTS.has(part));
 }
 
-/** The message itself, or a function that only builds it and so captures nothing that can act. */
-function buildsOneMessage(node) {
-  let built = node?.type === "ArrowFunctionExpression" ? node.body : node;
-  while (built?.type === "ParenthesizedExpression") {
-    built = built.expression;
-  }
-  const namesDispatch = collectReferences(built).some(({ name }) => name === DISPATCH);
-  return built?.type === "ObjectExpression" && !namesDispatch;
+/** `program.getState()` or `program.dispatch`: what a running program gives a view. */
+function readsProgram(node) {
+  const member =
+    node?.type === "CallExpression" && node.arguments.length === 0 ? node.callee : node;
+  const wanted = member === node ? DISPATCH : GET_STATE;
+  return (
+    member?.type === "MemberExpression" &&
+    !member.computed &&
+    member.object.type === "Identifier" &&
+    member.property.name === wanted
+  );
 }
 
 function bindsDispatchOutsideParams(node) {
@@ -41,27 +45,25 @@ function bindsDispatchOutsideParams(node) {
 }
 
 /**
- * A callback is a capability, so an entry point hands a view none: only messages, and the one
- * dispatch it was itself handed as a parameter.
+ * A view is drawn from the model alone, so an entry point hands it the program's state and
+ * dispatch and nothing it read itself: a clock or a window size reaches the view through update.
  */
-function checkGivenCallbacks(rel, program, errors) {
+function checkGivenProps(rel, program, errors) {
   walkAst(program, (node) => {
     if (node.type === "JSXSpreadAttribute") {
-      errors.push(`${rel}: spread props are forbidden here (they could carry any callback)`);
+      errors.push(`${rel}: spread props are forbidden here (they could carry anything)`);
     }
     if (bindsDispatchOutsideParams(node)) {
       errors.push(
         `${rel}: ${DISPATCH} must stay the parameter it arrived as (take it in the parameter list)`,
       );
     }
-    const [name, value] =
-      node.type === "JSXAttribute"
-        ? [node.name.name, node.value?.expression]
-        : [node.type === "Property" ? keyName(node) : undefined, node.value];
-    if (CALLBACK_NAME_RE.test(name ?? "") && !buildsOneMessage(value)) {
-      errors.push(
-        `${rel}: ${name} must be a message or (…) => message; the view sends it with the ${DISPATCH} it is handed`,
-      );
+    for (const attribute of node.type === "JSXOpeningElement" ? node.attributes : []) {
+      if (attribute.type === "JSXAttribute" && !readsProgram(attribute.value?.expression)) {
+        errors.push(
+          `${rel}: ${attribute.name.name} must be program.${GET_STATE}() or program.${DISPATCH}; an entry point hands a view nothing else`,
+        );
+      }
     }
   });
 }
@@ -221,20 +223,10 @@ function importsRelay(program) {
   );
 }
 
-function isRelayCall(node) {
-  return (
-    node?.type === "CallExpression" &&
-    node.callee.type === "Identifier" &&
-    node.callee.name === RELAY
-  );
-}
-
-/** The dispatch in dispatch={relayDispatch(dispatch, …)}: handed down under the view's own messages. */
+/** The dispatch inside a wired view's relay: handed down under the view's own messages. */
 function relayedDispatch(node) {
-  const isHandedOn = node.type === "JSXAttribute" && node.name.name === DISPATCH;
-  const call = isHandedOn ? node.value?.expression : undefined;
-  const [first] = isRelayCall(call) ? call.arguments : [];
-  return first?.type === "Identifier" && first.name === DISPATCH ? first : undefined;
+  const relay = node.type === "JSXOpeningElement" ? wiredRelay(node) : undefined;
+  return relay?.arguments[0];
 }
 
 function isSkipped(node, relayed) {
@@ -281,7 +273,7 @@ export function checkViewCallbacks(parsedFiles) {
       continue;
     }
     if (isHandlerLayer(rel)) {
-      checkGivenCallbacks(rel, program, errors);
+      checkGivenProps(rel, program, errors);
     } else {
       checkTakenCallbacks(graph, rel, program, errors);
       checkCalledInHandlers(rel, program, errors);
