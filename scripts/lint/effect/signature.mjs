@@ -1,6 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 import { importedFile } from "../shared/imports.mjs";
+import { forwardsOf, indexReExports } from "../shared/reexports.mjs";
 
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
 const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Answers)$/u;
@@ -23,34 +24,13 @@ function indexImports(fromRel, stmt, byRel, imports) {
   }
 }
 
-function indexReexports(fromRel, stmt, byRel, reexports) {
-  const spec = stmt.source?.value;
-  if (typeof spec !== "string" || !spec.startsWith(".")) {
-    return;
-  }
-  const targetRel = importedFile(fromRel, spec, byRel);
-  if (!targetRel) {
-    return;
-  }
-  for (const s of stmt.specifiers ?? []) {
-    if (s.exported?.type === "Identifier" && s.local?.type === "Identifier") {
-      reexports.set(s.exported.name, { targetRel, exportName: s.local.name });
-    }
-  }
-}
-
 function indexFileTypes(file, byRel) {
   const defs = new Map();
   const imports = new Map();
-  const reexports = new Map();
 
   for (const stmt of file.program.body ?? []) {
     if (stmt.type === "ImportDeclaration") {
       indexImports(file.rel, stmt, byRel, imports);
-      continue;
-    }
-    if (stmt.type === "ExportNamedDeclaration" && stmt.source) {
-      indexReexports(file.rel, stmt, byRel, reexports);
       continue;
     }
     const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
@@ -61,7 +41,7 @@ function indexFileTypes(file, byRel) {
       defs.set(decl.id.name, decl);
     }
   }
-  return { defs, imports, reexports };
+  return { defs, imports, forwards: indexReExports(file.rel, file.program, byRel) };
 }
 
 function buildTypeGraph(parsedFiles) {
@@ -73,23 +53,28 @@ function buildTypeGraph(parsedFiles) {
   return graph;
 }
 
-function findTypeDefinition(graph, fileRel, typeName, depth = 0) {
-  if (depth > 8) {
-    return undefined;
-  }
+function findTypeDefinition(graph, fileRel, typeName, seen = new Set()) {
+  const key = `${fileRel}::${typeName}`;
   const index = graph.get(fileRel);
-  if (!index) {
+  if (seen.has(key) || !index) {
     return undefined;
   }
+  seen.add(key);
   const localDef = index.defs.get(typeName);
   if (localDef) {
     return { fileRel, node: localDef };
   }
-  const target = index.imports.get(typeName) ?? index.reexports.get(typeName);
-  if (!target) {
-    return undefined;
+  const imported = index.imports.get(typeName);
+  const steps = imported
+    ? [[imported.targetRel, imported.exportName]]
+    : forwardsOf(index.forwards, typeName);
+  for (const [targetRel, exportName] of steps) {
+    const found = findTypeDefinition(graph, targetRel, exportName, seen);
+    if (found) {
+      return found;
+    }
   }
-  return findTypeDefinition(graph, target.targetRel, target.exportName, depth + 1);
+  return undefined;
 }
 
 function collectTypeParams(declNode) {

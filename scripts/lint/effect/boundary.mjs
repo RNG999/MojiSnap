@@ -3,8 +3,7 @@ import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import { importedFile, STATIC_SOURCE_NODES } from "../shared/imports.mjs";
-
-const ANY_NAME = "*";
+import { EVERY_NAME, forwardsOf, indexReExports } from "../shared/reexports.mjs";
 
 function isHandlerLayer(rel) {
   return rel.split("/").some((part) => HANDLER_SEGMENTS.has(part));
@@ -23,46 +22,21 @@ function declaredNames(stmt) {
   return [...declared, ...stmt.specifiers.map((spec) => spec.exported.name)];
 }
 
-function forwardOf(rel, stmt, name, byRel) {
-  if (!stmt.source) {
-    return undefined;
-  }
-  const target = importedFile(rel, stmt.source.value, byRel);
-  if (!target) {
-    return undefined;
-  }
-  if (stmt.type === "ExportAllDeclaration") {
-    const isNamespace = Boolean(stmt.exported);
-    const matches = name === ANY_NAME || !isNamespace || stmt.exported.name === name;
-    return matches ? [target, isNamespace ? ANY_NAME : name] : undefined;
-  }
-  if (stmt.type !== "ExportNamedDeclaration") {
-    return undefined;
-  }
-  if (name === ANY_NAME) {
-    return [target, ANY_NAME];
-  }
-  const spec = stmt.specifiers.find((s) => s.exported.name === name);
-  return spec ? [target, spec.local.name] : undefined;
-}
-
-function definingFiles(rel, name, byRel, seen = new Set()) {
+function definingFiles(rel, name, modules, seen = new Set()) {
   const key = `${rel}::${name}`;
-  if (seen.has(key)) {
+  const module = modules.get(rel);
+  if (seen.has(key) || !module) {
     return [];
   }
   seen.add(key);
-  const origins = [];
-  for (const stmt of byRel.get(rel)?.body ?? []) {
-    if (name === ANY_NAME || declaredNames(stmt).includes(name)) {
-      origins.push(rel);
-    }
-    const forward = forwardOf(rel, stmt, name, byRel);
-    if (forward) {
-      origins.push(...definingFiles(forward[0], forward[1], byRel, seen));
-    }
-  }
-  return origins;
+  const declares =
+    name === EVERY_NAME || module.body.some((stmt) => declaredNames(stmt).includes(name));
+  return [
+    ...(declares ? [rel] : []),
+    ...forwardsOf(module.forwards, name).flatMap(([target, targetName]) =>
+      definingFiles(target, targetName, modules, seen),
+    ),
+  ];
 }
 
 const barrelNames = loadAllow(import.meta.url);
@@ -73,12 +47,18 @@ function importedNames(node) {
   const isNamedOnly = specifiers.every(
     (spec) => spec.type === "ImportSpecifier" || spec.type === "ExportSpecifier",
   );
-  return isNamedOnly && names.length > 0 ? names : [ANY_NAME];
+  return isNamedOnly && names.length > 0 ? names : [EVERY_NAME];
 }
 
 export function checkHandlerBoundary(parsedFiles) {
   const errors = [];
   const byRel = new Map(parsedFiles.map(({ rel, program }) => [rel, program]));
+  const modules = new Map(
+    parsedFiles.map(({ rel, program }) => [
+      rel,
+      { body: program.body, forwards: indexReExports(rel, program, byRel) },
+    ]),
+  );
   for (const { rel, program } of parsedFiles) {
     if (isHandlerLayer(rel)) {
       continue;
@@ -100,7 +80,7 @@ export function checkHandlerBoundary(parsedFiles) {
         return;
       }
       const handler = importedNames(node)
-        .flatMap((name) => definingFiles(target, name, byRel))
+        .flatMap((name) => definingFiles(target, name, modules))
         .find(isHandlerLayer);
       if (handler) {
         errors.push(

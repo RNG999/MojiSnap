@@ -22,6 +22,18 @@ describe("module/deadcode.mjs", () => {
     expect(errs.some((e) => e.includes('unused exported value "unusedConst"'))).toBe(true);
   });
 
+  it("counts everything behind export * as a namespace as used", () => {
+    const errors = checkReachableModules([
+      parseModule(
+        "src/app/entrypoints/main.ts",
+        'import { tools } from "../../shared/lib"; tools.used();',
+      ),
+      parseModule("src/shared/lib/index.ts", 'export * as tools from "./tools";'),
+      parseModule("src/shared/lib/tools.ts", "export const used = () => 1;"),
+    ]);
+    expect(errors).toEqual([]);
+  });
+
   it("does not count type-only exports as values", () => {
     const errors = checkReachableModules(
       [

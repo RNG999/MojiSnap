@@ -33,7 +33,7 @@ describe("test/wiretest.mjs", () => {
     expect(checkWireTestObligation([wire], [testFile(real)])).toEqual([]);
     const laws = parseModule(
       "src/entities/x/model/wire.pbt.ts",
-      'import { w } from "./wire"; fc.assert(fc.property(arb, (a) => w(a)));',
+      'import * as fc from "fast-check"; import { w } from "./wire"; fc.assert(fc.property(arb, (a) => w(a)));',
     );
     expect(checkWireTestObligation([wire], [laws])).toEqual([]);
   });

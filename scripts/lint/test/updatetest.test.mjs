@@ -8,7 +8,7 @@ const pbt = (code) => parseModule("src/app/model/foo/update.pbt.ts", code);
 const UPDATE = "export function updateFoo(m: S, msg: M): Transition<S, C> { return [m, []]; }";
 const ARROW = "export const updateFoo = (m: S, msg: M): Transition<S, C> => [m, []];";
 const REAL_PBT =
-  'import { updateFoo } from "./update"; fc.assert(fc.property(arb, (m) => updateFoo(m)));';
+  'import * as fc from "fast-check"; import { updateFoo } from "./update"; fc.assert(fc.property(arb, (m) => updateFoo(m)));';
 
 describe("test/updatetest.mjs", () => {
   it("requires co-located .pbt.ts for modules defining update transitions", () => {
@@ -24,13 +24,23 @@ describe("test/updatetest.mjs", () => {
     expect(checkUpdateTestObligation([source(ARROW)], [pbt(REAL_PBT)])).toEqual([]);
   });
 
+  it("knows fast-check's assert under whatever name the test imported it", () => {
+    for (const code of [
+      'import { assert, property } from "fast-check"; import { updateFoo } from "./update"; assert(property(arb, (m) => updateFoo(m)));',
+      'import * as check from "fast-check"; import { updateFoo } from "./update"; check.assert(check.property(arb, (m) => updateFoo(m)));',
+    ]) {
+      expect(checkUpdateTestObligation([source(UPDATE)], [pbt(code)]), code).toEqual([]);
+    }
+  });
+
   it("a file that does not test the module does not count", () => {
     for (const code of [
       "",
       'import { updateFoo } from "./update";',
-      "fc.assert(fc.property(arb, () => true));",
-      'import type { updateFoo } from "./update"; fc.assert(fc.property(arb, () => true));',
-      'import { other } from "./other"; fc.assert(fc.property(arb, () => true));',
+      'import * as fc from "fast-check"; fc.assert(fc.property(arb, () => true));',
+      'import { updateFoo } from "./update"; fc.assert(fc.property(arb, (m) => updateFoo(m)));',
+      'import * as fc from "fast-check"; import type { updateFoo } from "./update"; fc.assert(fc.property(arb, () => true));',
+      'import * as fc from "fast-check"; import { other } from "./other"; fc.assert(fc.property(arb, () => true));',
     ]) {
       expect(checkUpdateTestObligation([source(UPDATE)], [pbt(code)]), code).toHaveLength(1);
     }

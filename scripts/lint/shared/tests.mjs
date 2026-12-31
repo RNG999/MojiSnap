@@ -15,7 +15,7 @@ function importsModule(testRel, program, moduleBase) {
 function calls(program, isWanted) {
   let found = false;
   walkAst(program, (node) => {
-    if (node.type === "CallExpression" && isWanted(node.callee)) {
+    if (node.type === "CallExpression" && isWanted(node)) {
       found = true;
     }
   });
@@ -24,26 +24,55 @@ function calls(program, isWanted) {
 
 /**
  * The co-located tests of `rel` that really test it: they import the module and make at least
- * one call accepted by `isAssertion`. An empty file beside the source does not count.
+ * one call of one of `kinds` (propertyAssertion, expectation). An empty file beside the source
+ * does not count.
  */
-export function coLocatedTests(rel, parsedTestFiles, suffixes, isAssertion) {
+export function coLocatedTests(rel, parsedTestFiles, suffixes, kinds) {
   const moduleBase = path.posix.join(path.posix.dirname(rel), path.parse(rel).name);
-  return parsedTestFiles.filter(
-    (test) =>
+  return parsedTestFiles.filter((test) => {
+    const judges = kinds.map((kind) => kind(test.program));
+    return (
       suffixes.some((suffix) => test.rel === `${moduleBase}${suffix}`) &&
       importsModule(test.rel, test.program, moduleBase) &&
-      calls(test.program, isAssertion),
-  );
+      calls(test.program, (call) => judges.some((judge) => judge(call)))
+    );
+  });
 }
 
-export function isPropertyAssertion(callee) {
-  return (
-    callee?.type === "MemberExpression" &&
-    callee.object?.name === "fc" &&
-    callee.property?.name === "assert"
-  );
+const PROPERTY_MODULE = "fast-check";
+
+function propertyBindings(program) {
+  const namespaces = new Set();
+  const asserts = new Set();
+  for (const statement of program.body) {
+    if (statement.type !== "ImportDeclaration" || statement.source.value !== PROPERTY_MODULE) {
+      continue;
+    }
+    for (const spec of statement.specifiers) {
+      const imported = spec.imported?.name ?? spec.imported?.value;
+      if (spec.type === "ImportSpecifier" && imported === "assert") {
+        asserts.add(spec.local.name);
+      } else {
+        namespaces.add(spec.local.name);
+      }
+    }
+  }
+  return { namespaces, asserts };
 }
 
-export function isExpectation(callee) {
-  return callee?.type === "Identifier" && callee.name === "expect";
+/** Judges whether a call is fast-check's assert(), under whatever name the module imported it. */
+export function propertyAssertion(program) {
+  const { namespaces, asserts } = propertyBindings(program);
+  return ({ callee }) =>
+    callee.type === "Identifier"
+      ? asserts.has(callee.name)
+      : callee.type === "MemberExpression" &&
+        callee.object.type === "Identifier" &&
+        namespaces.has(callee.object.name) &&
+        (callee.property.name ?? callee.property.value) === "assert";
+}
+
+/** Judges whether a call is expect(). */
+export function expectation() {
+  return ({ callee }) => callee.type === "Identifier" && callee.name === "expect";
 }

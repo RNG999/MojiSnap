@@ -1,10 +1,11 @@
 import { ENTRYPOINTS_DIR } from "./files.mjs";
 import { importedFile } from "./imports.mjs";
+import { EVERY_NAME, forwardsOf, indexReExports, isReExported } from "./reexports.mjs";
 
 function collectImportNames(stmt) {
   const names = new Set();
   if (stmt.specifiers.length === 0) {
-    names.add("*");
+    names.add(EVERY_NAME);
     return names;
   }
   for (const spec of stmt.specifiers) {
@@ -13,7 +14,7 @@ function collectImportNames(stmt) {
     } else if (spec.type === "ImportDefaultSpecifier") {
       names.add("default");
     } else if (spec.type === "ImportNamespaceSpecifier") {
-      names.add("*");
+      names.add(EVERY_NAME);
     }
   }
   return names;
@@ -36,8 +37,6 @@ function collectDeclaredValueExports(stmt, valueExports) {
 
 function extractModuleInfo(rel, program, byRel) {
   const imports = [];
-  const reExports = new Map();
-  const starReExports = new Set();
   const valueExports = new Map();
 
   for (const stmt of program.body) {
@@ -46,31 +45,16 @@ function extractModuleInfo(rel, program, byRel) {
       if (target) {
         imports.push({ target, names: collectImportNames(stmt) });
       }
-    } else if (stmt.type === "ExportNamedDeclaration") {
-      handleExportNamed(stmt, rel, byRel, reExports, valueExports);
-    } else if (stmt.type === "ExportAllDeclaration") {
-      const target = importedFile(rel, stmt.source?.value, byRel);
-      if (target) {
-        starReExports.add(target);
-      }
+    } else if (stmt.type === "ExportNamedDeclaration" && !stmt.source) {
+      handleExportNamed(stmt, valueExports);
     } else if (stmt.type === "ExportDefaultDeclaration") {
       valueExports.set("default", stmt);
     }
   }
-  return { imports, reExports, starReExports, valueExports };
+  return { imports, forwards: indexReExports(rel, program, byRel), valueExports };
 }
 
-function handleExportNamed(stmt, rel, byRel, reExports, valueExports) {
-  if (stmt.source) {
-    const target = importedFile(rel, stmt.source.value, byRel);
-    if (!target) {
-      return;
-    }
-    for (const spec of stmt.specifiers) {
-      reExports.set(spec.exported.name, { target, localName: spec.local.name });
-    }
-    return;
-  }
+function handleExportNamed(stmt, valueExports) {
   if (stmt.exportKind === "type") {
     return;
   }
@@ -98,24 +82,10 @@ function enqueueSymbol(reached, queue, rel, name) {
 }
 
 function propagateBarrel(info, name, reached, queue) {
-  if (name === "*") {
-    for (const { target, localName } of info.reExports.values()) {
-      enqueueSymbol(reached, queue, target, localName);
-    }
-    for (const target of info.starReExports) {
-      enqueueSymbol(reached, queue, target, "*");
-    }
-    return false;
+  for (const [target, targetName] of forwardsOf(info.forwards, name)) {
+    enqueueSymbol(reached, queue, target, targetName);
   }
-  const forwarded = info.reExports.get(name);
-  if (forwarded) {
-    enqueueSymbol(reached, queue, forwarded.target, forwarded.localName);
-    return true;
-  }
-  for (const target of info.starReExports) {
-    enqueueSymbol(reached, queue, target, name);
-  }
-  return false;
+  return name !== EVERY_NAME && isReExported(info.forwards, name);
 }
 
 function propagateModuleImports(info, reached, queue) {
@@ -133,7 +103,7 @@ function computeProductionReachability(parsedFiles, infos) {
 
   for (const { rel } of parsedFiles) {
     if (rel.startsWith(ENTRYPOINTS_DIR)) {
-      enqueueSymbol(reached, queue, rel, "*");
+      enqueueSymbol(reached, queue, rel, EVERY_NAME);
     }
   }
 
