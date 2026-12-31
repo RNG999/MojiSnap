@@ -82,30 +82,21 @@ function handleRuntimeMessage(
   msg: BgToContentMsg,
   sendResponse: (response: unknown) => void,
 ): void {
+  program.dispatch({ kind: "Background", msg });
   matchKindWithReply<BgToContentMsg, BgToContentResponses, void>(msg, sendResponse, {
     "ocr:toggle": (_toggle, reply) => {
-      program.dispatch({ kind: "ToggleOverlay" });
       reply({ ok: true, open: program.getState().panel.kind === "overlay" });
     },
     "ocr:close": (_close, reply) => {
-      program.dispatch({ kind: "CloseOverlay" });
       reply({ ok: true });
     },
     "clipboard:toggle": (_toggle, reply) => {
-      program.dispatch({ kind: "ToggleClipboard" });
       reply({ ok: true });
     },
-    "ocr:captured": ({ jobId }, reply) => {
-      program.dispatch({ kind: "OcrCaptured", jobId });
+    "ocr:captured": (_captured, reply) => {
       reply({ ok: true });
     },
-    "ocr:progress": ({ jobId, status, progress }, reply) => {
-      program.dispatch({
-        kind: "OcrProgress",
-        jobId,
-        status,
-        progress,
-      });
+    "ocr:progress": (_progress, reply) => {
       reply({ ok: true });
     },
   });

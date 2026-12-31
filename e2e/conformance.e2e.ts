@@ -3,7 +3,6 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { chromium, expect, test } from "@playwright/test";
-import type { ContentMsg } from "../src/pages/content/model/msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/pages/content/model/state";
 import { keydownToMsg } from "../src/pages/content/model/keymap";
 import { updateContent } from "../src/pages/content/model/update";
@@ -50,12 +49,7 @@ const INPUT_TRACE: readonly PageInput[] = [
 
 function stepSpecModel(model: ContentModel, input: PageInput): ContentModel {
   if (input.kind === "msg") {
-    const msgMap: Record<typeof input.message, ContentMsg> = {
-      "ocr:toggle": { kind: "ToggleOverlay" },
-      "clipboard:toggle": { kind: "ToggleClipboard" },
-      "ocr:close": { kind: "CloseOverlay" },
-    };
-    return updateContent(model, msgMap[input.message])[0];
+    return updateContent(model, { kind: "Background", msg: { kind: input.message } })[0];
   }
   return maybe(model, (msg) => updateContent(model, msg)[0], keydownToMsg(model, input.key, false));
 }

@@ -1,4 +1,4 @@
-import { fromMaybe, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
+import { fromMaybe, matchKind, noCmd, type Transition } from "../../../shared/model";
 import {
   clearClipboardBatchCopied,
   clearClipboardCopiedOne,
@@ -9,24 +9,17 @@ import {
 } from "./clipboard";
 import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
+import { updateFromBackground } from "./fromBackground";
 import { updateFromKey } from "./fromKey";
 import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
 import type { ContentMsg } from "./msg";
 import {
   handleCleanPaintReady,
   handleCopyFallbackFinished,
-  handleOcrCaptured,
-  handleOcrProgress,
   handleOcrRequestFailed,
   handleOcrResponse,
 } from "./ocr";
-import { closeOverlay } from "./panel";
-import {
-  CLOSED_PANEL,
-  INITIAL_CLIPBOARD_PANEL,
-  INITIAL_OVERLAY_PANEL,
-  type ContentModel,
-} from "./state";
+import { type ContentModel } from "./state";
 import { fadeToast, removeToast } from "./toast";
 
 function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, ContentCmd> {
@@ -61,23 +54,6 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
 
     RunningJobsChanged: ({ jobs }) => noCmd({ ...model, runningJobs: jobs }),
 
-    ToggleOverlay: () => {
-      const willOpen = model.panel.kind !== "overlay";
-      return withCmds(
-        {
-          ...model,
-          panel: willOpen ? INITIAL_OVERLAY_PANEL : CLOSED_PANEL,
-        },
-        willOpen ? [{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }] : [],
-      );
-    },
-
-    ToggleClipboard: () =>
-      noCmd({
-        ...model,
-        panel: model.panel.kind === "clipboard" ? CLOSED_PANEL : INITIAL_CLIPBOARD_PANEL,
-      }),
-
     DeleteClipCommitted: ({ id }) => commitDeleteClip(model, id),
 
     ClockTicked: ({ now }) => clockTicked(model, now),
@@ -96,10 +72,6 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
     CleanPaintReady: ({ jobId, rect, overlapsToast }) =>
       handleCleanPaintReady(model, jobId, rect, overlapsToast),
 
-    OcrCaptured: ({ jobId }) => handleOcrCaptured(model, jobId),
-
-    OcrProgress: ({ jobId, status, progress }) => handleOcrProgress(model, jobId, status, progress),
-
     OcrResponseReceived: ({ jobId, response }) => handleOcrResponse(model, jobId, response),
 
     OcrRequestFailed: ({ jobId, message }) => handleOcrRequestFailed(model, jobId, message),
@@ -111,8 +83,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
 
     ToastRemoved: ({ id }) => removeToast(model, id),
 
-    CloseOverlay: () => closeOverlay(model),
-
+    Background: ({ msg: own }) => updateFromBackground(model, own),
     Key: ({ msg: own }) => updateFromKey(model, own),
     Overlay: ({ msg: own }) => updateFromOverlay(model, own),
     Clipboard: ({ msg: own }) => updateFromClipboard(model, own),

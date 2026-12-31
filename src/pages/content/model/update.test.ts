@@ -42,11 +42,17 @@ describe("TEA updateContent", () => {
   });
 
   it("opens, toggles, and closes overlay and clipboard panels", () => {
-    const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, { kind: "ToggleOverlay" });
+    const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "Background",
+      msg: { kind: "ocr:toggle" },
+    });
     expect(opened.panel.kind).toBe("overlay");
     expect(openCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
 
-    const [toggledOff, offCmds] = updateContent(opened, { kind: "ToggleOverlay" });
+    const [toggledOff, offCmds] = updateContent(opened, {
+      kind: "Background",
+      msg: { kind: "ocr:toggle" },
+    });
     expect(toggledOff.panel.kind).toBe("closed");
     expect(offCmds).toEqual([]);
 
@@ -57,15 +63,24 @@ describe("TEA updateContent", () => {
     expect(explicitOpen.panel.kind).toBe("overlay");
     expect(explicitCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
 
-    const [closedOverlay] = updateContent(explicitOpen, { kind: "CloseOverlay" });
+    const [closedOverlay] = updateContent(explicitOpen, {
+      kind: "Background",
+      msg: { kind: "ocr:close" },
+    });
     expect(closedOverlay.panel.kind).toBe("closed");
-    expect(updateContent(INITIAL_CONTENT_MODEL, { kind: "CloseOverlay" })[0]).toBe(
-      INITIAL_CONTENT_MODEL,
-    );
+    expect(
+      updateContent(INITIAL_CONTENT_MODEL, { kind: "Background", msg: { kind: "ocr:close" } })[0],
+    ).toBe(INITIAL_CONTENT_MODEL);
 
-    const [clipOpen] = updateContent(INITIAL_CONTENT_MODEL, { kind: "ToggleClipboard" });
+    const [clipOpen] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "Background",
+      msg: { kind: "clipboard:toggle" },
+    });
     expect(clipOpen.panel.kind).toBe("clipboard");
-    const [clipToggledOff] = updateContent(clipOpen, { kind: "ToggleClipboard" });
+    const [clipToggledOff] = updateContent(clipOpen, {
+      kind: "Background",
+      msg: { kind: "clipboard:toggle" },
+    });
     expect(clipToggledOff.panel.kind).toBe("closed");
 
     const [clipExplicit] = updateContent(INITIAL_CONTENT_MODEL, {
@@ -212,12 +227,13 @@ describe("TEA updateContent", () => {
       overlapsToast: false,
     });
     expect(s2Cmds.some((c) => c.kind === "CaptureAndRunOcr")).toBe(true);
-    const [s3] = updateContent(s2, { kind: "OcrCaptured", jobId: j1 });
+    const [s3] = updateContent(s2, {
+      kind: "Background",
+      msg: { kind: "ocr:captured", jobId: j1 },
+    });
     const [s4] = updateContent(s3, {
-      kind: "OcrProgress",
-      jobId: j1,
-      status: "認識中",
-      progress: 0.5,
+      kind: "Background",
+      msg: { kind: "ocr:progress", jobId: j1, status: "認識中", progress: 0.5 },
     });
     expect(s4.toasts[0]?.kind).toBe("progress");
     const [s5] = updateContent(s4, {

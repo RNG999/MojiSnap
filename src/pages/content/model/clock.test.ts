@@ -22,8 +22,8 @@ describe("content clock", () => {
     expect(late.now).toBe(9000);
     expect(lateCmds).toEqual([]);
 
-    expect(updateContent(closed, { kind: "ToggleClipboard" })[1]).toEqual([
-      { kind: "WatchClock", afterMs: 0 },
-    ]);
+    expect(
+      updateContent(closed, { kind: "Background", msg: { kind: "clipboard:toggle" } })[1],
+    ).toEqual([{ kind: "WatchClock", afterMs: 0 }]);
   });
 });

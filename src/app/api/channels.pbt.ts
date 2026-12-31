@@ -185,15 +185,10 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
         thumb: m.thumb,
       });
       const content1 = bgCmds.reduce<ContentModel>((cAcc, bCmd) => {
-        if (bCmd.kind !== "NotifyTab" || bCmd.message.kind !== "ocr:progress") {
+        if (bCmd.kind !== "NotifyTab") {
           return cAcc;
         }
-        const [nextC] = updateContent(cAcc, {
-          kind: "OcrProgress",
-          jobId: bCmd.message.jobId,
-          status: bCmd.message.status,
-          progress: bCmd.message.progress,
-        });
+        const [nextC] = updateContent(cAcc, { kind: "Background", msg: bCmd.message });
         return nextC;
       }, acc.content);
       return { ...acc, bg: bg1, content: content1 };
@@ -227,7 +222,10 @@ function stepSystem(state: ComposedState, ev: SystemEvent): ComposedState {
   if (ev.kind === "OffscreenComplete") {
     return stepOffscreenComplete(state, ev.jobId, ev.text);
   }
-  const [content] = updateContent(state.content, { kind: "ToggleClipboard" });
+  const [content] = updateContent(state.content, {
+    kind: "Background",
+    msg: { kind: "clipboard:toggle" },
+  });
   return { ...state, content };
 }
 
