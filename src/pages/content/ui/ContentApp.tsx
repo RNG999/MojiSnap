@@ -17,8 +17,6 @@ import {
 interface ContentAppProps {
   readonly model: ContentModel;
   readonly now: number;
-  readonly viewportWidth: number;
-  readonly viewportHeight: number;
   readonly dispatch: Dispatch<ContentMsg>;
 }
 
@@ -70,18 +68,10 @@ function Clipboard({ scene, dispatch }: ClipboardProps): ReactNode {
   );
 }
 
-function renderPanel({
-  model,
-  now,
-  viewportWidth,
-  viewportHeight,
-  dispatch,
-}: ContentAppProps): ReactNode {
+function renderPanel({ model, now, dispatch }: ContentAppProps): ReactNode {
   return matchKind<ContentModel["panel"], ReactNode>(model.panel, {
     closed: () => undefined,
-    overlay: (panel) => (
-      <Overlay scene={{ model, panel, viewportWidth, viewportHeight }} dispatch={dispatch} />
-    ),
+    overlay: (panel) => <Overlay scene={{ model, panel }} dispatch={dispatch} />,
     clipboard: (panel) => <Clipboard scene={{ model, panel, now }} dispatch={dispatch} />,
   });
 }

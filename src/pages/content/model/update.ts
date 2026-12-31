@@ -153,8 +153,13 @@ export function updateContent(
     OverlayTogglePanel: () => toggleOverlayPanel(model),
     OverlayPointerDown: ({ x, y }) => overlayPointerDown(model, x, y),
     OverlayPointerMove: ({ x, y }) => overlayPointerMove(model, x, y),
-    OverlayPointerUp: ({ x, y, viewportWidth, viewportHeight }) =>
-      overlayPointerUp(model, x, y, viewportWidth, viewportHeight),
+    OverlayPointerUp: ({ x, y }) => overlayPointerUp(model, x, y),
+    ViewportResized: ({ width, height }) =>
+      noCmd(
+        model.viewport.width === width && model.viewport.height === height
+          ? model
+          : { ...model, viewport: { width, height } },
+      ),
     OverlayPointerCancel: () => overlayPointerCancel(model),
     OverlayHideGuide: () => overlayHideGuide(model),
 

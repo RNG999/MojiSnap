@@ -12,6 +12,7 @@ import { INITIAL_CONTENT_MODEL, INITIAL_OVERLAY_PANEL, type ContentModel } from 
 
 const openOverlayModel: ContentModel = {
   ...INITIAL_CONTENT_MODEL,
+  viewport: { width: 1280, height: 800 },
   panel: INITIAL_OVERLAY_PANEL,
 };
 
@@ -26,7 +27,7 @@ describe("content overlay transitions", () => {
     expect(toggleOverlayPanel(closed)).toEqual([closed, []]);
     expect(overlayPointerDown(closed, 10, 20)).toEqual([closed, []]);
     expect(overlayPointerMove(closed, 10, 20)).toEqual([closed, []]);
-    expect(overlayPointerUp(closed, 10, 20, 1280, 800)).toEqual([closed, []]);
+    expect(overlayPointerUp(closed, 10, 20)).toEqual([closed, []]);
     expect(overlayPointerCancel(closed)).toEqual([closed, []]);
     expect(overlayHideGuide(closed)).toEqual([closed, []]);
   });
@@ -38,7 +39,7 @@ describe("content overlay transitions", () => {
       y: 40,
       visible: true,
     });
-    expect(overlayPointerUp(mHover, 100, 100, 1280, 800)).toEqual([mHover, []]);
+    expect(overlayPointerUp(mHover, 100, 100)).toEqual([mHover, []]);
 
     const [m1] = overlayPointerDown(openOverlayModel, 200, 150);
     expect(m1.panel.kind === "overlay" && m1.panel.panelOpen).toBe(false);
@@ -51,11 +52,11 @@ describe("content overlay transitions", () => {
     });
 
     // Width < 10 or height < 10 resets overlay without starting OCR
-    expect(overlayPointerUp(m1, 209, 170, 1280, 800)[1]).toEqual([]);
-    expect(overlayPointerUp(m1, 220, 159, 1280, 800)[1]).toEqual([]);
+    expect(overlayPointerUp(m1, 209, 170)[1]).toEqual([]);
+    expect(overlayPointerUp(m1, 220, 159)[1]).toEqual([]);
 
     // Exact 10x10 boundary succeeds and does not overlap toast at top-left
-    const [mOk, cOk] = overlayPointerUp(m1, 210, 160, 1280, 800);
+    const [mOk, cOk] = overlayPointerUp(m1, 210, 160);
     expect(mOk.panel.kind).toBe("closed");
     expect(mOk.toastHiddenForCapture).toBe(false);
     expect(cOk).toEqual([
@@ -69,7 +70,7 @@ describe("content overlay transitions", () => {
 
   it("computes toast overlap based on toast count and viewport dimensions", () => {
     const [m1] = overlayPointerDown(openOverlayModel, 1050, 720);
-    const [m2, cmds] = overlayPointerUp(m1, 1200, 790, 1280, 800);
+    const [m2, cmds] = overlayPointerUp(m1, 1200, 790);
     expect(m2.panel.kind).toBe("closed");
     expect(m2.toastHiddenForCapture).toBe(true);
     expect(cmds).toEqual([
@@ -90,7 +91,7 @@ describe("content overlay transitions", () => {
       ],
     };
     const [m3] = overlayPointerDown(manyToastsModel, 1010, 600);
-    const [, cmdsMany] = overlayPointerUp(m3, 1050, 650, 1280, 800);
+    const [, cmdsMany] = overlayPointerUp(m3, 1050, 650);
     expect(cmdsMany).toEqual([
       {
         kind: "WaitCleanPaint",

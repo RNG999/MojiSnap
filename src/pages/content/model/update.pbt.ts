@@ -83,13 +83,11 @@ const arbOverlayMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     y,
   })),
   fc
-    .record({
-      x: arbCoord,
-      y: arbCoord,
-      viewportWidth: fc.constant(1280),
-      viewportHeight: fc.constant(800),
-    })
+    .record({ x: arbCoord, y: arbCoord })
     .map((p): ContentMsg => ({ kind: "OverlayPointerUp", ...p })),
+  fc
+    .record({ width: fc.integer({ min: 0, max: 4000 }), height: fc.integer({ min: 0, max: 4000 }) })
+    .map((p): ContentMsg => ({ kind: "ViewportResized", ...p })),
   fc.constant<ContentMsg>({ kind: "OverlayPointerCancel" }),
   fc.constant<ContentMsg>({ kind: "OverlayHideGuide" }),
 );

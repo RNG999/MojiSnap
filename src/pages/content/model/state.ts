@@ -40,7 +40,13 @@ export interface ClipboardPanelState {
 
 export type PanelState = ClosedPanelState | OverlayPanelState | ClipboardPanelState;
 
+export interface Viewport {
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface ContentModel {
+  readonly viewport: Viewport;
   readonly dir: DirMode;
   readonly copySepId: CopySepId;
   readonly panel: PanelState;
@@ -73,6 +79,7 @@ export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
 };
 
 export const INITIAL_CONTENT_MODEL: ContentModel = {
+  viewport: { width: 0, height: 0 },
   dir: "auto",
   copySepId: "blank",
   panel: CLOSED_PANEL,

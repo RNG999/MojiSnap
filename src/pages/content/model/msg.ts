@@ -27,13 +27,8 @@ export type ContentMsg =
   | { readonly kind: "OverlayTogglePanel" }
   | { readonly kind: "OverlayPointerDown"; readonly x: number; readonly y: number }
   | { readonly kind: "OverlayPointerMove"; readonly x: number; readonly y: number }
-  | {
-      readonly kind: "OverlayPointerUp";
-      readonly x: number;
-      readonly y: number;
-      readonly viewportWidth: number;
-      readonly viewportHeight: number;
-    }
+  | { readonly kind: "OverlayPointerUp"; readonly x: number; readonly y: number }
+  | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
   | { readonly kind: "OverlayPointerCancel" }
   | { readonly kind: "OverlayHideGuide" }
   | { readonly kind: "ClipboardSearchChanged"; readonly query: string }
