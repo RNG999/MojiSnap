@@ -57,4 +57,5 @@ export {
 } from "./refinement";
 export { err, ok, type Result } from "./result";
 export { noCmd, withCmds, type CmdRunner, type Dispatch, type Transition } from "./tea";
+export { relayDispatch, type ViewWire } from "./viewWire";
 export type { ToastItem } from "./toast";

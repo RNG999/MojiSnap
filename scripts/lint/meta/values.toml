@@ -61,8 +61,8 @@ what = ["fsd/segments.mjs: app"]
 reason = "検査するディレクトリ名。fs を読むだけの関数で、判定のテストは checkAppSegmentEntries にある"
 
 [[allow]]
-what = ["react/callbacks.mjs: Dispatch"]
-reason = "部品に渡してよい唯一の権限の型。型検査が本物（startProgram が作ったもの）かを確かめ、型述語での偽造はこのルールが止める（ルールの定義）"
+what = ["react/callbacks.mjs: Dispatch", "react/callbacks.mjs: relayDispatch"]
+reason = "部品に渡してよい唯一の権限の型と、それを部品のメッセージ用に写す唯一の関数。型検査が本物（startProgram が作ったもの）かを確かめ、型述語での偽造はこのルールが止める（ルールの定義）"
 
 [[allow]]
 what = ["security/xss.mjs: 0"]

@@ -1,1 +1,5 @@
-export { SelectionOverlay } from "./ui/SelectionOverlay";
+export {
+  SelectionOverlay,
+  type OverlayMsg,
+  type SelectionOverlayProps,
+} from "./ui/SelectionOverlay";

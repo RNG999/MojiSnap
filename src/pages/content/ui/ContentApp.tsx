@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
-import { asJobId, just, matchKind, nothing, type Dispatch } from "../../../shared/model";
+import { matchKind, relayDispatch, type Dispatch } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
 import { ToastStack } from "../../../widgets/toast";
 import type { ContentMsg } from "../model/msg";
 import type { ContentModel } from "../model/state";
+import {
+  clipboardWire,
+  overlayWire,
+  toastWire,
+  type ClipboardScene,
+  type OverlayScene,
+} from "./viewWires";
 
 interface ContentAppProps {
   readonly model: ContentModel;
@@ -13,6 +20,54 @@ interface ContentAppProps {
   readonly viewportWidth: number;
   readonly viewportHeight: number;
   readonly dispatch: Dispatch<ContentMsg>;
+}
+
+interface OverlayProps {
+  readonly scene: OverlayScene;
+  readonly dispatch: Dispatch<ContentMsg>;
+}
+
+interface ClipboardProps {
+  readonly scene: ClipboardScene;
+  readonly dispatch: Dispatch<ContentMsg>;
+}
+
+function Overlay({ scene, dispatch }: OverlayProps): ReactNode {
+  const shown = overlayWire.show(scene);
+  return (
+    <SelectionOverlay
+      dir={shown.dir}
+      clipCount={shown.clipCount}
+      panelOpen={shown.panelOpen}
+      dragging={shown.dragging}
+      guide={shown.guide}
+      rect={shown.rect}
+      viewportHeight={shown.viewportHeight}
+      dispatch={relayDispatch(dispatch, (own) => overlayWire.send(scene, own))}
+    />
+  );
+}
+
+function Clipboard({ scene, dispatch }: ClipboardProps): ReactNode {
+  const shown = clipboardWire.show(scene);
+  return (
+    <ClipboardPanel
+      items={shown.items}
+      runningJobs={shown.runningJobs}
+      copySepId={shown.copySepId}
+      now={shown.now}
+      visible={shown.visible}
+      searchQuery={shown.searchQuery}
+      focusedId={shown.focusedId}
+      selectedIds={shown.selectedIds}
+      previewId={shown.previewId}
+      removingIds={shown.removingIds}
+      copiedId={shown.copiedId}
+      batchCopiedChars={shown.batchCopiedChars}
+      zoomedThumbnail={shown.zoomedThumbnail}
+      dispatch={relayDispatch(dispatch, (own) => clipboardWire.send(scene, own))}
+    />
+  );
 }
 
 function renderPanel({
@@ -25,78 +80,19 @@ function renderPanel({
   return matchKind<ContentModel["panel"], ReactNode>(model.panel, {
     closed: () => undefined,
     overlay: (panel) => (
-      <SelectionOverlay<ContentMsg>
-        dir={model.dir}
-        clipCount={model.clips.length}
-        panelOpen={panel.panelOpen}
-        dragging={panel.drag.kind === "dragging"}
-        guide={panel.guide}
-        rect={panel.drag.kind === "dragging" ? just(panel.drag.rect) : nothing()}
-        viewportHeight={viewportHeight}
-        dispatch={dispatch}
-        onChangeDir={(dir) => ({ kind: "ChangeDir", dir })}
-        onTogglePanel={{ kind: "OverlayTogglePanel" }}
-        onPointerDown={(x, y) => ({ kind: "OverlayPointerDown", x, y })}
-        onPointerMove={(x, y) => ({ kind: "OverlayPointerMove", x, y })}
-        onPointerUp={(x, y) => ({
-          kind: "OverlayPointerUp",
-          x,
-          y,
-          viewportWidth,
-          viewportHeight,
-        })}
-        onPointerCancel={{ kind: "OverlayPointerCancel" }}
-        onHideGuide={{ kind: "OverlayHideGuide" }}
-        onOpenClipboard={{ kind: "OpenClipboard" }}
-        onClose={{ kind: "CloseOverlay" }}
-      />
+      <Overlay scene={{ model, panel, viewportWidth, viewportHeight }} dispatch={dispatch} />
     ),
-    clipboard: (panel) => (
-      <ClipboardPanel<ContentMsg>
-        items={model.clips}
-        runningJobs={model.runningJobs}
-        copySepId={model.copySepId}
-        now={now}
-        visible
-        searchQuery={panel.searchQuery}
-        focusedId={panel.focusedId}
-        selectedIds={panel.selectedIds}
-        previewId={panel.previewId}
-        removingIds={panel.removingIds}
-        copiedId={panel.copiedId}
-        batchCopiedChars={panel.batchCopiedChars}
-        zoomedThumbnail={panel.zoomedThumbnail}
-        dispatch={dispatch}
-        onChangeSearch={(query) => ({ kind: "ClipboardSearchChanged", query })}
-        onClearSearch={{ kind: "ClipboardClearSearch" }}
-        onChangeCopySep={(copySepId) => ({ kind: "ChangeCopySep", copySepId })}
-        onCancelJob={(jobId) => ({ kind: "CancelJob", jobId })}
-        onDeleteItem={(id) => ({ kind: "DeleteClip", id })}
-        onClearAll={{ kind: "ClearClips" }}
-        onStartOcr={{ kind: "OpenOverlay" }}
-        onClose={{ kind: "CloseClipboard" }}
-        onToggleSelect={(id) => ({ kind: "ClipboardToggleSelect", id })}
-        onClearSelection={{ kind: "ClipboardClearSelection" }}
-        onFocusItem={(id) => ({ kind: "ClipboardFocusItem", id })}
-        onTogglePreview={(id) => ({ kind: "ClipboardTogglePreview", id })}
-        onClosePreview={{ kind: "ClipboardClosePreview" }}
-        onCopyOne={(item) => ({ kind: "ClipboardCopyOne", item })}
-        onBatchCopy={{ kind: "ClipboardBatchCopy" }}
-        onZoom={(src) => ({ kind: "ClipboardZoom", src })}
-        onCloseZoom={{ kind: "ClipboardCloseZoom" }}
-      />
-    ),
+    clipboard: (panel) => <Clipboard scene={{ model, panel, now }} dispatch={dispatch} />,
   });
 }
 
 function renderToasts({ model, dispatch }: ContentAppProps): ReactNode {
+  const { items, hidden } = toastWire.show(model);
   return (
-    <ToastStack<ContentMsg>
-      items={model.toasts}
-      hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
-      dispatch={dispatch}
-      onCancel={(toastId) => ({ kind: "CancelJob", jobId: asJobId(toastId) })}
-      onClickOk={(id) => ({ kind: "ClickOkToast", id })}
+    <ToastStack
+      items={items}
+      hidden={hidden}
+      dispatch={relayDispatch(dispatch, (own) => toastWire.send(model, own))}
     />
   );
 }

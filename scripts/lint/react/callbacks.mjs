@@ -6,8 +6,13 @@ import { buildTypeGraph, findTypeDefinition } from "../shared/typegraph.mjs";
 const CALLBACK_NAME_RE = /^on[A-Z]/u;
 const DISPATCH = "dispatch";
 const DISPATCH_TYPE = "Dispatch";
+const RELAY = "relayDispatch";
 const SPREADS = new Set(["JSXSpreadAttribute", "SpreadElement", "RestElement"]);
-const TYPE_DECLARATIONS = new Set(["TSInterfaceDeclaration", "TSTypeAliasDeclaration"]);
+const TYPE_DECLARATIONS = new Set([
+  "TSInterfaceDeclaration",
+  "TSTypeAliasDeclaration",
+  "TSTypeAnnotation",
+]);
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
 
 function isHandlerLayer(rel) {
@@ -194,10 +199,44 @@ function attributeOf(node, { parent, attribute }) {
  * dispatch and on* are called inside the function written as an element's on* attribute, and
  * dispatch goes nowhere else but down, as dispatch={dispatch}.
  */
+function importsRelay(program) {
+  return program.body.some(
+    (statement) =>
+      statement.type === "ImportDeclaration" &&
+      statement.specifiers.some(
+        (specifier) => specifier.imported?.name === RELAY && specifier.local.name === RELAY,
+      ),
+  );
+}
+
+function isRelayCall(node) {
+  return (
+    node?.type === "CallExpression" &&
+    node.callee.type === "Identifier" &&
+    node.callee.name === RELAY
+  );
+}
+
+/** The dispatch in dispatch={relayDispatch(dispatch, …)}: handed down under the view's own messages. */
+function relayedDispatch(node) {
+  const isHandedOn = node.type === "JSXAttribute" && node.name.name === DISPATCH;
+  const call = isHandedOn ? node.value?.expression : undefined;
+  const [first] = isRelayCall(call) ? call.arguments : [];
+  return first?.type === "Identifier" && first.name === DISPATCH ? first : undefined;
+}
+
+function isSkipped(node, relayed) {
+  return typeof node?.type !== "string" || TYPE_DECLARATIONS.has(node.type) || relayed.has(node);
+}
+
 function checkCalledInHandlers(rel, program, errors) {
   const moduleNames = moduleLevelNames(program);
+  const relayed = new Set();
+  if (importsRelay(program)) {
+    walkAst(program, (node) => relayed.add(relayedDispatch(node)));
+  }
   const visit = (node, at) => {
-    if (typeof node?.type !== "string" || TYPE_DECLARATIONS.has(node.type)) {
+    if (isSkipped(node, relayed)) {
       return;
     }
     const reach = wholeObjectReach(node, at.parent, at.key, moduleNames);

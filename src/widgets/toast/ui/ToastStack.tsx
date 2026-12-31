@@ -12,12 +12,22 @@ import {
 import { Button, Icon, ProgressRing, vars, when } from "../../../shared/ui";
 import * as styles from "./ToastStack.css";
 
-interface ToastStackProps<Msg> {
+export type ToastMsg =
+  | { readonly kind: "Cancel"; readonly id: string }
+  | { readonly kind: "ClickOk"; readonly id: string };
+
+export interface ToastStackProps {
   readonly items: readonly ToastItem[];
   readonly hidden: boolean;
-  readonly dispatch: Dispatch<Msg>;
-  readonly onCancel: (id: string) => Msg;
-  readonly onClickOk: (id: string) => Msg;
+}
+
+interface Wired extends ToastStackProps {
+  readonly dispatch: Dispatch<ToastMsg>;
+}
+
+interface CancelButtonProps {
+  readonly item: ToastItem;
+  readonly dispatch: Dispatch<ToastMsg>;
 }
 
 function renderToastIcon(item: ToastItem): ReactNode {
@@ -73,10 +83,7 @@ function resolveMetaText(item: ToastItem): Maybe<string> {
   });
 }
 
-function renderCancelButton<Msg>(
-  item: ToastItem,
-  { dispatch, onCancel }: ToastStackProps<Msg>,
-): ReactNode {
+function CancelButton({ item, dispatch }: CancelButtonProps): ReactNode {
   return matchKind<ToastItem, ReactNode>(item, {
     progress: ({ id, cancellable }) =>
       when(cancellable, () => (
@@ -85,7 +92,7 @@ function renderCancelButton<Msg>(
           aria-label="キャンセル"
           onClick={(e) => {
             e.stopPropagation();
-            dispatch(onCancel(id));
+            dispatch({ kind: "Cancel", id });
           }}
           className={styles.cancelBtn}
         >
@@ -98,8 +105,7 @@ function renderCancelButton<Msg>(
   });
 }
 
-export function ToastStack<Msg>(props: ToastStackProps<Msg>) {
-  const { items, hidden, dispatch, onClickOk } = props;
+export function ToastStack({ items, hidden, dispatch }: Wired) {
   if (items.length === 0) {
     return undefined;
   }
@@ -124,7 +130,7 @@ export function ToastStack<Msg>(props: ToastStackProps<Msg>) {
             aria-label={item.message}
             onClick={() => {
               if (isClickable) {
-                dispatch(onClickOk(item.id));
+                dispatch({ kind: "ClickOk", id: item.id });
               }
             }}
             title={isClickable ? "クリックしてクリップボードを開く" : ""}
@@ -139,7 +145,7 @@ export function ToastStack<Msg>(props: ToastStackProps<Msg>) {
               ),
               metaText,
             )}
-            {renderCancelButton(item, props)}
+            <CancelButton item={item} dispatch={dispatch} />
           </div>
         );
       })}
