@@ -12,6 +12,7 @@ import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkEntrypointImports } from "./effect/entryimports.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
+import { checkCallableDiscovery } from "./effect/callable.mjs";
 import { checkExternalTypes } from "./effect/externaltypes.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
@@ -82,6 +83,7 @@ const errors = [
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
   ...checkExternalTypes(parsedFiles),
+  ...checkCallableDiscovery(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),
   ...checkNoDiscardedEffects(parsedFiles),
   ...checkEffectSignatures(parsedFiles),

@@ -1,0 +1,13 @@
+# 純粋な層（api・entrypoints 以外）は、渡された値を「呼べるもの」に変える書き方をしない。
+# 型の宣言にないフィールドに関数が入っていても、型の言い換え（algebra/casts）とこの検査の両方を通らないと呼べない。
+# 何を仮定すれば「純粋な層は権限を持たない」と言えるかは、Authority.lean に証明がある。
+
+[[exceptions]]
+files = ["src/shared/lib/guard/array.ts"]
+what = ["Array.isArray"]
+reason = "配列かどうかを確かめ、中身を unknown として返す検査関数（isArray）の定義元。Array.isArray は中身を any にする"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["typeArgument"]
+reason = "Effect の実装そのもの。続き（cont）を持つ Effect を、型引数に書いて畳み込む（Effect.gen）"
