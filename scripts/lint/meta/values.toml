@@ -20,6 +20,10 @@ what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label
 reason = "書くことを求める名前であり、見逃すものではない"
 
 [[allow]]
+what = ["effect/externaltypes.mjs: const"]
+reason = "as const の const は型の名前ではない（予約語なので、同じ名前の型は作れない）"
+
+[[allow]]
 what = ["effect/purity.mjs: type"]
 reason = "型だけの import は実行時にパッケージのコードを読み込まない（ルールの定義）"
 
