@@ -72,7 +72,7 @@ export function ClipboardList({
             dispatch={dispatch}
             key={item.id}
             item={item}
-            now={now > 0 ? now : item.createdAt}
+            now={now}
             order={orderMap.get(item.id) ?? 0}
             isFocused={Maybe.contains(focusedId, item.id)}
             isPreviewing={Maybe.contains(previewItemId, item.id)}

@@ -43,7 +43,7 @@ function messagesSent(items: readonly ToastItem[]): readonly ToastMsg[] {
     update: (sent, msg) => noCmd([...sent, msg]),
     run: () => undefined,
   });
-  fireAll(ToastStack({ items, hidden: false, dispatch: program.dispatch }));
+  fireAll(ToastStack({ shown: { items, hidden: false }, dispatch: program.dispatch }));
   return program.getState();
 }
 

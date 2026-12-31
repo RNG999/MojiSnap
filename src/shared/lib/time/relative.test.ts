@@ -10,4 +10,8 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime(now - 3 * 3600_000, now)).toBe("3時間前");
     expect(formatRelativeTime(now - 2 * 86400_000, now)).toBe("2日前");
   });
+
+  it("reads a clock that is behind the timestamp, such as one not yet read, as just now", () => {
+    expect(formatRelativeTime(1_700_000_000_000, 0)).toBe("たった今");
+  });
 });

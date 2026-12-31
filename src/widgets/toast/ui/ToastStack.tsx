@@ -21,7 +21,8 @@ export interface ToastStackProps {
   readonly hidden: boolean;
 }
 
-interface Wired extends ToastStackProps {
+interface Wired {
+  readonly shown: ToastStackProps;
   readonly dispatch: Dispatch<ToastMsg>;
 }
 
@@ -105,7 +106,8 @@ function CancelButton({ item, dispatch }: CancelButtonProps): ReactNode {
   });
 }
 
-export function ToastStack({ items, hidden, dispatch }: Wired) {
+export function ToastStack({ shown, dispatch }: Wired) {
+  const { items, hidden } = shown;
   if (items.length === 0) {
     return undefined;
   }
