@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import type { ContentToBgMsg } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import {
   asClipId,
@@ -13,7 +14,7 @@ import {
   type NonEmptyRect,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
-import type { BackgroundMsg } from "./msg";
+import type { BackgroundMsg, ContentSender } from "./msg";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./state";
 import { updateBackground } from "./update";
 
@@ -49,14 +50,21 @@ const arbTab = arbMaybeTabId.map((tabId) =>
   tabId.kind === "just" ? just({ id: tabId.value, url: nothing<string>() }) : nothing(),
 );
 
+function fromContent(
+  msg: ContentToBgMsg,
+  from: ContentSender = { tabId: just(1), windowId: just(1) },
+): BackgroundMsg {
+  return { kind: "Content", msg, from, requestId: "r1" };
+}
+
 /** Requests that keep nothing in the model: each is handed on as one command. */
 const arbRequest: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   arbTab.map((tab): BackgroundMsg => ({ kind: "OcrToggleRequested", tab })),
   arbTab.map((tab): BackgroundMsg => ({ kind: "ClipboardToggleRequested", tab })),
-  fc.constant<BackgroundMsg>({ kind: "WarmRequested" }),
-  fc.constant<BackgroundMsg>({ kind: "ClipboardWriteRequested", requestId: "r1", text: "写し" }),
-  fc.constant<BackgroundMsg>({ kind: "ClipDeleteRequested", id: asClipId("clip-1") }),
-  fc.constant<BackgroundMsg>({ kind: "ClipsClearRequested" }),
+  fc.constant(fromContent({ kind: "ocr:warm" })),
+  fc.constant(fromContent({ kind: "clipboard:write", text: "写し" })),
+  fc.constant(fromContent({ kind: "clips:delete", id: asClipId("clip-1") })),
+  fc.constant(fromContent({ kind: "clips:clear" })),
 );
 
 const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
@@ -72,7 +80,9 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       ),
       dir: arbDir,
     })
-    .map((p): BackgroundMsg => ({ kind: "CaptureRequested", ...p })),
+    .map(({ tabId, windowId, ...request }): BackgroundMsg =>
+      fromContent({ kind: "ocr:capture", ...request }, { tabId, windowId }),
+    ),
   fc
     .record({
       jobId: arbJobId,
@@ -82,7 +92,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       thumb: fc.constantFrom("", "data:image/jpeg;base64,AA==").map(toSafeImageDataUrl),
     })
     .map((p): BackgroundMsg => ({ kind: "ProgressReported", ...p })),
-  fc.record({ jobId: arbJobId }).map((p): BackgroundMsg => ({ kind: "CancelRequested", ...p })),
+  arbJobId.map((jobId) => fromContent({ kind: "ocr:cancel", jobId })),
   fc
     .record({ jobId: arbJobId, response: arbResponse })
     .map((p): BackgroundMsg => ({ kind: "CaptureCompleted", ...p })),
@@ -182,13 +192,53 @@ describe("Background update: invariants that hold after any sequence of messages
           const [next] = updateBackground(model, msg);
           if (msg.kind === "OverlayToggled") {
             expect(next.overlayTabId).toEqual(msg.open ? just(msg.tabId) : nothing());
-          } else if (msg.kind !== "CaptureRequested") {
+          } else if (msg.kind !== "Content" || msg.msg.kind !== "ocr:capture") {
             expect(next.overlayTabId).toEqual(model.overlayTabId);
           }
           return next;
         }, INITIAL_BACKGROUND_MODEL);
       }),
       { numRuns: 150 },
+    );
+  });
+
+  it("answers a capture request for a rect without area with an error, and keeps no job for it", async () => {
+    await fc.assert(
+      fc.property(
+        fc.array(arbBackgroundMsg, { maxLength: 20 }),
+        fc.constantFrom(
+          { width: 0, height: 40 },
+          { width: 40, height: 0 },
+          { width: -1, height: 9 },
+        ),
+        (msgs, size) => {
+          const model = msgs.reduce<BackgroundModel>(
+            (acc, msg) => updateBackground(acc, msg)[0],
+            INITIAL_BACKGROUND_MODEL,
+          );
+          const jobId = asJobId("without-area");
+          const [next, cmds] = updateBackground(
+            model,
+            fromContent({
+              kind: "ocr:capture",
+              jobId,
+              rect: { x: 0, y: 0, ...size },
+              scale: { kind: "viewport", size: { width: 800, height: 600 } },
+              dir: "auto",
+            }),
+          );
+          expect(next).toEqual(model);
+          expect(cmds).toEqual([
+            {
+              kind: "ReplyCapture",
+              jobId,
+              response: { kind: "error", error: "選択範囲が不正です" },
+              clip: nothing(),
+            },
+          ]);
+        },
+      ),
+      { numRuns: 100 },
     );
   });
 });
