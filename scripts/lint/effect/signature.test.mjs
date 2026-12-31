@@ -5,6 +5,16 @@ import { checkEffectSignatures } from "./signature.mjs";
 const MODEL = "src/entities/x/model/a.ts";
 const signatureErrors = (code) => checkEffectSignatures([parseModule(MODEL, code)]);
 
+const through = (definition) =>
+  checkEffectSignatures([
+    parseModule(
+      MODEL,
+      'import type { Size } from "./b"; export type PingOp = { readonly kind: "Ping"; readonly size: Size };',
+    ),
+    parseModule("src/entities/x/model/b.ts", 'export * from "./c";'),
+    parseModule("src/entities/x/model/c.ts", definition),
+  ]);
+
 describe("effect/signature.mjs", () => {
   it("transitive fail-closed allowlist rejects Promise, DOM, WebSocket, and nested capability escapes", () => {
     const badPromise = parseModule(
@@ -53,6 +63,13 @@ describe("effect/signature.mjs", () => {
     );
     expect(errors).toHaveLength(1);
     expect(signatureErrors("export interface PingOp extends Element {}")).toHaveLength(1);
+  });
+
+  it("finds a type behind export *, and judges what it is made of", () => {
+    expect(through("export interface Size { readonly width: number }")).toEqual([]);
+    const escaped = through("export interface Size { readonly el: HTMLElement }");
+    expect(escaped).toHaveLength(1);
+    expect(escaped[0]).toContain("HTMLElement");
   });
 
   it("stops on a type that two modules only re-export to each other", () => {

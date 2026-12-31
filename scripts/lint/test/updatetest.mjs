@@ -1,5 +1,5 @@
 import { FUNCTION_NODES } from "../shared/ast.mjs";
-import { coLocatedTests, isPropertyAssertion } from "../shared/tests.mjs";
+import { coLocatedTests, propertyAssertion } from "../shared/tests.mjs";
 
 const UPDATE_NAME_RE = /^update[A-Z]/u;
 
@@ -33,7 +33,7 @@ export function checkUpdateTestObligation(parsedFiles, parsedTestFiles) {
     if (!program.body.some(isUpdateTransition)) {
       continue;
     }
-    if (coLocatedTests(rel, parsedTestFiles, [".pbt.ts"], isPropertyAssertion).length === 0) {
+    if (coLocatedTests(rel, parsedTestFiles, [".pbt.ts"], [propertyAssertion]).length === 0) {
       errors.push(
         `${rel}: module defines an update transition but has no co-located .pbt.ts that imports it and checks a property with fc.assert`,
       );
