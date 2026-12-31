@@ -56,5 +56,5 @@ export {
   type SafeImageDataUrl,
 } from "./refinement";
 export { err, ok, type Result } from "./result";
-export { noCmd, withCmds, type CmdRunner, type Transition } from "./tea";
+export { noCmd, withCmds, type CmdRunner, type Dispatch, type Transition } from "./tea";
 export type { ToastItem } from "./toast";

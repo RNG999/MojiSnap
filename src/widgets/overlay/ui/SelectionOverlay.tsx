@@ -1,6 +1,6 @@
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
 import { DIR_MODES, type DirMode } from "../../../entities/ocr";
-import { just, maybe, nothing, type Maybe, type Rect } from "../../../shared/model";
+import { just, maybe, nothing, type Dispatch, type Maybe, type Rect } from "../../../shared/model";
 import { Button, Icon, ToggleGroup, vars } from "../../../shared/ui";
 import * as styles from "./SelectionOverlay.css";
 
@@ -10,7 +10,7 @@ export interface GuideState {
   readonly visible: boolean;
 }
 
-interface SelectionOverlayProps {
+interface SelectionOverlayProps<Msg> {
   readonly dir: DirMode;
   readonly clipCount: number;
   readonly panelOpen?: boolean;
@@ -18,15 +18,16 @@ interface SelectionOverlayProps {
   readonly guide?: GuideState;
   readonly rect?: Maybe<Rect>;
   readonly viewportHeight?: number;
-  readonly onChangeDir: (next: DirMode) => void;
-  readonly onTogglePanel: () => void;
-  readonly onPointerDown: (x: number, y: number) => void;
-  readonly onPointerMove: (x: number, y: number) => void;
-  readonly onPointerUp: (x: number, y: number) => void;
-  readonly onPointerCancel: () => void;
-  readonly onHideGuide: () => void;
-  readonly onOpenClipboard: () => void;
-  readonly onClose: () => void;
+  readonly dispatch: Dispatch<Msg>;
+  readonly onChangeDir: (next: DirMode) => Msg;
+  readonly onTogglePanel: Msg;
+  readonly onPointerDown: (x: number, y: number) => Msg;
+  readonly onPointerMove: (x: number, y: number) => Msg;
+  readonly onPointerUp: (x: number, y: number) => Msg;
+  readonly onPointerCancel: Msg;
+  readonly onHideGuide: Msg;
+  readonly onOpenClipboard: Msg;
+  readonly onClose: Msg;
 }
 
 const DEFAULT_GUIDE: GuideState = { x: 0, y: 0, visible: false };
@@ -138,7 +139,7 @@ function SelectionBox({
   );
 }
 
-export function SelectionOverlay({
+export function SelectionOverlay<Msg>({
   dir,
   clipCount,
   panelOpen = false,
@@ -146,6 +147,7 @@ export function SelectionOverlay({
   guide = DEFAULT_GUIDE,
   rect = nothing(),
   viewportHeight = 0,
+  dispatch,
   onChangeDir,
   onTogglePanel,
   onPointerDown,
@@ -155,7 +157,7 @@ export function SelectionOverlay({
   onHideGuide,
   onOpenClipboard,
   onClose,
-}: SelectionOverlayProps) {
+}: SelectionOverlayProps<Msg>) {
   const activeIdx = Math.max(
     0,
     DIR_MODES.findIndex((m) => m.id === dir),
@@ -182,20 +184,20 @@ export function SelectionOverlay({
           }
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
-          onPointerDown(e.clientX, e.clientY);
+          dispatch(onPointerDown(e.clientX, e.clientY));
         }}
         onPointerMove={(e) => {
           if (e.isPrimary) {
-            onPointerMove(e.clientX, e.clientY);
+            dispatch(onPointerMove(e.clientX, e.clientY));
           }
         }}
         onPointerUp={(e) => {
           if (e.isPrimary) {
-            onPointerUp(e.clientX, e.clientY);
+            dispatch(onPointerUp(e.clientX, e.clientY));
           }
         }}
-        onPointerCancel={() => onPointerCancel()}
-        onPointerLeave={() => onHideGuide()}
+        onPointerCancel={() => dispatch(onPointerCancel)}
+        onPointerLeave={() => dispatch(onHideGuide)}
         className={cx(styles.backdrop, isBackdropClear, styles.backdropDragging)}
       />
 
@@ -214,7 +216,7 @@ export function SelectionOverlay({
 
       <div
         onPointerDown={(e) => e.stopPropagation()}
-        onPointerEnter={() => onHideGuide()}
+        onPointerEnter={() => dispatch(onHideGuide)}
         className={cx(styles.dock, dragging, styles.dockHidden)}
       >
         <div className={cx(styles.panel, panelOpen, styles.panelOpen)}>
@@ -224,7 +226,7 @@ export function SelectionOverlay({
             ariaLabelPrefix="読み取りモード"
             size="md"
             stopPropagation
-            onChange={onChangeDir}
+            onChange={(next) => dispatch(onChangeDir(next))}
           />
         </div>
 
@@ -234,7 +236,7 @@ export function SelectionOverlay({
             aria-label="読み取りモードを切替"
             onClick={(e) => {
               e.stopPropagation();
-              onTogglePanel();
+              dispatch(onTogglePanel);
             }}
             className={styles.modeBtn}
           >
@@ -253,7 +255,7 @@ export function SelectionOverlay({
             aria-label="クリップボード"
             onClick={(e) => {
               e.stopPropagation();
-              onOpenClipboard();
+              dispatch(onOpenClipboard);
             }}
             className={styles.pillIconBtn}
           >
@@ -272,7 +274,7 @@ export function SelectionOverlay({
             aria-label="終了"
             onClick={(e) => {
               e.stopPropagation();
-              onClose();
+              dispatch(onClose);
             }}
             className={styles.pillCloseBtn}
           >

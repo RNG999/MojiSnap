@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { asJobId, just, matchKind, nothing } from "../../../shared/model";
+import { asJobId, just, matchKind, nothing, type Dispatch } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
@@ -12,7 +12,7 @@ interface ContentAppProps {
   readonly now: number;
   readonly viewportWidth: number;
   readonly viewportHeight: number;
-  readonly dispatch: (msg: ContentMsg) => void;
+  readonly dispatch: Dispatch<ContentMsg>;
 }
 
 function renderPanel({
@@ -25,7 +25,7 @@ function renderPanel({
   return matchKind<ContentModel["panel"], ReactNode>(model.panel, {
     closed: () => undefined,
     overlay: (panel) => (
-      <SelectionOverlay
+      <SelectionOverlay<ContentMsg>
         dir={model.dir}
         clipCount={model.clips.length}
         panelOpen={panel.panelOpen}
@@ -33,27 +33,26 @@ function renderPanel({
         guide={panel.guide}
         rect={panel.drag.kind === "dragging" ? just(panel.drag.rect) : nothing()}
         viewportHeight={viewportHeight}
-        onChangeDir={(dir) => dispatch({ kind: "ChangeDir", dir })}
-        onTogglePanel={() => dispatch({ kind: "OverlayTogglePanel" })}
-        onPointerDown={(x, y) => dispatch({ kind: "OverlayPointerDown", x, y })}
-        onPointerMove={(x, y) => dispatch({ kind: "OverlayPointerMove", x, y })}
-        onPointerUp={(x, y) =>
-          dispatch({
-            kind: "OverlayPointerUp",
-            x,
-            y,
-            viewportWidth,
-            viewportHeight,
-          })
-        }
-        onPointerCancel={() => dispatch({ kind: "OverlayPointerCancel" })}
-        onHideGuide={() => dispatch({ kind: "OverlayHideGuide" })}
-        onOpenClipboard={() => dispatch({ kind: "OpenClipboard" })}
-        onClose={() => dispatch({ kind: "CloseOverlay" })}
+        dispatch={dispatch}
+        onChangeDir={(dir) => ({ kind: "ChangeDir", dir })}
+        onTogglePanel={{ kind: "OverlayTogglePanel" }}
+        onPointerDown={(x, y) => ({ kind: "OverlayPointerDown", x, y })}
+        onPointerMove={(x, y) => ({ kind: "OverlayPointerMove", x, y })}
+        onPointerUp={(x, y) => ({
+          kind: "OverlayPointerUp",
+          x,
+          y,
+          viewportWidth,
+          viewportHeight,
+        })}
+        onPointerCancel={{ kind: "OverlayPointerCancel" }}
+        onHideGuide={{ kind: "OverlayHideGuide" }}
+        onOpenClipboard={{ kind: "OpenClipboard" }}
+        onClose={{ kind: "CloseOverlay" }}
       />
     ),
     clipboard: (panel) => (
-      <ClipboardPanel
+      <ClipboardPanel<ContentMsg>
         items={model.clips}
         runningJobs={model.runningJobs}
         copySepId={model.copySepId}
@@ -67,23 +66,24 @@ function renderPanel({
         copiedId={panel.copiedId}
         batchCopiedChars={panel.batchCopiedChars}
         zoomedThumbnail={panel.zoomedThumbnail}
-        onChangeSearch={(query) => dispatch({ kind: "ClipboardSearchChanged", query })}
-        onClearSearch={() => dispatch({ kind: "ClipboardClearSearch" })}
-        onChangeCopySep={(copySepId) => dispatch({ kind: "ChangeCopySep", copySepId })}
-        onCancelJob={(jobId) => dispatch({ kind: "CancelJob", jobId })}
-        onDeleteItem={(id) => dispatch({ kind: "DeleteClip", id })}
-        onClearAll={() => dispatch({ kind: "ClearClips" })}
-        onStartOcr={() => dispatch({ kind: "OpenOverlay" })}
-        onClose={() => dispatch({ kind: "CloseClipboard" })}
-        onToggleSelect={(id) => dispatch({ kind: "ClipboardToggleSelect", id })}
-        onClearSelection={() => dispatch({ kind: "ClipboardClearSelection" })}
-        onFocusItem={(id) => dispatch({ kind: "ClipboardFocusItem", id })}
-        onTogglePreview={(id) => dispatch({ kind: "ClipboardTogglePreview", id })}
-        onClosePreview={() => dispatch({ kind: "ClipboardClosePreview" })}
-        onCopyOne={(item) => dispatch({ kind: "ClipboardCopyOne", item })}
-        onBatchCopy={() => dispatch({ kind: "ClipboardBatchCopy" })}
-        onZoom={(src) => dispatch({ kind: "ClipboardZoom", src })}
-        onCloseZoom={() => dispatch({ kind: "ClipboardCloseZoom" })}
+        dispatch={dispatch}
+        onChangeSearch={(query) => ({ kind: "ClipboardSearchChanged", query })}
+        onClearSearch={{ kind: "ClipboardClearSearch" }}
+        onChangeCopySep={(copySepId) => ({ kind: "ChangeCopySep", copySepId })}
+        onCancelJob={(jobId) => ({ kind: "CancelJob", jobId })}
+        onDeleteItem={(id) => ({ kind: "DeleteClip", id })}
+        onClearAll={{ kind: "ClearClips" }}
+        onStartOcr={{ kind: "OpenOverlay" }}
+        onClose={{ kind: "CloseClipboard" }}
+        onToggleSelect={(id) => ({ kind: "ClipboardToggleSelect", id })}
+        onClearSelection={{ kind: "ClipboardClearSelection" }}
+        onFocusItem={(id) => ({ kind: "ClipboardFocusItem", id })}
+        onTogglePreview={(id) => ({ kind: "ClipboardTogglePreview", id })}
+        onClosePreview={{ kind: "ClipboardClosePreview" }}
+        onCopyOne={(item) => ({ kind: "ClipboardCopyOne", item })}
+        onBatchCopy={{ kind: "ClipboardBatchCopy" }}
+        onZoom={(src) => ({ kind: "ClipboardZoom", src })}
+        onCloseZoom={{ kind: "ClipboardCloseZoom" }}
       />
     ),
   });
@@ -91,11 +91,12 @@ function renderPanel({
 
 function renderToasts({ model, dispatch }: ContentAppProps): ReactNode {
   return (
-    <ToastStack
+    <ToastStack<ContentMsg>
       items={model.toasts}
       hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
-      onCancel={(toastId) => dispatch({ kind: "CancelJob", jobId: asJobId(toastId) })}
-      onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
+      dispatch={dispatch}
+      onCancel={(toastId) => ({ kind: "CancelJob", jobId: asJobId(toastId) })}
+      onClickOk={(id) => ({ kind: "ClickOkToast", id })}
     />
   );
 }
