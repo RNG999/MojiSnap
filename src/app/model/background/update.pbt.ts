@@ -86,12 +86,15 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   fc
     .record({
       jobId: arbJobId,
-      tabId: arbMaybeTabId,
+      tabId: fc.constantFrom(1, 2),
       status: fc.constantFrom("", "認識中..."),
       progress: fc.double({ min: -0.5, max: 1.5, noNaN: true }),
       thumb: fc.constantFrom("", "data:image/jpeg;base64,AA==").map(toSafeImageDataUrl),
     })
-    .map((p): BackgroundMsg => ({ kind: "ProgressReported", ...p })),
+    .map((p): BackgroundMsg => ({
+      kind: "Offscreen",
+      msg: { target: "background", kind: "ocr:progress", ...p },
+    })),
   arbJobId.map((jobId) => fromContent({ kind: "ocr:cancel", jobId })),
   fc
     .record({ jobId: arbJobId, response: arbResponse })
@@ -122,8 +125,8 @@ function assertCancellationRaceSafety(
   next: BackgroundModel,
   cmds: readonly BackgroundCmd[],
 ): void {
-  if (msg.kind === "ProgressReported") {
-    const prevJob = prev.jobs[msg.jobId];
+  if (msg.kind === "Offscreen") {
+    const prevJob = prev.jobs[msg.msg.jobId];
     if (!prevJob || prevJob.cancelled) {
       expect(cmds).toEqual([]);
     }

@@ -1,4 +1,4 @@
-import type { ContentToBackgroundMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg, OffscreenToBackgroundMsg } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
@@ -104,7 +104,7 @@ function handleCaptureRequested(
 
 function handleProgressReported(
   model: BackgroundModel,
-  msg: Extract<BackgroundMsg, { readonly kind: "ProgressReported" }>,
+  msg: OffscreenToBackgroundMsg,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[msg.jobId];
   if (!job || job.cancelled) {
@@ -120,17 +120,11 @@ function handleProgressReported(
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
     { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
-    ...maybe<number, readonly BackgroundCmd[]>(
-      [],
-      (tabId) => [
-        {
-          kind: "NotifyTab",
-          tabId,
-          message: { kind: "ocr:progress", jobId: msg.jobId, status: msg.status, progress },
-        },
-      ],
-      msg.tabId,
-    ),
+    {
+      kind: "NotifyTab",
+      tabId: msg.tabId,
+      message: { kind: "ocr:progress", jobId: msg.jobId, status: msg.status, progress },
+    },
   ];
   return withCmds({ ...model, jobs: nextJobs }, cmds);
 }
@@ -226,7 +220,7 @@ export function updateBackground(
 ): Transition<BackgroundModel, BackgroundCmd> {
   return matchKind(msg, {
     Content: ({ msg: own, from, requestId }) => updateFromContent(model, own, from, requestId),
-    ProgressReported: (m) => handleProgressReported(model, m),
+    Offscreen: ({ msg: own }) => handleProgressReported(model, own),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
     OcrToggleRequested: ({ tab }) =>

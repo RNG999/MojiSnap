@@ -111,14 +111,7 @@ function handleProgressMessage(
   if (!isOffscreenSender(sender)) {
     return false;
   }
-  backgroundProgram.dispatch({
-    kind: "ProgressReported",
-    jobId: msg.jobId,
-    tabId: just(msg.tabId),
-    status: msg.status,
-    progress: msg.progress,
-    thumb: msg.thumb,
-  });
+  backgroundProgram.dispatch({ kind: "Offscreen", msg });
   sendResponse({ ok: true });
   return false;
 }

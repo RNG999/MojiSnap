@@ -6,7 +6,9 @@ import {
   nothing,
   toSafeImageDataUrl,
   ZERO_RATIO,
+  type JobId,
   type Maybe,
+  type SafeImageDataUrl,
   type Rect,
   isNonEmptyRect,
   type NonEmptyRect,
@@ -27,6 +29,19 @@ const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
 function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
   return { kind: "Content", msg, from: { tabId, windowId: just(1) }, requestId: "r1" };
+}
+
+function progressed(
+  jobId: JobId,
+  status: string,
+  progress: number,
+  thumb: Maybe<SafeImageDataUrl>,
+  tabId: number,
+): BackgroundMsg {
+  return {
+    kind: "Offscreen",
+    msg: { target: "background", kind: "ocr:progress", jobId, tabId, status, progress, thumb },
+  };
 }
 
 function captureReq(
@@ -110,43 +125,26 @@ describe("updateBackground transitions", () => {
     const j1 = asJobId("j1");
     const unknown = asJobId("unknown");
     expect(
-      updateBackground(INITIAL_BACKGROUND_MODEL, {
-        kind: "ProgressReported",
-        jobId: unknown,
-        tabId: just(10),
-        status: "解析中",
-        progress: 0.5,
-        thumb: nothing(),
-      }),
+      updateBackground(INITIAL_BACKGROUND_MODEL, progressed(unknown, "解析中", 0.5, nothing(), 10)),
     ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
 
     const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
 
-    const [m1ThumbEmpty, c1ThumbEmpty] = updateBackground(m1, {
-      kind: "ProgressReported",
-      jobId: j1,
-      tabId: nothing(),
-      status: "前処理中",
-      progress: 0.2,
-      thumb: nothing(),
-    });
+    const [m1ThumbEmpty, c1ThumbEmpty] = updateBackground(
+      m1,
+      progressed(j1, "前処理中", 0.2, nothing(), 10),
+    );
     expect(m1ThumbEmpty.jobs[j1]?.thumb).toEqual(nothing());
-    expect(c1ThumbEmpty).toEqual([
-      {
-        kind: "SaveRunningJobs",
-        jobs: [{ id: j1, status: "前処理中", progress: clampRatio(0.2), thumb: nothing() }],
-      },
-    ]);
+    expect(c1ThumbEmpty).toContainEqual({
+      kind: "SaveRunningJobs",
+      jobs: [{ id: j1, status: "前処理中", progress: clampRatio(0.2), thumb: nothing() }],
+    });
 
     const validThumb = "data:image/jpeg;base64,AA==";
-    const [m2, c2] = updateBackground(m1ThumbEmpty, {
-      kind: "ProgressReported",
-      jobId: j1,
-      tabId: just(10),
-      status: "OCR認識中...",
-      progress: 0.6,
-      thumb: toSafeImageDataUrl(validThumb),
-    });
+    const [m2, c2] = updateBackground(
+      m1ThumbEmpty,
+      progressed(j1, "OCR認識中...", 0.6, toSafeImageDataUrl(validThumb), 10),
+    );
     expect(m2.jobs[j1]?.status).toBe("OCR認識中...");
     expect(m2.jobs[j1]?.progress).toBe(clampRatio(0.6));
     expect(m2.jobs[j1]?.thumb).toEqual(just(validThumb));
@@ -161,29 +159,15 @@ describe("updateBackground transitions", () => {
       },
     });
 
-    const [m3, c3] = updateBackground(m2, {
-      kind: "ProgressReported",
-      jobId: j1,
-      tabId: nothing(),
-      status: "解析中",
-      progress: 0.8,
-      thumb: nothing(),
-    });
+    const [m3] = updateBackground(m2, progressed(j1, "解析中", 0.8, nothing(), 10));
     expect(m3.jobs[j1]?.thumb).toEqual(just(validThumb));
-    expect(c3.some((c) => c.kind === "NotifyTab")).toBe(false);
 
     // Cancelled job ignores subsequent progress
     const [mCanceled] = updateBackground(m3, fromContent({ kind: "ocr:cancel", jobId: j1 }));
-    expect(
-      updateBackground(mCanceled, {
-        kind: "ProgressReported",
-        jobId: j1,
-        tabId: just(10),
-        status: "late",
-        progress: 0.9,
-        thumb: nothing(),
-      }),
-    ).toEqual([mCanceled, []]);
+    expect(updateBackground(mCanceled, progressed(j1, "late", 0.9, nothing(), 10))).toEqual([
+      mCanceled,
+      [],
+    ]);
   });
 
   it("cancels the job with the given id, once, and ignores an unknown id", () => {

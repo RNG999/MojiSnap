@@ -1,6 +1,5 @@
-import type { OcrResultResponse } from "../../../entities/ocr";
 import { createId, isOwnExtensionSender, runCmdPrograms, startProgram } from "../../../shared/api";
-import { isNonEmptyRect, matchKind, matchKindWithReply } from "../../../shared/model";
+import { matchKind, matchKindWithReply } from "../../../shared/model";
 import {
   offscreenHandlers,
   registerCopyReply,
@@ -16,8 +15,6 @@ import {
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";
-
-const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 
 const idSource = {
   crypto: { randomUUID: () => crypto.randomUUID() },
@@ -49,61 +46,35 @@ const offscreenProgram = startProgram({
   run: runCmdPrograms(offscreenCmdProgram, offscreenHandlers, offscreenEnv),
 });
 
-function handleRunMessage(
-  {
-    jobId,
-    dataUrl,
-    rect,
-    scale,
-    dir,
-    tabId,
-  }: Extract<BackgroundToOffscreenMsg, { readonly kind: "ocr:run" }>,
-  sendResponse: (response: BackgroundToOffscreenResponses["ocr:run"]) => void,
-): boolean {
-  if (
-    !dataUrl.startsWith("data:image/png;base64,") ||
-    dataUrl.length > MAX_DATA_URL_LENGTH ||
-    !isNonEmptyRect(rect)
-  ) {
-    sendResponse({
-      kind: "error",
-      error: "OCR 入力データが不正です",
-    } satisfies OcrResultResponse);
-    return false;
-  }
-  registerRunReply(offscreenEnv, jobId, sendResponse);
-  offscreenProgram.dispatch({
-    kind: "RunRequested",
-    request: { jobId, dataUrl, rect, scale, dir, tabId },
-  });
-  return true;
-}
-
 function handleMessage(
   msg: BackgroundToOffscreenMsg,
   sendResponse: (response: unknown) => void,
 ): boolean {
+  const requestId = createId(idSource);
+  const tell = (): void => {
+    offscreenProgram.dispatch({ kind: "Background", msg, requestId });
+  };
+  const tellAndConfirm = (reply: (response: { readonly ok: boolean }) => void): boolean => {
+    tell();
+    reply({ ok: true });
+    return false;
+  };
   return matchKindWithReply<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, boolean>(
     msg,
     sendResponse,
     {
-      "ocr:cancel": ({ jobId }, reply) => {
-        offscreenProgram.dispatch({ kind: "CancelReceived", jobId });
-        reply({ ok: true });
-        return false;
-      },
-      "ocr:warm": (_warm, reply) => {
-        offscreenProgram.dispatch({ kind: "WarmRequested" });
-        reply({ ok: true });
-        return false;
-      },
-      "clipboard:write": ({ text }, reply) => {
-        const requestId = createId(idSource);
+      "ocr:cancel": (_cancel, reply) => tellAndConfirm(reply),
+      "ocr:warm": (_warm, reply) => tellAndConfirm(reply),
+      "clipboard:write": (_write, reply) => {
         registerCopyReply(offscreenEnv, requestId, reply);
-        offscreenProgram.dispatch({ kind: "ClipboardWriteRequested", requestId, text });
+        tell();
         return true;
       },
-      "ocr:run": (run, reply) => handleRunMessage(run, reply),
+      "ocr:run": ({ jobId }, reply) => {
+        registerRunReply(offscreenEnv, jobId, reply);
+        tell();
+        return true;
+      },
     },
   );
 }

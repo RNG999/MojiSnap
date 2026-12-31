@@ -1,5 +1,7 @@
+import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
 import {
   clampRatio,
+  isNonEmptyRect,
   just,
   matchKind,
   Maybe,
@@ -92,45 +94,78 @@ function replyCancelled(jobId: JobId): OffscreenCmd {
   return { kind: "SendRunReply", jobId, response: { kind: "cancelled" } };
 }
 
+const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
+
+function runRequested(
+  model: OffscreenModel,
+  request: OcrRunRequest,
+): Transition<OffscreenModel, OffscreenCmd> {
+  const { jobId } = request;
+  if (model.cancelledJobIds.includes(jobId)) {
+    return withCmds(
+      { ...model, cancelledJobIds: model.cancelledJobIds.filter((id) => id !== jobId) },
+      [replyCancelled(jobId)],
+    );
+  }
+  return model.active.kind === "idle"
+    ? startJob(model, request)
+    : noCmd({ ...model, queue: [...model.queue, request] });
+}
+
+function cancelReceived(
+  model: OffscreenModel,
+  jobId: JobId,
+): Transition<OffscreenModel, OffscreenCmd> {
+  if (model.queue.some((request) => request.jobId === jobId)) {
+    return withCmds({ ...model, queue: model.queue.filter((request) => request.jobId !== jobId) }, [
+      replyCancelled(jobId),
+    ]);
+  }
+  if (model.cancelledJobIds.includes(jobId)) {
+    return noCmd(model);
+  }
+  const cancelled = {
+    ...model,
+    cancelledJobIds: [...model.cancelledJobIds, jobId].slice(-MAX_CANCELLED_JOBS),
+  };
+  return model.active.kind === "running" && model.active.jobId === jobId
+    ? withCmds(cancelled, [{ kind: "CancelJob", jobId }])
+    : noCmd(cancelled);
+}
+
+function updateFromBackground(
+  model: OffscreenModel,
+  own: BackgroundToOffscreenMsg,
+  requestId: string,
+): Transition<OffscreenModel, OffscreenCmd> {
+  return matchKind(own, {
+    "ocr:warm": () => withCmds(model, [{ kind: "WarmOcrEngine" }]),
+    "ocr:cancel": ({ jobId }) => cancelReceived(model, jobId),
+    "ocr:run": ({ jobId, dataUrl, rect, scale, dir, tabId }) =>
+      dataUrl.startsWith("data:image/png;base64,") &&
+      dataUrl.length <= MAX_DATA_URL_LENGTH &&
+      isNonEmptyRect(rect)
+        ? runRequested(model, { jobId, dataUrl, rect, scale, dir, tabId })
+        : withCmds(model, [
+            {
+              kind: "SendRunReply",
+              jobId,
+              response: { kind: "error", error: "OCR 入力データが不正です" },
+            },
+          ]),
+    "clipboard:write": ({ text }) => withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
+  });
+}
+
 export function updateOffscreen(
   model: OffscreenModel,
   msg: OffscreenMsg,
 ): Transition<OffscreenModel, OffscreenCmd> {
   return matchKind(msg, {
-    RunRequested: ({ request }) => {
-      const { jobId } = request;
-      if (model.cancelledJobIds.includes(jobId)) {
-        return withCmds(
-          { ...model, cancelledJobIds: model.cancelledJobIds.filter((id) => id !== jobId) },
-          [replyCancelled(jobId)],
-        );
-      }
-      return model.active.kind === "idle"
-        ? startJob(model, request)
-        : noCmd({ ...model, queue: [...model.queue, request] });
-    },
+    Background: ({ msg: own, requestId }) => updateFromBackground(model, own, requestId),
 
     ProgressEmitted: ({ status, progress, now }) =>
       handleProgressEmitted(model, status, progress, now),
-
-    CancelReceived: ({ jobId }) => {
-      if (model.queue.some((request) => request.jobId === jobId)) {
-        return withCmds(
-          { ...model, queue: model.queue.filter((request) => request.jobId !== jobId) },
-          [replyCancelled(jobId)],
-        );
-      }
-      if (model.cancelledJobIds.includes(jobId)) {
-        return noCmd(model);
-      }
-      const cancelled = {
-        ...model,
-        cancelledJobIds: [...model.cancelledJobIds, jobId].slice(-MAX_CANCELLED_JOBS),
-      };
-      return model.active.kind === "running" && model.active.jobId === jobId
-        ? withCmds(cancelled, [{ kind: "CancelJob", jobId }])
-        : noCmd(cancelled);
-    },
 
     JobFinished: ({ jobId }) => {
       const cancelledJobIds = model.cancelledJobIds.filter((id) => id !== jobId);
@@ -141,10 +176,5 @@ export function updateOffscreen(
       const idle: OffscreenModel = { active: { kind: "idle" }, queue, cancelledJobIds };
       return next === undefined ? noCmd(idle) : startJob(idle, next);
     },
-
-    WarmRequested: () => withCmds(model, [{ kind: "WarmOcrEngine" }]),
-
-    ClipboardWriteRequested: ({ requestId, text }) =>
-      withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
   });
 }
