@@ -14,24 +14,14 @@ function isHandlerLayer(rel) {
   return rel.split("/").some((part) => HANDLER_SEGMENTS.has(part));
 }
 
-function sendsOneMessage(node) {
-  const body = node?.type === "ArrowFunctionExpression" ? node.body : undefined;
-  return (
-    body?.type === "CallExpression" &&
-    body.callee.type === "Identifier" &&
-    body.callee.name === DISPATCH &&
-    body.arguments.length === 1 &&
-    body.arguments[0].type !== "SpreadElement"
-  );
-}
-
-/** The form every callback is moving to: the message itself, or a function that only builds it. */
+/** The message itself, or a function that only builds it and so captures nothing that can act. */
 function buildsOneMessage(node) {
   let built = node?.type === "ArrowFunctionExpression" ? node.body : node;
   while (built?.type === "ParenthesizedExpression") {
     built = built.expression;
   }
-  return built?.type === "ObjectExpression";
+  const namesDispatch = collectReferences(built).some(({ name }) => name === DISPATCH);
+  return built?.type === "ObjectExpression" && !namesDispatch;
 }
 
 function bindsDispatchOutsideParams(node) {
@@ -44,8 +34,8 @@ function bindsDispatchOutsideParams(node) {
 }
 
 /**
- * A callback is a capability the view is handed, so the only one it may be handed is dispatch,
- * and dispatch is only what the file itself was handed: a parameter, never a local binding.
+ * A callback is a capability, so an entry point hands a view none: only messages, and the one
+ * dispatch it was itself handed as a parameter.
  */
 function checkGivenCallbacks(rel, program, errors) {
   walkAst(program, (node) => {
@@ -61,9 +51,9 @@ function checkGivenCallbacks(rel, program, errors) {
       node.type === "JSXAttribute"
         ? [node.name.name, node.value?.expression]
         : [node.type === "Property" ? keyName(node) : undefined, node.value];
-    if (CALLBACK_NAME_RE.test(name ?? "") && !sendsOneMessage(value) && !buildsOneMessage(value)) {
+    if (CALLBACK_NAME_RE.test(name ?? "") && !buildsOneMessage(value)) {
       errors.push(
-        `${rel}: ${name} must be a message, or (…) => message, or (…) => ${DISPATCH}(message); a view may only send messages`,
+        `${rel}: ${name} must be a message or (…) => message; the view sends it with the ${DISPATCH} it is handed`,
       );
     }
   });

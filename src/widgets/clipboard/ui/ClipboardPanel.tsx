@@ -13,6 +13,7 @@ import {
   maybe,
   nothing,
   type ClipId,
+  type Dispatch,
   type JobId,
 } from "../../../shared/model";
 import { SearchInput, when } from "../../../shared/ui";
@@ -23,7 +24,7 @@ import * as styles from "./ClipboardPanel.css";
 import { ImageLightbox } from "./ImageLightbox";
 import { PreviewPanel } from "./PreviewPanel";
 
-interface ClipboardPanelProps {
+interface ClipboardPanelProps<Msg> {
   readonly items: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly copySepId: CopySepId;
@@ -37,23 +38,24 @@ interface ClipboardPanelProps {
   readonly copiedId?: Maybe<ClipId>;
   readonly batchCopiedChars?: Maybe<number>;
   readonly zoomedThumbnail?: Maybe<string>;
-  readonly onChangeCopySep: (id: CopySepId) => void;
-  readonly onCancelJob: (jobId: JobId) => void;
-  readonly onDeleteItem: (id: ClipId) => void;
-  readonly onClearAll: () => void;
-  readonly onStartOcr: () => void;
-  readonly onClose: () => void;
-  readonly onChangeSearch: (query: string) => void;
-  readonly onClearSearch: () => void;
-  readonly onToggleSelect: (id: ClipId) => void;
-  readonly onClearSelection: () => void;
-  readonly onFocusItem: (id: ClipId) => void;
-  readonly onTogglePreview: (id: ClipId) => void;
-  readonly onClosePreview: () => void;
-  readonly onCopyOne: (item: ClipItem) => void;
-  readonly onBatchCopy: () => void;
-  readonly onZoom: (src: string) => void;
-  readonly onCloseZoom: () => void;
+  readonly dispatch: Dispatch<Msg>;
+  readonly onChangeCopySep: (id: CopySepId) => Msg;
+  readonly onCancelJob: (jobId: JobId) => Msg;
+  readonly onDeleteItem: (id: ClipId) => Msg;
+  readonly onClearAll: Msg;
+  readonly onStartOcr: Msg;
+  readonly onClose: Msg;
+  readonly onChangeSearch: (query: string) => Msg;
+  readonly onClearSearch: Msg;
+  readonly onToggleSelect: (id: ClipId) => Msg;
+  readonly onClearSelection: Msg;
+  readonly onFocusItem: (id: ClipId) => Msg;
+  readonly onTogglePreview: (id: ClipId) => Msg;
+  readonly onClosePreview: Msg;
+  readonly onCopyOne: (item: ClipItem) => Msg;
+  readonly onBatchCopy: Msg;
+  readonly onZoom: (src: string) => Msg;
+  readonly onCloseZoom: Msg;
 }
 
 function deriveListView(
@@ -113,7 +115,7 @@ function getPanelClass(visible: boolean, hasPreview: boolean): string {
     .join(" ");
 }
 
-export function ClipboardPanel({
+export function ClipboardPanel<Msg>({
   items,
   runningJobs,
   copySepId,
@@ -127,6 +129,7 @@ export function ClipboardPanel({
   copiedId = nothing(),
   batchCopiedChars = nothing(),
   zoomedThumbnail = nothing(),
+  dispatch,
   onChangeCopySep,
   onCancelJob,
   onDeleteItem,
@@ -144,7 +147,7 @@ export function ClipboardPanel({
   onBatchCopy,
   onZoom,
   onCloseZoom,
-}: ClipboardPanelProps) {
+}: ClipboardPanelProps<Msg>) {
   const {
     orderedItems,
     activeSelectedIds,
@@ -170,9 +173,9 @@ export function ClipboardPanel({
             item={item}
             searchQuery={searchQuery}
             isCopied={Maybe.contains(copiedId, item.id)}
-            onCopy={(it) => onCopyOne(it)}
-            onZoom={(src) => onZoom(src)}
-            onClose={() => onClosePreview()}
+            onCopy={(it) => dispatch(onCopyOne(it))}
+            onZoom={(src) => dispatch(onZoom(src))}
+            onClose={() => dispatch(onClosePreview)}
           />
         ),
         previewItem,
@@ -182,9 +185,9 @@ export function ClipboardPanel({
         <ClipboardHeader
           totalCount={orderedItems.length}
           showClearAll={orderedItems.length > 0 && searchQuery.length === 0}
-          onClearAll={onClearAll}
-          onStartOcr={onStartOcr}
-          onClose={onClose}
+          onClearAll={() => dispatch(onClearAll)}
+          onStartOcr={() => dispatch(onStartOcr)}
+          onClose={() => dispatch(onClose)}
         />
 
         {when(showSearchBar, () => (
@@ -195,8 +198,8 @@ export function ClipboardPanel({
               shortcutHint="/"
               value={searchQuery}
               matchCountLabel={matchCountLabel}
-              onChange={(q) => onChangeSearch(q)}
-              onClear={() => onClearSearch()}
+              onChange={(q) => dispatch(onChangeSearch(q))}
+              onClear={() => dispatch(onClearSearch)}
             />
           </div>
         ))}
@@ -210,13 +213,13 @@ export function ClipboardPanel({
             previewItemId={previewItemId}
             removingSet={removingSet}
             copiedId={copiedId}
-            onToggleSelect={(id) => onToggleSelect(id)}
-            onFocusItem={(id) => onFocusItem(id)}
-            onTogglePreview={(id) => onTogglePreview(id)}
-            onCopyOne={(it) => onCopyOne(it)}
-            onDeleteItem={onDeleteItem}
-            onCancelJob={onCancelJob}
-            onZoom={(src) => onZoom(src)}
+            onToggleSelect={(id) => dispatch(onToggleSelect(id))}
+            onFocusItem={(id) => dispatch(onFocusItem(id))}
+            onTogglePreview={(id) => dispatch(onTogglePreview(id))}
+            onCopyOne={(it) => dispatch(onCopyOne(it))}
+            onDeleteItem={(id) => dispatch(onDeleteItem(id))}
+            onCancelJob={(jobId) => dispatch(onCancelJob(jobId))}
+            onZoom={(src) => dispatch(onZoom(src))}
           />
         </div>
 
@@ -224,16 +227,16 @@ export function ClipboardPanel({
           copySepId={copySepId}
           selectedCount={activeSelectedIds.length}
           batchCopiedChars={batchCopiedChars}
-          onChangeCopySep={onChangeCopySep}
-          onClearSelection={() => onClearSelection()}
-          onBatchCopy={() => onBatchCopy()}
+          onChangeCopySep={(id) => dispatch(onChangeCopySep(id))}
+          onClearSelection={() => dispatch(onClearSelection)}
+          onBatchCopy={() => dispatch(onBatchCopy)}
         />
       </div>
 
       {maybe(
         undefined,
         (src) => (
-          <ImageLightbox src={src} onClose={() => onCloseZoom()} />
+          <ImageLightbox src={src} onClose={() => dispatch(onCloseZoom)} />
         ),
         zoomedThumbnail,
       )}

@@ -13,7 +13,7 @@ const inView = (body) =>
 const taken = (code, rel = VIEW) => checkViewCallbacks([parseModule(rel, code)]);
 
 describe("react/callbacks.mjs", () => {
-  it("lets an entry point give a view only callbacks that send one message", () => {
+  it("lets an entry point give a view only messages and functions that build one", () => {
     for (const jsx of [
       "<A onClose={() => run()} />",
       "<A onClose={() => ({ kind: 'Close', ...run() }.x)} />",
@@ -23,6 +23,8 @@ describe("react/callbacks.mjs", () => {
       "<A onClose={() => { dispatch({ kind: 'Close' }); }} />",
       "<A onClose={() => (run(), dispatch({ kind: 'Close' }))} />",
       "<A onClose={() => dispatch({ kind: 'Close' }) || run()} />",
+      "<A onClose={() => dispatch({ kind: 'Close' })} />",
+      "<A onClose={() => ({ kind: 'Close', sent: dispatch({ kind: 'Other' }) })} />",
       "<A onClose={() => props.dispatch({ kind: 'Close' })} />",
       "<A onClose={() => dispatch(...messages)} />",
       "<A onClose={function () { return dispatch({ kind: 'Close' }); }} />",
@@ -34,8 +36,8 @@ describe("react/callbacks.mjs", () => {
       expect(given(jsx), jsx).toHaveLength(1);
     }
     for (const code of [
-      "const App = ({ run }) => { const dispatch = run; return <A onClose={() => dispatch({})} />; };",
-      "const App = (props) => { const { dispatch } = props; return <A onClose={() => dispatch({})} />; };",
+      "const App = ({ run }) => { const dispatch = run; return <A dispatch={dispatch} />; };",
+      "const App = (props) => { const { dispatch } = props; return <A dispatch={dispatch} />; };",
       "let send; dispatch = run;",
       "function dispatch() {}",
     ]) {
@@ -44,8 +46,7 @@ describe("react/callbacks.mjs", () => {
       ]);
     }
     for (const jsx of [
-      "<A onClose={() => dispatch({ kind: 'Close' })} />",
-      "<A onPick={(id) => dispatch({ kind: 'Pick', id: asId(id) })} title={title} open />",
+      "<A onPick={(id) => ({ kind: 'Pick', id: asId(id) })} title={title} open />",
       "<A dispatch={dispatch} onClose={{ kind: 'Close' }} onPick={(id) => ({ kind: 'Pick', id })} />",
     ]) {
       expect(given(jsx), jsx).toEqual([]);
