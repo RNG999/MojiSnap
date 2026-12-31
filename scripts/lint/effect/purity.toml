@@ -1,4 +1,28 @@
-# 時刻・乱数・タイマー・DOM・async を使ってよいファイル。
+# 純粋な層（api・entrypoints 以外）が使ってよいグローバルと、時刻・乱数・タイマー・DOM・async を使ってよいファイル。
+
+[[allow]]
+what = [
+  "Array",
+  "Boolean",
+  "Float32Array",
+  "Infinity",
+  "JSON",
+  "Map",
+  "Math",
+  "Number",
+  "Object",
+  "RegExp",
+  "Set",
+  "String",
+  "Symbol",
+  "Uint32Array",
+  "undefined",
+]
+reason = "外の状態を読まない組み込み（Math.random は下の検査が別に止める）"
+
+[[allow]]
+what = ["Intl.Segmenter"]
+reason = "文字列を書記素に分ける。言語を引数で渡すので、実行環境の設定を読まない（Intl のほかの機能は時刻帯や言語設定を読む）"
 
 [[exceptions]]
 files = [

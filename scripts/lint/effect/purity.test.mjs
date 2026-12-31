@@ -3,6 +3,7 @@ import { parseModule } from "../shared/ast.mjs";
 import { checkEffectPurity } from "./purity.mjs";
 
 const MODEL = "src/entities/x/model/a.ts";
+const HANDLER = "src/features/x/api/a.ts";
 
 const FORBIDDEN = [
   ["const d = new Date();", "new Date()"],
@@ -42,6 +43,9 @@ const ALLOWED = [
   "const ok = value instanceof Promise;",
 ];
 
+const pure = (code) => checkEffectPurity([parseModule(MODEL, code)]);
+const handler = (rel) => checkEffectPurity([parseModule(rel, "const a = navigator.userAgent;")]);
+
 describe("effect/purity.mjs", () => {
   it("catches async, timers, Date.now, Math.random, and DOM globals in pure layers", () => {
     const badAsync = parseModule("src/entities/x/model/a.ts", "async function f() { return 1; }");
@@ -62,11 +66,38 @@ describe("effect/purity.mjs", () => {
 
   it("follows bindings, so a local name that shadows a global is not reported", () => {
     for (const code of ALLOWED) {
-      const errors = checkEffectPurity([parseModule(MODEL, code)]).filter(
+      const errors = checkEffectPurity([parseModule(HANDLER, code)]).filter(
         (error) => !error.includes("async"),
       );
       expect(errors, code).toEqual([]);
     }
+  });
+
+  it("lets a pure layer use only the globals the .toml lists", () => {
+    expect(
+      pure(
+        "const a = Math.max(1, Number(x ?? 0)); const b = Object.keys({}); const c = new Map();" +
+          'const x = undefined; const d = new Intl.Segmenter("ja"); const e = JSON.parse("1");',
+      ),
+    ).toEqual([]);
+    for (const [code, name] of [
+      ["const a = navigator.userAgent;", '"navigator"'],
+      ['const b = localStorage.getItem("k");', '"localStorage"'],
+      ["const c = location.href;", '"location"'],
+      ["const d = structuredClone(value);", '"structuredClone"'],
+      ["const e = new Intl.DateTimeFormat();", '"Intl.DateTimeFormat"'],
+      ["const f = Intl;", '"Intl" is not'],
+      ["const g = globalThis;", '"window.*"'],
+    ]) {
+      const errors = pure(`const value = 1; ${code}`);
+      expect(errors, code).toHaveLength(1);
+      expect(errors[0]).toContain(name);
+    }
+  });
+
+  it("leaves the handler layers to the rules that judge their globals", () => {
+    expect(handler(HANDLER)).toEqual([]);
+    expect(handler("src/app/entrypoints/x/index.ts")).toEqual([]);
   });
 
   it("reports every value it matches on when the code uses it", () => {

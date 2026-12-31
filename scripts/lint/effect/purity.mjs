@@ -1,8 +1,10 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
+import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
+import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import { collectGlobalUses, unwrapExpr } from "../shared/globals.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
+const pureGlobals = loadAllow(import.meta.url);
 
 const TIMERS = new Set(["setTimeout", "setInterval", "requestAnimationFrame"]);
 const NONDETERMINISTIC = new Set([
@@ -49,6 +51,25 @@ function impurity({ path, role, node }) {
   return undefined;
 }
 
+function isPureLayer(rel) {
+  return !rel.split("/").some((part) => HANDLER_SEGMENTS.has(part));
+}
+
+/**
+ * Outside the handler layers a global is forbidden unless the .toml names it, whole ("Math") or
+ * one member at a time ("Intl.Segmenter"): a list of what is forbidden cannot know every API.
+ */
+function unlisted({ path }) {
+  const [head, member] = path;
+  const dotted = `${head}.${member}`;
+  if (pureGlobals.has(head) || pureGlobals.has(dotted)) {
+    return undefined;
+  }
+  const isListedByMember = pureGlobals.some((allowed) => allowed.startsWith(`${head}.`));
+  const name = isListedByMember && member !== undefined ? dotted : head;
+  return [name, `"${name}" is not a global pure layers may use (effect/purity.toml lists them)`];
+}
+
 export function checkEffectPurity(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
@@ -62,7 +83,7 @@ export function checkEffectPurity(parsedFiles) {
       }
     });
     for (const use of collectGlobalUses(program)) {
-      const [kind, message] = impurity(use) ?? [];
+      const [kind, message] = impurity(use) ?? (isPureLayer(rel) ? unlisted(use) : undefined) ?? [];
       if (kind !== undefined) {
         fileErrors.push({ kind, message: `${rel}: ${message}` });
       }
