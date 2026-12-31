@@ -1,4 +1,3 @@
-import type { OcrResultResponse } from "../../../entities/ocr";
 import {
   createId,
   isOffscreenSender,
@@ -8,7 +7,6 @@ import {
 } from "../../../shared/api";
 import {
   fromUndefined,
-  isNonEmptyRect,
   just,
   Maybe,
   matchKind,
@@ -98,29 +96,6 @@ chrome.commands.onCommand.addListener((command, tab) => {
   }
 });
 
-function handleCaptureMessage(
-  msg: Extract<ContentToBgMsg, { readonly kind: "ocr:capture" }>,
-  sender: chrome.runtime.MessageSender,
-  sendResponse: (response: ContentToBgResponses["ocr:capture"]) => void,
-): boolean {
-  if (!isNonEmptyRect(msg.rect)) {
-    sendResponse({ kind: "error", error: "選択範囲が不正です" } satisfies OcrResultResponse);
-    return false;
-  }
-  const { jobId } = msg;
-  registerCaptureReply(bgEnv, jobId, sendResponse);
-  bgProgram.dispatch({
-    kind: "CaptureRequested",
-    jobId,
-    tabId: fromUndefined(sender.tab?.id),
-    windowId: fromUndefined(sender.tab?.windowId),
-    rect: msg.rect,
-    scale: msg.scale,
-    dir: msg.dir,
-  });
-  return true;
-}
-
 function handleProgressMessage(
   msg: OffscreenToBgMsg,
   sender: chrome.runtime.MessageSender,
@@ -141,18 +116,8 @@ function handleProgressMessage(
   return false;
 }
 
-function handleCancelMessage(
-  msg: Extract<ContentToBgMsg, { readonly kind: "ocr:cancel" }>,
-  sendResponse: (response: ContentToBgResponses["ocr:cancel"]) => void,
-): boolean {
-  const beforeActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
-  bgProgram.dispatch({
-    kind: "CancelRequested",
-    jobId: msg.jobId,
-  });
-  const afterActive = Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
-  sendResponse({ ok: true, cancelledCount: Math.max(0, beforeActive - afterActive) });
-  return false;
+function activeJobCount(): number {
+  return Object.values(bgProgram.getState().jobs).filter((j) => !j.cancelled).length;
 }
 
 function handleContentMessage(
@@ -160,30 +125,40 @@ function handleContentMessage(
   sender: chrome.runtime.MessageSender,
   sendResponse: (response: unknown) => void,
 ): boolean {
+  const requestId = createId(bgEnv);
+  const tell = (): void => {
+    bgProgram.dispatch({
+      kind: "Content",
+      msg,
+      from: { tabId: fromUndefined(sender.tab?.id), windowId: fromUndefined(sender.tab?.windowId) },
+      requestId,
+    });
+  };
+  const tellAndConfirm = (reply: (response: { readonly ok: boolean }) => void): boolean => {
+    tell();
+    reply({ ok: true });
+    return false;
+  };
   return matchKindWithReply<ContentToBgMsg, ContentToBgResponses, boolean>(msg, sendResponse, {
-    "ocr:warm": (_warm, reply) => {
-      bgProgram.dispatch({ kind: "WarmRequested" });
-      reply({ ok: true });
-      return false;
-    },
-    "clipboard:write": ({ text }, reply) => {
-      const requestId = createId(bgEnv);
+    "ocr:warm": (_warm, reply) => tellAndConfirm(reply),
+    "clips:delete": (_delete, reply) => tellAndConfirm(reply),
+    "clips:clear": (_clear, reply) => tellAndConfirm(reply),
+    "clipboard:write": (_write, reply) => {
       registerCopyReply(bgEnv, requestId, reply);
-      bgProgram.dispatch({ kind: "ClipboardWriteRequested", requestId, text });
+      tell();
       return true;
     },
-    "clips:delete": ({ id }, reply) => {
-      bgProgram.dispatch({ kind: "ClipDeleteRequested", id });
-      reply({ ok: true });
+    "ocr:cancel": (_cancel, reply) => {
+      const before = activeJobCount();
+      tell();
+      reply({ ok: true, cancelledCount: Math.max(0, before - activeJobCount()) });
       return false;
     },
-    "clips:clear": (_clear, reply) => {
-      bgProgram.dispatch({ kind: "ClipsClearRequested" });
-      reply({ ok: true });
-      return false;
+    "ocr:capture": ({ jobId }, reply) => {
+      registerCaptureReply(bgEnv, jobId, reply);
+      tell();
+      return true;
     },
-    "ocr:cancel": (cancel, reply) => handleCancelMessage(cancel, reply),
-    "ocr:capture": (capture, reply) => handleCaptureMessage(capture, sender, reply),
   });
 }
 

@@ -1,6 +1,8 @@
-import type { OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
+  isNonEmptyRect,
   just,
   matchKind,
   Maybe,
@@ -10,12 +12,14 @@ import {
   toNonEmptyText,
   withCmds,
   ZERO_RATIO,
+  type CaptureScale,
   type JobId,
+  type NonEmptyRect,
   type SafeImageDataUrl,
   type Transition,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
-import type { BackgroundMsg } from "./msg";
+import type { BackgroundMsg, ContentSender } from "./msg";
 import type { BackgroundJob, BackgroundModel } from "./state";
 
 function toRunningJobs(jobs: Readonly<Record<string, BackgroundJob>>): readonly RunningJob[] {
@@ -36,9 +40,18 @@ function omitJob(
   return Object.fromEntries(Object.entries(jobs).filter(([id]) => id !== jobId));
 }
 
+interface CaptureRequest {
+  readonly jobId: JobId;
+  readonly tabId: Maybe<number>;
+  readonly windowId: Maybe<number>;
+  readonly rect: NonEmptyRect;
+  readonly scale: CaptureScale;
+  readonly dir: DirMode;
+}
+
 function handleCaptureRequested(
   model: BackgroundModel,
-  msg: Extract<BackgroundMsg, { readonly kind: "CaptureRequested" }>,
+  msg: CaptureRequest,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const target = Maybe.gen(function* () {
     const tabId = yield* Maybe.unwrap(msg.tabId);
@@ -181,14 +194,39 @@ function handleCaptureFailed(
   ]);
 }
 
+function updateFromContent(
+  model: BackgroundModel,
+  own: ContentToBgMsg,
+  from: ContentSender,
+  requestId: string,
+): Transition<BackgroundModel, BackgroundCmd> {
+  return matchKind(own, {
+    "ocr:warm": () => withCmds(model, [{ kind: "WarmOcr" }]),
+    "ocr:cancel": ({ jobId }) => handleCancelRequested(model, jobId),
+    "ocr:capture": ({ jobId, rect, scale, dir }) =>
+      isNonEmptyRect(rect)
+        ? handleCaptureRequested(model, { jobId, ...from, rect, scale, dir })
+        : withCmds(model, [
+            {
+              kind: "ReplyCapture",
+              jobId,
+              response: { kind: "error", error: "選択範囲が不正です" },
+              clip: nothing(),
+            },
+          ]),
+    "clipboard:write": ({ text }) => withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
+    "clips:delete": ({ id }) => withCmds(model, [{ kind: "DeleteClip", id }]),
+    "clips:clear": () => withCmds(model, [{ kind: "ClearClips" }]),
+  });
+}
+
 export function updateBackground(
   model: BackgroundModel,
   msg: BackgroundMsg,
 ): Transition<BackgroundModel, BackgroundCmd> {
   return matchKind(msg, {
-    CaptureRequested: (m) => handleCaptureRequested(model, m),
+    Content: ({ msg: own, from, requestId }) => updateFromContent(model, own, from, requestId),
     ProgressReported: (m) => handleProgressReported(model, m),
-    CancelRequested: ({ jobId }) => handleCancelRequested(model, jobId),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
     OcrToggleRequested: ({ tab }) =>
@@ -196,10 +234,5 @@ export function updateBackground(
     ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboardPanel", tab }]),
     OverlayToggled: ({ tabId, open }) =>
       noCmd({ ...model, overlayTabId: open ? just(tabId) : nothing() }),
-    WarmRequested: () => withCmds(model, [{ kind: "WarmOcr" }]),
-    ClipboardWriteRequested: ({ requestId, text }) =>
-      withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
-    ClipDeleteRequested: ({ id }) => withCmds(model, [{ kind: "DeleteClip", id }]),
-    ClipsClearRequested: () => withCmds(model, [{ kind: "ClearClips" }]),
   });
 }

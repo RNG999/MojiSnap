@@ -1,23 +1,20 @@
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import type {
-  CaptureScale,
-  ClipId,
-  JobId,
-  Maybe,
-  NonEmptyRect,
-  SafeImageDataUrl,
-} from "../../../shared/model";
+import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { OcrResultResponse } from "../../../entities/ocr";
+import type { JobId, Maybe, SafeImageDataUrl } from "../../../shared/model";
 import type { TabTarget } from "./ops";
+
+/** Where a content page's message came from, as far as the browser says. */
+export interface ContentSender {
+  readonly tabId: Maybe<number>;
+  readonly windowId: Maybe<number>;
+}
 
 export type BackgroundMsg =
   | {
-      readonly kind: "CaptureRequested";
-      readonly jobId: JobId;
-      readonly tabId: Maybe<number>;
-      readonly windowId: Maybe<number>;
-      readonly rect: NonEmptyRect;
-      readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly kind: "Content";
+      readonly msg: ContentToBgMsg;
+      readonly from: ContentSender;
+      readonly requestId: string;
     }
   | {
       readonly kind: "ProgressReported";
@@ -26,10 +23,6 @@ export type BackgroundMsg =
       readonly status: string;
       readonly progress: number;
       readonly thumb: Maybe<SafeImageDataUrl>;
-    }
-  | {
-      readonly kind: "CancelRequested";
-      readonly jobId: JobId;
     }
   | {
       readonly kind: "CaptureCompleted";
@@ -43,8 +36,4 @@ export type BackgroundMsg =
     }
   | { readonly kind: "OcrToggleRequested"; readonly tab: Maybe<TabTarget> }
   | { readonly kind: "ClipboardToggleRequested"; readonly tab: Maybe<TabTarget> }
-  | { readonly kind: "OverlayToggled"; readonly tabId: number; readonly open: boolean }
-  | { readonly kind: "WarmRequested" }
-  | { readonly kind: "ClipboardWriteRequested"; readonly requestId: string; readonly text: string }
-  | { readonly kind: "ClipDeleteRequested"; readonly id: ClipId }
-  | { readonly kind: "ClipsClearRequested" };
+  | { readonly kind: "OverlayToggled"; readonly tabId: number; readonly open: boolean };

@@ -6,10 +6,13 @@ import {
   nothing,
   toSafeImageDataUrl,
   ZERO_RATIO,
+  type Maybe,
   type Rect,
   isNonEmptyRect,
   type NonEmptyRect,
 } from "../../../shared/model";
+import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
 import { updateBackground } from "./update";
 
@@ -22,21 +25,26 @@ function withArea(rect: Rect): NonEmptyRect {
 
 const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
+function fromContent(msg: ContentToBgMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
+  return { kind: "Content", msg, from: { tabId, windowId: just(1) }, requestId: "r1" };
+}
+
 function captureReq(
   jobId: ReturnType<typeof asJobId>,
   tabId: ReturnType<typeof just<number>> | ReturnType<typeof nothing<number>>,
   dir: "auto" | "h" | "v" = "auto",
   width = 800,
 ) {
-  return {
-    kind: "CaptureRequested" as const,
-    jobId,
+  return fromContent(
+    {
+      kind: "ocr:capture",
+      jobId,
+      rect,
+      scale: { kind: "viewport", size: { width, height: 600 } },
+      dir,
+    },
     tabId,
-    windowId: just(1),
-    rect,
-    scale: { kind: "viewport" as const, size: { width, height: 600 } },
-    dir,
-  };
+  );
 }
 
 describe("updateBackground transitions", () => {
@@ -85,8 +93,11 @@ describe("updateBackground transitions", () => {
     expect(m2.jobs[j2]?.status).toBe("待機中...");
 
     // Cancel both jobs; a new job should start as "OCRを準備中..." (not waiting)
-    const [mCanceledOne] = updateBackground(m2, { kind: "CancelRequested", jobId: j1 });
-    const [mCanceled] = updateBackground(mCanceledOne, { kind: "CancelRequested", jobId: j2 });
+    const [mCanceledOne] = updateBackground(m2, fromContent({ kind: "ocr:cancel", jobId: j1 }));
+    const [mCanceled] = updateBackground(
+      mCanceledOne,
+      fromContent({ kind: "ocr:cancel", jobId: j2 }),
+    );
     const [m3, c3] = updateBackground(mCanceled, captureReq(j3, just(30), "h"));
     expect(m3.jobs[j3]?.status).toBe("OCRを準備中...");
     expect(c3[0]).toEqual({
@@ -162,10 +173,7 @@ describe("updateBackground transitions", () => {
     expect(c3.some((c) => c.kind === "NotifyTab")).toBe(false);
 
     // Cancelled job ignores subsequent progress
-    const [mCanceled] = updateBackground(m3, {
-      kind: "CancelRequested",
-      jobId: j1,
-    });
+    const [mCanceled] = updateBackground(m3, fromContent({ kind: "ocr:cancel", jobId: j1 }));
     expect(
       updateBackground(mCanceled, {
         kind: "ProgressReported",
@@ -184,14 +192,14 @@ describe("updateBackground transitions", () => {
     const j3 = asJobId("j3");
 
     expect(
-      updateBackground(INITIAL_BACKGROUND_MODEL, { kind: "CancelRequested", jobId: j1 }),
+      updateBackground(INITIAL_BACKGROUND_MODEL, fromContent({ kind: "ocr:cancel", jobId: j1 })),
     ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
 
     const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
     const [m2] = updateBackground(m1, captureReq(j2, just(20)));
     const [m3] = updateBackground(m2, captureReq(j3, just(30)));
 
-    const [mById, cById] = updateBackground(m3, { kind: "CancelRequested", jobId: j1 });
+    const [mById, cById] = updateBackground(m3, fromContent({ kind: "ocr:cancel", jobId: j1 }));
     expect(mById.jobs[j1]?.cancelled).toBe(true);
     expect(mById.jobs[j2]?.cancelled).toBe(false);
     expect(mById.jobs[j3]?.cancelled).toBe(false);
@@ -207,7 +215,10 @@ describe("updateBackground transitions", () => {
     ]);
 
     // Re-cancelling an already-cancelled job is a no-op
-    expect(updateBackground(mById, { kind: "CancelRequested", jobId: j1 })).toEqual([mById, []]);
+    expect(updateBackground(mById, fromContent({ kind: "ocr:cancel", jobId: j1 }))).toEqual([
+      mById,
+      [],
+    ]);
   });
 
   it("replies with clip on non-empty ok, without clip on empty/cancelled/error completion", () => {
@@ -260,10 +271,7 @@ describe("updateBackground transitions", () => {
     });
 
     // Job marked cancelled before ok response still replies cancelled without clip
-    const [mCanceled] = updateBackground(m1, {
-      kind: "CancelRequested",
-      jobId: j1,
-    });
+    const [mCanceled] = updateBackground(m1, fromContent({ kind: "ocr:cancel", jobId: j1 }));
     const [mAfterCancel, cAfterCancel] = updateBackground(mCanceled, {
       kind: "CaptureCompleted",
       jobId: j1,

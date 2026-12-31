@@ -10,10 +10,17 @@ import {
   isNonEmptyRect,
   type NonEmptyRect,
 } from "../../shared/model";
+import type { BackgroundMsg } from "../model/background/msg";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "../model/background/state";
 import { updateBackground } from "../model/background/update";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../pages/content";
-import { updateContent } from "../../pages/content";
+import {
+  contentCmdProgram,
+  INITIAL_CONTENT_MODEL,
+  updateContent,
+  type ContentCmd,
+  type ContentModel,
+} from "../../pages/content";
+import type { ContentToBgMsg } from "../../entities/messaging";
 import type { OffscreenCmd } from "../model/offscreen/cmd";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../model/offscreen/state";
 import { updateOffscreen } from "../model/offscreen/update";
@@ -32,7 +39,41 @@ type SystemEvent =
   | { readonly kind: "OffscreenComplete"; readonly jobId: JobId; readonly text: string }
   | { readonly kind: "ToggleClipboard" };
 
+type ContentProgram = ReturnType<typeof contentCmdProgram>;
+type CaptureRequest = Extract<ContentToBgMsg, { readonly kind: "ocr:capture" }>;
+
+/** A content program stopped where it asks background for a capture, with what it asked. */
+interface AwaitedCapture {
+  readonly request: CaptureRequest;
+  readonly resume: (answer: unknown) => ContentProgram;
+}
+
+function untilCaptureRequest(program: ContentProgram): AwaitedCapture {
+  if (program.tag === "pure") {
+    throw new Error("the program ended without asking for a capture");
+  }
+  const { op, cont } = program;
+  if (op.kind === "RequestCapture") {
+    return { request: op.request, resume: cont };
+  }
+  if (op.kind === "ReadViewportSize") {
+    return untilCaptureRequest(cont({ width: 800, height: 600 }));
+  }
+  throw new Error(`unexpected operation before the capture request: ${op.kind}`);
+}
+
+function capturesAsked(cmds: readonly ContentCmd[]): readonly AwaitedCapture[] {
+  return cmds
+    .filter((cmd) => cmd.kind === "CaptureAndRunOcr")
+    .map((cmd) => untilCaptureRequest(contentCmdProgram(cmd)));
+}
+
+function fromContent(msg: ContentToBgMsg): BackgroundMsg {
+  return { kind: "Content", msg, from: { tabId: just(1), windowId: just(1) }, requestId: "r1" };
+}
+
 interface ComposedState {
+  readonly awaited: Readonly<Record<string, AwaitedCapture["resume"]>>;
   readonly content: ContentModel;
   readonly bg: BackgroundModel;
   readonly offscreen: OffscreenModel;
@@ -71,13 +112,14 @@ function deliverRunReply(
     replyCmd && replyCmd.kind === "ReplyCapture" && replyCmd.clip.kind === "just"
       ? [...state.savedClips, replyCmd.clip.value.text]
       : state.savedClips;
+  const resume = state.awaited[jobId];
+  const answered =
+    replyCmd && replyCmd.kind === "ReplyCapture" && resume
+      ? resume({ ok: true, value: just(replyCmd.response) })
+      : undefined;
   const [c1] =
-    replyCmd && replyCmd.kind === "ReplyCapture"
-      ? updateContent(state.content, {
-          kind: "OcrResponseReceived",
-          jobId,
-          response: just(replyCmd.response),
-        })
+    answered?.tag === "pure" && answered.value.kind === "just"
+      ? updateContent(state.content, answered.value.value)
       : [state.content];
 
   return {
@@ -101,21 +143,17 @@ function stepStartOcr(state: ComposedState, jobId: JobId): ComposedState {
   if (state.inflightJobs.includes(jobId)) {
     return state;
   }
-  const [c1] = updateContent(state.content, {
+  const [c1, contentCmds] = updateContent(state.content, {
     kind: "CleanPaintReady",
     jobId,
     rect: SAMPLE_RECT,
     overlapsToast: false,
   });
-  const [bg1] = updateBackground(state.bg, {
-    kind: "CaptureRequested",
-    jobId,
-    tabId: just(1),
-    windowId: just(1),
-    rect: SAMPLE_RECT,
-    scale: { kind: "viewport", size: { width: 800, height: 600 } },
-    dir: "auto",
-  });
+  const [asked] = capturesAsked(contentCmds);
+  if (asked === undefined) {
+    throw new Error("content did not ask for a capture");
+  }
+  const [bg1] = updateBackground(state.bg, fromContent(asked.request));
   const [off1, offCmds] = updateOffscreen(state.offscreen, {
     kind: "RunRequested",
     request: {
@@ -133,6 +171,7 @@ function stepStartOcr(state: ComposedState, jobId: JobId): ComposedState {
       content: c1,
       bg: bg1,
       offscreen: off1,
+      awaited: { ...state.awaited, [jobId]: asked.resume },
       inflightJobs: [...state.inflightJobs, jobId],
     },
     offCmds,
@@ -144,10 +183,7 @@ function stepCancelOcr(state: ComposedState, jobId: JobId): ComposedState {
     kind: "Clipboard",
     msg: { kind: "CancelJob", jobId },
   });
-  const [bg1, bgCmds] = updateBackground(state.bg, {
-    kind: "CancelRequested",
-    jobId: jobId,
-  });
+  const [bg1, bgCmds] = updateBackground(state.bg, fromContent({ kind: "ocr:cancel", jobId }));
   return bgCmds.reduce<ComposedState>(
     (acc, cmd) => {
       if (cmd.kind !== "CancelOcrOffscreen") {
@@ -234,6 +270,7 @@ describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", 
     await fc.assert(
       fc.property(fc.array(arbSystemEvent, { minLength: 1, maxLength: 40 }), (events) => {
         const initial: ComposedState = {
+          awaited: {},
           content: INITIAL_CONTENT_MODEL,
           bg: INITIAL_BACKGROUND_MODEL,
           offscreen: INITIAL_OFFSCREEN_MODEL,
