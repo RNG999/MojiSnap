@@ -1,16 +1,15 @@
 import { Check, Layers } from "lucide-react";
 import { COPY_SEPS, type CopySepId } from "../../../entities/clip";
-import { maybe, type Maybe } from "../../../shared/model";
+import { maybe, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, ToggleGroup } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
+import type { ClipboardMsg } from "../model/msg";
 
 interface ClipboardFooterProps {
   readonly copySepId: CopySepId;
   readonly selectedCount: number;
   readonly batchCopiedChars: Maybe<number>;
-  readonly onChangeCopySep: (id: CopySepId) => void;
-  readonly onClearSelection: () => void;
-  readonly onBatchCopy: () => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
 const SHORTCUT_HINTS = [
@@ -24,9 +23,7 @@ export function ClipboardFooter({
   copySepId,
   selectedCount,
   batchCopiedChars,
-  onChangeCopySep,
-  onClearSelection,
-  onBatchCopy,
+  dispatch,
 }: ClipboardFooterProps) {
   const showBatchBar = selectedCount > 0 || batchCopiedChars.kind === "just";
   const copyLabel = selectedCount > 0 ? `まとめてコピー (${selectedCount}件)` : "まとめてコピー";
@@ -47,13 +44,13 @@ export function ClipboardFooter({
               value={copySepId}
               ariaLabelPrefix="区切り"
               size="sm"
-              onChange={onChangeCopySep}
+              onChange={(id) => dispatch({ kind: "ChangeCopySep", copySepId: id })}
             />
 
             <Button
               aria-label="選択解除"
               disabled={!showBatchBar}
-              onClick={onClearSelection}
+              onClick={() => dispatch({ kind: "ClearSelection" })}
               className={styles.clearSelBtn}
             >
               選択解除
@@ -61,7 +58,7 @@ export function ClipboardFooter({
             <Button
               aria-label="まとめてコピー"
               disabled={!showBatchBar}
-              onClick={onBatchCopy}
+              onClick={() => dispatch({ kind: "BatchCopy" })}
               className={styles.batchCopyBtn}
             >
               {maybe(

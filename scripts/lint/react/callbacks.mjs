@@ -1,9 +1,11 @@
 import { collectReferences, FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
+import { loadAllow } from "../shared/config.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import { keyName } from "../shared/globals.mjs";
 import { buildTypeGraph, findTypeDefinition } from "../shared/typegraph.mjs";
 
 const CALLBACK_NAME_RE = /^on[A-Z]/u;
+const callbackDirs = loadAllow(import.meta.url);
 const DISPATCH = "dispatch";
 const DISPATCH_TYPE = "Dispatch";
 const RELAY = "relayDispatch";
@@ -101,6 +103,19 @@ function checkNoForgedDispatch(rel, program, errors) {
   });
 }
 
+/**
+ * Only the parts every view is built from take callbacks; a view above them is handed dispatch
+ * and sends messages of its own.
+ */
+function takenFunctionError(rel, name) {
+  if (!callbackDirs.some((dir) => rel.startsWith(dir))) {
+    return `${rel}: "${name}" holds a function; a view takes ${DISPATCH} and sends its own messages (react/callbacks.toml lists where callbacks are taken)`;
+  }
+  return CALLBACK_NAME_RE.test(name)
+    ? undefined
+    : `${rel}: "${name}" holds a function; name a view's callbacks on* so that what it is given can be checked`;
+}
+
 /** Callbacks are named on*, so the rule above sees every one a view takes. */
 function checkTakenCallbacks(graph, rel, program, errors) {
   walkAst(program, (node) => {
@@ -114,14 +129,11 @@ function checkTakenCallbacks(graph, rel, program, errors) {
       errors.push(
         `${rel}: a ${DISPATCH_TYPE} is taken as "${DISPATCH}", and nothing else has that name`,
       );
-    } else if (
-      !namesDispatchType &&
-      !CALLBACK_NAME_RE.test(name) &&
-      holdsFunction({ graph, visited: new Set() }, rel, typeNode)
-    ) {
-      errors.push(
-        `${rel}: "${name}" holds a function; name a view's callbacks on* so that what it is given can be checked`,
-      );
+    } else if (!namesDispatchType && holdsFunction({ graph, visited: new Set() }, rel, typeNode)) {
+      const message = takenFunctionError(rel, name);
+      if (message !== undefined) {
+        errors.push(message);
+      }
     }
   });
 }

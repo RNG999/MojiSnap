@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import type { ClipItem } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
-import { matchKind, Maybe, type ClipId, type JobId } from "../../../shared/model";
+import { matchKind, Maybe, type ClipId, type Dispatch } from "../../../shared/model";
 import { ClipCard } from "./ClipCard";
 import * as styles from "./ClipboardPanel.css";
 import { RunningJobRow } from "./RunningJobRow";
+import type { ClipboardMsg } from "../model/msg";
 
 export type ClipboardListView =
   | { readonly kind: "empty" }
@@ -38,13 +39,7 @@ interface ClipboardListProps {
   readonly previewItemId: Maybe<ClipId>;
   readonly removingSet: ReadonlySet<ClipId>;
   readonly copiedId: Maybe<ClipId>;
-  readonly onToggleSelect: (id: ClipId) => void;
-  readonly onFocusItem: (id: ClipId) => void;
-  readonly onTogglePreview: (id: ClipId) => void;
-  readonly onCopyOne: (item: ClipItem) => void;
-  readonly onDeleteItem: (id: ClipId) => void;
-  readonly onCancelJob: (jobId: JobId) => void;
-  readonly onZoom: (src: string) => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
 export function ClipboardList({
@@ -55,13 +50,7 @@ export function ClipboardList({
   previewItemId,
   removingSet,
   copiedId,
-  onToggleSelect,
-  onFocusItem,
-  onTogglePreview,
-  onCopyOne,
-  onDeleteItem,
-  onCancelJob,
-  onZoom,
+  dispatch,
 }: ClipboardListProps) {
   return matchKind<ClipboardListView, ReactNode>(view, {
     empty: () => (
@@ -80,6 +69,7 @@ export function ClipboardList({
       <div className={styles.listInner}>
         {visibleItems.map((item) => (
           <ClipCard
+            dispatch={dispatch}
             key={item.id}
             item={item}
             now={now > 0 ? now : item.createdAt}
@@ -88,16 +78,10 @@ export function ClipboardList({
             isPreviewing={Maybe.contains(previewItemId, item.id)}
             isRemoving={removingSet.has(item.id)}
             isCopied={Maybe.contains(copiedId, item.id)}
-            onToggleSelect={onToggleSelect}
-            onFocus={onFocusItem}
-            onTogglePreview={onTogglePreview}
-            onCopy={onCopyOne}
-            onDelete={onDeleteItem}
-            onZoom={onZoom}
           />
         ))}
         {runningJobs.map((job) => (
-          <RunningJobRow key={job.id} job={job} onCancel={onCancelJob} onZoom={onZoom} />
+          <RunningJobRow dispatch={dispatch} key={job.id} job={job} />
         ))}
       </div>
     ),

@@ -14,7 +14,6 @@ import {
   nothing,
   type ClipId,
   type Dispatch,
-  type JobId,
 } from "../../../shared/model";
 import { SearchInput, when } from "../../../shared/ui";
 import { ClipboardFooter } from "./ClipboardFooter";
@@ -22,26 +21,8 @@ import { ClipboardHeader } from "./ClipboardHeader";
 import { ClipboardList, type ClipboardListView } from "./ClipboardList";
 import * as styles from "./ClipboardPanel.css";
 import { ImageLightbox } from "./ImageLightbox";
+import type { ClipboardMsg } from "../model/msg";
 import { PreviewPanel } from "./PreviewPanel";
-
-export type ClipboardMsg =
-  | { readonly kind: "ChangeCopySep"; readonly copySepId: CopySepId }
-  | { readonly kind: "CancelJob"; readonly jobId: JobId }
-  | { readonly kind: "DeleteItem"; readonly id: ClipId }
-  | { readonly kind: "ClearAll" }
-  | { readonly kind: "StartOcr" }
-  | { readonly kind: "Close" }
-  | { readonly kind: "ChangeSearch"; readonly query: string }
-  | { readonly kind: "ClearSearch" }
-  | { readonly kind: "ToggleSelect"; readonly id: ClipId }
-  | { readonly kind: "ClearSelection" }
-  | { readonly kind: "FocusItem"; readonly id: ClipId }
-  | { readonly kind: "TogglePreview"; readonly id: ClipId }
-  | { readonly kind: "ClosePreview" }
-  | { readonly kind: "CopyOne"; readonly item: ClipItem }
-  | { readonly kind: "BatchCopy" }
-  | { readonly kind: "Zoom"; readonly src: string }
-  | { readonly kind: "CloseZoom" };
 
 export interface ClipboardPanelProps {
   readonly items: readonly ClipItem[];
@@ -158,12 +139,10 @@ export function ClipboardPanel({
         undefined,
         (item) => (
           <PreviewPanel
+            dispatch={dispatch}
             item={item}
             searchQuery={searchQuery}
             isCopied={Maybe.contains(copiedId, item.id)}
-            onCopy={(it) => dispatch({ kind: "CopyOne", item: it })}
-            onZoom={(src) => dispatch({ kind: "Zoom", src })}
-            onClose={() => dispatch({ kind: "ClosePreview" })}
           />
         ),
         previewItem,
@@ -171,11 +150,9 @@ export function ClipboardPanel({
 
       <div data-panel="clipboard" className={getPanelClass(visible, previewItem.kind === "just")}>
         <ClipboardHeader
+          dispatch={dispatch}
           totalCount={orderedItems.length}
           showClearAll={orderedItems.length > 0 && searchQuery.length === 0}
-          onClearAll={() => dispatch({ kind: "ClearAll" })}
-          onStartOcr={() => dispatch({ kind: "StartOcr" })}
-          onClose={() => dispatch({ kind: "Close" })}
         />
 
         {when(showSearchBar, () => (
@@ -194,6 +171,7 @@ export function ClipboardPanel({
 
         <div className={styles.list}>
           <ClipboardList
+            dispatch={dispatch}
             view={listView}
             now={now}
             orderMap={orderMap}
@@ -201,30 +179,21 @@ export function ClipboardPanel({
             previewItemId={previewItemId}
             removingSet={removingSet}
             copiedId={copiedId}
-            onToggleSelect={(id) => dispatch({ kind: "ToggleSelect", id })}
-            onFocusItem={(id) => dispatch({ kind: "FocusItem", id })}
-            onTogglePreview={(id) => dispatch({ kind: "TogglePreview", id })}
-            onCopyOne={(it) => dispatch({ kind: "CopyOne", item: it })}
-            onDeleteItem={(id) => dispatch({ kind: "DeleteItem", id })}
-            onCancelJob={(jobId) => dispatch({ kind: "CancelJob", jobId })}
-            onZoom={(src) => dispatch({ kind: "Zoom", src })}
           />
         </div>
 
         <ClipboardFooter
+          dispatch={dispatch}
           copySepId={copySepId}
           selectedCount={activeSelectedIds.length}
           batchCopiedChars={batchCopiedChars}
-          onChangeCopySep={(id) => dispatch({ kind: "ChangeCopySep", copySepId: id })}
-          onClearSelection={() => dispatch({ kind: "ClearSelection" })}
-          onBatchCopy={() => dispatch({ kind: "BatchCopy" })}
         />
       </div>
 
       {maybe(
         undefined,
         (src) => (
-          <ImageLightbox src={src} onClose={() => dispatch({ kind: "CloseZoom" })} />
+          <ImageLightbox dispatch={dispatch} src={src} />
         ),
         zoomedThumbnail,
       )}
