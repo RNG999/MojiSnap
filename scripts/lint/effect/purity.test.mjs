@@ -101,6 +101,29 @@ describe("effect/purity.mjs", () => {
     }
   });
 
+  it("forbids every unlisted package, unless only its types are imported", () => {
+    for (const code of [
+      'import * as ort from "onnxruntime-web";',
+      'import { InferenceSession } from "onnxruntime-web/wasm";',
+      'export { Tensor } from "onnxruntime-web";',
+      'import "side-effect";',
+      'const mod = import("react-dom/client");',
+      'import { createRoot, type Root } from "react-dom/client";',
+    ]) {
+      expect(errorsIn(code), code).toEqual([expect.stringContaining('"import ')]);
+    }
+    for (const code of [
+      'import type { Tensor } from "onnxruntime-web";',
+      'import { type Root } from "react-dom/client";',
+      'export type { Root } from "react-dom/client";',
+      'type R = import("react-dom/client").Root;',
+      'import { X } from "lucide-react"; import { style } from "@vanilla-extract/css";',
+      'import { own } from "./own";',
+    ]) {
+      expect(errorsIn(code), code).toEqual([]);
+    }
+  });
+
   it("grants a file one member at a time, not the whole object", () => {
     const errors = errorsIn("navigator.storage.getDirectory(); navigator.sendBeacon(1);", GRANTED);
     expect(errors.filter((error) => !error.includes("stale exception"))).toEqual([

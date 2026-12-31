@@ -1,5 +1,5 @@
-# どのファイルでも使ってよいグローバルと、それ以外のグローバル・async を使ってよいファイル。
-# 一覧にないグローバルは、どの層でも使えない。名前は最初のメンバーまで書く（chrome.storage、Math.random）。
+# どのファイルでも使ってよいグローバルとパッケージ、それ以外のグローバル・パッケージ・async を使ってよいファイル。
+# 一覧にないグローバルとパッケージ（import <名前>。型だけの import は除く）は、どの層でも使えない。名前は最初のメンバーまで書く（chrome.storage、Math.random）。
 
 [[allow]]
 what = [
@@ -44,6 +44,14 @@ what = [
   "Math.sqrt",
 ]
 reason = "引数だけで結果が決まる計算（Math.random は乱数を読むので、ここに入れない）"
+
+[[allow]]
+what = ["import @vanilla-extract/css"]
+reason = "スタイルの定義はビルド時に CSS へ変換され、実行時にはクラス名の文字列だけが残る"
+
+[[allow]]
+what = ["import lucide-react"]
+reason = "アイコンを描くだけの部品で、外の状態を読まない"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
@@ -244,6 +252,11 @@ reason = "handler に渡す環境に、execCommand の copy を入れる"
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["fetch"]
 reason = "モデルなどのアセットをダウンロードする"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["import react-dom/client"]
+reason = "画面を Shadow DOM に取り付ける"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]

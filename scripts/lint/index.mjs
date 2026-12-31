@@ -13,7 +13,6 @@ import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkEntrypointImports } from "./effect/entryimports.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
-import { checkNoDirectIo } from "./effect/io.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
@@ -75,7 +74,6 @@ const errors = [
   ...checkHandlerBoundary(parsedFiles),
   ...checkTypedChannels(parsedFiles),
   ...checkChromeApiAllowlist(parsedFiles),
-  ...checkNoDirectIo(parsedFiles),
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),

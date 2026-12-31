@@ -1,6 +1,7 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import { collectGlobalUses } from "../shared/globals.mjs";
+import { collectModuleSources } from "../shared/imports.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 const pureGlobals = loadAllow(import.meta.url);
@@ -24,9 +25,26 @@ function isListed(use) {
   return pureGlobals.has(head) || pureGlobals.has(globalName(use));
 }
 
+function isTypeOnly(node) {
+  const specifiers = node.specifiers ?? [];
+  return (
+    node.type === "TSImportType" ||
+    node.importKind === "type" ||
+    node.exportKind === "type" ||
+    (specifiers.length > 0 && specifiers.every((s) => (s.importKind ?? s.exportKind) === "type"))
+  );
+}
+
+/** A package brings its own code, which no rule reads, so its name is judged like a global. */
+function packageImports(program) {
+  return collectModuleSources(program)
+    .filter(({ spec, node }) => spec !== undefined && !spec.startsWith(".") && !isTypeOnly(node))
+    .map(({ spec }) => `import ${spec}`);
+}
+
 /**
- * Every global is forbidden unless the .toml names it, for every file or for one: a list of what
- * is forbidden cannot know every API.
+ * Every global and every package is forbidden unless the .toml names it, for every file or for
+ * one: a list of what is forbidden cannot know every API.
  */
 export function checkEffectPurity(parsedFiles) {
   const errors = [];
@@ -44,6 +62,11 @@ export function checkEffectPurity(parsedFiles) {
       if (!isListed(use)) {
         const kind = globalName(use);
         fileErrors.push({ kind, message: `${rel}: global "${kind}" is forbidden (${HINT})` });
+      }
+    }
+    for (const kind of packageImports(program)) {
+      if (!pureGlobals.has(kind)) {
+        fileErrors.push({ kind, message: `${rel}: "${kind}" is forbidden (${HINT})` });
       }
     }
     reportWithExceptions(rel, fileErrors, errors);

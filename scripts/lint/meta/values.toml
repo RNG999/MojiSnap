@@ -20,6 +20,10 @@ what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label
 reason = "書くことを求める名前であり、見逃すものではない"
 
 [[allow]]
+what = ["effect/purity.mjs: type"]
+reason = "型だけの import は実行時にパッケージのコードを読み込まない（ルールの定義）"
+
+[[allow]]
 what = ["effect/purity.mjs: typeof"]
 reason = "typeof x は x があるかを調べるだけなので、x を使う許可とは別の名前（typeof x）で許可を求める。見逃すものではない"
 
