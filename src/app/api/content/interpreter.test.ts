@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLIP_STORAGE_KEY } from "../../../shared/config";
 import { asClipId, interpretAsync, just, nothing } from "../../../shared/model";
-import type { ContentCmd } from "../../model/content/cmd";
-import type { ContentMsg } from "../../model/content/msg";
-import { contentPerform as perform } from "../../model/content/ops";
-import { contentCmdProgram } from "../../model/content/program";
+import type { ContentCmd } from "../../../pages/content";
+import type { ContentMsg } from "../../../pages/content";
+import { contentPerform as perform } from "../../../pages/content";
+import { contentCmdProgram } from "../../../pages/content";
 import { contentHandlers, type ContentEnv } from "./interpreter";
 
 afterEach(() => {

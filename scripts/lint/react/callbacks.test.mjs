@@ -133,6 +133,21 @@ describe("react/callbacks.mjs", () => {
     ]) {
       expect(inView(body), body).toEqual([]);
     }
+    for (const code of [
+      "const A = ({ dispatch }) => <B dispatch={relayDispatch(dispatch, (own) => own)} />;",
+      "const relayDispatch = (d) => d(1); const A = ({ dispatch }) => <B dispatch={relayDispatch(dispatch)} />;",
+      "import { relayDispatch } from 'm'; const A = ({ dispatch }) => { const d = relayDispatch(dispatch, f); return <B dispatch={d} />; };",
+      "import { relayDispatch } from 'm'; const A = ({ dispatch }) => <B send={relayDispatch(dispatch, f)} />;",
+      "import { run as relayDispatch } from 'm'; const A = ({ dispatch }) => <B dispatch={relayDispatch(dispatch, f)} />;",
+    ]) {
+      expect(taken(code).length, code).toBeGreaterThan(0);
+    }
+    for (const code of [
+      "import { relayDispatch } from 'm'; const A = ({ dispatch, wire, model }) => <B dispatch={relayDispatch(dispatch, (own) => wire.send(model, own))} />;",
+      "const A = ({ dispatch }: { readonly dispatch: Dispatch<M> }) => <B dispatch={dispatch} />;",
+    ]) {
+      expect(taken(code), code).toEqual([]);
+    }
   });
 
   it("checks only .tsx files", () => {

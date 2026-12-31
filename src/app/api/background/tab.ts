@@ -4,7 +4,7 @@ import {
   parseBgToContentResponse,
   type BgToContentMsg,
   type BgToContentResponses,
-} from "../../model/messages";
+} from "../../../entities/messaging";
 
 export interface TabMessaging {
   readonly chrome: {

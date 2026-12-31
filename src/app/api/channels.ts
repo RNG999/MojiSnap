@@ -10,7 +10,7 @@ import {
   type ContentToBgResponses,
   type OffscreenToBgMsg,
   type OffscreenToBgResponses,
-} from "../model/messages";
+} from "../../entities/messaging";
 
 /** Every sender returns nothing() when the answer is missing or is not the response of its kind. */
 export function sendToBackground<K extends ContentToBgMsg["kind"]>(

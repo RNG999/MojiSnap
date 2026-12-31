@@ -12,7 +12,7 @@ import {
   type BgToOffscreenMsg,
   type BgToOffscreenResponses,
   type OffscreenToBgMsg,
-} from "../../model/messages";
+} from "../../../entities/messaging";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";

@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { startProgram } from "../../../shared/api";
 import { clampRatio, just, noCmd, nothing, type ToastItem } from "../../../shared/model";
-import { ToastStack } from "./ToastStack";
+import { ToastStack, type ToastMsg } from "./ToastStack";
 
 interface Tree {
   readonly type: unknown;
@@ -36,18 +36,14 @@ function fireAll(node: unknown): void {
   fireAll(node.props["children"]);
 }
 
-/** The messages a view sends when every handler fires once, given the messages it is handed. */
-function messagesSent<Msg>(
-  items: readonly ToastItem[],
-  onCancel: (id: string) => Msg,
-  onClickOk: (id: string) => Msg,
-): readonly Msg[] {
-  const program = startProgram<readonly Msg[], Msg, never>({
+/** The messages a view sends when every handler it drew fires once. */
+function messagesSent(items: readonly ToastItem[]): readonly ToastMsg[] {
+  const program = startProgram<readonly ToastMsg[], ToastMsg, never>({
     init: noCmd([]),
     update: (sent, msg) => noCmd([...sent, msg]),
     run: () => undefined,
   });
-  fireAll(ToastStack({ items, hidden: false, dispatch: program.dispatch, onCancel, onClickOk }));
+  fireAll(ToastStack({ items, hidden: false, dispatch: program.dispatch }));
   return program.getState();
 }
 
@@ -76,36 +72,17 @@ const arbToast: fc.Arbitrary<ToastItem> = fc.oneof(
   arbBase.map((base) => ({ ...base, kind: "error" as const })),
 );
 
-type Own = { readonly kind: "cancel" | "ok"; readonly id: string };
-const cancel = (id: string): Own => ({ kind: "cancel", id });
-const clickOk = (id: string): Own => ({ kind: "ok", id });
+function answers(item: ToastItem): readonly ToastMsg[] {
+  if (item.kind === "ok") {
+    return [{ kind: "ClickOk", id: item.id }];
+  }
+  return item.kind === "progress" && item.cancellable ? [{ kind: "Cancel", id: item.id }] : [];
+}
 
-it("sends exactly the messages it is handed: mapping them first or after gives the same", async () => {
+it("sends one message of its own for each toast that answers a click, and nothing else", async () => {
   await fc.assert(
-    fc.property(fc.array(arbToast), fc.string(), (items, tag) => {
-      const wrap = (msg: Own) => ({ tag, msg });
-      const mappedFirst = messagesSent(
-        items,
-        (id) => wrap(cancel(id)),
-        (id) => wrap(clickOk(id)),
-      );
-      expect(mappedFirst).toEqual(messagesSent(items, cancel, clickOk).map(wrap));
+    fc.property(fc.array(arbToast), (items) => {
+      expect(messagesSent(items)).toEqual(items.flatMap(answers));
     }),
   );
-});
-
-it("sends something to map: a cancellable job and a finished one each answer a click", () => {
-  const base = { message: "m", leaving: false };
-  const items: readonly ToastItem[] = [
-    {
-      ...base,
-      id: "a",
-      kind: "progress",
-      progress: clampRatio(0.5),
-      meta: nothing(),
-      cancellable: true,
-    },
-    { ...base, id: "b", kind: "ok", meta: nothing() },
-  ];
-  expect(messagesSent(items, cancel, clickOk)).toEqual([cancel("a"), clickOk("b")]);
 });

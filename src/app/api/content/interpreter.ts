@@ -12,8 +12,8 @@ import {
   type StorageAreas,
 } from "../../../shared/api";
 import { asJobId, err, maybe, ok, type AsyncHandler, type NeedsOf } from "../../../shared/model";
-import type { ContentAnswers, ContentOp } from "../../model/content/ops";
-import type { ContentToBgMsg } from "../../model/messages";
+import type { ContentAnswers, ContentOp } from "../../../pages/content";
+import type { ContentToBgMsg } from "../../../entities/messaging";
 import { sendToBackground } from "../channels";
 
 interface Timers {

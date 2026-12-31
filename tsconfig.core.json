@@ -14,6 +14,7 @@
     "src/features/*/config/**/*.ts",
     "src/features/*/lib/**/*.ts",
     "src/features/*/model/**/*.ts",
+    "src/pages/*/model/**/*.ts",
     "src/app/model/**/*.ts"
   ],
   "exclude": ["**/*.test.ts", "**/*.pbt.ts", "**/*.fuzz.ts"]

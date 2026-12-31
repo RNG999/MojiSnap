@@ -1,9 +1,9 @@
 # 型キャスト（as）を使ってよいファイル。
 
 [[exceptions]]
-files = ["src/shared/api/tea.ts"]
+files = ["src/shared/api/tea.ts", "src/shared/model/viewWire.ts"]
 what = ["as"]
-reason = "startProgram が作った dispatch に Dispatch 型の印を付ける（印を付けられるのはここだけ）"
+reason = "startProgram が作った dispatch と、それを relayDispatch で写したものに、Dispatch 型の印を付ける（印を付けられるのはこの 2 か所だけ）"
 
 [[exceptions]]
 files = ["src/shared/model/brand.ts"]
