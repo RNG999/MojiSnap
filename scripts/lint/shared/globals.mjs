@@ -216,13 +216,24 @@ export function collectGlobalUses(program) {
 function findGlobalUses(program) {
   const uses = [];
 
-  function visitMemberKeys(node, scopes) {
-    let cur = unwrapExpr(node);
-    while (cur?.type === "MemberExpression") {
-      if (cur.computed) {
-        visit(cur.property, cur, "property", scopes);
+  /** What an access path steps over still runs: computed keys and the earlier operands of `(a, b)`. */
+  function visitOffPath(node, scopes) {
+    let cur = node;
+    while (cur) {
+      if (WRAPPERS.has(cur.type)) {
+        cur = cur.expression;
+      } else if (cur.type === "SequenceExpression") {
+        const [last, ...earlier] = cur.expressions.toReversed();
+        earlier.toReversed().forEach((operand) => visit(operand, cur, "expressions", scopes));
+        cur = last;
+      } else if (cur.type === "MemberExpression") {
+        if (cur.computed) {
+          visit(cur.property, cur, "property", scopes);
+        }
+        cur = cur.object;
+      } else {
+        return;
       }
-      cur = unwrapExpr(cur.object);
     }
   }
 
@@ -246,7 +257,7 @@ function findGlobalUses(program) {
     for (const path of destructuredPaths(pattern, base)) {
       uses.push({ path, role: "value", node });
     }
-    visitMemberKeys(source, scopes);
+    visitOffPath(source, scopes);
     visit(pattern, node, "left", scopes);
     return true;
   }
@@ -273,10 +284,7 @@ function findGlobalUses(program) {
     }
     const role = roleOf(parent, key);
     uses.push({ path, role, node: role === "call" || role === "new" ? parent : node });
-    visitMemberKeys(node, scopes);
-    if (node.type === "SequenceExpression") {
-      node.expressions.slice(0, -1).forEach((e) => visit(e, node, "expressions", scopes));
-    }
+    visitOffPath(node, scopes);
   }
 
   visit(program, undefined, undefined, []);

@@ -49,7 +49,7 @@ function checkTsxDomPurity(rel, program, domErrors) {
     }
     const name = path.length > 0 ? path.join(".") : "the global object";
     domErrors.push({
-      kind: root === "document" ? "document" : "window",
+      kind: root ?? "globalThis",
       message: `${rel}: direct use of ${name} is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
     });
   }

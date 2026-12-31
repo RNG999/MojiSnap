@@ -1,6 +1,6 @@
 import { isRecord } from "../../../shared/lib/guard";
 import {
-  asJobId,
+  isJobId,
   clampRatio,
   fromMaybe,
   toSafeImageDataUrl,
@@ -34,12 +34,12 @@ export function parseRunningJobs(raw: unknown): readonly RunningJob[] {
   }
   return raw.flatMap((entry): readonly RunningJob[] =>
     isRecord(entry) &&
-    typeof entry["id"] === "string" &&
+    isJobId(entry["id"]) &&
     typeof entry["status"] === "string" &&
     typeof entry["progress"] === "number"
       ? [
           {
-            id: asJobId(entry["id"]),
+            id: entry["id"],
             status: entry["status"],
             progress: clampRatio(entry["progress"]),
             thumb: toSafeImageDataUrl(entry["thumb"]),

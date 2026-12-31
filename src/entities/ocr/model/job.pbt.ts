@@ -12,6 +12,8 @@ const arbRunningJob: fc.Arbitrary<RunningJob> = fc.record({
   thumb: arbSafeThumb,
 });
 
+const storedWithId = (id: unknown): unknown => [{ id, status: "s", progress: 0.5, thumb: "" }];
+
 describe("parseRunningJobs Lens laws (PutGet & PutPut idempotence)", () => {
   it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", async () => {
     await fc.assert(
@@ -36,5 +38,11 @@ describe("parseRunningJobs Lens laws (PutGet & PutPut idempotence)", () => {
       }),
       { numRuns: 100 },
     );
+  });
+
+  it("drops a stored entry whose id is empty or not a string", () => {
+    expect(parseRunningJobs(storedWithId("a"))).toHaveLength(1);
+    expect(parseRunningJobs(storedWithId(""))).toEqual([]);
+    expect(parseRunningJobs(storedWithId(1))).toEqual([]);
   });
 });
