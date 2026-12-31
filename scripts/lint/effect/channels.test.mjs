@@ -82,7 +82,7 @@ describe("effect/channels.mjs", () => {
     );
     const typed = parseModule(
       "src/app/entrypoints/y.ts",
-      'chrome.runtime.sendMessage<ContentToBgMsg, Res>({ type: "ocr:warm" });',
+      'chrome.runtime.sendMessage<ContentToBackgroundMsg, Res>({ type: "ocr:warm" });',
     );
     expect(checkTypedChannels([untyped]).length).toBe(1);
     expect(checkTypedChannels([typed])).toEqual([]);
@@ -97,7 +97,13 @@ describe("effect/channels.mjs", () => {
 
 describe("channels: the message is unknown until parsed", () => {
   it("rejects a listener that gives the message a type without checking it", () => {
-    for (const param of ["msg", "msg: BgToContentMsg", "msg: any", "msg: object", "{ kind }"]) {
+    for (const param of [
+      "msg",
+      "msg: BackgroundToContentMsg",
+      "msg: any",
+      "msg: object",
+      "{ kind }",
+    ]) {
       const errors = channelErrors(guardedListener(param));
       expect(errors, param).toHaveLength(1);
       expect(errors[0]).toContain('": unknown"');

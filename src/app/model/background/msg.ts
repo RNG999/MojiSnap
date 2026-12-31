@@ -1,4 +1,4 @@
-import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import type { OcrResultResponse } from "../../../entities/ocr";
 import type { JobId, Maybe, SafeImageDataUrl } from "../../../shared/model";
 import type { TabTarget } from "./ops";
@@ -12,7 +12,7 @@ export interface ContentSender {
 export type BackgroundMsg =
   | {
       readonly kind: "Content";
-      readonly msg: ContentToBgMsg;
+      readonly msg: ContentToBackgroundMsg;
       readonly from: ContentSender;
       readonly requestId: string;
     }

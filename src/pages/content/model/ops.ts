@@ -7,20 +7,20 @@ import {
   type Result,
   type Size,
 } from "../../../shared/model";
-import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 
 export type ContentOp =
   | { readonly kind: "ReadLocalStorage"; readonly keys: readonly string[] }
   | { readonly kind: "ReadSessionStorage"; readonly key: string }
   | { readonly kind: "WriteLocalStorage"; readonly items: Record<string, unknown> }
-  | { readonly kind: "SendRuntimeMessage"; readonly message: ContentToBgMsg }
+  | { readonly kind: "SendRuntimeMessage"; readonly message: ContentToBackgroundMsg }
   | { readonly kind: "WaitForFrame"; readonly withinMs: number }
   | { readonly kind: "CreateJobId" }
   | { readonly kind: "ReadViewportSize" }
   | { readonly kind: "ReadNow" }
   | {
       readonly kind: "RequestCapture";
-      readonly request: Extract<ContentToBgMsg, { readonly kind: "ocr:capture" }>;
+      readonly request: Extract<ContentToBackgroundMsg, { readonly kind: "ocr:capture" }>;
     }
   | { readonly kind: "CopyText"; readonly text: string }
   | { readonly kind: "Sleep"; readonly ms: number; readonly scope: string }

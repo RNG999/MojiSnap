@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import {
   asClipId,
@@ -51,7 +51,7 @@ const arbTab = arbMaybeTabId.map((tabId) =>
 );
 
 function fromContent(
-  msg: ContentToBgMsg,
+  msg: ContentToBackgroundMsg,
   from: ContentSender = { tabId: just(1), windowId: just(1) },
 ): BackgroundMsg {
   return { kind: "Content", msg, from, requestId: "r1" };

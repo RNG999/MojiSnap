@@ -9,7 +9,7 @@ import {
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
-import type { BgToContentMsg, BgToOffscreenMsg } from "../../../entities/messaging";
+import type { BackgroundToContentMsg, BackgroundToOffscreenMsg } from "../../../entities/messaging";
 
 export interface TabTarget {
   readonly id: number;
@@ -25,12 +25,12 @@ export type BackgroundOp =
   | {
       readonly kind: "NotifyTab";
       readonly tabId: number;
-      readonly message: Exclude<BgToContentMsg, { readonly kind: "ocr:toggle" }>;
+      readonly message: Exclude<BackgroundToContentMsg, { readonly kind: "ocr:toggle" }>;
     }
   | { readonly kind: "EnsureOffscreen" }
   | {
       readonly kind: "RunOcrOffscreen";
-      readonly request: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>;
+      readonly request: Extract<BackgroundToOffscreenMsg, { readonly kind: "ocr:run" }>;
     }
   | { readonly kind: "CancelOcrOffscreen"; readonly jobId: JobId }
   | { readonly kind: "WarmOcrOffscreen" }

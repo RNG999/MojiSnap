@@ -2,7 +2,7 @@ import type { OcrResultResponse } from "../../../entities/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { maybe, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import type { BackgroundAnswers, BackgroundOp } from "../../model/background/ops";
-import type { BgToOffscreenMsg } from "../../../entities/messaging";
+import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
 import { sendToOffscreen } from "../channels";
 import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
 import { ensureOffscreenDocument, type OffscreenNeeds } from "./offscreen";
@@ -43,7 +43,7 @@ interface NeedsInjection {
 }
 
 interface NeedsOffscreenChannel {
-  readonly chrome: RuntimeMessaging<BgToOffscreenMsg>;
+  readonly chrome: RuntimeMessaging<BackgroundToOffscreenMsg>;
 }
 
 export function registerCaptureReply(

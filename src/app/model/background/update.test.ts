@@ -11,7 +11,7 @@ import {
   isNonEmptyRect,
   type NonEmptyRect,
 } from "../../../shared/model";
-import type { ContentToBgMsg } from "../../../entities/messaging";
+import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
 import { updateBackground } from "./update";
@@ -25,7 +25,7 @@ function withArea(rect: Rect): NonEmptyRect {
 
 const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
-function fromContent(msg: ContentToBgMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
+function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
   return { kind: "Content", msg, from: { tabId, windowId: just(1) }, requestId: "r1" };
 }
 

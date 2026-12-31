@@ -54,7 +54,7 @@ function handleProgressEmitted(
     },
     [
       {
-        kind: "SendProgressToBg",
+        kind: "SendProgressToBackground",
         message: {
           target: "background",
           kind: "ocr:progress",
