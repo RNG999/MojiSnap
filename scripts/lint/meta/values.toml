@@ -16,7 +16,12 @@ what = ["effect/channels.mjs: call"]
 reason = "直接呼び出すことを求める条件であり、見逃すものではない"
 
 [[allow]]
-what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label"]
+what = [
+  "effect/channels.mjs: isOwnExtensionSender",
+  "react/callbacks.mjs: /^on[A-Z]/u",
+  "react/callbacks.mjs: dispatch",
+  "style/aria.mjs: aria-label",
+]
 reason = "書くことを求める名前であり、見逃すものではない"
 
 [[allow]]

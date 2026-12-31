@@ -9,7 +9,7 @@ import {
 } from "../shared/typegraph.mjs";
 
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
-const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Answers)$/u;
+const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Msg|Answers)$/u;
 const ANSWERS_CONSTRAINT = "AnswersOf";
 const GENERIC_DECLARATIONS = new Set([
   "TSTypeAliasDeclaration",

@@ -28,6 +28,7 @@ import { checkModuleCohesion } from "./module/cohesion.mjs";
 import { checkReachableModules } from "./module/deadcode.mjs";
 import { checkNoHomonymTypes } from "./module/homonym.mjs";
 import { checkNaming } from "./module/naming.mjs";
+import { checkViewCallbacks } from "./react/callbacks.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
 import { checkChromeApiAllowlist } from "./security/chrome.mjs";
@@ -94,6 +95,7 @@ const errors = [
   ...checkNoThrow(parsedFiles),
   ...checkNoNullable(parsedFiles),
   ...checkNoReactHooks(parsedFiles),
+  ...checkViewCallbacks(parsedFiles),
   ...checkJsxProjection(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkImmutability(parsedFiles),
