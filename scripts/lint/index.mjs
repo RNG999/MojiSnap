@@ -5,7 +5,6 @@ import { checkSumStateModeling } from "./algebra/sumstate.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
-import { checkAmbientGlobals } from "./effect/ambient.mjs";
 import { checkReplayableGen } from "./effect/replay.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
@@ -13,8 +12,8 @@ import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkEntrypointImports } from "./effect/entryimports.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
+import { checkExternalTypes } from "./effect/externaltypes.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
-import { checkNoDirectIo } from "./effect/io.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
@@ -29,6 +28,7 @@ import { checkModuleCohesion } from "./module/cohesion.mjs";
 import { checkReachableModules } from "./module/deadcode.mjs";
 import { checkNoHomonymTypes } from "./module/homonym.mjs";
 import { checkNaming } from "./module/naming.mjs";
+import { checkViewCallbacks } from "./react/callbacks.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
 import { checkChromeApiAllowlist } from "./security/chrome.mjs";
@@ -76,10 +76,9 @@ const errors = [
   ...checkHandlerBoundary(parsedFiles),
   ...checkTypedChannels(parsedFiles),
   ...checkChromeApiAllowlist(parsedFiles),
-  ...checkNoDirectIo(parsedFiles),
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
-  ...checkAmbientGlobals(parsedFiles),
+  ...checkExternalTypes(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),
   ...checkNoDiscardedEffects(parsedFiles),
   ...checkEffectSignatures(parsedFiles),
@@ -96,6 +95,7 @@ const errors = [
   ...checkNoThrow(parsedFiles),
   ...checkNoNullable(parsedFiles),
   ...checkNoReactHooks(parsedFiles),
+  ...checkViewCallbacks(parsedFiles),
   ...checkJsxProjection(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkImmutability(parsedFiles),

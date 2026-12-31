@@ -1,75 +1,51 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
-import { HANDLER_SEGMENTS } from "../shared/files.mjs";
-import { collectGlobalUses, unwrapExpr } from "../shared/globals.mjs";
+import { collectGlobalUses } from "../shared/globals.mjs";
+import { collectModuleSources } from "../shared/imports.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 const pureGlobals = loadAllow(import.meta.url);
+const HINT =
+  "effect/purity.toml lists what a file may use; pass it in, or read it from the handler's environment";
 
-const TIMERS = new Set(["setTimeout", "setInterval", "requestAnimationFrame"]);
-const NONDETERMINISTIC = new Set([
-  "Date.now",
-  "Math.random",
-  "crypto.getRandomValues",
-  "crypto.randomUUID",
-  "performance.now",
-]);
-const IMPURE_CONSTRUCTORS = new Set(["Date", "Promise"]);
-const IMPURE_OWNERS = new Set(["Date", "Math", "crypto", "performance"]);
-const WINDOW_NAMES = new Set(["window", "self", "globalThis", "frames", "parent", "top"]);
-
-function rootName(node) {
-  const expr = unwrapExpr(node);
-  if (expr?.type === "MemberExpression") {
-    return rootName(expr.object);
+/**
+ * A global is named by its first member ("chrome.storage", "Math.random"), since one member can
+ * reach what the others cannot. `typeof x` only asks whether x exists, so it is its own kind.
+ */
+function globalName({ path, role }) {
+  const [head = "globalThis", member] = path;
+  if (role === "typeof") {
+    return `typeof ${head}`;
   }
-  return expr?.type === "Identifier" ? expr.name : undefined;
+  return member === undefined ? head : `${head}.${member}`;
 }
 
-function impurity({ path, role, node }) {
-  const [head, member] = path;
-  const dotted = `${head}.${member}`;
-  if (TIMERS.has(head)) {
-    return [head, `"${head}()" is forbidden in pure layers`];
-  }
-  if (NONDETERMINISTIC.has(dotted)) {
-    return [dotted, `"${dotted}()" is non-deterministic and forbidden in pure layers`];
-  }
-  if (role === "new" && member === undefined && IMPURE_CONSTRUCTORS.has(head)) {
-    return [`new ${head}`, `"new ${head}()" is forbidden in pure layers`];
-  }
-  if (role === "value" && member === undefined && IMPURE_OWNERS.has(head)) {
-    return [head, `"${head}" escapes as a value, so its impure members cannot be tracked`];
-  }
-  if (head === "document") {
-    return ["document", 'direct "document.*" access is forbidden in pure layers'];
-  }
-  const accessed = role === "call" || role === "new" ? node.callee : node;
-  if (WINDOW_NAMES.has(rootName(accessed))) {
-    return ["window", 'direct "window.*" access is forbidden in pure layers'];
-  }
-  return undefined;
+function isListed(use) {
+  const [head] = use.path;
+  return pureGlobals.has(head) || pureGlobals.has(globalName(use));
 }
 
-function isPureLayer(rel) {
-  return !rel.split("/").some((part) => HANDLER_SEGMENTS.has(part));
+function isTypeOnly(node) {
+  const specifiers = node.specifiers ?? [];
+  return (
+    node.type === "TSImportType" ||
+    node.importKind === "type" ||
+    node.exportKind === "type" ||
+    (specifiers.length > 0 && specifiers.every((s) => (s.importKind ?? s.exportKind) === "type"))
+  );
+}
+
+/** A package brings its own code, which no rule reads, so its name is judged like a global. */
+function packageImports(program) {
+  return collectModuleSources(program)
+    .filter(({ spec, node }) => spec !== undefined && !spec.startsWith(".") && !isTypeOnly(node))
+    .map(({ spec }) => `import ${spec}`);
 }
 
 /**
- * Outside the handler layers a global is forbidden unless the .toml names it, whole ("Math") or
- * one member at a time ("Intl.Segmenter"): a list of what is forbidden cannot know every API.
+ * Every global and every package is forbidden unless the .toml names it, for every file or for
+ * one: a list of what is forbidden cannot know every API.
  */
-function unlisted({ path }) {
-  const [head, member] = path;
-  const dotted = `${head}.${member}`;
-  if (pureGlobals.has(head) || pureGlobals.has(dotted)) {
-    return undefined;
-  }
-  const isListedByMember = pureGlobals.some((allowed) => allowed.startsWith(`${head}.`));
-  const name = isListedByMember && member !== undefined ? dotted : head;
-  return [name, `"${name}" is not a global pure layers may use (effect/purity.toml lists them)`];
-}
-
 export function checkEffectPurity(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
@@ -83,9 +59,14 @@ export function checkEffectPurity(parsedFiles) {
       }
     });
     for (const use of collectGlobalUses(program)) {
-      const [kind, message] = impurity(use) ?? (isPureLayer(rel) ? unlisted(use) : undefined) ?? [];
-      if (kind !== undefined) {
-        fileErrors.push({ kind, message: `${rel}: ${message}` });
+      if (!isListed(use)) {
+        const kind = globalName(use);
+        fileErrors.push({ kind, message: `${rel}: global "${kind}" is forbidden (${HINT})` });
+      }
+    }
+    for (const kind of packageImports(program)) {
+      if (!pureGlobals.has(kind)) {
+        fileErrors.push({ kind, message: `${rel}: "${kind}" is forbidden (${HINT})` });
       }
     }
     reportWithExceptions(rel, fileErrors, errors);

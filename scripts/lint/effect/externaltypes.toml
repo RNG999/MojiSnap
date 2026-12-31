@@ -1,0 +1,33 @@
+# 純粋な層（api・entrypoints 以外）が書いてよい、src に定義のない型と、それ以外の型を書いてよいファイル。
+# 純粋な層が外へ作用できるのは、渡されたものを通してだけなので、書ける型をデータの型に限る。
+# src の型は定義までたどって確かめる。関数型は対象外（何を捕捉した関数を渡すかは、渡す側が決める）。
+
+[[allow]]
+what = ["Exclude", "Extract", "Omit", "Partial", "Pick", "Readonly", "Record", "ReturnType"]
+reason = "型を組み替えるだけの TypeScript 標準の型"
+
+[[allow]]
+what = ["Float32Array", "Uint32Array", "Uint8ClampedArray"]
+reason = "数値の並び。書き換えはできるが、外の状態には届かない（書き換えは algebra/immutability が見る）"
+
+[[allow]]
+what = ["Generator", "IteratorResult"]
+reason = "Effect.gen と Maybe.gen が、プログラムの各段を順に受け渡すのに使う。外の状態には届かない"
+
+[[allow]]
+what = ["ReadonlyArray", "ReadonlyMap", "ReadonlySet"]
+reason = "読み取り専用の入れ物"
+
+[[allow]]
+what = ["lucide-react:LucideIcon", "react:ReactNode"]
+reason = "描画する内容を表す値で、DOM には届かない"
+
+[[exceptions]]
+files = ["src/shared/ui/components/Button.tsx", "src/shared/ui/components/ToggleButton.tsx"]
+what = ["HTMLButtonElement", "react:MouseEvent"]
+reason = "クリックのイベントを、そのまま呼び出し元のハンドラに渡す"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["Promise", "PromiseLike"]
+reason = "非同期の handler の型と、Promise を返すプログラムを型で拒む条件に使う（interpretAsync）"

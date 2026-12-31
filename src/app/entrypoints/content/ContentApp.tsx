@@ -89,18 +89,23 @@ function renderPanel({
   });
 }
 
+function renderToasts({ model, dispatch }: ContentAppProps): ReactNode {
+  return (
+    <ToastStack
+      items={model.toasts}
+      hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
+      onCancel={(toastId) => dispatch({ kind: "CancelJob", jobId: asJobId(toastId) })}
+      onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
+    />
+  );
+}
+
 export function ContentApp(props: ContentAppProps) {
-  const { model, dispatch } = props;
   return (
     <div className={themeClass}>
       {renderPanel(props)}
 
-      <ToastStack
-        items={model.toasts}
-        hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
-        onCancel={(toastId) => dispatch({ kind: "CancelJob", jobId: asJobId(toastId) })}
-        onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
-      />
+      {renderToasts(props)}
     </div>
   );
 }

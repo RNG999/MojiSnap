@@ -1,8 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
 
-const flagTolerantTypes = loadAllow(import.meta.url);
-const IS_FLAG_RE = /^is[A-Z]/u;
+const independentFlagTypes = loadAllow(import.meta.url);
+const EFFECT_TYPE = "Effect";
 
 function extractStringUnionLiterals(typeNode, localAliases) {
   if (!typeNode || typeof typeNode !== "object") {
@@ -55,7 +55,27 @@ function collectObjectProperties(members) {
   return props;
 }
 
-function checkProductMembers(rel, typeName, members, localAliases, errors) {
+/** The second type argument of Effect maps each operation to its answer: a table, not a state. */
+function collectAnswerTables(parsedFiles) {
+  const tables = new Set();
+  for (const { program } of parsedFiles) {
+    walkAst(program, (node) => {
+      const [, answers] = node.typeArguments?.params ?? [];
+      if (
+        node.type === "TSTypeReference" &&
+        node.typeName?.type === "Identifier" &&
+        node.typeName.name === EFFECT_TYPE &&
+        answers?.type === "TSTypeReference" &&
+        answers.typeName?.type === "Identifier"
+      ) {
+        tables.add(answers.typeName.name);
+      }
+    });
+  }
+  return tables;
+}
+
+function checkProductMembers({ rel, typeName, members, localAliases, answerTables }, errors) {
   const props = collectObjectProperties(members);
   const propNames = new Set(props.map((p) => p.name));
 
@@ -72,37 +92,34 @@ function checkProductMembers(rel, typeName, members, localAliases, errors) {
     }
   }
 
-  if (!flagTolerantTypes.has(typeName)) {
-    const isBoolFlags = props
-      .filter((p) => IS_FLAG_RE.test(p.name) && p.typeNode?.type === "TSBooleanKeyword")
-      .map((p) => p.name);
-    if (isBoolFlags.length >= 2) {
-      errors.push(
-        `${rel}: ${typeName} defines multiple boolean state flags (${isBoolFlags.join(", ")}); model exclusive states as a discriminated sum type`,
-      );
-    }
+  const flags = props.filter((p) => p.typeNode?.type === "TSBooleanKeyword").map((p) => p.name);
+  if (flags.length >= 2 && !answerTables.has(typeName) && !independentFlagTypes.has(typeName)) {
+    errors.push(
+      `${rel}: ${typeName} has several boolean fields (${flags.join(", ")}); model exclusive states as a discriminated sum type, or list the type in algebra/sumstate.toml if every combination is valid`,
+    );
   }
 }
 
+/**
+ * No source read gives a mechanical test that tells exclusive state flags from independent
+ * booleans, so every type with two or more boolean fields is reported until the .toml lists it.
+ */
 export function checkSumStateModeling(parsedFiles) {
   const errors = [];
+  const answerTables = collectAnswerTables(parsedFiles);
   for (const { rel, program } of parsedFiles) {
     const localAliases = collectLocalStringUnions(program);
+    const check = (typeName, members) =>
+      checkProductMembers({ rel, typeName, members, localAliases, answerTables }, errors);
     walkAst(program, (node) => {
       if (node.type === "TSInterfaceDeclaration" && node.id?.type === "Identifier") {
-        checkProductMembers(rel, node.id.name, node.body?.body ?? [], localAliases, errors);
-      } else if (
-        node.type === "TSTypeAliasDeclaration" &&
-        node.id?.type === "Identifier" &&
-        node.typeAnnotation?.type === "TSTypeLiteral"
-      ) {
-        checkProductMembers(
-          rel,
-          node.id.name,
-          node.typeAnnotation.members ?? [],
-          localAliases,
-          errors,
-        );
+        check(node.id.name, node.body?.body ?? []);
+      } else if (node.type === "TSTypeAliasDeclaration" && node.id?.type === "Identifier") {
+        walkAst(node.typeAnnotation, (inner) => {
+          if (inner.type === "TSTypeLiteral") {
+            check(node.id.name, inner.members ?? []);
+          }
+        });
       }
     });
   }
