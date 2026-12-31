@@ -72,11 +72,21 @@ describe("react/callbacks.mjs", () => {
       expect(taken(code).length, code).toBeGreaterThan(0);
     }
     for (const code of [
-      "interface P { readonly onClose: () => void; readonly title: string; readonly item: Item }",
       "interface P<Msg> { readonly dispatch: Dispatch<Msg>; readonly onClose: Msg }",
       "interface Item { readonly id: string } interface P { readonly items: readonly Item[] }",
     ]) {
       expect(taken(code), code).toEqual([]);
+    }
+  });
+
+  it("lets only the parts under shared take a callback; a view above takes dispatch", () => {
+    const code = "interface P { readonly onClose: () => void; readonly title: string }";
+    expect(taken(code, "src/shared/ui/components/A.tsx")).toEqual([]);
+    expect(taken("interface P { readonly close: () => void }", "src/shared/ui/A.tsx")).toEqual([
+      expect.stringContaining("name a view's callbacks on*"),
+    ]);
+    for (const rel of [VIEW, "src/pages/x/ui/A.tsx", "src/features/x/ui/A.tsx"]) {
+      expect(taken(code, rel), rel).toEqual([expect.stringContaining("a view takes dispatch")]);
     }
   });
 

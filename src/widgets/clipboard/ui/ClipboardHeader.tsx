@@ -1,23 +1,17 @@
+import type { Dispatch } from "../../../shared/model";
 import { ClipboardList, ScanText, X } from "lucide-react";
 import { CLIP_MAX_ITEMS } from "../../../shared/config";
 import { Button, Icon, when } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
+import type { ClipboardMsg } from "../model/msg";
 
 interface ClipboardHeaderProps {
   readonly totalCount: number;
   readonly showClearAll: boolean;
-  readonly onClearAll: () => void;
-  readonly onStartOcr: () => void;
-  readonly onClose: () => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
-export function ClipboardHeader({
-  totalCount,
-  showClearAll,
-  onClearAll,
-  onStartOcr,
-  onClose,
-}: ClipboardHeaderProps) {
+export function ClipboardHeader({ totalCount, showClearAll, dispatch }: ClipboardHeaderProps) {
   return (
     <div className={styles.head}>
       <div className={styles.headLeft}>
@@ -35,14 +29,18 @@ export function ClipboardHeader({
 
       <div className={styles.headRight}>
         {when(showClearAll, () => (
-          <Button aria-label="すべて削除" onClick={onClearAll} className={styles.textBtn}>
+          <Button
+            aria-label="すべて削除"
+            onClick={() => dispatch({ kind: "ClearAll" })}
+            className={styles.textBtn}
+          >
             すべて削除
           </Button>
         ))}
         <Button
           title="範囲を選択して文字を認識 (S / Alt+Shift+C)"
           aria-label="範囲を選択して文字を認識"
-          onClick={onStartOcr}
+          onClick={() => dispatch({ kind: "StartOcr" })}
           className={styles.iconBtn}
         >
           <Icon icon={ScanText} size={16} />
@@ -50,7 +48,7 @@ export function ClipboardHeader({
         <Button
           title="閉じる (Esc)"
           aria-label="閉じる"
-          onClick={onClose}
+          onClick={() => dispatch({ kind: "Close" })}
           className={styles.iconBtn}
         >
           <Icon icon={X} size={16} />

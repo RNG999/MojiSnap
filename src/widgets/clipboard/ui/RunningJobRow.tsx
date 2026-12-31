@@ -1,13 +1,13 @@
 import { X } from "lucide-react";
 import type { RunningJob } from "../../../entities/ocr";
-import { just, maybe, nothing, type JobId, type Maybe } from "../../../shared/model";
+import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, ProgressRing, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
+import type { ClipboardMsg } from "../model/msg";
 
 interface RunningJobRowProps {
   readonly job: RunningJob;
-  readonly onCancel: (jobId: JobId) => void;
-  readonly onZoom: (src: string) => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
 function formatProgressPct(progress: number): Maybe<string> {
@@ -15,7 +15,7 @@ function formatProgressPct(progress: number): Maybe<string> {
   return pct > 0 ? just(`${pct}%`) : nothing();
 }
 
-export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
+export function RunningJobRow({ job, dispatch }: RunningJobRowProps) {
   const pctLabel = formatProgressPct(job.progress);
 
   return (
@@ -26,7 +26,11 @@ export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
       {maybe(
         undefined,
         (src) => (
-          <Thumbnail src={src} onZoom={onZoom} className={styles.thumb} />
+          <Thumbnail
+            src={src}
+            onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
+            className={styles.thumb}
+          />
         ),
         job.thumb,
       )}
@@ -41,7 +45,7 @@ export function RunningJobRow({ job, onCancel, onZoom }: RunningJobRowProps) {
       <Button
         title="このOCRをキャンセル"
         aria-label="キャンセル"
-        onClick={() => onCancel(job.id)}
+        onClick={() => dispatch({ kind: "CancelJob", jobId: job.id })}
         className={styles.iconBtn}
       >
         <Icon icon={X} size={15} />

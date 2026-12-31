@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { Check, Copy, Eye, Trash2 } from "lucide-react";
 import { formatSnippetParts, type ClipItem, type SnippetParts } from "../../../entities/clip";
 import { formatRelativeTime } from "../../../shared/lib/time";
-import { matchKind, maybe, type ClipId } from "../../../shared/model";
+import { matchKind, maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, Thumbnail, ToggleButton } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
+import type { ClipboardMsg } from "../model/msg";
 
 interface ClipCardProps {
   readonly item: ClipItem;
@@ -14,12 +15,7 @@ interface ClipCardProps {
   readonly isPreviewing: boolean;
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
-  readonly onToggleSelect: (id: ClipId) => void;
-  readonly onFocus: (id: ClipId) => void;
-  readonly onTogglePreview: (id: ClipId) => void;
-  readonly onCopy: (item: ClipItem) => void;
-  readonly onDelete: (id: ClipId) => void;
-  readonly onZoom: (src: string) => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
 function ClipCardActions({
@@ -27,17 +23,13 @@ function ClipCardActions({
   visible,
   isPreviewing,
   isCopied,
-  onTogglePreview,
-  onCopy,
-  onDelete,
+  dispatch,
 }: {
   readonly item: ClipItem;
   readonly visible: boolean;
   readonly isPreviewing: boolean;
   readonly isCopied: boolean;
-  readonly onTogglePreview: (id: ClipId) => void;
-  readonly onCopy: (item: ClipItem) => void;
-  readonly onDelete: (id: ClipId) => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }) {
   return (
     <div
@@ -50,7 +42,7 @@ function ClipCardActions({
         aria-label="プレビュー"
         onClick={(e) => {
           e.stopPropagation();
-          onTogglePreview(item.id);
+          dispatch({ kind: "TogglePreview", id: item.id });
         }}
         className={isPreviewing ? styles.iconBtnActive : styles.iconBtn}
       >
@@ -62,7 +54,7 @@ function ClipCardActions({
         aria-label="コピー"
         onClick={(e) => {
           e.stopPropagation();
-          onCopy(item);
+          dispatch({ kind: "CopyOne", item: item });
         }}
         className={styles.iconBtn}
       >
@@ -74,7 +66,7 @@ function ClipCardActions({
         aria-label="削除"
         onClick={(e) => {
           e.stopPropagation();
-          onDelete(item.id);
+          dispatch({ kind: "DeleteItem", id: item.id });
         }}
         className={styles.delBtn}
       >
@@ -105,12 +97,7 @@ export function ClipCard({
   isPreviewing,
   isRemoving,
   isCopied,
-  onToggleSelect,
-  onFocus,
-  onTogglePreview,
-  onCopy,
-  onDelete,
-  onZoom,
+  dispatch,
 }: ClipCardProps) {
   const isSelected = order > 0;
   const snippet = formatSnippetParts(item.text);
@@ -131,15 +118,15 @@ export function ClipCard({
         tabIndex={0}
         aria-label="クリップにフォーカス"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => onFocus(item.id)}
-        onDoubleClick={() => onTogglePreview(item.id)}
+        onClick={() => dispatch({ kind: "FocusItem", id: item.id })}
+        onDoubleClick={() => dispatch({ kind: "TogglePreview", id: item.id })}
         onKeyDown={(e) => {
           if (e.key === " ") {
             e.preventDefault();
-            onToggleSelect(item.id);
+            dispatch({ kind: "ToggleSelect", id: item.id });
           } else if (e.key === "Enter") {
             e.preventDefault();
-            onCopy(item);
+            dispatch({ kind: "CopyOne", item: item });
           }
         }}
         className={styles.itemRow}
@@ -150,7 +137,7 @@ export function ClipCard({
           pressed={isSelected}
           onClick={(e) => {
             e.stopPropagation();
-            onToggleSelect(item.id);
+            dispatch({ kind: "ToggleSelect", id: item.id });
           }}
           className={
             isSelected ? `${styles.orderBadge} ${styles.orderBadgeSelected}` : styles.orderBadge
@@ -162,7 +149,12 @@ export function ClipCard({
         {maybe(
           undefined,
           (src) => (
-            <Thumbnail src={src} stopPropagation onZoom={onZoom} className={styles.thumb} />
+            <Thumbnail
+              src={src}
+              stopPropagation
+              onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
+              className={styles.thumb}
+            />
           ),
           item.thumb,
         )}
@@ -181,13 +173,11 @@ export function ClipCard({
         </div>
 
         <ClipCardActions
+          dispatch={dispatch}
           item={item}
           visible={isFocused || isSelected || isPreviewing || isCopied}
           isPreviewing={isPreviewing}
           isCopied={isCopied}
-          onTogglePreview={onTogglePreview}
-          onCopy={onCopy}
-          onDelete={onDelete}
         />
       </div>
     </div>

@@ -6,27 +6,19 @@ import {
   type ClipItem,
   type HighlightSegment,
 } from "../../../entities/clip";
-import { just, maybe, nothing, type Maybe } from "../../../shared/model";
+import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
+import type { ClipboardMsg } from "../model/msg";
 
 interface PreviewPanelProps {
   readonly item: ClipItem;
   readonly searchQuery?: string;
   readonly isCopied: boolean;
-  readonly onCopy: (item: ClipItem) => void;
-  readonly onZoom: (src: string) => void;
-  readonly onClose: () => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
-export function PreviewPanel({
-  item,
-  searchQuery = "",
-  isCopied,
-  onCopy,
-  onZoom,
-  onClose,
-}: PreviewPanelProps) {
+export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: PreviewPanelProps) {
   const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
   const segments: Maybe<readonly HighlightSegment[]> =
     matchSpans.length > 0 ? just(sliceHighlightSegments(item.text, matchSpans)) : nothing();
@@ -42,7 +34,7 @@ export function PreviewPanel({
           <Button
             title="このテキストをコピー"
             aria-label="コピー"
-            onClick={() => onCopy(item)}
+            onClick={() => dispatch({ kind: "CopyOne", item: item })}
             className={styles.iconBtn}
           >
             {isCopied ? (
@@ -54,7 +46,7 @@ export function PreviewPanel({
           <Button
             title="プレビューを閉じる (Esc)"
             aria-label="プレビューを閉じる"
-            onClick={onClose}
+            onClick={() => dispatch({ kind: "ClosePreview" })}
             className={styles.iconBtn}
           >
             <Icon icon={X} size={16} />
@@ -66,7 +58,11 @@ export function PreviewPanel({
         {maybe(
           undefined,
           (src) => (
-            <Thumbnail src={src} onZoom={onZoom} className={styles.previewImg} />
+            <Thumbnail
+              src={src}
+              onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
+              className={styles.previewImg}
+            />
           ),
           item.thumb,
         )}

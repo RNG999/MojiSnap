@@ -1,18 +1,20 @@
+import type { Dispatch } from "../../../shared/model";
 import { X } from "lucide-react";
 import { Button, Icon } from "../../../shared/ui";
 import * as styles from "./ClipboardPanel.css";
+import type { ClipboardMsg } from "../model/msg";
 
 interface ImageLightboxProps {
   readonly src: string;
-  readonly onClose: () => void;
+  readonly dispatch: Dispatch<ClipboardMsg>;
 }
 
-export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
+export function ImageLightbox({ src, dispatch }: ImageLightboxProps) {
   return (
     <div
       role="dialog"
       aria-label="画像プレビューを閉じる"
-      onClick={onClose}
+      onClick={() => dispatch({ kind: "CloseZoom" })}
       className={styles.lightboxBackdrop}
     >
       <Button
@@ -20,7 +22,7 @@ export function ImageLightbox({ src, onClose }: ImageLightboxProps) {
         aria-label="閉じる"
         onClick={(e) => {
           e.stopPropagation();
-          onClose();
+          dispatch({ kind: "CloseZoom" });
         }}
         className={styles.lightboxClose}
       >
