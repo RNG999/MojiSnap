@@ -156,9 +156,7 @@ describe("TEA updateContent", () => {
     );
     const [cbZoom] = updateContent(cb, { kind: "ClipboardZoom", src: "x" });
     expect(updateContent(cbZoom, { kind: "ClipboardCloseZoom" })[0].panel.kind).toBe("clipboard");
-    expect(updateContent(cb, { kind: "DeleteClip", id: c1 })[1][0]?.kind).toBe(
-      "ScheduleDeleteClip",
-    );
+    expect(updateContent(cb, { kind: "DeleteClip", id: c1 })[1][0]?.kind).toBe("DispatchAfter");
     expect(updateContent(cb, { kind: "DeleteClipCommitted", id: c1 })[0].clips).toEqual([]);
 
     const [s0] = updateContent(INITIAL_CONTENT_MODEL, { kind: "OpenOverlay" });

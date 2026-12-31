@@ -1,6 +1,7 @@
-import type { OffscreenToBgMsg } from "../messages";
+import type { OcrRunRequest, OffscreenOp } from "./ops";
 
-export type OffscreenCmd = {
-  readonly kind: "SendProgressToBg";
-  readonly message: OffscreenToBgMsg;
-};
+/** An operation is a command as it is; the others are sequences of operations (program.ts). */
+export type OffscreenCmd =
+  | OffscreenOp
+  | { readonly kind: "RunOcrJob"; readonly request: OcrRunRequest }
+  | { readonly kind: "WriteClipboard"; readonly requestId: string; readonly text: string };

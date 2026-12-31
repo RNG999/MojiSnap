@@ -1,9 +1,10 @@
 /**
- * Freer Monad による代数的エフェクト（Kiselyov & Ishii, Haskell 2015）と
- * 自由モナドのモナド（Libkind & Spivak, ACT 2024: Wire / subst / composeWire）。
- * Functor インスタンスを要求せず、操作 Op と継続 (answer => Effect) を直接保持する。
- * `coeffect.ts`（環境から要求するリソース）と双対をなす。
+ * A freer monad: an operation with its continuation, needing no Functor. This is `FFree` of
+ * Kiselyov & Ishii (Haskell 2015, section 2.4), not the queue-based `Eff` of their section 3, so
+ * left-nested binds cost quadratic time (their section 2.6).
  */
+import type { NeedsOf } from "./coeffect";
+
 export interface Kinded {
   readonly kind: string;
 }
@@ -19,21 +20,51 @@ export type LawfulAnswers<Op extends Kinded, Answers extends AnswersOf<Op>> = {
   readonly [K in Op["kind"]]: NonPromise<Answers[K]>;
 };
 
-export type AsyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
+/**
+ * `Env` is what the handlers read from their surroundings; `never` accepts handlers of any need.
+ * A handler that has its answer at once returns it as it is.
+ */
+export type AsyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>, Env = unknown> = {
   readonly [K in Op["kind"]]: (
     op: Extract<Op, { readonly kind: K }>,
-  ) => Promise<NonPromise<Answers[K]>>;
+    env: Env,
+  ) => NonPromise<Answers[K]> | Promise<NonPromise<Answers[K]>>;
 };
 
-export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> =
+/** Iterable so that `yield*` inside Effect.gen binds its result. */
+export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> = (
   | { readonly tag: "pure"; readonly value: A }
   | {
       readonly tag: "impure";
       readonly op: Op;
       readonly cont: (answer: unknown) => Effect<Op, Answers, A>;
-    };
+    }
+) & { readonly [Symbol.iterator]: () => Generator<Effect<Op, Answers, unknown>, A, unknown> };
 
-/** 自由モナドのモナドにおける Kleisli 射（外部エフェクト F 上に内部エフェクト E を配線する） */
+function* bind<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+  effect: Effect<Op, Answers, A>,
+): Generator<Effect<Op, Answers, unknown>, A, unknown> {
+  return (yield effect) as A;
+}
+
+function impure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+  op: Op,
+  cont: (answer: unknown) => Effect<Op, Answers, A>,
+): Effect<Op, Answers, A> {
+  const node: Effect<Op, Answers, A> = {
+    tag: "impure",
+    op,
+    cont,
+    [Symbol.iterator]: () => bind(node),
+  };
+  return node;
+}
+
+/**
+ * Each operation of E as a program over F. Taking free monads is itself a monad (Libkind &
+ * Spivak, EPTCS 429, 2025, Theorem 2.11: free is left adjoint to forgetful); a Wire is a Kleisli
+ * arrow of it, `subst` its extension and `composeWire` its composition. The names are ours.
+ */
 export type Wire<
   E extends Kinded,
   AE extends AnswersOf<E>,
@@ -66,17 +97,18 @@ export function createWire<
 export function pure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
   value: A,
 ): Effect<Op, Answers, A> {
-  return { tag: "pure", value };
+  const node: Effect<Op, Answers, A> = {
+    tag: "pure",
+    value,
+    [Symbol.iterator]: () => bind(node),
+  };
+  return node;
 }
 
 export function perform<Op extends Kinded, Answers extends AnswersOf<Op>, O extends Op>(
   op: O,
 ): Effect<Op, Answers, Answers[O["kind"]]> {
-  return {
-    tag: "impure",
-    op,
-    cont: (answer) => pure(answer as Answers[O["kind"]]),
-  };
+  return impure(op, (answer) => pure(answer as Answers[O["kind"]]));
 }
 
 export function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
@@ -86,14 +118,9 @@ export function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
   if (fa.tag === "pure") {
     return f(fa.value);
   }
-  return {
-    tag: "impure",
-    op: fa.op,
-    cont: (answer) => flatMap(fa.cont(answer), f),
-  };
+  return impure(fa.op, (answer) => flatMap(fa.cont(answer), f));
 }
 
-/** 自由モナドのモナドにおける Kleisli 拡張：配線 Wire E F をモナド準同型 Freer E ~> Freer F へ持ち上げる */
 export function subst<
   E extends Kinded,
   AE extends AnswersOf<E>,
@@ -107,7 +134,6 @@ export function subst<
   return flatMap(wire(program.op), (answer) => subst(wire, program.cont(answer)));
 }
 
-/** 自由モナドのモナドにおける Kleisli 合成：配線 w1: E ~> Freer F と w2: F ~> Freer G を合成する */
 export function composeWire<
   E extends Kinded,
   AE extends AnswersOf<E>,
@@ -119,18 +145,69 @@ export function composeWire<
   return (op) => subst(w2, w1(op));
 }
 
+/**
+ * Kinds that are themselves operations of `Op` are performed as they are and end with `relayed`;
+ * only the other kinds need a program. (The relay of Kiselyov & Ishii 2015, section 3.2.)
+ */
+export function relayWire<Cmd extends Kinded, Op extends Cmd, Answers extends AnswersOf<Op>, Out>(
+  programs: {
+    readonly [K in Exclude<Cmd, Op>["kind"]]: (
+      cmd: Extract<Cmd, { readonly kind: K }>,
+    ) => Effect<Op, Answers, Out>;
+  },
+  relayed: Out,
+): (cmd: Cmd) => Effect<Op, Answers, Out> {
+  const table: Readonly<Record<string, (cmd: never) => Effect<Op, Answers, Out>>> = programs;
+  return (cmd) => {
+    const program = Object.hasOwn(table, cmd.kind) ? table[cmd.kind] : undefined;
+    return program
+      ? (program as (cmd: Cmd) => Effect<Op, Answers, Out>)(cmd)
+      : flatMap(perform<Op, Answers, Op>(cmd as Op), () => pure(relayed));
+  };
+}
+
+/**
+ * Do-notation. A generator can only run forward once, but a continuation is a function and may be
+ * called again, so each continuation replays `body` from the start with the answers so far.
+ * `body` must therefore be pure; the cost is quadratic in the binds of one block.
+ */
+function gen<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+  body: () => Generator<Effect<Op, Answers, unknown>, A, unknown>,
+): Effect<Op, Answers, A> {
+  const resume = (answers: readonly unknown[]): Effect<Op, Answers, A> => {
+    const steps = body();
+    const first = steps.next();
+    const step = answers.reduce<IteratorResult<Effect<Op, Answers, unknown>, A>>(
+      (_previous, answer) => steps.next(answer),
+      first,
+    );
+    return step.done
+      ? pure(step.value)
+      : flatMap(step.value, (answer) => resume([...answers, answer]));
+  };
+  return resume([]);
+}
+
+export const Effect = { gen } as const;
+
+/** Runs the program on handlers that read `env`; `env` has to cover only the ops the program uses. */
 export async function interpretAsync<
   Op extends Kinded,
   Answers extends LawfulAnswers<Op, Answers>,
   A,
+  Handlers extends AsyncHandler<Op, Answers, never>,
 >(
   program: Effect<Op, Answers, NonPromise<A>>,
-  handler: AsyncHandler<Op, Answers>,
+  handlers: Handlers,
+  ...[env]: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
+    ? readonly []
+    : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
 ): Promise<NonPromise<A>> {
+  const table: AsyncHandler<Op, Answers, never> = handlers;
   let step: Effect<Op, Answers, NonPromise<A>> = program;
   while (step.tag === "impure") {
-    const fn = handler[step.op.kind as Op["kind"]] as (op: Op) => Promise<unknown>;
-    const answer = await fn(step.op);
+    const fn = table[step.op.kind as Op["kind"]] as (op: Op, env: unknown) => unknown;
+    const answer = await fn(step.op, env);
     step = step.cont(answer);
   }
   return step.value;

@@ -129,7 +129,7 @@ function attachNetworkMonitor(context: BrowserContext): readonly ExternalReqReco
   return externalReqs;
 }
 
-function assertCoreAndMetamorphicResults(results: ReadonlyMap<string, OcrReply>): void {
+function assertCoreAndInvariantResults(results: ReadonlyMap<string, OcrReply>): void {
   const textOf = (id: string): string => results.get(id)?.text ?? "";
 
   const verticalText = textOf("vertical");
@@ -142,7 +142,7 @@ function assertCoreAndMetamorphicResults(results: ReadonlyMap<string, OcrReply>)
   expect(twoColText).toContain("右段");
   expect(twoColText.indexOf("左段")).toBeLessThan(twoColText.indexOf("右段"));
 
-  // Metamorphic MR-1 (Z2 color-inversion invariance): OCR(light) === OCR(dark)
+  // Inverting the colours must not change the text: OCR(light) === OCR(dark)
   expect(textOf("dark-theme")).toContain("ダーク");
   expect(textOf("dark-theme")).toBe(textOf("light-theme"));
 
@@ -160,7 +160,7 @@ function assertCoreAndMetamorphicResults(results: ReadonlyMap<string, OcrReply>)
   expect(textOf("tight-crop-fallback")).toContain("猫");
 }
 
-test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 2-safety noninterference", async () => {
+test("reads the real NDLOCR-Lite layout, reads the same text under inverted colours and 2x DPR, and sends nothing for two different secret pages", async () => {
   test.setTimeout(180_000);
   const fixture = await startFixtureServer();
   const { context, sw } = await launchExtensionContext(PROFILE_ROOT, 1);
@@ -184,7 +184,7 @@ test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 
       results.set(c.id, reply);
     }
 
-    assertCoreAndMetamorphicResults(results);
+    assertCoreAndInvariantResults(results);
 
     const withText = results.get("vertical")?.thumb;
     expect(withText?.kind).toBe("just");
@@ -209,10 +209,9 @@ test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 
     });
     expect(noJobId).toBeUndefined();
 
-    // Hyperproperty (2-safety Noninterference, Clarkson & Schneider 2010 / Pasqua et al. ICSE 2024):
-    // After models are cached, running OCR on distinct high-confidentiality inputs A != B must both
-    // emit zero external network requests (L(trace_A) = L(trace_B) = empty), and all prior fetches
-    // must be body-less GETs to allowlisted asset hosts only.
+    // One hypertest for non-interference (Pasqua, Ceccato & Tonella, ICSE 2024, eq. 2 and
+    // definitions 2.1-2.3): two runs that differ only in the secret page must look the same from
+    // the network. Both must in fact send nothing, which each run also shows on its own.
     for (const req of externalReqs) {
       expect(ALLOWED_EXTERNAL_HOSTS.has(new URL(req.url).hostname)).toBe(true);
       expect(req.method).toBe("GET");
@@ -247,7 +246,7 @@ test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 
     expect(reqsAlpha).toEqual([]);
     expect(reqsBeta).toEqual([]);
 
-    // Metamorphic MR-2 (DPR scale invariance): capture same page at 2x DPR and pass dpr=2
+    // A 2x DPR capture of the same page, passed with dpr=2, must read the same text
     const hiDpiContext = await chromium.launchPersistentContext(
       path.join(PROFILE_ROOT, "hidpi-shot"),
       {
@@ -280,7 +279,7 @@ test("verifies real NDLOCR-Lite layout, metamorphic invariances (Z2 & DPR), and 
   }
 });
 
-test("Metamorphic MR-3: lab.ndl.go.jp mirror fallback produces identical OCR output to primary GitHub raw", async () => {
+test("the lab.ndl.go.jp mirror fallback reads the same text as the primary GitHub raw", async () => {
   test.setTimeout(180_000);
   const fixture = await startFixtureServer();
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "mojisnap-ocr-fallback-"));

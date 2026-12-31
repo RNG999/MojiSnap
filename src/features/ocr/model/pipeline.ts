@@ -1,4 +1,4 @@
-import { err, flatMap, nothing, ok, pure, subst, type Result } from "../../../shared/model";
+import { Effect, err, flatMap, nothing, ok, pure, subst, type Result } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
 import type { DirMode } from "../../../entities/ocr";
@@ -33,28 +33,25 @@ function recognizeLinesSequentially(
   }
   const { box, blockId, isVertical } = line;
   const progress = 0.15 + (0.85 * index) / ordered.length;
+  const recognized = Effect.gen(function* () {
+    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "ReportProgress", status: "OCR認識中...", progress });
+    yield* pipelinePerform({ kind: "YieldFrame" });
+    yield* pipelinePerform({ kind: "CheckAbort" });
+    const lineRes = yield* pipelinePerform({ kind: "RecognizeLine", box, isVertical, invertDark });
+    yield* pipelinePerform({ kind: "CheckAbort" });
+    return lineRes;
+  });
 
-  return flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
-    flatMap(pipelinePerform({ kind: "ReportProgress", status: "OCR認識中...", progress }), () =>
-      flatMap(pipelinePerform({ kind: "YieldFrame" }), () =>
-        flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
-          flatMap(
-            pipelinePerform({ kind: "RecognizeLine", box, isVertical, invertDark }),
-            (lineRes) =>
-              flatMap(pipelinePerform({ kind: "CheckAbort" }), () => {
-                if (!lineRes.ok) {
-                  return pure(err(lineRes.error));
-                }
-                const nextAcc = lineRes.value
-                  ? [...acc, { box, blockId, isVertical, text: lineRes.value }]
-                  : acc;
-                return recognizeLinesSequentially(ordered, index + 1, invertDark, nextAcc);
-              }),
-          ),
-        ),
-      ),
-    ),
-  );
+  return flatMap(recognized, (lineRes) => {
+    if (!lineRes.ok) {
+      return pure(err(lineRes.error));
+    }
+    const nextAcc = lineRes.value
+      ? [...acc, { box, blockId, isVertical, text: lineRes.value }]
+      : acc;
+    return recognizeLinesSequentially(ordered, index + 1, invertDark, nextAcc);
+  });
 }
 
 /** 抽象エフェクト PipelineOp のみで記述した OCR パイプライン（PARSeq 実装を知らない） @visibleForTesting */
@@ -63,59 +60,35 @@ export function buildOcrPipelineProgram(
   imageWidth: number,
   imageHeight: number,
 ): PipelineEffect<Result<string, string>> {
-  return flatMap(pipelinePerform({ kind: "DetectDarkBackground" }), (invertDark) =>
-    flatMap(pipelinePerform({ kind: "EnsureVocab" }), (cfgRes) => {
-      if (!cfgRes.ok) {
-        return pure(err(cfgRes.error));
+  return Effect.gen(function* () {
+    const invertDark = yield* pipelinePerform({ kind: "DetectDarkBackground" });
+    const vocab = yield* pipelinePerform({ kind: "EnsureVocab" });
+    if (!vocab.ok) {
+      return err(vocab.error);
+    }
+    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "ReportProgress", status: "レイアウト解析中...", progress: 0 });
+    yield* pipelinePerform({ kind: "YieldFrame" });
+    yield* pipelinePerform({ kind: "CheckAbort" });
+    const detected = yield* pipelinePerform({ kind: "DetectLines", invertDark });
+    if (!detected.ok) {
+      return err(detected.error);
+    }
+    yield* pipelinePerform({ kind: "CheckAbort" });
+    if (detected.value.length === 0) {
+      const visible = yield* pipelinePerform({ kind: "HasVisibleContent" });
+      if (!visible) {
+        return ok("");
       }
-      return flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
-        flatMap(
-          pipelinePerform({ kind: "ReportProgress", status: "レイアウト解析中...", progress: 0 }),
-          () =>
-            flatMap(pipelinePerform({ kind: "YieldFrame" }), () =>
-              flatMap(pipelinePerform({ kind: "CheckAbort" }), () =>
-                flatMap(pipelinePerform({ kind: "DetectLines", invertDark }), (detectRes) => {
-                  if (!detectRes.ok) {
-                    return pure(err(detectRes.error));
-                  }
-                  return flatMap(pipelinePerform({ kind: "CheckAbort" }), () => {
-                    if (detectRes.value.length > 0) {
-                      const { lines: ordered } = orderLinesXyCut(detectRes.value, dirMode);
-                      return flatMap(
-                        recognizeLinesSequentially(ordered, 0, invertDark, []),
-                        (linesRes) =>
-                          linesRes.ok
-                            ? pure(ok(formatRecognizedLines(linesRes.value)))
-                            : pure(err(linesRes.error)),
-                      );
-                    }
-                    return flatMap(pipelinePerform({ kind: "HasVisibleContent" }), (visible) => {
-                      if (!visible) {
-                        return pure(ok(""));
-                      }
-                      const { lines: ordered } = orderLinesXyCut(
-                        [createFullImageBox(imageWidth, imageHeight)],
-                        dirMode,
-                      );
-                      return flatMap(
-                        recognizeLinesSequentially(ordered, 0, invertDark, []),
-                        (linesRes) =>
-                          linesRes.ok
-                            ? pure(ok(formatRecognizedLines(linesRes.value)))
-                            : pure(err(linesRes.error)),
-                      );
-                    });
-                  });
-                }),
-              ),
-            ),
-        ),
-      );
-    }),
-  );
+    }
+    const boxes =
+      detected.value.length > 0 ? detected.value : [createFullImageBox(imageWidth, imageHeight)];
+    const { lines: ordered } = orderLinesXyCut(boxes, dirMode);
+    const lines = yield* recognizeLinesSequentially(ordered, 0, invertDark, []);
+    return lines.ok ? ok(formatRecognizedLines(lines.value)) : err(lines.error);
+  });
 }
 
-/** 自由モナドの Kleisli 拡張 subst(pipelineWire, ...) で外部 OcrOp へ配線した実行可能プログラム */
 export function recognizeOcrProgram(
   dirMode: DirMode,
   imageWidth: number,

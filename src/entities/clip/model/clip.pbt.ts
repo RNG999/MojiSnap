@@ -21,8 +21,8 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
 
 const storedWithId = (id: unknown): unknown => [{ id, text: "t", thumb: "", createdAt: 1 }];
 
-describe("parseClipItems Lens laws (PutGet & PutPut idempotence)", () => {
-  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", async () => {
+describe("parseClipItems and toStoredClipItems", () => {
+  it("restore what was stored, and storing what was parsed from any raw data changes nothing", async () => {
     await fc.assert(
       fc.property(fc.array(arbClipItem, { maxLength: 10 }), (items) => {
         const serialized: unknown = JSON.parse(JSON.stringify(toStoredClipItems(items)));

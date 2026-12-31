@@ -1,4 +1,5 @@
 import type { JobId, Maybe } from "../../../shared/model";
+import type { OcrRunRequest } from "./ops";
 
 export type OffscreenActiveJob =
   | { readonly kind: "idle" }
@@ -12,10 +13,12 @@ export type OffscreenActiveJob =
 
 export interface OffscreenModel {
   readonly active: OffscreenActiveJob;
+  readonly queue: readonly OcrRunRequest[];
   readonly cancelledJobIds: readonly JobId[];
 }
 
 export const INITIAL_OFFSCREEN_MODEL: OffscreenModel = {
   active: { kind: "idle" },
+  queue: [],
   cancelledJobIds: [],
 };

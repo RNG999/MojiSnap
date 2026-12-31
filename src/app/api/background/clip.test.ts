@@ -1,43 +1,42 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ClipItem } from "../../../entities/clip";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
 import { nothing, toSafeImageDataUrl } from "../../../shared/model";
-import { appendClip, clearClips, deleteClip } from "./clip";
+import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
 
-interface FakeStorage {
-  readonly data: Record<string, unknown>;
-}
-
-function installFakeChromeStorage(initial: readonly ClipItem[] = []): FakeStorage {
+function storeWith(initial: readonly ClipItem[] = []) {
   const data: Record<string, unknown> = { [CLIP_STORAGE_KEY]: [...initial] };
-  const fakeChrome = {
-    storage: {
-      local: {
-        get: vi.fn(async (key: string) => ({ [key]: data[key] })),
-        set: vi.fn(async (items: Record<string, unknown>) => {
-          Object.assign(data, items);
-        }),
-      },
-      session: {
-        setAccessLevel: vi.fn(async () => {}),
-        set: vi.fn(async () => {}),
+  const ids = { next: 0 };
+  const env: ClipNeeds = {
+    chrome: {
+      storage: {
+        local: {
+          get: async (key) => ({ [key]: data[key] }),
+          set: async (items) => {
+            Object.assign(data, items);
+          },
+        },
       },
     },
+    crypto: {
+      randomUUID: () => {
+        ids.next += 1;
+        return `clip-${ids.next}`;
+      },
+    },
+    Date: { now: () => 1700 },
+    Math: { random: () => 0 },
+    state: { clipWrites: Promise.resolve() },
   };
-  vi.stubGlobal("chrome", fakeChrome);
-  return { data };
+  return { data, env };
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("appendClip", () => {
   it("caps history at CLIP_MAX_ITEMS and evicts oldest items first", async () => {
-    const store = installFakeChromeStorage();
+    const store = storeWith();
 
     for (let i = 1; i <= CLIP_MAX_ITEMS + 3; i += 1) {
-      await appendClip(`item-${i}`, nothing());
+      await appendClip(store.env, `item-${i}`, nothing());
     }
 
     const saved = store.data[CLIP_STORAGE_KEY] as ClipItem[];
@@ -47,13 +46,13 @@ describe("appendClip", () => {
   });
 
   it("serializes concurrent writes without losing entries and sanitizes thumb URLs", async () => {
-    const store = installFakeChromeStorage();
+    const store = storeWith();
     const validThumb = "data:image/png;base64,iVBORw0KGgo=";
 
     await Promise.all([
-      appendClip("first", toSafeImageDataUrl(validThumb)),
-      appendClip("second", toSafeImageDataUrl("javascript:alert(1)")),
-      appendClip("third", nothing()),
+      appendClip(store.env, "first", toSafeImageDataUrl(validThumb)),
+      appendClip(store.env, "second", toSafeImageDataUrl("javascript:alert(1)")),
+      appendClip(store.env, "third", nothing()),
     ]);
 
     const saved = store.data[CLIP_STORAGE_KEY] as { text: string; thumb: string }[];
@@ -64,21 +63,24 @@ describe("appendClip", () => {
   });
 
   it("serializes deleteClip and clearClips on the same write queue as appendClip", async () => {
-    const store = installFakeChromeStorage();
+    const store = storeWith();
 
-    await appendClip("keep", nothing());
-    await appendClip("drop", nothing());
+    await appendClip(store.env, "keep", nothing());
+    await appendClip(store.env, "drop", nothing());
     const before = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     const dropId = before[1]?.id;
     expect(dropId).toBeDefined();
 
     if (dropId) {
-      await Promise.all([deleteClip(dropId), appendClip("after-delete", nothing())]);
+      await Promise.all([
+        deleteClip(store.env, dropId),
+        appendClip(store.env, "after-delete", nothing()),
+      ]);
     }
     const afterDelete = store.data[CLIP_STORAGE_KEY] as ClipItem[];
     expect(afterDelete.map((item) => item.text)).toEqual(["keep", "after-delete"]);
 
-    await clearClips();
+    await clearClips(store.env);
     expect(store.data[CLIP_STORAGE_KEY]).toEqual([]);
   });
 });

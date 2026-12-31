@@ -1,0 +1,67 @@
+# api 層（handler とその補助関数）が、環境を通さずに読んでよいグローバルと、それ以外を読んでよいファイル。
+
+[[allow]]
+what = [
+  "Array",
+  "BigInt",
+  "BigInt64Array",
+  "Boolean",
+  "Error",
+  "Float32Array",
+  "Int32Array",
+  "Map",
+  "Math",
+  "Number",
+  "Object",
+  "Promise",
+  "Set",
+  "String",
+  "TextDecoder",
+  "URL",
+  "Uint8Array",
+  "undefined",
+]
+reason = "外の状態を読まない組み込み（Math.random は effect/purity が止める）"
+
+[[allow]]
+what = ["Date", "crypto", "document", "setTimeout"]
+reason = "effect/purity がファイルごとに判定する"
+
+[[allow]]
+what = ["chrome", "fetch", "ort"]
+reason = "effect/io がファイルごとに判定する"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["AbortSignal"]
+reason = "ダウンロードに時間制限を付ける"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["DOMException"]
+reason = "キャッシュにファイルがない場合の例外を見分ける"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["HTMLElement"]
+reason = "フォーカスを持つ要素が、フォーカスを外せる要素かを確かめる"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts"]
+what = ["Image"]
+reason = "撮影した画像を読み込む"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["SharedArrayBuffer", "crossOriginIsolated"]
+reason = "スレッド数を決めるために、実行環境がメモリを共有できるかを読む"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["navigator"]
+reason = "アセットのキャッシュ置き場（OPFS）を開く"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["navigator"]
+reason = "スレッド数を決めるために CPU のコア数を読み、WebGPU が使えるかを確かめる"

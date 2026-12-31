@@ -47,7 +47,7 @@ function* unwrap<A>(ma: Maybe<A>): Generator<Maybe<never>, A, unknown> {
   }
 }
 
-/** Direct-style do-notation for Maybe via JS one-shot delimited continuation (Generator) */
+/** do-notation for Maybe: `yield*` unwraps a just, and the first nothing ends the block. */
 function gen<A>(body: () => Generator<Maybe<never>, A, unknown>): Maybe<A> {
   const step = body().next();
   return step.done ? just(step.value) : NOTHING;

@@ -75,7 +75,7 @@ describe("clip search algebraic laws (PBT)", () => {
     );
   });
 
-  it("Poset adjunction (Galois connection): identity, exact join-to-meet ext(T1 ∪ T2) = ext(T1) ∩ ext(T2), commutativity, idempotence, subsequence", async () => {
+  it("AND search: no word keeps all; two words keep exactly what each keeps; word order and repeats do not matter; item order is kept", async () => {
     await fc.assert(
       fc.property(fc.array(arbClip, { maxLength: 20 }), arbToken, arbToken, (clips, t1, t2) => {
         // Identity: empty / whitespace query preserves all items
@@ -88,7 +88,7 @@ describe("clip search algebraic laws (PBT)", () => {
         const r21 = filterClips(clips, `${t2} ${t1}`);
         const r11 = filterClips(clips, `${t1} ${t1}`);
 
-        // Exact Galois join-to-meet law: ext(T1 ∪ T2) === ext(T1) ∩ ext(T2)
+        // found(T1 ∪ T2) === found(T1) ∩ found(T2)
         const ids2 = new Set(r2.map((c) => c.id));
         const expectedIntersection = r1.filter((c) => ids2.has(c.id)).map((c) => c.id);
         expect(r12.map((c) => c.id)).toEqual(expectedIntersection);

@@ -1,17 +1,17 @@
-import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import type {
   CaptureScale,
   JobId,
   Maybe,
   NonEmptyText,
-  Ratio,
   NonEmptyRect,
   SafeImageDataUrl,
 } from "../../../shared/model";
+import type { BackgroundOp, TabTarget } from "./ops";
 
+/** An operation is a command as it is; the others are sequences of operations (program.ts). */
 export type BackgroundCmd =
-  | { readonly kind: "SyncRunningJobs"; readonly jobs: readonly RunningJob[] }
-  | { readonly kind: "ClearOverlayTab"; readonly tabId: number }
+  | BackgroundOp
   | {
       readonly kind: "RunCaptureFlow";
       readonly jobId: JobId;
@@ -22,14 +22,6 @@ export type BackgroundCmd =
       readonly dir: DirMode;
     }
   | {
-      readonly kind: "ForwardProgressToTab";
-      readonly tabId: number;
-      readonly jobId: JobId;
-      readonly status: string;
-      readonly progress: Ratio;
-    }
-  | { readonly kind: "ForwardCancelToOffscreen"; readonly jobId: JobId }
-  | {
       readonly kind: "ReplyCapture";
       readonly jobId: JobId;
       readonly response: OcrResultResponse;
@@ -37,4 +29,12 @@ export type BackgroundCmd =
         readonly text: NonEmptyText;
         readonly thumb: Maybe<SafeImageDataUrl>;
       }>;
-    };
+    }
+  | {
+      readonly kind: "ToggleOcrOverlay";
+      readonly tab: Maybe<TabTarget>;
+      readonly previous: Maybe<number>;
+    }
+  | { readonly kind: "ToggleClipboardPanel"; readonly tab: Maybe<TabTarget> }
+  | { readonly kind: "WarmOcr" }
+  | { readonly kind: "WriteClipboard"; readonly requestId: string; readonly text: string };

@@ -6,12 +6,7 @@ what = ["chrome.action.onClicked", "chrome.commands.onCommand"]
 reason = "ユーザーの操作を受け取るだけで、データを送らない"
 
 [[allow]]
-what = [
-  "chrome.offscreen.Reason",
-  "chrome.offscreen.createDocument",
-  "chrome.runtime.ContextType",
-  "chrome.runtime.getContexts",
-]
+what = ["chrome.offscreen.createDocument", "chrome.runtime.getContexts"]
 reason = "同梱の offscreen.html を開き、すでにあるかを確かめる。外部のページは開かない"
 
 [[allow]]

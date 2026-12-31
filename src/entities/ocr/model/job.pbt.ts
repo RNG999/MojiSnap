@@ -14,8 +14,8 @@ const arbRunningJob: fc.Arbitrary<RunningJob> = fc.record({
 
 const storedWithId = (id: unknown): unknown => [{ id, status: "s", progress: 0.5, thumb: "" }];
 
-describe("parseRunningJobs Lens laws (PutGet & PutPut idempotence)", () => {
-  it("satisfies PutGet round-trip through JSON storage and PutPut idempotence on arbitrary raw data", async () => {
+describe("parseRunningJobs and toStoredRunningJobs", () => {
+  it("restore what was stored, and storing what was parsed from any raw data changes nothing", async () => {
     await fc.assert(
       fc.property(fc.array(arbRunningJob, { maxLength: 10 }), (jobs) => {
         const serialized: unknown = JSON.parse(JSON.stringify(toStoredRunningJobs(jobs)));

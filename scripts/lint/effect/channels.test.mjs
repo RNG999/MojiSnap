@@ -26,7 +26,7 @@ describe("effect/channels.mjs", () => {
       "chrome.storage.onChanged.addListener(() => {});",
     );
     const ssotStorage = parseModule(
-      "src/shared/api/chrome/storage.ts",
+      "src/shared/api/chrome/subscription.ts",
       "chrome.storage.onChanged.addListener(() => {});",
     );
 

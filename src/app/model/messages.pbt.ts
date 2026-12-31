@@ -14,6 +14,7 @@ import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./background/sta
 import { updateBackground } from "./background/update";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./content/state";
 import { updateContent } from "./content/update";
+import type { OffscreenCmd } from "./offscreen/cmd";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./offscreen/state";
 import { updateOffscreen } from "./offscreen/update";
 
@@ -58,6 +59,44 @@ const arbSystemEvent: fc.Arbitrary<SystemEvent> = fc.oneof(
   fc.constant<SystemEvent>({ kind: "ToggleClipboard" }),
 );
 
+function deliverRunReply(
+  state: ComposedState,
+  jobId: JobId,
+  response: OcrResultResponse,
+): ComposedState {
+  const [bg1, bgCmds] = updateBackground(state.bg, { kind: "CaptureCompleted", jobId, response });
+
+  const replyCmd = bgCmds.find((c) => c.kind === "ReplyCapture");
+  const nextSavedClips =
+    replyCmd && replyCmd.kind === "ReplyCapture" && replyCmd.clip.kind === "just"
+      ? [...state.savedClips, replyCmd.clip.value.text]
+      : state.savedClips;
+  const [c1] =
+    replyCmd && replyCmd.kind === "ReplyCapture"
+      ? updateContent(state.content, {
+          kind: "OcrResponseReceived",
+          jobId,
+          response: just(replyCmd.response),
+        })
+      : [state.content];
+
+  return {
+    ...state,
+    content: c1,
+    bg: bg1,
+    savedClips: nextSavedClips,
+    inflightJobs: state.inflightJobs.filter((id) => id !== jobId),
+  };
+}
+
+function deliverRunReplies(state: ComposedState, cmds: readonly OffscreenCmd[]): ComposedState {
+  return cmds.reduce<ComposedState>(
+    (acc, cmd) =>
+      cmd.kind === "SendRunReply" ? deliverRunReply(acc, cmd.jobId, cmd.response) : acc,
+    state,
+  );
+}
+
 function stepStartOcr(state: ComposedState, jobId: JobId): ComposedState {
   if (state.inflightJobs.includes(jobId)) {
     return state;
@@ -77,18 +116,27 @@ function stepStartOcr(state: ComposedState, jobId: JobId): ComposedState {
     scale: { kind: "viewport", size: { width: 800, height: 600 } },
     dir: "auto",
   });
-  const [off1] = updateOffscreen(state.offscreen, {
-    kind: "JobStarted",
-    jobId,
-    tabId: 1,
+  const [off1, offCmds] = updateOffscreen(state.offscreen, {
+    kind: "RunRequested",
+    request: {
+      jobId,
+      dataUrl: "data:image/png;base64,AA==",
+      rect: SAMPLE_RECT,
+      scale: { kind: "viewport", size: { width: 800, height: 600 } },
+      dir: "auto",
+      tabId: 1,
+    },
   });
-  return {
-    ...state,
-    content: c1,
-    bg: bg1,
-    offscreen: off1,
-    inflightJobs: [...state.inflightJobs, jobId],
-  };
+  return deliverRunReplies(
+    {
+      ...state,
+      content: c1,
+      bg: bg1,
+      offscreen: off1,
+      inflightJobs: [...state.inflightJobs, jobId],
+    },
+    offCmds,
+  );
 }
 
 function stepCancelOcr(state: ComposedState, jobId: JobId): ComposedState {
@@ -97,14 +145,19 @@ function stepCancelOcr(state: ComposedState, jobId: JobId): ComposedState {
     kind: "CancelRequested",
     jobId: jobId,
   });
-  const off1 = bgCmds.reduce<OffscreenModel>((acc, cmd) => {
-    if (cmd.kind !== "ForwardCancelToOffscreen") {
-      return acc;
-    }
-    const [next] = updateOffscreen(acc, { kind: "CancelReceived", jobId: cmd.jobId });
-    return next;
-  }, state.offscreen);
-  return { ...state, content: c1, bg: bg1, offscreen: off1 };
+  return bgCmds.reduce<ComposedState>(
+    (acc, cmd) => {
+      if (cmd.kind !== "CancelOcrOffscreen") {
+        return acc;
+      }
+      const [offscreen, offCmds] = updateOffscreen(acc.offscreen, {
+        kind: "CancelReceived",
+        jobId: cmd.jobId,
+      });
+      return deliverRunReplies({ ...acc, offscreen }, offCmds);
+    },
+    { ...state, content: c1, bg: bg1 },
+  );
 }
 
 function stepOffscreenProgress(state: ComposedState, progress: number, now: number): ComposedState {
@@ -116,6 +169,9 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
   });
   return offCmds.reduce<ComposedState>(
     (acc, cmd) => {
+      if (cmd.kind !== "SendProgressToBg") {
+        return acc;
+      }
       const m = cmd.message;
       const [bg1, bgCmds] = updateBackground(acc.bg, {
         kind: "ProgressReported",
@@ -126,14 +182,14 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
         thumb: m.thumb,
       });
       const content1 = bgCmds.reduce<ContentModel>((cAcc, bCmd) => {
-        if (bCmd.kind !== "ForwardProgressToTab") {
+        if (bCmd.kind !== "NotifyTab" || bCmd.message.kind !== "ocr:progress") {
           return cAcc;
         }
         const [nextC] = updateContent(cAcc, {
           kind: "OcrProgress",
-          jobId: bCmd.jobId,
-          status: bCmd.status,
-          progress: bCmd.progress,
+          jobId: bCmd.message.jobId,
+          status: bCmd.message.status,
+          progress: bCmd.message.progress,
         });
         return nextC;
       }, acc.content);
@@ -144,42 +200,15 @@ function stepOffscreenProgress(state: ComposedState, progress: number, now: numb
 }
 
 function stepOffscreenComplete(state: ComposedState, jobId: JobId, text: string): ComposedState {
-  if (!state.inflightJobs.includes(jobId)) {
+  const { active, cancelledJobIds } = state.offscreen;
+  if (active.kind !== "running" || active.jobId !== jobId) {
     return state;
   }
-  const jid = jobId;
-  const offCancelled = state.offscreen.cancelledJobIds.includes(jid);
-  const rawResponse: OcrResultResponse = offCancelled
+  const response: OcrResultResponse = cancelledJobIds.includes(jobId)
     ? { kind: "cancelled" }
     : { kind: "ok", text, copied: true, thumb: nothing() };
-  const [off1] = updateOffscreen(state.offscreen, { kind: "JobFinished", jobId: jid });
-  const [bg1, bgCmds] = updateBackground(state.bg, {
-    kind: "CaptureCompleted",
-    jobId: jid,
-    response: rawResponse,
-  });
-
-  const replyCmd = bgCmds.find((c) => c.kind === "ReplyCapture");
-  const nextSavedClips =
-    replyCmd && replyCmd.kind === "ReplyCapture" && replyCmd.clip.kind === "just"
-      ? [...state.savedClips, replyCmd.clip.value.text]
-      : state.savedClips;
-  const [c1] =
-    replyCmd && replyCmd.kind === "ReplyCapture"
-      ? updateContent(state.content, {
-          kind: "OcrResponseReceived",
-          jobId,
-          response: just(replyCmd.response),
-        })
-      : [state.content];
-
-  return {
-    content: c1,
-    bg: bg1,
-    offscreen: off1,
-    savedClips: nextSavedClips,
-    inflightJobs: state.inflightJobs.filter((id) => id !== jobId),
-  };
+  const [offscreen] = updateOffscreen(state.offscreen, { kind: "JobFinished", jobId });
+  return deliverRunReply({ ...state, offscreen }, jobId, response);
 }
 
 function stepSystem(state: ComposedState, ev: SystemEvent): ComposedState {
@@ -228,6 +257,7 @@ describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", 
         expect(Object.keys(drained.bg.jobs)).toEqual([]);
         expect(Object.keys(drained.content.activeJobs)).toEqual([]);
         expect(drained.offscreen.active.kind).toBe("idle");
+        expect(drained.offscreen.queue).toEqual([]);
         expect(drained.offscreen.cancelledJobIds).toEqual([]);
       }),
       { numRuns: 150 },

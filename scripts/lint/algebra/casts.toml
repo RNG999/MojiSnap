@@ -1,14 +1,14 @@
 # 型キャスト（as）を使ってよいファイル。
 
 [[exceptions]]
-files = ["src/shared/api/tea.ts", "src/shared/model/effect.ts", "src/shared/model/match.ts"]
-what = ["as"]
-reason = "kind から対応するハンドラを引く箇所と、unknown で受けた応答にその操作の応答型を付ける箇所（effect.ts）で、TypeScript が対応関係を推論できない"
-
-[[exceptions]]
 files = ["src/shared/model/brand.ts"]
 what = ["as"]
 reason = "自分で作った ID や、単位の決まった数値に Brand 型の印を付ける（外から来た値は isJobId などで確かめる）"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts", "src/shared/model/match.ts"]
+what = ["as"]
+reason = "kind から対応するハンドラを引く箇所と、unknown で受けた応答にその操作の応答型を付ける箇所（effect.ts）で、TypeScript が対応関係を推論できない"
 
 [[exceptions]]
 files = ["src/shared/model/parse.ts"]

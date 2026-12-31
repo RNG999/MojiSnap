@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import {
+  asClipId,
   asJobId,
   just,
   nothing,
@@ -44,6 +45,20 @@ const arbResponse: fc.Arbitrary<OcrResultResponse> = fc.oneof(
     .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: nothing() })),
 );
 
+const arbTab = arbMaybeTabId.map((tabId) =>
+  tabId.kind === "just" ? just({ id: tabId.value, url: nothing<string>() }) : nothing(),
+);
+
+/** Requests that keep nothing in the model: each is handed on as one command. */
+const arbRequest: fc.Arbitrary<BackgroundMsg> = fc.oneof(
+  arbTab.map((tab): BackgroundMsg => ({ kind: "OcrToggleRequested", tab })),
+  arbTab.map((tab): BackgroundMsg => ({ kind: "ClipboardToggleRequested", tab })),
+  fc.constant<BackgroundMsg>({ kind: "WarmRequested" }),
+  fc.constant<BackgroundMsg>({ kind: "ClipboardWriteRequested", requestId: "r1", text: "写し" }),
+  fc.constant<BackgroundMsg>({ kind: "ClipDeleteRequested", id: asClipId("clip-1") }),
+  fc.constant<BackgroundMsg>({ kind: "ClipsClearRequested" }),
+);
+
 const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   fc
     .record({
@@ -74,6 +89,10 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   fc
     .record({ jobId: arbJobId, error: fc.constant("boom") })
     .map((p): BackgroundMsg => ({ kind: "CaptureFailed", ...p })),
+  fc
+    .record({ tabId: fc.constantFrom(1, 2), open: fc.boolean() })
+    .map((p): BackgroundMsg => ({ kind: "OverlayToggled", ...p })),
+  arbRequest,
 );
 
 function assertSyncConsistency(model: BackgroundModel, cmds: readonly BackgroundCmd[]): void {
@@ -81,7 +100,7 @@ function assertSyncConsistency(model: BackgroundModel, cmds: readonly Background
     .filter((j) => !j.cancelled)
     .map((j) => j.id);
   for (const cmd of cmds) {
-    if (cmd.kind === "SyncRunningJobs") {
+    if (cmd.kind === "SaveRunningJobs") {
       expect(cmd.jobs.map((j) => j.id)).toEqual(expectedIds);
     }
   }
@@ -122,8 +141,8 @@ function assertCancellationRaceSafety(
   }
 }
 
-describe("Background Mealy machine invariants (subcoalgebra & race-safety PBT)", () => {
-  it("preserves job lifecycle, cancellation dominance, and SyncRunningJobs consistency", async () => {
+describe("Background update: invariants that hold after any sequence of messages", () => {
+  it("preserves job lifecycle, cancellation dominance, and SaveRunningJobs consistency", async () => {
     await fc.assert(
       fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 50 }), (msgs) => {
         msgs.reduce<BackgroundModel>((model, msg) => {
@@ -135,6 +154,38 @@ describe("Background Mealy machine invariants (subcoalgebra & race-safety PBT)",
             expect(job.progress).toBeLessThanOrEqual(1);
           }
           return nextModel;
+        }, INITIAL_BACKGROUND_MODEL);
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("hands a request on as one command and leaves the model as it was", async () => {
+    await fc.assert(
+      fc.property(fc.array(arbBackgroundMsg, { maxLength: 20 }), arbRequest, (history, request) => {
+        const model = history.reduce<BackgroundModel>(
+          (current, msg) => updateBackground(current, msg)[0],
+          INITIAL_BACKGROUND_MODEL,
+        );
+        const [next, cmds] = updateBackground(model, request);
+        expect(next).toEqual(model);
+        expect(cmds).toHaveLength(1);
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("names as overlay tab only the tab that last reported its overlay open", async () => {
+    await fc.assert(
+      fc.property(fc.array(arbBackgroundMsg, { maxLength: 50 }), (msgs) => {
+        msgs.reduce<BackgroundModel>((model, msg) => {
+          const [next] = updateBackground(model, msg);
+          if (msg.kind === "OverlayToggled") {
+            expect(next.overlayTabId).toEqual(msg.open ? just(msg.tabId) : nothing());
+          } else if (msg.kind !== "CaptureRequested") {
+            expect(next.overlayTabId).toEqual(model.overlayTabId);
+          }
+          return next;
         }, INITIAL_BACKGROUND_MODEL);
       }),
       { numRuns: 150 },

@@ -5,7 +5,7 @@ import type { ProgressCb } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS } from "../cache/opfs";
 import { ensureVocab } from "../cache/vocab";
 import { getSession } from "../ort/session";
-import { createOrtOcrInterpreter } from "./interpreter";
+import { ortOcrHandlers } from "./interpreter";
 
 const DEFAULT_JOB_TIMEOUT_MS = 90_000;
 
@@ -25,14 +25,15 @@ export async function recognizeNdlOcr(
   isCancelled: () => boolean,
 ): Promise<string> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
-  const interpreter = createOrtOcrInterpreter({
+  const result = await interpretAsync(program, ortOcrHandlers, {
     canvas,
-    fetchTimeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
-    jobTimeoutMs: DEFAULT_JOB_TIMEOUT_MS,
+    fetchEnv: { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS },
+    deadlineAt: Date.now() + DEFAULT_JOB_TIMEOUT_MS,
+    Date: { now: () => Date.now() },
+    setTimeout: (handler, ms) => setTimeout(handler, ms),
     onProgress,
     isCancelled,
   });
-  const result = await interpretAsync(program, interpreter);
   if (!result.ok) {
     throw new Error(result.error);
   }

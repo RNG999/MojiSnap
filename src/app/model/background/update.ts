@@ -69,9 +69,11 @@ function handleCaptureRequested(
         cancelled: false,
       };
       const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
-      return withCmds({ jobs: nextJobs }, [
-        { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
-        { kind: "ClearOverlayTab", tabId },
+      const overlayTabId = Maybe.contains(model.overlayTabId, tabId)
+        ? nothing<number>()
+        : model.overlayTabId;
+      return withCmds({ jobs: nextJobs, overlayTabId }, [
+        { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
         {
           kind: "RunCaptureFlow",
           jobId: msg.jobId,
@@ -104,16 +106,20 @@ function handleProgressReported(
   };
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
-    { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
+    { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
     ...maybe<number, readonly BackgroundCmd[]>(
       [],
       (tabId) => [
-        { kind: "ForwardProgressToTab", tabId, jobId: msg.jobId, status: msg.status, progress },
+        {
+          kind: "NotifyTab",
+          tabId,
+          message: { kind: "ocr:progress", jobId: msg.jobId, status: msg.status, progress },
+        },
       ],
       msg.tabId,
     ),
   ];
-  return withCmds({ jobs: nextJobs }, cmds);
+  return withCmds({ ...model, jobs: nextJobs }, cmds);
 }
 
 function handleCancelRequested(
@@ -125,9 +131,9 @@ function handleCancelRequested(
     return noCmd(model);
   }
   const nextJobs = { ...model.jobs, [jobId]: { ...job, cancelled: true } };
-  return withCmds({ jobs: nextJobs }, [
-    { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
-    { kind: "ForwardCancelToOffscreen", jobId },
+  return withCmds({ ...model, jobs: nextJobs }, [
+    { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
+    { kind: "CancelOcrOffscreen", jobId },
   ]);
 }
 
@@ -138,10 +144,10 @@ function handleCaptureCompleted(
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[jobId];
   const nextJobs = omitJob(model.jobs, jobId);
-  const syncCmd: BackgroundCmd = { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) };
+  const syncCmd: BackgroundCmd = { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) };
 
   if (job?.cancelled) {
-    return withCmds({ jobs: nextJobs }, [
+    return withCmds({ ...model, jobs: nextJobs }, [
       syncCmd,
       { kind: "ReplyCapture", jobId, response: { kind: "cancelled" }, clip: nothing() },
     ]);
@@ -157,7 +163,10 @@ function handleCaptureCompleted(
           toNonEmptyText(response.text),
         )
       : nothing();
-  return withCmds({ jobs: nextJobs }, [syncCmd, { kind: "ReplyCapture", jobId, response, clip }]);
+  return withCmds({ ...model, jobs: nextJobs }, [
+    syncCmd,
+    { kind: "ReplyCapture", jobId, response, clip },
+  ]);
 }
 
 function handleCaptureFailed(
@@ -166,8 +175,8 @@ function handleCaptureFailed(
   error: string,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const nextJobs = omitJob(model.jobs, jobId);
-  return withCmds({ jobs: nextJobs }, [
-    { kind: "SyncRunningJobs", jobs: toRunningJobs(nextJobs) },
+  return withCmds({ ...model, jobs: nextJobs }, [
+    { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
     { kind: "ReplyCapture", jobId, response: { kind: "error", error }, clip: nothing() },
   ]);
 }
@@ -182,5 +191,15 @@ export function updateBackground(
     CancelRequested: ({ jobId }) => handleCancelRequested(model, jobId),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
+    OcrToggleRequested: ({ tab }) =>
+      withCmds(model, [{ kind: "ToggleOcrOverlay", tab, previous: model.overlayTabId }]),
+    ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboardPanel", tab }]),
+    OverlayToggled: ({ tabId, open }) =>
+      noCmd({ ...model, overlayTabId: open ? just(tabId) : nothing() }),
+    WarmRequested: () => withCmds(model, [{ kind: "WarmOcr" }]),
+    ClipboardWriteRequested: ({ requestId, text }) =>
+      withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
+    ClipDeleteRequested: ({ id }) => withCmds(model, [{ kind: "DeleteClip", id }]),
+    ClipsClearRequested: () => withCmds(model, [{ kind: "ClearClips" }]),
   });
 }

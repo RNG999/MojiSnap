@@ -11,6 +11,7 @@ import {
   type Transition,
 } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
+import type { ContentMsg } from "./msg";
 import type { ClipboardPanelState, ContentModel } from "./state";
 
 type ContentTransition = Transition<ContentModel, ContentCmd>;
@@ -215,9 +216,26 @@ export function copyClipboardOne(model: ContentModel, item: ClipItem): ContentTr
   return withCmds(nextModel, [{ kind: "CopyClipItem", id: item.id, text: item.text }]);
 }
 
+const COPIED_MARK_MS = 1100;
+const BATCH_COPIED_MARK_MS = 1400;
+
+function thenAfter(
+  [model, cmds]: ContentTransition,
+  delayMs: number,
+  scope: string,
+  msg: ContentMsg,
+): ContentTransition {
+  return withCmds(model, [...cmds, { kind: "DispatchAfter", delayMs, scope, msg }]);
+}
+
 export function markClipboardCopiedOne(model: ContentModel, id: ClipId): ContentTransition {
   return withClipboardPanel(model, (panel) =>
-    updateClipboardPanel(model, panel, { copiedId: just(id) }),
+    thenAfter(
+      updateClipboardPanel(model, panel, { copiedId: just(id) }),
+      COPIED_MARK_MS,
+      `copied:${id}`,
+      { kind: "ClipboardClearCopiedOne", id },
+    ),
   );
 }
 
@@ -246,7 +264,12 @@ export function markClipboardBatchCopied(
   charCount: number,
 ): ContentTransition {
   return withClipboardPanel(model, (panel) =>
-    updateClipboardPanel(model, panel, { batchCopiedChars: just(charCount) }),
+    thenAfter(
+      updateClipboardPanel(model, panel, { batchCopiedChars: just(charCount) }),
+      BATCH_COPIED_MARK_MS,
+      "copied:batch",
+      { kind: "ClipboardClearBatchCopied" },
+    ),
   );
 }
 
@@ -262,7 +285,12 @@ export function startDeleteClip(model: ContentModel, id: ClipId): ContentTransit
       ? panel.removingIds
       : [...panel.removingIds, id];
     return withCmds({ ...model, panel: { ...panel, removingIds } }, [
-      { kind: "ScheduleDeleteClip", id, delayMs: 140 },
+      {
+        kind: "DispatchAfter",
+        delayMs: 140,
+        scope: `clip:${id}`,
+        msg: { kind: "DeleteClipCommitted", id },
+      },
     ]);
   });
 }

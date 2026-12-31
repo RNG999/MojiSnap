@@ -1,25 +1,28 @@
-export function isExtensionContextValid(): boolean {
+interface RuntimeOf<Members> {
+  readonly runtime: Members;
+}
+
+export type RuntimeIdentity = RuntimeOf<{ readonly id: string }>;
+
+export type RuntimeMessaging<Msg> = RuntimeOf<{
+  readonly id: string;
+  readonly sendMessage: (message: Msg) => Promise<unknown>;
+}>;
+
+export function isRuntimeValid(chrome: RuntimeIdentity): boolean {
   try {
-    return Boolean(chrome.runtime?.id);
+    return Boolean(chrome.runtime.id);
   } catch {
     return false;
   }
 }
 
-export function isOwnExtensionSender(sender: chrome.runtime.MessageSender): boolean {
-  return isExtensionContextValid() && sender.id === chrome.runtime.id;
-}
-
-export function isOffscreenSender(sender: chrome.runtime.MessageSender): boolean {
-  return isOwnExtensionSender(sender) && sender.url === chrome.runtime.getURL("offscreen.html");
-}
-
-export function safeSendRuntimeMessage<Msg>(msg: Msg): void {
-  if (!isExtensionContextValid()) {
+export function safeSendRuntimeMessage<Msg>(chrome: RuntimeMessaging<Msg>, msg: Msg): void {
+  if (!isRuntimeValid(chrome)) {
     return;
   }
   try {
-    void chrome.runtime.sendMessage<Msg, unknown>(msg).catch(() => {});
+    void chrome.runtime.sendMessage(msg).catch(() => {});
   } catch {
     // 拡張機能の更新・リロードでコンテキストが無効化された場合は無視
   }

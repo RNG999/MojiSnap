@@ -35,7 +35,7 @@ describe("content toast transitions", () => {
         leaving: false,
       },
     ]);
-    expect(c1).toEqual([{ kind: "CancelToastTimers", id: "j1" }]);
+    expect(c1).toEqual([{ kind: "CancelSleeps", scope: "toast:j1" }]);
 
     // Cancelled job progress toast is not cancellable
     const [m1b] = showProgressToast(m1, { id: "j2", message: "キャンセル中...", progress: 0 });
@@ -57,8 +57,13 @@ describe("content toast transitions", () => {
       leaving: false,
     });
     expect(c2).toEqual([
-      { kind: "CancelToastTimers", id: "j1" },
-      { kind: "ScheduleToastFade", id: "j1", delayMs: 2200 },
+      { kind: "CancelSleeps", scope: "toast:j1" },
+      {
+        kind: "DispatchAfter",
+        delayMs: 2200,
+        scope: "toast:j1",
+        msg: { kind: "ToastFadeStarted", id: "j1" },
+      },
     ]);
 
     const [m3, c3] = showCancelToast(m2, "j1");
@@ -69,15 +74,25 @@ describe("content toast transitions", () => {
       leaving: false,
     });
     expect(c3).toEqual([
-      { kind: "CancelToastTimers", id: "j1" },
-      { kind: "ScheduleToastFade", id: "j1", delayMs: 1400 },
+      { kind: "CancelSleeps", scope: "toast:j1" },
+      {
+        kind: "DispatchAfter",
+        delayMs: 1400,
+        scope: "toast:j1",
+        msg: { kind: "ToastFadeStarted", id: "j1" },
+      },
     ]);
 
     const [m4, c4] = showErrorToast(m3, { id: "j1", message: "失敗" });
     expect(m4.toasts[0]).toEqual({ kind: "error", id: "j1", message: "失敗", leaving: false });
     expect(c4).toEqual([
-      { kind: "CancelToastTimers", id: "j1" },
-      { kind: "ScheduleToastFade", id: "j1", delayMs: 4000 },
+      { kind: "CancelSleeps", scope: "toast:j1" },
+      {
+        kind: "DispatchAfter",
+        delayMs: 4000,
+        scope: "toast:j1",
+        msg: { kind: "ToastFadeStarted", id: "j1" },
+      },
     ]);
   });
 
@@ -88,15 +103,22 @@ describe("content toast transitions", () => {
     const [mFaded, cFade] = fadeToast(m2, "j1");
     expect(mFaded.toasts[0]?.leaving).toBe(true);
     expect(mFaded.toasts[1]?.leaving).toBe(false);
-    expect(cFade).toEqual([{ kind: "ScheduleToastRemove", id: "j1", delayMs: 170 }]);
+    expect(cFade).toEqual([
+      {
+        kind: "DispatchAfter",
+        delayMs: 170,
+        scope: "toast:j1",
+        msg: { kind: "ToastRemoved", id: "j1" },
+      },
+    ]);
 
     const [mClicked, cClick] = clickOkToast(mFaded, "j1");
     expect(mClicked.panel.kind).toBe("clipboard");
     expect(mClicked.toasts.map((t) => t.id)).toEqual(["j2"]);
-    expect(cClick).toEqual([{ kind: "CancelToastTimers", id: "j1" }]);
+    expect(cClick).toEqual([{ kind: "CancelSleeps", scope: "toast:j1" }]);
 
     const [mRemoved, cRem] = removeToast(m2, "j2");
     expect(mRemoved.toasts.map((t) => t.id)).toEqual(["j1"]);
-    expect(cRem).toEqual([{ kind: "CancelToastTimers", id: "j2" }]);
+    expect(cRem).toEqual([{ kind: "CancelSleeps", scope: "toast:j2" }]);
   });
 });

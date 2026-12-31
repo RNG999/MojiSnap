@@ -1,6 +1,14 @@
-export function createId(): string {
-  if (typeof crypto.randomUUID === "function") {
+export interface IdSource {
+  readonly crypto: { readonly randomUUID: () => string };
+  readonly Date: { readonly now: () => number };
+  readonly Math: { readonly random: () => number };
+}
+
+/** crypto.randomUUID is missing on plain-HTTP pages, where calling it throws. */
+export function createId({ crypto, Date, Math }: IdSource): string {
+  try {
     return crypto.randomUUID();
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

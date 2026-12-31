@@ -1,0 +1,9 @@
+# エントリーポイントが import してよい app/api・features のモジュール（handler の置き場所）。
+
+[[allow]]
+what = [
+  "src/app/api/background/interpreter",
+  "src/app/api/content/interpreter",
+  "src/app/api/offscreen/interpreter",
+]
+reason = "プログラムに渡す handler と、その環境の型を置くモジュール"

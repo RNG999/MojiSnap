@@ -1,16 +1,17 @@
 export { isContextInvalidatedError } from "./chrome/error";
 export {
-  isExtensionContextValid,
-  isOffscreenSender,
-  isOwnExtensionSender,
   safeSendRuntimeMessage,
+  type RuntimeIdentity,
+  type RuntimeMessaging,
 } from "./chrome/runtime";
+export { isOffscreenSender, isOwnExtensionSender } from "./chrome/sender";
 export {
   safeStorageLocalGet,
   safeStorageLocalSet,
   safeStorageSessionGet,
-  subscribeStorageChanges,
+  type StorageAreas,
 } from "./chrome/storage";
-export { copyText } from "./clipboard/copy";
-export { createId } from "./id/create";
-export { startProgram, type RunningProgram } from "./tea";
+export { subscribeStorageChanges } from "./chrome/subscription";
+export { copyText, type ClipboardPage } from "./clipboard/copy";
+export { createId, type IdSource } from "./id/create";
+export { runCmdPrograms, startProgram, type RunningProgram } from "./tea";

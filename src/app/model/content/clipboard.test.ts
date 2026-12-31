@@ -81,7 +81,15 @@ describe("content clipboard transitions", () => {
     const [, copyCmds] = copyClipboardOne(openClipboardModel, items[0] as ClipItem);
     expect(copyCmds).toEqual([{ kind: "CopyClipItem", id: c1, text: "最初のテキスト" }]);
 
-    const [mCopied] = markClipboardCopiedOne(openClipboardModel, c1);
+    const [mCopied, copiedCmds] = markClipboardCopiedOne(openClipboardModel, c1);
+    expect(copiedCmds).toEqual([
+      {
+        kind: "DispatchAfter",
+        delayMs: 1100,
+        scope: `copied:${c1}`,
+        msg: { kind: "ClipboardClearCopiedOne", id: c1 },
+      },
+    ]);
     expect(mCopied.panel.kind === "clipboard" && mCopied.panel.copiedId).toEqual(just(c1));
     // Mismatched id does not clear copiedId
     const [mStillCopied] = clearClipboardCopiedOne(mCopied, c2);
@@ -93,7 +101,15 @@ describe("content clipboard transitions", () => {
       nothing(),
     );
 
-    const [mBatch] = markClipboardBatchCopied(openClipboardModel, 42);
+    const [mBatch, batchCmds] = markClipboardBatchCopied(openClipboardModel, 42);
+    expect(batchCmds).toEqual([
+      {
+        kind: "DispatchAfter",
+        delayMs: 1400,
+        scope: "copied:batch",
+        msg: { kind: "ClipboardClearBatchCopied" },
+      },
+    ]);
     expect(mBatch.panel.kind === "clipboard" && mBatch.panel.batchCopiedChars).toEqual(just(42));
     const [mBatchCleared] = clearClipboardBatchCopied(mBatch);
     expect(
@@ -114,7 +130,14 @@ describe("content clipboard transitions", () => {
     const [mSel] = toggleClipboardSelect(openClipboardModel, c1);
     const [mPrev] = toggleClipboardPreview(mSel, c1);
     const [m2, delCmds] = startDeleteClip(mPrev, c1);
-    expect(delCmds).toEqual([{ kind: "ScheduleDeleteClip", id: c1, delayMs: 140 }]);
+    expect(delCmds).toEqual([
+      {
+        kind: "DispatchAfter",
+        delayMs: 140,
+        scope: `clip:${c1}`,
+        msg: { kind: "DeleteClipCommitted", id: c1 },
+      },
+    ]);
     const [m2Dup] = startDeleteClip(m2, c1);
     expect(m2Dup.panel.kind === "clipboard" && m2Dup.panel.removingIds).toEqual([c1]);
 

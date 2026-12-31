@@ -182,7 +182,7 @@ function composePipelineHandler(
 }
 
 describe("pipelineWire fusion law & EffSpec contract PBT", () => {
-  it("satisfies foldM_subst fusion (result & trace bisimulation) and OcrOp contract for arbitrary scenarios", async () => {
+  it("fuses for arbitrary scenarios (same result, same trace) and keeps the OcrOp contract", async () => {
     await fc.assert(
       fc.asyncProperty(arbScenario, async (scenario) => {
         const prog = buildOcrPipelineProgram(scenario.dir, scenario.width, scenario.height);

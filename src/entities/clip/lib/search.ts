@@ -76,7 +76,7 @@ function buildSearchProjection(text: string): SearchProjection {
 }
 
 /**
- * 互いに素な昇順区間列への正規化（冪等可換モノイド / 結合半束）。
+ * 区間の和集合を、重ならない昇順の区間列で表す。渡す順序と重複は結果を変えない。
  * @visibleForTesting
  */
 export function mergeSpans(spans: readonly TextSpan[]): readonly TextSpan[] {
@@ -127,7 +127,7 @@ function matchesTokens(text: string, tokens: readonly string[]): boolean {
   return tokens.every((token) => proj.skeleton.includes(token));
 }
 
-/** 反単調 Galois 接続に基づく AND 検索述語で絞り込む。 */
+/** すべての語を含む項目だけを残す。語を増やすほど結果は狭まる。 */
 export function filterClips(items: readonly ClipItem[], query: string): readonly ClipItem[] {
   const tokens = tokenizeSearchQuery(query);
   return tokens.length === 0 ? items : items.filter((item) => matchesTokens(item.text, tokens));

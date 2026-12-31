@@ -5,10 +5,13 @@ import { checkSumStateModeling } from "./algebra/sumstate.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
+import { checkAmbientGlobals } from "./effect/ambient.mjs";
+import { checkReplayableGen } from "./effect/replay.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
+import { checkEntrypointApiImports } from "./effect/entryapi.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkNoDirectIo } from "./effect/io.mjs";
@@ -29,7 +32,7 @@ import { checkNaming } from "./module/naming.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
 import { checkChromeApiAllowlist } from "./security/chrome.mjs";
-import { checkPrivacyNoninterference } from "./security/privacy.mjs";
+import { checkNoDataEgress } from "./security/privacy.mjs";
 import { checkNoRawHtmlInjection } from "./security/xss.mjs";
 import { parseFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
@@ -41,7 +44,7 @@ import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
 import { checkTestColocation } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
-import { checkMealyTestObligation } from "./test/mealytest.mjs";
+import { checkUpdateTestObligation } from "./test/updatetest.mjs";
 import { checkAwaitedProperties } from "./test/unawaited.mjs";
 import { checkTestVisibility } from "./test/visibility.mjs";
 import { checkWireTestObligation } from "./test/wiretest.mjs";
@@ -69,19 +72,22 @@ const errors = [
   ...checkAwaitedProperties(parsedTestFiles),
   ...checkTestVisibility(parsedFiles, parsedTestFiles),
   ...checkWireTestObligation(parsedFiles, parsedTestFiles),
-  ...checkMealyTestObligation(parsedFiles, parsedTestFiles),
+  ...checkUpdateTestObligation(parsedFiles, parsedTestFiles),
   ...checkHandlerBoundary(parsedFiles),
   ...checkTypedChannels(parsedFiles),
   ...checkChromeApiAllowlist(parsedFiles),
   ...checkNoDirectIo(parsedFiles),
-  ...checkPrivacyNoninterference(parsedFiles),
+  ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
+  ...checkAmbientGlobals(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),
   ...checkNoDiscardedEffects(parsedFiles),
   ...checkEffectSignatures(parsedFiles),
   ...checkRightAssocFlatMap(parsedFiles),
+  ...checkReplayableGen(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),
   ...checkContentEntrypointBoundary(parsedFiles),
+  ...checkEntrypointApiImports(parsedFiles),
   ...checkWiringBoundary(parsedFiles),
   ...checkNoRawHtmlInjection(parsedFiles),
   ...checkUnusedEffects(parsedFiles),

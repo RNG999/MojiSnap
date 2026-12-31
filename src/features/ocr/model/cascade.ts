@@ -238,7 +238,7 @@ export function recognizeLineProgram(
   });
 }
 
-/** 抽象エフェクト RecognizeLineOp を最小権限の ParseqOp 上のプログラムへ配線する Kleisli 射 */
+/** RecognizeLineOp を、ParseqOp だけを使うプログラムへ配線する */
 export const lineRecognitionWire: Wire<
   RecognizeLineOp,
   { readonly RecognizeLine: Result<string, string> },

@@ -1,30 +1,14 @@
 # chrome.* / ort.* / navigator.storage / fetch() を直接使ってよいファイル。
 
 [[exceptions]]
-files = [
-  "src/app/api/background/clip.ts",
-  "src/app/api/background/interpreter.ts",
-  "src/app/api/background/offscreen.ts",
-  "src/app/api/background/session.ts",
-  "src/app/api/background/tab.ts",
-]
-what = ["chrome"]
-reason = "background の副作用（保存、session 領域の公開設定、撮影、offscreen 文書、content script の注入、タブとのメッセージ）を実行する"
-
-[[exceptions]]
-files = ["src/app/api/channels.ts"]
-what = ["chrome"]
-reason = "メッセージの送信を型付きの関数で包む"
-
-[[exceptions]]
 files = ["src/app/entrypoints/background/index.ts"]
 what = ["chrome"]
-reason = "拡張機能のイベントとメッセージを購読し、ショートカットの対象タブを問い合わせる"
+reason = "拡張機能のイベントとメッセージを購読し、session 領域を content script に公開し、handler に渡す環境（保存・撮影・タブの問い合わせ・offscreen 文書・content script の注入・メッセージ）を組み立てる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx", "src/app/entrypoints/offscreen/index.ts"]
 what = ["chrome"]
-reason = "拡張機能のメッセージを購読する"
+reason = "拡張機能のメッセージを購読し、handler に渡す環境（送信と保存領域）を組み立てる"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
@@ -32,14 +16,14 @@ what = ["chrome"]
 reason = "同梱した WASM の URL を得る"
 
 [[exceptions]]
-files = ["src/shared/api/chrome/runtime.ts"]
+files = ["src/shared/api/chrome/sender.ts"]
 what = ["chrome"]
 reason = "拡張機能がまだ有効かと、メッセージの送信元を確かめる"
 
 [[exceptions]]
-files = ["src/shared/api/chrome/storage.ts"]
+files = ["src/shared/api/chrome/subscription.ts"]
 what = ["chrome"]
-reason = "保存領域の読み書きと購読を包み、拡張機能が無効になった後の失敗を握りつぶす"
+reason = "保存領域の変更の購読と解除を包み、拡張機能が無効になった後の失敗を握りつぶす"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]

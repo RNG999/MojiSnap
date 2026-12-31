@@ -1,60 +1,101 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
-import { isOffscreenSender, isOwnExtensionSender, startProgram } from "../../../shared/api";
 import {
-  fromMaybe,
+  createId,
+  isOffscreenSender,
+  isOwnExtensionSender,
+  runCmdPrograms,
+  startProgram,
+} from "../../../shared/api";
+import {
   fromUndefined,
   isNonEmptyRect,
   just,
+  Maybe,
   matchKind,
   matchKindWithReply,
+  nothing,
 } from "../../../shared/model";
-import { clearClips, deleteClip } from "../../api/background/clip";
-import { createBackgroundInterpreter } from "../../api/background/interpreter";
-import { ensureOffscreenDocument } from "../../api/background/offscreen";
-import { initBackgroundSessionAccess } from "../../api/background/session";
-import { toggleClipboardOnTab, triggerOcrOnTab } from "../../api/background/tab";
-import { sendToOffscreen } from "../../api/channels";
+import {
+  backgroundHandlers,
+  registerCopyReply,
+  registerReply,
+  type BackgroundEnv,
+} from "../../api/background/interpreter";
+import type { TabTarget } from "../../model/background/ops";
+import { backgroundCmdProgram } from "../../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
 import {
   parseContentToBgMsg,
   parseOffscreenToBgMsg,
+  type BgToContentMsg,
+  type BgToOffscreenMsg,
   type ContentToBgMsg,
   type ContentToBgResponses,
   type OffscreenToBgMsg,
   type OffscreenToBgResponses,
 } from "../../model/messages";
 
-const bgExecutor = createBackgroundInterpreter();
+const bgEnv: BackgroundEnv = {
+  chrome: {
+    runtime: {
+      get id() {
+        return chrome.runtime.id;
+      },
+      sendMessage: (message) => chrome.runtime.sendMessage<BgToOffscreenMsg, unknown>(message),
+      getURL: (path) => chrome.runtime.getURL(path),
+      getContexts: (filter) => chrome.runtime.getContexts(filter),
+    },
+    storage: {
+      local: {
+        get: (key) => chrome.storage.local.get(key),
+        set: (items) => chrome.storage.local.set(items),
+      },
+      session: { set: (items) => chrome.storage.session.set(items) },
+    },
+    tabs: {
+      captureVisibleTab: (windowId, options) => chrome.tabs.captureVisibleTab(windowId, options),
+      query: (queryInfo) => chrome.tabs.query(queryInfo),
+      sendMessage: (tabId, message) =>
+        chrome.tabs.sendMessage<BgToContentMsg, unknown>(tabId, message),
+    },
+    scripting: { executeScript: (injection) => chrome.scripting.executeScript(injection) },
+    offscreen: { createDocument: (parameters) => chrome.offscreen.createDocument(parameters) },
+  },
+  crypto: { randomUUID: () => crypto.randomUUID() },
+  Date: { now: () => Date.now() },
+  Math: { random: () => Math.random() },
+  state: { clipWrites: Promise.resolve(), creatingOffscreen: nothing() },
+  pendingReplies: new Map(),
+  pendingCopyReplies: new Map(),
+};
 const bgProgram = startProgram({
   init: [INITIAL_BACKGROUND_MODEL, []],
   update: updateBackground,
-  interpreter: bgExecutor.interpreter,
+  run: runCmdPrograms(backgroundCmdProgram, backgroundHandlers, bgEnv),
 });
 
-initBackgroundSessionAccess();
+void chrome.storage.session
+  .setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" })
+  .catch(() => {});
+
+function toTabTarget(tab: Maybe<chrome.tabs.Tab>): Maybe<TabTarget> {
+  return Maybe.gen(function* () {
+    const { id, url } = yield* Maybe.unwrap(tab);
+    return { id: yield* Maybe.unwrap(fromUndefined(id)), url: fromUndefined(url) };
+  });
+}
 
 chrome.action.onClicked.addListener((tab) => {
-  void triggerOcrOnTab(tab);
+  bgProgram.dispatch({ kind: "OcrToggleRequested", tab: toTabTarget(just(tab)) });
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command !== "start_ocr" && command !== "open_clipboard") {
-    return;
+  if (command === "start_ocr") {
+    bgProgram.dispatch({ kind: "OcrToggleRequested", tab: toTabTarget(fromUndefined(tab)) });
+  } else if (command === "open_clipboard") {
+    bgProgram.dispatch({ kind: "ClipboardToggleRequested", tab: toTabTarget(fromUndefined(tab)) });
   }
-  void (async (): Promise<void> => {
-    const targetTab = tab?.id
-      ? just(tab)
-      : fromUndefined((await chrome.tabs.query({ active: true, currentWindow: true }))[0]);
-    if (targetTab.kind === "nothing") {
-      return;
-    }
-    if (command === "start_ocr") {
-      await triggerOcrOnTab(targetTab.value);
-    } else {
-      await toggleClipboardOnTab(targetTab.value);
-    }
-  })();
 });
 
 function handleCaptureMessage(
@@ -67,7 +108,7 @@ function handleCaptureMessage(
     return false;
   }
   const { jobId } = msg;
-  bgExecutor.registerReply(jobId, sendResponse);
+  registerReply(bgEnv, jobId, sendResponse);
   bgProgram.dispatch({
     kind: "CaptureRequested",
     jobId,
@@ -121,26 +162,23 @@ function handleContentMessage(
 ): boolean {
   return matchKindWithReply<ContentToBgMsg, ContentToBgResponses, boolean>(msg, sendResponse, {
     "ocr:warm": (_warm, reply) => {
-      void ensureOffscreenDocument()
-        .then(() => sendToOffscreen({ target: "offscreen", kind: "ocr:warm" }))
-        .catch(() => {});
+      bgProgram.dispatch({ kind: "WarmRequested" });
       reply({ ok: true });
       return false;
     },
     "clipboard:write": ({ text }, reply) => {
-      void ensureOffscreenDocument()
-        .then(() => sendToOffscreen({ target: "offscreen", kind: "clipboard:write", text }))
-        .then((res) => reply(fromMaybe({ ok: false }, res)))
-        .catch(() => reply({ ok: false }));
+      const requestId = createId(bgEnv);
+      registerCopyReply(bgEnv, requestId, reply);
+      bgProgram.dispatch({ kind: "ClipboardWriteRequested", requestId, text });
       return true;
     },
     "clips:delete": ({ id }, reply) => {
-      void deleteClip(id);
+      bgProgram.dispatch({ kind: "ClipDeleteRequested", id });
       reply({ ok: true });
       return false;
     },
     "clips:clear": (_clear, reply) => {
-      void clearClips();
+      bgProgram.dispatch({ kind: "ClipsClearRequested" });
       reply({ ok: true });
       return false;
     },

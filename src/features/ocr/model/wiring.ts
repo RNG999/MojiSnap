@@ -13,7 +13,7 @@ import {
 /** 最小権限エフェクト ParseqOp を外部エフェクト OcrOp へ埋め込む自然な配線 */
 const embedParseqWire: Wire<ParseqOp, ParseqAnswers, OcrOp, OcrAnswers> = (op) => ocrPerform(op);
 
-/** RecognizeLineOp を PARSeq カスケード配線 + 埋め込み配線の Kleisli 合成で OcrOp へ落とす */
+/** RecognizeLineOp を、PARSeq カスケードの配線と埋め込みの配線を合成して OcrOp へ落とす */
 const recognizeLineToOcrWire = composeWire(lineRecognitionWire, embedParseqWire);
 
 /** PipelineOp（抽象）を OcrOp（外部インターフェース）へ接続する上位配線 */
