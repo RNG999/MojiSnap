@@ -1,57 +1,26 @@
-import { parseSync } from "oxc-parser";
 import { describe, expect, it } from "vitest";
-import { FETCH_EVASIONS } from "../shared/vitest/evasions.mjs";
+import { parseModule } from "../shared/ast.mjs";
 import { checkNoDirectIo } from "./io.mjs";
 
-function run(code, rel = "src/shared/api/x/a.tsx") {
-  const { program, errors } = parseSync(rel, code, { sourceType: "module" });
-  expect(errors, code).toEqual([]);
-  return checkNoDirectIo([{ rel, program }]);
-}
+const errorsIn = (code) => checkNoDirectIo([parseModule("src/features/x/api/a.ts", code)]);
 
 describe("effect/io.mjs", () => {
-  it("catches direct I/O in a pure layer", () => {
-    const rel = "src/entities/x/model/a.ts";
-    const { program } = parseSync(rel, 'const r = fetch("https://example.com");', {
-      sourceType: "module",
-    });
-    expect(checkNoDirectIo([{ rel, program }]).length).toBeGreaterThan(0);
-  });
-
-  it("rejects every spelling of a global IO reference", () => {
+  it("forbids importing the ONNX runtime, however it is spelled", () => {
     for (const code of [
-      ...FETCH_EVASIONS,
-      "globalThis.chrome.runtime.id;",
-      "const c = chrome;",
-      "const { storage } = chrome;",
-      "chrome!.runtime.id;",
-      "(chrome as C).runtime.id;",
-      "declare const ort: O; ort.env;",
       'import * as ort from "onnxruntime-web";',
       'import { InferenceSession } from "onnxruntime-web/wasm";',
-      'navigator["storage"].estimate();',
-      "globalThis.navigator.storage.estimate();",
-      "const { storage } = navigator;",
-      "const n = navigator;",
+      'export { Tensor } from "onnxruntime-web";',
     ]) {
-      expect(run(code).length, code).toBeGreaterThan(0);
+      expect(errorsIn(code), code).toEqual([expect.stringContaining("direct import")]);
     }
   });
 
-  it("allows same-named locals, property names, types and typeof checks", () => {
+  it("allows its types and other modules", () => {
     for (const code of [
-      "function f(fetch: F, chrome: C) { fetch(chrome.runtime); }",
-      'import { fetch } from "./own"; fetch(u);',
-      "const api = { fetch: 1, chrome: 2 }; api.fetch; api.chrome;",
-      "const { fetch } = props; fetch();",
-      "type T = chrome.runtime.MessageSender; const f = (s: chrome.tabs.Tab) => s;",
-      'const ok = typeof chrome !== "undefined";',
-      "navigator.hardwareConcurrency;",
       'import type { Tensor } from "onnxruntime-web";',
-      "try { x(); } catch (fetch) { fetch(); }",
-      "for (const ort of xs) { ort.run(); }",
+      'import { run } from "./onnxruntime-web";',
     ]) {
-      expect(run(code), code).toEqual([]);
+      expect(errorsIn(code), code).toEqual([]);
     }
   });
 });

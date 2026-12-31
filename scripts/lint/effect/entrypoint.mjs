@@ -1,11 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import { CONTENT_ENTRYPOINT_DIR } from "../shared/files.mjs";
-import { collectGlobalUses } from "../shared/globals.mjs";
 
-const reportDomExceptions = createExceptionFilter(import.meta.url);
 const FORBIDDEN_DOM_METHODS = new Set(["focus", "blur"]);
-const viewGlobals = loadAllow(import.meta.url);
 
 function isKeyPropertyAccess(node) {
   return (
@@ -41,35 +37,12 @@ function checkContentEntrypoint(rel, program, errors) {
   });
 }
 
-function checkTsxDomPurity(rel, program, domErrors) {
-  for (const { path } of collectGlobalUses(program)) {
-    const [root] = path;
-    if (viewGlobals.has(root)) {
-      continue;
-    }
-    const name = path.length > 0 ? path.join(".") : "the global object";
-    domErrors.push({
-      kind: root ?? "globalThis",
-      message: `${rel}: direct use of ${name} is forbidden in .tsx UI files (inject values/handlers from entrypoint)`,
-    });
-  }
-}
-
-/**
- * 1. content entrypoint では DOM フォーカス操作（focus/blur）と
- *    キーボード判定分岐（e.key === ...）の直書きを禁止する。
- * 2. 全 .tsx UI ファイルでの window / document 直接参照を禁止する（mount 境界のみ [[exceptions]]）。
- */
+/** In the content entry point, focus changes are commands and key presses go through keydownToMsg. */
 export function checkContentEntrypointBoundary(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     if (rel.startsWith(CONTENT_ENTRYPOINT_DIR)) {
       checkContentEntrypoint(rel, program, errors);
-    }
-    if (rel.endsWith(".tsx")) {
-      const domErrors = [];
-      checkTsxDomPurity(rel, program, domErrors);
-      reportDomExceptions(rel, domErrors, errors);
     }
   }
   return errors;

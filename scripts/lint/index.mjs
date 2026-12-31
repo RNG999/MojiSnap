@@ -5,7 +5,6 @@ import { checkSumStateModeling } from "./algebra/sumstate.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
-import { checkAmbientGlobals } from "./effect/ambient.mjs";
 import { checkReplayableGen } from "./effect/replay.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
@@ -79,7 +78,6 @@ const errors = [
   ...checkNoDirectIo(parsedFiles),
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
-  ...checkAmbientGlobals(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),
   ...checkNoDiscardedEffects(parsedFiles),
   ...checkEffectSignatures(parsedFiles),

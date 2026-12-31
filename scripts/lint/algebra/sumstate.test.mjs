@@ -2,22 +2,35 @@ import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
 import { checkSumStateModeling } from "./sumstate.mjs";
 
+const errorsIn = (code) => checkSumStateModeling([parseModule("src/app/model/a.ts", code)]);
+
 describe("algebra/sumstate.mjs", () => {
-  it("catches parallel tag+payload products and multiple is* boolean flags", () => {
-    const parallelTag = parseModule(
-      "src/app/model/bad.ts",
-      'type Mode = "closed" | "overlay"; interface State { readonly mode: Mode; readonly overlay: { readonly open: boolean }; }',
-    );
-    const boolExplosion = parseModule(
-      "src/app/model/flags.ts",
+  it("reports a tag whose values are also sibling fields", () => {
+    expect(
+      errorsIn(
+        'type Mode = "closed" | "overlay"; interface State { readonly mode: Mode; readonly overlay: { readonly open: boolean }; }',
+      ),
+    ).toEqual([expect.stringContaining('mixes tag "mode"')]);
+  });
+
+  it("reports two or more boolean fields, whatever they are called and wherever they sit", () => {
+    for (const code of [
       "interface FetchState { readonly isLoading: boolean; readonly isError: boolean; }",
-    );
-    const sumOk = parseModule(
-      "src/app/model/good.ts",
+      "interface FetchState { readonly loading: boolean; readonly failed?: boolean; }",
+      "type FetchState = { readonly loading: boolean; readonly failed: boolean };",
+      'type FetchOp = { readonly kind: "a" } | { readonly kind: "b"; readonly x: boolean; readonly y: boolean };',
+    ]) {
+      expect(errorsIn(code), code).toEqual([expect.stringContaining("several boolean fields")]);
+    }
+  });
+
+  it("accepts sums, a single boolean, the listed types and an Effect's answer table", () => {
+    for (const code of [
       'type State = { readonly kind: "closed" } | { readonly kind: "overlay"; readonly open: boolean };',
-    );
-    expect(checkSumStateModeling([parallelTag]).length).toBe(1);
-    expect(checkSumStateModeling([boolExplosion]).length).toBe(1);
-    expect(checkSumStateModeling([sumOk])).toEqual([]);
+      "interface ClipCardProps { readonly isFocused: boolean; readonly isCopied: boolean; }",
+      "interface XAnswers { readonly Ask: boolean; readonly Tell: boolean; } type XEffect<A> = Effect<XOp, XAnswers, A>;",
+    ]) {
+      expect(errorsIn(code), code).toEqual([]);
+    }
   });
 });

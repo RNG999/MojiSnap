@@ -3,7 +3,7 @@
 
 [[allow]]
 what = ["chrome"]
-reason = "chrome.storage.local.set() などはブラウザへの書き込みで、effect/io が別に検査する"
+reason = "chrome.storage.local.set() などはブラウザへの書き込みで、effect/purity が別に検査する"
 
 [[exceptions]]
 files = [

@@ -8,6 +8,10 @@ what = ["algebra/casts.mjs: const"]
 reason = "as const は型を狭めるだけで、キャストではない（ルールの定義）"
 
 [[allow]]
+what = ["algebra/sumstate.mjs: Effect"]
+reason = "Effect の 2 番目の型引数は、操作ごとの答えを並べた表で、状態の記録ではない（ルールの定義）"
+
+[[allow]]
 what = ["effect/channels.mjs: call"]
 reason = "直接呼び出すことを求める条件であり、見逃すものではない"
 
@@ -16,16 +20,8 @@ what = ["effect/channels.mjs: isOwnExtensionSender", "style/aria.mjs: aria-label
 reason = "書くことを求める名前であり、見逃すものではない"
 
 [[allow]]
-what = [
-  "effect/io.mjs: navigator.storage",
-  "effect/purity.mjs: document",
-  "effect/purity.mjs: window",
-]
-reason = "違反の種類に付ける名前。toml の例外がこの名前で照合するので、変えると例外が外れるだけで、検出する範囲は変わらない"
-
-[[allow]]
-what = ["effect/io.mjs: typeof"]
-reason = "typeof は存在を調べるだけで I/O を行わない（ルールの定義）"
+what = ["effect/purity.mjs: typeof"]
+reason = "typeof x は x があるかを調べるだけなので、x を使う許可とは別の名前（typeof x）で許可を求める。見逃すものではない"
 
 [[allow]]
 what = ["effect/replay.mjs: const"]

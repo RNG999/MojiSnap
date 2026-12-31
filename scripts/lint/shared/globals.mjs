@@ -186,9 +186,6 @@ function roleOf(parent, key) {
   if (parent?.type === "CallExpression" && key === "callee") {
     return "call";
   }
-  if (parent?.type === "NewExpression" && key === "callee") {
-    return "new";
-  }
   if (parent?.type === "AssignmentExpression" && key === "left") {
     return "assign";
   }
@@ -204,8 +201,8 @@ function isPropertyNameSlot(parent, key) {
 /**
  * Every use of an unbound global, as its longest static access path: `window.chrome!["tabs"].query()`
  * is `["chrome", "tabs", "query"]` with role "call". The global object itself is `[]`.
- * Roles: call | new | assign | typeof | value ("value" means the reference escapes, e.g. an alias).
- * `node` is the enclosing call/new expression for those roles, else the reference.
+ * Roles: call | assign | typeof | value ("value" means the reference escapes, e.g. an alias).
+ * `node` is the enclosing call expression for a call, else the reference.
  */
 export function collectGlobalUses(program) {
   const cached = usesByProgram.get(program) ?? findGlobalUses(program);
@@ -283,7 +280,7 @@ function findGlobalUses(program) {
       return;
     }
     const role = roleOf(parent, key);
-    uses.push({ path, role, node: role === "call" || role === "new" ? parent : node });
+    uses.push({ path, role, node: role === "call" ? parent : node });
     visitOffPath(node, scopes);
   }
 

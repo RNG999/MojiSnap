@@ -1,28 +1,59 @@
-# 純粋な層（api・entrypoints 以外）が使ってよいグローバルと、時刻・乱数・タイマー・DOM・async を使ってよいファイル。
+# どのファイルでも使ってよいグローバルと、それ以外のグローバル・async を使ってよいファイル。
+# 一覧にないグローバルは、どの層でも使えない。名前は最初のメンバーまで書く（chrome.storage、Math.random）。
 
 [[allow]]
 what = [
   "Array",
+  "BigInt",
+  "BigInt64Array",
   "Boolean",
+  "Error",
   "Float32Array",
   "Infinity",
+  "Int32Array",
   "JSON",
   "Map",
-  "Math",
   "Number",
   "Object",
   "RegExp",
   "Set",
   "String",
   "Symbol",
+  "TextDecoder",
   "Uint32Array",
+  "Uint8Array",
   "undefined",
 ]
-reason = "外の状態を読まない組み込み（Math.random は下の検査が別に止める）"
+reason = "外の状態を読まない組み込み"
 
 [[allow]]
 what = ["Intl.Segmenter"]
 reason = "文字列を書記素に分ける。言語を引数で渡すので、実行環境の設定を読まない（Intl のほかの機能は時刻帯や言語設定を読む）"
+
+[[allow]]
+what = [
+  "Math.PI",
+  "Math.abs",
+  "Math.ceil",
+  "Math.exp",
+  "Math.floor",
+  "Math.log",
+  "Math.max",
+  "Math.min",
+  "Math.round",
+  "Math.sqrt",
+]
+reason = "引数だけで結果が決まる計算（Math.random は乱数を読むので、ここに入れない）"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["AbortSignal.timeout"]
+reason = "ダウンロードに時間制限を付ける"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["DOMException"]
+reason = "キャッシュにファイルがない場合の例外を見分ける"
 
 [[exceptions]]
 files = [
@@ -39,6 +70,21 @@ what = ["Date.now"]
 reason = "OCR ジョブの期限を決め、時計として環境に渡す（handler は環境の時計だけを読む）"
 
 [[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["HTMLElement", "HTMLInputElement", "HTMLTextAreaElement"]
+reason = "キー入力時に、入力欄にフォーカスがあるかを判定する"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["HTMLElement"]
+reason = "フォーカスを持つ要素が、フォーカスを外せる要素かを確かめる"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts"]
+what = ["Image"]
+reason = "撮影した画像を読み込む"
+
+[[exceptions]]
 files = [
   "src/app/entrypoints/background/index.ts",
   "src/app/entrypoints/content/index.tsx",
@@ -46,6 +92,41 @@ files = [
 ]
 what = ["Math.random", "crypto.randomUUID"]
 reason = "ID を作る関数（createId）に、乱数の出どころを渡す"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["Promise"]
+reason = "描画の完了、メッセージの到着、時間の経過を待つ"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts"]
+what = ["Promise"]
+reason = "画像の読み込み完了を待つ"
+
+[[exceptions]]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
+what = ["Promise"]
+reason = "処理の合間に制御を返し、中断を受け付ける"
+
+[[exceptions]]
+files = ["src/features/ocr/api/engine/interpreter.ts"]
+what = ["Promise.reject"]
+reason = "中断された処理を、失敗した Promise として返す"
+
+[[exceptions]]
+files = ["src/app/entrypoints/background/index.ts"]
+what = ["Promise.resolve"]
+reason = "クリップボードへの書き込みを順に並べる列の、最初の 1 件を作る"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["URL"]
+reason = "ダウンロード元の URL を解析し、許可した取得元かを確かめる"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["addEventListener", "removeEventListener"]
+reason = "キー入力を購読し、handler に渡す環境に copy イベントの購読と解除を入れる"
 
 [[exceptions]]
 files = [
@@ -75,6 +156,75 @@ what = ["async"]
 reason = "非同期の Effect を順に実行する（interpretAsync）"
 
 [[exceptions]]
+files = ["src/app/entrypoints/background/index.ts"]
+what = ["chrome.action", "chrome.commands"]
+reason = "アイコンのクリックとショートカットを購読する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/background/index.ts"]
+what = ["chrome.offscreen", "chrome.scripting", "chrome.tabs"]
+reason = "handler に渡す環境に、offscreen 文書の作成・content script の注入・撮影とタブの問い合わせを入れる"
+
+[[exceptions]]
+files = [
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+]
+what = ["chrome.runtime"]
+reason = "拡張機能のメッセージを購読し、handler に渡す環境に送信と自分の ID の読み取りを入れる"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["chrome.runtime"]
+reason = "同梱した WASM の URL を得る"
+
+[[exceptions]]
+files = ["src/shared/api/chrome/sender.ts"]
+what = ["chrome.runtime"]
+reason = "拡張機能がまだ有効かと、メッセージの送信元を確かめる"
+
+[[exceptions]]
+files = ["src/app/entrypoints/background/index.ts", "src/app/entrypoints/content/index.tsx"]
+what = ["chrome.storage"]
+reason = "handler に渡す環境に保存領域を入れる（background は session 領域を content script に公開する）"
+
+[[exceptions]]
+files = ["src/shared/api/chrome/subscription.ts"]
+what = ["chrome.storage"]
+reason = "保存領域の変更の購読と解除を包み、拡張機能が無効になった後の失敗を握りつぶす"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["clearTimeout"]
+reason = "handler に渡す環境に、タイマーの取り消しを入れる"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["crossOriginIsolated", "typeof SharedArrayBuffer"]
+reason = "スレッド数を決めるために、実行環境がメモリを共有できるかを読む"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["crypto.subtle"]
+reason = "ダウンロードしたアセットの SHA-256 を計算する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["document.activeElement"]
+reason = "ページ側で入力中かを調べる"
+
+[[exceptions]]
+files = ["src/app/api/offscreen/clipboard.ts"]
+what = ["document.body", "document.createElement", "document.execCommand"]
+reason = "textarea を一時的に置き、execCommand の copy でクリップボードに書き込む"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["document.createElement", "document.documentElement", "document.getElementById"]
+reason = "Shadow DOM のホスト要素を作り直してページに取り付ける"
+
+[[exceptions]]
 files = [
   "src/app/api/offscreen/canvas.ts",
   "src/features/ocr/api/image/canvas.ts",
@@ -82,33 +232,53 @@ files = [
   "src/features/ocr/api/ort/deim.ts",
   "src/features/ocr/api/ort/parseq.ts",
 ]
-what = ["document"]
+what = ["document.createElement"]
 reason = "画像処理用の canvas 要素を作る"
 
 [[exceptions]]
-files = ["src/app/api/offscreen/clipboard.ts"]
-what = ["document"]
-reason = "execCommand の copy でクリップボードに書き込む"
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["document.execCommand"]
+reason = "handler に渡す環境に、execCommand の copy を入れる"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["fetch"]
+reason = "モデルなどのアセットをダウンロードする"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
-what = ["document"]
-reason = "Shadow DOM のホスト要素を作り直してページに取り付け、ページ側で入力中かを調べ、execCommand の copy を環境に入れる"
+what = ["innerHeight", "innerWidth"]
+reason = "表示領域の大きさを読み、画面と handler の環境に渡す"
 
 [[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
-what = ["new Promise"]
-reason = "描画の完了を待つ"
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["matchMedia"]
+reason = "handler に渡す環境に、動きを減らす設定の読み取りを入れる"
 
 [[exceptions]]
-files = ["src/app/api/offscreen/canvas.ts"]
-what = ["new Promise"]
-reason = "画像の読み込み完了を待つ"
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["mojisnapMounted"]
+reason = "二重起動を防ぐ目印を読み書きする"
 
 [[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["new Promise"]
-reason = "処理の合間に制御を返し、中断を受け付ける"
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["navigator.clipboard"]
+reason = "handler に渡す環境に、クリップボードへの書き込みを入れる"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["navigator.hardwareConcurrency", "typeof navigator"]
+reason = "スレッド数を決めるために CPU のコア数を読む"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["navigator.storage"]
+reason = "アセットのキャッシュ置き場（OPFS）を開く。読み書きと削除に使う"
+
+[[exceptions]]
+files = ["src/features/ocr/api/ort/session.ts"]
+what = ["ort.InferenceSession", "ort.Tensor", "ort.env"]
+reason = "ONNX Runtime の設定と、推論セッションと入力テンソルの生成"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
@@ -119,13 +289,3 @@ reason = "handler に渡す環境に、ページのタイマーと描画待ち�
 files = ["src/features/ocr/api/engine/runner.ts"]
 what = ["setTimeout"]
 reason = "handler に渡す環境に、処理の合間に制御を返すためのタイマーを入れる"
-
-[[exceptions]]
-files = ["src/app/entrypoints/content/index.tsx"]
-what = ["window"]
-reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得、handler に渡す環境（表示領域・動きを減らす設定・copy イベント）の組み立て"
-
-[[exceptions]]
-files = ["src/features/ocr/api/ort/session.ts"]
-what = ["window"]
-reason = "スレッド数を決めるために、実行環境が cross-origin isolated かを読む"
