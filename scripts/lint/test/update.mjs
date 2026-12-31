@@ -7,15 +7,6 @@ const UPDATE_NAME_RE = /^update[A-Z]/u;
 const PROGRAM_STARTER = "startProgram";
 const UPDATE_OPTION = "update";
 
-function returnsTransition(fnNode) {
-  const ret = fnNode.returnType?.typeAnnotation;
-  return (
-    ret?.type === "TSTypeReference" &&
-    ret.typeName?.type === "Identifier" &&
-    ret.typeName.name === "Transition"
-  );
-}
-
 function isUpdateTransition(stmt) {
   if (stmt.type !== "ExportNamedDeclaration" || !stmt.declaration) {
     return false;
@@ -26,8 +17,7 @@ function isUpdateTransition(stmt) {
       ? declaration.declarations.map((d) => [d.id?.name, d.init])
       : [[declaration.id?.name, declaration]];
   return candidates.some(
-    ([name, fn]) =>
-      UPDATE_NAME_RE.test(name ?? "") && FUNCTION_NODES.has(fn?.type) && returnsTransition(fn),
+    ([name, fn]) => UPDATE_NAME_RE.test(name ?? "") && FUNCTION_NODES.has(fn?.type),
   );
 }
 
