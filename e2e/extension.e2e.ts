@@ -85,6 +85,31 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     });
     expect(hasOrt).toBe(true);
 
+    // A capture or a run that cannot be taken is answered with an error, over the real runtime
+    const scale = { kind: "viewport", size: { width: 800, height: 600 } };
+    const refusedCapture = await offscreenPage.evaluate(
+      (capture) => chrome.runtime.sendMessage(capture),
+      {
+        kind: "ocr:capture",
+        jobId: "e2e-refused-capture",
+        rect: { x: 0, y: 0, width: 0, height: 10 },
+        scale,
+        dir: "auto",
+      },
+    );
+    expect(refusedCapture).toEqual({ kind: "error", error: "選択範囲が不正です" });
+    const refusedRun = await sw.evaluate((run) => chrome.runtime.sendMessage(run), {
+      target: "offscreen",
+      kind: "ocr:run",
+      jobId: "e2e-refused-run",
+      dataUrl: "data:image/jpeg;base64,AA==",
+      rect: { x: 0, y: 0, width: 10, height: 10 },
+      scale,
+      dir: "auto",
+      tabId: 1,
+    });
+    expect(refusedRun).toEqual({ kind: "error", error: "OCR 入力データが不正です" });
+
     // Verify least-privilege: without user gesture, activeTab blocks unprompted host injection
     const page = await context.newPage();
     await page.goto(fixture.url, { waitUntil: "domcontentloaded" });

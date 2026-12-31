@@ -14,7 +14,7 @@ import {
   type ContentModel,
 } from "../../pages/content";
 import type { RuntimeMessaging } from "../../shared/api";
-import { asJobId, just, nothing, type JobId, type Maybe } from "../../shared/model";
+import { asJobId, just, maybe, nothing, type JobId, type Maybe } from "../../shared/model";
 import type { BackgroundCmd } from "../model/background/cmd";
 import { backgroundCmdProgram } from "../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../model/background/state";
@@ -28,6 +28,7 @@ import {
   registerCaptureReply,
   type BackgroundEnv,
 } from "./background/interpreter";
+import type { TabMessaging } from "./background/tab";
 import { contentHandlers } from "./content/interpreter";
 import { offscreenHandlers, registerRunReply, type OffscreenEnv } from "./offscreen/interpreter";
 
@@ -38,12 +39,22 @@ type SystemEvent =
   | { readonly kind: "OffscreenComplete"; readonly jobId: JobId; readonly text: string }
   | { readonly kind: "ToggleClipboard" };
 
-const SAMPLE_RECT = { x: 10, y: 10, width: 120, height: 60 };
-const SAMPLE_SHOT = "data:image/png;base64,AA==";
+const SAMPLE_PAINT = { rect: { x: 10, y: 10, width: 120, height: 60 }, overlapsToast: false };
 const CONFIRMED = { ok: true };
+const SENDER = { tabId: just(1), windowId: just(1) };
 
 function runtimeOf<Msg>(sendMessage: (msg: Msg) => Promise<unknown>): RuntimeMessaging<Msg> {
   return { runtime: { id: "test", sendMessage } };
+}
+
+/** What a browser carries: handed straight to the receiver, answered at once or on its reply. */
+function carry(
+  hand: () => void,
+  awaitReply?: (reply: (answer: unknown) => void) => void,
+): Promise<unknown> {
+  const answered = awaitReply ? new Promise<unknown>(awaitReply) : Promise.resolve(CONFIRMED);
+  hand();
+  return answered;
 }
 
 type Program<Op, Msg> =
@@ -75,48 +86,42 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     answer: (op: Op) => unknown,
   ) {
     const own = { model: initial, tell };
-    async function run(start: Program<Op, Msg>): Promise<void> {
-      let program = start;
-      while (program.tag === "impure") {
-        program = program.cont(await answer(program.op));
-      }
-      if (program.value.kind === "just") {
-        tell(program.value.value);
-      }
-    }
+    const run = async (program: Program<Op, Msg>): Promise<void> =>
+      program.tag === "impure"
+        ? run(program.cont(await answer(program.op)))
+        : maybe(undefined, tell, program.value);
     function tell(msg: Msg): void {
       const [next, cmds] = update(own.model, msg);
       own.model = next;
-      for (const program of cmds.map(programOf)) {
-        if (program !== undefined) {
-          void run(program).catch((error: unknown) => failures.push(error));
-        }
+      for (const program of cmds.flatMap((cmd) => programOf(cmd) ?? [])) {
+        void run(program).catch((error: unknown) => failures.push(error));
       }
     }
     return own;
   }
 
-  const contentChrome = runtimeOf<ContentToBackgroundMsg>((msg) => {
-    const answered =
+  const contentChrome = runtimeOf<ContentToBackgroundMsg>((msg) =>
+    carry(
+      () => background.tell({ kind: "Content", msg, from: SENDER, requestId: "r1" }),
       msg.kind === "ocr:capture"
-        ? new Promise<unknown>((reply) => registerCaptureReply(captureReplies, msg.jobId, reply))
-        : Promise.resolve(CONFIRMED);
-    const from = { tabId: just(1), windowId: just(1) };
-    background.tell({ kind: "Content", msg, from, requestId: "r1" });
-    return answered;
-  });
-  const backgroundChrome = runtimeOf<BackgroundToOffscreenMsg>((msg) => {
-    const answered =
+        ? (reply) => registerCaptureReply(captureReplies, msg.jobId, reply)
+        : undefined,
+    ),
+  );
+  const backgroundChrome = runtimeOf<BackgroundToOffscreenMsg>((msg) =>
+    carry(
+      () => offscreen.tell({ kind: "Background", msg, requestId: "r1" }),
       msg.kind === "ocr:run"
-        ? new Promise<unknown>((reply) => registerRunReply(runReplies, msg.jobId, reply))
-        : Promise.resolve(CONFIRMED);
-    offscreen.tell({ kind: "Background", msg, requestId: "r1" });
-    return answered;
-  });
-  const offscreenChrome = runtimeOf<OffscreenToBackgroundMsg>((msg) => {
-    background.tell({ kind: "Offscreen", msg });
-    return Promise.resolve(CONFIRMED);
-  });
+        ? (reply) => registerRunReply(runReplies, msg.jobId, reply)
+        : undefined,
+    ),
+  );
+  const offscreenChrome = runtimeOf<OffscreenToBackgroundMsg>((msg) =>
+    carry(() => background.tell({ kind: "Offscreen", msg })),
+  );
+  const sendToTab: TabMessaging["chrome"]["tabs"]["sendMessage"] = (_tabId, msg) =>
+    carry(() => content.tell({ kind: "Background", msg }));
+  const tabs: TabMessaging = { chrome: { tabs: { sendMessage: sendToTab } } };
 
   const content = part(
     initialContent,
@@ -151,13 +156,13 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
         : undefined,
     (op) => {
       if (op.kind === "CaptureVisibleTab") {
-        return { ok: true, value: SAMPLE_SHOT };
+        return { ok: true, value: "data:image/png;base64,AA==" };
       }
       if (op.kind === "EnsureOffscreen") {
         return { ok: true, value: undefined };
       }
       if (op.kind === "NotifyTab") {
-        return content.tell({ kind: "Background", msg: op.message });
+        return backgroundHandlers.NotifyTab(op, tabs);
       }
       if (op.kind === "RunOcrOffscreen") {
         return backgroundHandlers.RunOcrOffscreen(op, { chrome: backgroundChrome });
@@ -210,13 +215,11 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
   function happen(ev: SystemEvent): void {
     if (ev.kind === "StartOcr" && !inflightJobs.has(ev.jobId)) {
       inflightJobs.add(ev.jobId);
-      const ready = { jobId: ev.jobId, rect: SAMPLE_RECT, overlapsToast: false };
-      content.tell({ kind: "CleanPaintReady", ...ready });
+      content.tell({ kind: "CleanPaintReady", jobId: ev.jobId, ...SAMPLE_PAINT });
     } else if (ev.kind === "CancelOcr") {
       content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: ev.jobId } });
     } else if (ev.kind === "OffscreenProgress") {
-      const { progress, now } = ev;
-      offscreen.tell({ kind: "ProgressEmitted", status: "OCR認識中...", progress, now });
+      offscreen.tell({ ...ev, kind: "ProgressEmitted", status: "OCR認識中..." });
     } else if (ev.kind === "OffscreenComplete") {
       completeOffscreenJob(ev.jobId, ev.text);
     } else if (ev.kind === "ToggleClipboard") {
