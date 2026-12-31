@@ -1,6 +1,11 @@
 # 型キャスト（as）を使ってよいファイル。
 
 [[exceptions]]
+files = ["src/shared/api/tea.ts"]
+what = ["as"]
+reason = "startProgram が作った dispatch に Dispatch 型の印を付ける（印を付けられるのはここだけ）"
+
+[[exceptions]]
 files = ["src/shared/model/brand.ts"]
 what = ["as"]
 reason = "自分で作った ID や、単位の決まった数値に Brand 型の印を付ける（外から来た値は isJobId などで確かめる）"

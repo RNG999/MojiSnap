@@ -1,10 +1,13 @@
-import { collectReferences, walkAst } from "../shared/ast.mjs";
+import { collectReferences, FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import { keyName } from "../shared/globals.mjs";
 import { buildTypeGraph, findTypeDefinition } from "../shared/typegraph.mjs";
 
 const CALLBACK_NAME_RE = /^on[A-Z]/u;
 const DISPATCH = "dispatch";
+const DISPATCH_TYPE = "Dispatch";
+const SPREADS = new Set(["JSXSpreadAttribute", "SpreadElement", "RestElement"]);
+const TYPE_DECLARATIONS = new Set(["TSInterfaceDeclaration", "TSTypeAliasDeclaration"]);
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
 
 function isHandlerLayer(rel) {
@@ -20,6 +23,15 @@ function sendsOneMessage(node) {
     body.arguments.length === 1 &&
     body.arguments[0].type !== "SpreadElement"
   );
+}
+
+/** The form every callback is moving to: the message itself, or a function that only builds it. */
+function buildsOneMessage(node) {
+  let built = node?.type === "ArrowFunctionExpression" ? node.body : node;
+  while (built?.type === "ParenthesizedExpression") {
+    built = built.expression;
+  }
+  return built?.type === "ObjectExpression";
 }
 
 function bindsDispatchOutsideParams(node) {
@@ -49,9 +61,9 @@ function checkGivenCallbacks(rel, program, errors) {
       node.type === "JSXAttribute"
         ? [node.name.name, node.value?.expression]
         : [node.type === "Property" ? keyName(node) : undefined, node.value];
-    if (CALLBACK_NAME_RE.test(name ?? "") && !sendsOneMessage(value)) {
+    if (CALLBACK_NAME_RE.test(name ?? "") && !sendsOneMessage(value) && !buildsOneMessage(value)) {
       errors.push(
-        `${rel}: ${name} must be written as (…) => ${DISPATCH}(message); a view may only send messages`,
+        `${rel}: ${name} must be a message, or (…) => message, or (…) => ${DISPATCH}(message); a view may only send messages`,
       );
     }
   });
@@ -74,6 +86,26 @@ function holdsFunction(ctx, rel, node) {
   return found;
 }
 
+function isDispatchType(type) {
+  return type?.type === "TSTypeReference" && type.typeName.name === DISPATCH_TYPE;
+}
+
+/** A type predicate can claim any value is a Dispatch, which the type checker then believes. */
+function checkNoForgedDispatch(rel, program, errors) {
+  walkAst(program, (node) => {
+    if (node.type !== "TSTypePredicate") {
+      return;
+    }
+    walkAst(node.typeAnnotation, (inner) => {
+      if (inner.type === "TSTypeReference" && inner.typeName.name === DISPATCH_TYPE) {
+        errors.push(
+          `${rel}: a type predicate must not name ${DISPATCH_TYPE} (only startProgram makes one)`,
+        );
+      }
+    });
+  });
+}
+
 /** Callbacks are named on*, so the rule above sees every one a view takes. */
 function checkTakenCallbacks(graph, rel, program, errors) {
   walkAst(program, (node) => {
@@ -82,7 +114,13 @@ function checkTakenCallbacks(graph, rel, program, errors) {
     }
     const name = keyName(node) ?? "(computed)";
     const typeNode = node.type === "TSMethodSignature" ? node : node.typeAnnotation;
-    if (
+    const namesDispatchType = isDispatchType(node.typeAnnotation?.typeAnnotation);
+    if (namesDispatchType !== (name === DISPATCH)) {
+      errors.push(
+        `${rel}: a ${DISPATCH_TYPE} is taken as "${DISPATCH}", and nothing else has that name`,
+      );
+    } else if (
+      !namesDispatchType &&
       !CALLBACK_NAME_RE.test(name) &&
       holdsFunction({ graph, visited: new Set() }, rel, typeNode)
     ) {
@@ -93,10 +131,111 @@ function checkTakenCallbacks(graph, rel, program, errors) {
   });
 }
 
+function isCallee(parent, key) {
+  return parent?.type === "CallExpression" && key === "callee";
+}
+
+/** `dispatch` written where it is taken apart, renamed, or reached through an object. */
+function dispatchByAnotherName(node) {
+  if (node.type === "MemberExpression" && keyName(node) === DISPATCH) {
+    return `.${DISPATCH}`;
+  }
+  const isRenamed = node.type === "Property" && keyName(node) === DISPATCH && !node.shorthand;
+  return isRenamed ? `${DISPATCH}:` : undefined;
+}
+
+/** The name of what a view was handed, when this identifier uses it: dispatch, or a called on*. */
+function handedName(node, { parent, key, attribute }) {
+  if (node.type !== "Identifier") {
+    return undefined;
+  }
+  if (node.name === DISPATCH) {
+    const isHandedOn = attribute === DISPATCH || (parent?.type === "Property" && parent.shorthand);
+    return isCallee(parent, key) || !isHandedOn ? DISPATCH : undefined;
+  }
+  return isCallee(parent, key) && CALLBACK_NAME_RE.test(node.name) ? node.name : undefined;
+}
+
+function rootName(node) {
+  return node.type === "MemberExpression" ? rootName(node.object) : node.name;
+}
+
+/** Imports and top-level declarations: what the module holds itself, never what a caller passed. */
+function moduleLevelNames(program) {
+  return new Set(
+    program.body.flatMap((statement) => {
+      const declared = statement.declaration ?? statement;
+      const targets = [
+        ...(declared.specifiers ?? []).map((specifier) => specifier.local),
+        ...(declared.declarations ?? []).map((declarator) => declarator.id),
+        declared.id,
+      ];
+      return targets.flatMap((target) => (target?.type === "Identifier" ? [target.name] : []));
+    }),
+  );
+}
+
+/** Ways to get at a callback without writing its name, which the checks below go by. */
+function wholeObjectReach(node, parent, key, moduleNames) {
+  if (SPREADS.has(node.type)) {
+    return "spread and rest";
+  }
+  if (node.type === "MemberExpression" && keyName(node) === undefined) {
+    return moduleNames.has(rootName(node)) ? undefined : "a computed key on what was passed in";
+  }
+  const isRead = !(parent?.type === "MemberExpression" && key === "property" && !parent.computed);
+  return node.type === "Identifier" && node.name === "Object" && isRead
+    ? "enumerating with Object"
+    : undefined;
+}
+
+/** The attribute an expression is the whole value of: `x` in `onClick={x}`, but not in `{f(x)}`. */
+function attributeOf(node, { parent, attribute }) {
+  if (node.type === "JSXAttribute") {
+    return node.name.name;
+  }
+  return parent?.type === "JSXAttribute" && node.type === "JSXExpressionContainer"
+    ? attribute
+    : undefined;
+}
+
+/**
+ * A view runs when it is drawn, so what it was handed may act only while an event is handled:
+ * dispatch and on* are called inside the function written as an element's on* attribute, and
+ * dispatch goes nowhere else but down, as dispatch={dispatch}.
+ */
+function checkCalledInHandlers(rel, program, errors) {
+  const moduleNames = moduleLevelNames(program);
+  const visit = (node, at) => {
+    if (typeof node?.type !== "string" || TYPE_DECLARATIONS.has(node.type)) {
+      return;
+    }
+    const reach = wholeObjectReach(node, at.parent, at.key, moduleNames);
+    if (reach !== undefined) {
+      errors.push(`${rel}: ${reach} is forbidden in a view (it reaches props without naming them)`);
+    }
+    const used = dispatchByAnotherName(node) ?? handedName(node, at);
+    if (used !== undefined && !(isCallee(at.parent, at.key) && at.inHandler)) {
+      errors.push(
+        `${rel}: ${used} is used outside an event handler; call it only inside the function written as an on* attribute`,
+      );
+    }
+    const isHandler = FUNCTION_NODES.has(node.type) && CALLBACK_NAME_RE.test(at.attribute ?? "");
+    const inside = { inHandler: at.inHandler || isHandler, attribute: attributeOf(node, at) };
+    for (const [key, value] of Object.entries(node)) {
+      for (const child of Array.isArray(value) ? value : [value]) {
+        visit(child, { ...inside, parent: node, key });
+      }
+    }
+  };
+  visit(program, { inHandler: false });
+}
+
 export function checkViewCallbacks(parsedFiles) {
   const errors = [];
   const graph = buildTypeGraph(parsedFiles);
   for (const { rel, program } of parsedFiles) {
+    checkNoForgedDispatch(rel, program, errors);
     if (!rel.endsWith(".tsx")) {
       continue;
     }
@@ -104,6 +243,7 @@ export function checkViewCallbacks(parsedFiles) {
       checkGivenCallbacks(rel, program, errors);
     } else {
       checkTakenCallbacks(graph, rel, program, errors);
+      checkCalledInHandlers(rel, program, errors);
     }
   }
   return errors;

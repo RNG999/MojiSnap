@@ -61,6 +61,10 @@ what = ["fsd/segments.mjs: app"]
 reason = "検査するディレクトリ名。fs を読むだけの関数で、判定のテストは checkAppSegmentEntries にある"
 
 [[allow]]
+what = ["react/callbacks.mjs: Dispatch"]
+reason = "部品に渡してよい唯一の権限の型。型検査が本物（startProgram が作ったもの）かを確かめ、型述語での偽造はこのルールが止める（ルールの定義）"
+
+[[allow]]
 what = ["security/xss.mjs: 0"]
 reason = "setAttribute が属性名を受け取る引数の位置（Web API の定義）。変えると src の正しい呼び出しが誤って報告される"
 

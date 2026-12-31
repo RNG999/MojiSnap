@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { asJobId, just, matchKind, nothing } from "../../../shared/model";
+import { asJobId, just, matchKind, nothing, type Dispatch } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
 import { ClipboardPanel } from "../../../widgets/clipboard";
 import { SelectionOverlay } from "../../../widgets/overlay";
@@ -12,7 +12,7 @@ interface ContentAppProps {
   readonly now: number;
   readonly viewportWidth: number;
   readonly viewportHeight: number;
-  readonly dispatch: (msg: ContentMsg) => void;
+  readonly dispatch: Dispatch<ContentMsg>;
 }
 
 function renderPanel({
@@ -91,11 +91,12 @@ function renderPanel({
 
 function renderToasts({ model, dispatch }: ContentAppProps): ReactNode {
   return (
-    <ToastStack
+    <ToastStack<ContentMsg>
       items={model.toasts}
       hidden={model.toastHiddenForCapture || model.panel.kind === "clipboard"}
-      onCancel={(toastId) => dispatch({ kind: "CancelJob", jobId: asJobId(toastId) })}
-      onClickOk={(id) => dispatch({ kind: "ClickOkToast", id })}
+      dispatch={dispatch}
+      onCancel={(toastId) => ({ kind: "CancelJob", jobId: asJobId(toastId) })}
+      onClickOk={(id) => ({ kind: "ClickOkToast", id })}
     />
   );
 }

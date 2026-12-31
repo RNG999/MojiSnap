@@ -1,14 +1,23 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
-import { just, matchKind, maybe, nothing, type Maybe, type ToastItem } from "../../../shared/model";
+import {
+  just,
+  matchKind,
+  maybe,
+  nothing,
+  type Dispatch,
+  type Maybe,
+  type ToastItem,
+} from "../../../shared/model";
 import { Button, Icon, ProgressRing, vars, when } from "../../../shared/ui";
 import * as styles from "./ToastStack.css";
 
-interface ToastStackProps {
+interface ToastStackProps<Msg> {
   readonly items: readonly ToastItem[];
   readonly hidden: boolean;
-  readonly onCancel: (id: string) => void;
-  readonly onClickOk: (id: string) => void;
+  readonly dispatch: Dispatch<Msg>;
+  readonly onCancel: (id: string) => Msg;
+  readonly onClickOk: (id: string) => Msg;
 }
 
 function renderToastIcon(item: ToastItem): ReactNode {
@@ -64,7 +73,10 @@ function resolveMetaText(item: ToastItem): Maybe<string> {
   });
 }
 
-function renderCancelButton(item: ToastItem, onCancel: (id: string) => void): ReactNode {
+function renderCancelButton<Msg>(
+  item: ToastItem,
+  { dispatch, onCancel }: ToastStackProps<Msg>,
+): ReactNode {
   return matchKind<ToastItem, ReactNode>(item, {
     progress: ({ id, cancellable }) =>
       when(cancellable, () => (
@@ -73,7 +85,7 @@ function renderCancelButton(item: ToastItem, onCancel: (id: string) => void): Re
           aria-label="キャンセル"
           onClick={(e) => {
             e.stopPropagation();
-            onCancel(id);
+            dispatch(onCancel(id));
           }}
           className={styles.cancelBtn}
         >
@@ -86,7 +98,8 @@ function renderCancelButton(item: ToastItem, onCancel: (id: string) => void): Re
   });
 }
 
-export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackProps) {
+export function ToastStack<Msg>(props: ToastStackProps<Msg>) {
+  const { items, hidden, dispatch, onClickOk } = props;
   if (items.length === 0) {
     return undefined;
   }
@@ -111,7 +124,7 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
             aria-label={item.message}
             onClick={() => {
               if (isClickable) {
-                onClickOk(item.id);
+                dispatch(onClickOk(item.id));
               }
             }}
             title={isClickable ? "クリックしてクリップボードを開く" : ""}
@@ -126,7 +139,7 @@ export function ToastStack({ items, hidden, onCancel, onClickOk }: ToastStackPro
               ),
               metaText,
             )}
-            {renderCancelButton(item, onCancel)}
+            {renderCancelButton(item, props)}
           </div>
         );
       })}

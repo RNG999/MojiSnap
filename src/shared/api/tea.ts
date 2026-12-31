@@ -3,6 +3,7 @@ import {
   maybe,
   type AsyncHandler,
   type CmdRunner,
+  type Dispatch,
   type Effect,
   type Kinded,
   type LawfulAnswers,
@@ -13,7 +14,7 @@ import {
 
 export interface RunningProgram<Model, Msg> {
   readonly getState: () => Model;
-  readonly dispatch: (msg: Msg) => void;
+  readonly dispatch: Dispatch<Msg>;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
@@ -71,7 +72,7 @@ export function startProgram<Model, Msg, Cmd extends Kinded>(config: {
 
   return {
     getState: () => state,
-    dispatch,
+    dispatch: dispatch as Dispatch<Msg>,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
