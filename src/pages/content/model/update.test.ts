@@ -127,8 +127,6 @@ describe("TEA updateContent", () => {
       kind: "OverlayPointerUp",
       x: 80,
       y: 80,
-      viewportWidth: 1280,
-      viewportHeight: 800,
     });
     expect(upCmds[0]?.kind).toBe("WaitCleanPaint");
 
@@ -165,8 +163,6 @@ describe("TEA updateContent", () => {
       kind: "OverlayPointerUp",
       x: 40,
       y: 40,
-      viewportWidth: 1280,
-      viewportHeight: 800,
     });
     expect(s1Cmds[0]?.kind).toBe("WaitCleanPaint");
     const [s2, s2Cmds] = updateContent(s1, {
@@ -296,5 +292,18 @@ describe("TEA updateContent", () => {
     });
     expect(keydownToMsg(active, "Escape", false)).toEqual(just({ kind: "CancelLatestActiveJob" }));
     expect(keydownToMsg(INITIAL_CONTENT_MODEL, "Escape", false)).toEqual(nothing());
+  });
+
+  it("keeps the viewport it is told, and the same model when nothing changed", () => {
+    const [resized, cmds] = updateContent(INITIAL_CONTENT_MODEL, {
+      kind: "ViewportResized",
+      width: 1280,
+      height: 800,
+    });
+    expect(resized.viewport).toEqual({ width: 1280, height: 800 });
+    expect(cmds).toEqual([]);
+    expect(updateContent(resized, { kind: "ViewportResized", width: 1280, height: 800 })[0]).toBe(
+      resized,
+    );
   });
 });

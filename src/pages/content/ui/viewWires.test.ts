@@ -25,19 +25,16 @@ it("means a toast's own messages as the content page's", () => {
   });
 });
 
-it("adds the viewport, which the overlay does not know, to the pointer's release", () => {
+it("shows the overlay the viewport the model holds", () => {
   const scene = {
-    model: INITIAL_CONTENT_MODEL,
+    model: { ...INITIAL_CONTENT_MODEL, viewport: { width: 800, height: 600 } },
     panel: INITIAL_OVERLAY_PANEL,
-    viewportWidth: 800,
-    viewportHeight: 600,
   };
+  expect(overlayWire.show(scene).viewportHeight).toBe(600);
   expect(overlayWire.send(scene, { kind: "PointerUp", x: 1, y: 2 })).toEqual({
     kind: "OverlayPointerUp",
     x: 1,
     y: 2,
-    viewportWidth: 800,
-    viewportHeight: 600,
   });
   expect(overlayWire.show(scene).dragging).toBe(false);
 });

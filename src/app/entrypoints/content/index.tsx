@@ -126,6 +126,16 @@ function bindSubscriptions(
     return false;
   });
 
+  const sendViewport = (): void => {
+    program.dispatch({
+      kind: "ViewportResized",
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+  };
+  sendViewport();
+  window.addEventListener("resize", sendViewport);
+
   subscribeStorageChanges((changes, areaName) => {
     if (areaName === "session" && changes[RUNNING_JOBS_STORAGE_KEY]) {
       program.dispatch({
@@ -224,13 +234,7 @@ if (!window.mojisnapMounted) {
   const root = createRoot(mountEl);
   const render = (): void => {
     root.render(
-      <ContentApp
-        model={program.getState()}
-        now={Date.now()}
-        viewportWidth={window.innerWidth}
-        viewportHeight={window.innerHeight}
-        dispatch={program.dispatch}
-      />,
+      <ContentApp model={program.getState()} now={Date.now()} dispatch={program.dispatch} />,
     );
   };
   render();

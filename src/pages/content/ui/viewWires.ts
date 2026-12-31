@@ -8,8 +8,6 @@ import type { ClipboardPanelState, ContentModel, OverlayPanelState } from "../mo
 export interface OverlayScene {
   readonly model: ContentModel;
   readonly panel: OverlayPanelState;
-  readonly viewportWidth: number;
-  readonly viewportHeight: number;
 }
 
 export interface ClipboardScene {
@@ -19,22 +17,22 @@ export interface ClipboardScene {
 }
 
 export const overlayWire: ViewWire<OverlayScene, ContentMsg, SelectionOverlayProps, OverlayMsg> = {
-  show: ({ model, panel, viewportHeight }) => ({
+  show: ({ model, panel }) => ({
     dir: model.dir,
     clipCount: model.clips.length,
     panelOpen: panel.panelOpen,
     dragging: panel.drag.kind === "dragging",
     guide: panel.guide,
     rect: panel.drag.kind === "dragging" ? just(panel.drag.rect) : nothing(),
-    viewportHeight,
+    viewportHeight: model.viewport.height,
   }),
-  send: ({ viewportWidth, viewportHeight }, own) =>
+  send: (_scene, own) =>
     matchKind<OverlayMsg, ContentMsg>(own, {
       ChangeDir: ({ dir }) => ({ kind: "ChangeDir", dir }),
       TogglePanel: () => ({ kind: "OverlayTogglePanel" }),
       PointerDown: ({ x, y }) => ({ kind: "OverlayPointerDown", x, y }),
       PointerMove: ({ x, y }) => ({ kind: "OverlayPointerMove", x, y }),
-      PointerUp: ({ x, y }) => ({ kind: "OverlayPointerUp", x, y, viewportWidth, viewportHeight }),
+      PointerUp: ({ x, y }) => ({ kind: "OverlayPointerUp", x, y }),
       PointerCancel: () => ({ kind: "OverlayPointerCancel" }),
       HideGuide: () => ({ kind: "OverlayHideGuide" }),
       OpenClipboard: () => ({ kind: "OpenClipboard" }),

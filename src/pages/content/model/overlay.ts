@@ -1,7 +1,7 @@
 import { noCmd, type Rect, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { handleSelectRect } from "./ocr";
-import { INITIAL_OVERLAY_PANEL, type ContentModel } from "./state";
+import { INITIAL_OVERLAY_PANEL, type ContentModel, type Viewport } from "./state";
 
 function computeRect(x1: number, y1: number, x2: number, y2: number): Rect {
   return {
@@ -12,14 +12,9 @@ function computeRect(x1: number, y1: number, x2: number, y2: number): Rect {
   };
 }
 
-function overlapsToastArea(
-  rect: Rect,
-  toastCount: number,
-  viewportWidth: number,
-  viewportHeight: number,
-): boolean {
-  const toastLeft = viewportWidth - 280;
-  const toastTop = viewportHeight - Math.max(84, toastCount * 44 + 44);
+function overlapsToastArea(rect: Rect, toastCount: number, viewport: Viewport): boolean {
+  const toastLeft = viewport.width - 280;
+  const toastTop = viewport.height - Math.max(84, toastCount * 44 + 44);
   return rect.x + rect.width > toastLeft && rect.y + rect.height > toastTop;
 }
 
@@ -81,8 +76,6 @@ export function overlayPointerUp(
   model: ContentModel,
   x: number,
   y: number,
-  viewportWidth: number,
-  viewportHeight: number,
 ): Transition<ContentModel, ContentCmd> {
   if (model.panel.kind !== "overlay" || model.panel.drag.kind !== "dragging") {
     return noCmd(model);
@@ -98,7 +91,7 @@ export function overlayPointerUp(
   return handleSelectRect(
     resetModel,
     finalRect,
-    overlapsToastArea(finalRect, model.toasts.length, viewportWidth, viewportHeight),
+    overlapsToastArea(finalRect, model.toasts.length, model.viewport),
   );
 }
 
