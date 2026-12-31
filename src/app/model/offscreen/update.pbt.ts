@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asJobId, isNonEmptyRect, type JobId, type Rect } from "../../../shared/model";
+import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./ops";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./state";
@@ -25,8 +26,14 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
     dir: "auto",
   }));
 
+const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
+  kind: "Background",
+  msg,
+  requestId: "r1",
+});
+
 const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
-  arbRequest.map((request): OffscreenMsg => ({ kind: "RunRequested", request })),
+  arbRequest.map((request) => told({ target: "offscreen", kind: "ocr:run", ...request })),
   fc
     .record({
       status: fc.constantFrom("", "認識中...", "解析中..."),
@@ -34,7 +41,7 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
       now: fc.integer({ min: 0, max: 1000 }),
     })
     .map((p): OffscreenMsg => ({ kind: "ProgressEmitted", ...p })),
-  arbJobId.map((jobId): OffscreenMsg => ({ kind: "CancelReceived", jobId })),
+  arbJobId.map((jobId) => told({ target: "offscreen", kind: "ocr:cancel", jobId })),
   arbJobId.map((jobId): OffscreenMsg => ({ kind: "JobFinished", jobId })),
 );
 
@@ -102,6 +109,45 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
         }, INITIAL_OFFSCREEN_MODEL);
       }),
       { numRuns: 150 },
+    );
+  });
+
+  it("answers a run request it cannot take with an error, and keeps nothing of it", async () => {
+    await fc.assert(
+      fc.property(
+        fc.array(arbOffscreenMsg, { maxLength: 20 }),
+        arbRequest,
+        fc.constantFrom<Partial<Pick<OcrRunRequest, "dataUrl">> & { readonly rect?: Rect }>(
+          { dataUrl: "data:image/jpeg;base64,AA==" },
+          { dataUrl: "https://example.com/a.png" },
+          { dataUrl: "" },
+          { rect: { x: 0, y: 0, width: 0, height: 10 } },
+          { rect: { x: 0, y: 0, width: 10, height: 0 } },
+        ),
+        (msgs, request, broken) => {
+          const model = msgs.reduce<OffscreenModel>(
+            (acc, msg) => updateOffscreen(acc, msg)[0],
+            INITIAL_OFFSCREEN_MODEL,
+          );
+          const jobId = asJobId("not-taken");
+          expect(
+            updateOffscreen(
+              model,
+              told({ target: "offscreen", kind: "ocr:run", ...request, ...broken, jobId }),
+            ),
+          ).toEqual([
+            model,
+            [
+              {
+                kind: "SendRunReply",
+                jobId,
+                response: { kind: "error", error: "OCR 入力データが不正です" },
+              },
+            ],
+          ]);
+        },
+      ),
+      { numRuns: 100 },
     );
   });
 });

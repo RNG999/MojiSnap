@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { asJobId, clampRatio, isNonEmptyRect, nothing, type JobId } from "../../../shared/model";
+import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./ops";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
 import { updateOffscreen } from "./update";
@@ -22,6 +24,16 @@ function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
   };
 }
 
+const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
+  kind: "Background",
+  msg,
+  requestId: "r1",
+});
+const ran = (request: OcrRunRequest): OffscreenMsg =>
+  told({ target: "offscreen", kind: "ocr:run", ...request });
+const cancelled = (jobId: JobId): OffscreenMsg =>
+  told({ target: "offscreen", kind: "ocr:cancel", jobId });
+
 const cancelledReply = (jobId: JobId) => ({
   kind: "SendRunReply",
   jobId,
@@ -31,10 +43,7 @@ const cancelledReply = (jobId: JobId) => ({
 describe("updateOffscreen transitions", () => {
   it("throttles identical mid-progress updates within 100ms and emits after 100ms or status change", () => {
     const j1 = asJobId("j1");
-    const [m1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
-      kind: "RunRequested",
-      request: requestFor(j1, 7),
-    });
+    const [m1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, ran(requestFor(j1, 7)));
     expect(m1.active).toEqual({
       kind: "running",
       jobId: j1,
@@ -92,13 +101,10 @@ describe("updateOffscreen transitions", () => {
   it("starts a job at once when idle, and the next waiting one when it finishes", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
-    const [m1, c1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
-      kind: "RunRequested",
-      request: requestFor(j1),
-    });
+    const [m1, c1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, ran(requestFor(j1)));
     expect(c1).toEqual([{ kind: "RunOcrJob", request: requestFor(j1) }]);
 
-    const [m2, c2] = updateOffscreen(m1, { kind: "RunRequested", request: requestFor(j2, 2) });
+    const [m2, c2] = updateOffscreen(m1, ran(requestFor(j2, 2)));
     expect(c2).toEqual([]);
     expect(m2.queue).toEqual([requestFor(j2, 2)]);
 
@@ -116,25 +122,22 @@ describe("updateOffscreen transitions", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
     const j3 = asJobId("j3");
-    const [m1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
-      kind: "RunRequested",
-      request: requestFor(j1),
-    });
-    const [m2] = updateOffscreen(m1, { kind: "RunRequested", request: requestFor(j2) });
+    const [m1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, ran(requestFor(j1)));
+    const [m2] = updateOffscreen(m1, ran(requestFor(j2)));
 
-    const [m3, waiting] = updateOffscreen(m2, { kind: "CancelReceived", jobId: j2 });
+    const [m3, waiting] = updateOffscreen(m2, cancelled(j2));
     expect(waiting).toEqual([cancelledReply(j2)]);
     expect(m3.queue).toEqual([]);
     expect(m3.cancelledJobIds).toEqual([]);
 
-    const [m4, running] = updateOffscreen(m3, { kind: "CancelReceived", jobId: j1 });
+    const [m4, running] = updateOffscreen(m3, cancelled(j1));
     expect(running).toEqual([{ kind: "CancelJob", jobId: j1 }]);
     expect(m4.cancelledJobIds).toEqual([j1]);
-    expect(updateOffscreen(m4, { kind: "CancelReceived", jobId: j1 })).toEqual([m4, []]);
+    expect(updateOffscreen(m4, cancelled(j1))).toEqual([m4, []]);
 
-    const [m5, early] = updateOffscreen(m4, { kind: "CancelReceived", jobId: j3 });
+    const [m5, early] = updateOffscreen(m4, cancelled(j3));
     expect(early).toEqual([]);
-    const [m6, arrived] = updateOffscreen(m5, { kind: "RunRequested", request: requestFor(j3) });
+    const [m6, arrived] = updateOffscreen(m5, ran(requestFor(j3)));
     expect(arrived).toEqual([cancelledReply(j3)]);
     expect(m6.queue).toEqual([]);
     expect(m6.cancelledJobIds).toEqual([j1]);
@@ -143,12 +146,9 @@ describe("updateOffscreen transitions", () => {
   it("keeps other active/cancelled jobs intact when an unrelated job finishes", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
-    const [m1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
-      kind: "RunRequested",
-      request: requestFor(j1),
-    });
-    const [m2] = updateOffscreen(m1, { kind: "CancelReceived", jobId: j1 });
-    const [m3] = updateOffscreen(m2, { kind: "CancelReceived", jobId: j2 });
+    const [m1] = updateOffscreen(INITIAL_OFFSCREEN_MODEL, ran(requestFor(j1)));
+    const [m2] = updateOffscreen(m1, cancelled(j1));
+    const [m3] = updateOffscreen(m2, cancelled(j2));
 
     const [m4] = updateOffscreen(m3, { kind: "JobFinished", jobId: j2 });
     expect(m4.active.kind).toBe("running");
@@ -162,22 +162,21 @@ describe("updateOffscreen transitions", () => {
   it("forgets the oldest cancel once more than the limit are kept for jobs that never came", () => {
     const ids = Array.from({ length: MAX_CANCELLED_JOBS + 1 }, (_unused, i) => asJobId(`j${i}`));
     const model = ids.reduce(
-      (acc, jobId) => updateOffscreen(acc, { kind: "CancelReceived", jobId })[0],
+      (acc, jobId) => updateOffscreen(acc, cancelled(jobId))[0],
       INITIAL_OFFSCREEN_MODEL,
     );
     expect(model.cancelledJobIds).toEqual(ids.slice(1));
   });
 
   it("hands warming and a clipboard write to their commands", () => {
-    expect(updateOffscreen(INITIAL_OFFSCREEN_MODEL, { kind: "WarmRequested" })[1]).toEqual([
-      { kind: "WarmOcrEngine" },
-    ]);
     expect(
-      updateOffscreen(INITIAL_OFFSCREEN_MODEL, {
-        kind: "ClipboardWriteRequested",
-        requestId: "r1",
-        text: "コピー",
-      })[1],
+      updateOffscreen(INITIAL_OFFSCREEN_MODEL, told({ target: "offscreen", kind: "ocr:warm" }))[1],
+    ).toEqual([{ kind: "WarmOcrEngine" }]);
+    expect(
+      updateOffscreen(
+        INITIAL_OFFSCREEN_MODEL,
+        told({ target: "offscreen", kind: "clipboard:write", text: "コピー" }),
+      )[1],
     ).toEqual([{ kind: "WriteClipboard", requestId: "r1", text: "コピー" }]);
   });
 });
