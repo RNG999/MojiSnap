@@ -43,7 +43,7 @@ import { checkSourceFileTypes } from "./soundness/filetype.mjs";
 import { checkAriaAttributes } from "./style/aria.mjs";
 import { checkUiPrimitives } from "./style/primitives.mjs";
 import { checkStyleTokens } from "./style/tokens.mjs";
-import { checkTestColocation } from "./test/colocation.mjs";
+import { checkTestColocation, checkTestReachesSource } from "./test/colocation.mjs";
 import { checkTestImports } from "./test/imports.mjs";
 import { checkUpdateTestObligation } from "./test/update.mjs";
 import { checkAwaitedProperties } from "./test/unawaited.mjs";
@@ -69,6 +69,7 @@ const errors = [
   ...checkDirectoryDirection(parsedFiles),
   ...checkReachableModules(parsedFiles, parsedTestFiles),
   ...checkTestColocation(allFiles),
+  ...checkTestReachesSource(parsedFiles, parsedTestFiles),
   ...checkTestImports(parsedFiles),
   ...checkAwaitedProperties(parsedTestFiles),
   ...checkTestVisibility(parsedFiles, parsedTestFiles),
