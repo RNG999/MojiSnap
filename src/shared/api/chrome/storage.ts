@@ -1,15 +1,21 @@
 import { just, nothing, type Maybe } from "../../model";
-import { isExtensionContextValid } from "./runtime";
+import { isRuntimeValid, type RuntimeIdentity } from "./runtime";
 
-type StorageChangeListener = (
-  changes: Record<string, chrome.storage.StorageChange>,
-  areaName: string,
-) => void;
+type Get = (keys: string | string[]) => Promise<Record<string, unknown>>;
+type Set = (items: Record<string, unknown>) => Promise<void>;
+
+export type StorageAreas = RuntimeIdentity & {
+  readonly storage: {
+    readonly local: { readonly get: Get; readonly set: Set };
+    readonly session: { readonly get: Get };
+  };
+};
 
 export async function safeStorageLocalGet(
+  chrome: StorageAreas,
   keys: string | readonly string[],
 ): Promise<Maybe<Record<string, unknown>>> {
-  if (!isExtensionContextValid()) {
+  if (!isRuntimeValid(chrome)) {
     return nothing();
   }
   try {
@@ -20,8 +26,8 @@ export async function safeStorageLocalGet(
   }
 }
 
-export function safeStorageLocalSet(items: Record<string, unknown>): void {
-  if (!isExtensionContextValid()) {
+export function safeStorageLocalSet(chrome: StorageAreas, items: Record<string, unknown>): void {
+  if (!isRuntimeValid(chrome)) {
     return;
   }
   try {
@@ -32,9 +38,10 @@ export function safeStorageLocalSet(items: Record<string, unknown>): void {
 }
 
 export async function safeStorageSessionGet(
+  chrome: StorageAreas,
   keys: string | readonly string[],
 ): Promise<Maybe<Record<string, unknown>>> {
-  if (!isExtensionContextValid()) {
+  if (!isRuntimeValid(chrome)) {
     return nothing();
   }
   try {
@@ -43,22 +50,4 @@ export async function safeStorageSessionGet(
   } catch {
     return nothing();
   }
-}
-
-export function subscribeStorageChanges(listener: StorageChangeListener): () => void {
-  if (!isExtensionContextValid()) {
-    return () => {};
-  }
-  try {
-    chrome.storage.onChanged.addListener(listener);
-  } catch {
-    return () => {};
-  }
-  return () => {
-    try {
-      chrome.storage.onChanged.removeListener(listener);
-    } catch {
-      // コンテキスト無効化済み
-    }
-  };
 }

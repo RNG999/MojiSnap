@@ -1,108 +1,67 @@
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
-import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
-import { isOwnExtensionSender, startProgram } from "../../../shared/api";
+import type { OcrResultResponse } from "../../../entities/ocr";
+import { createId, isOwnExtensionSender, runCmdPrograms, startProgram } from "../../../shared/api";
+import { isNonEmptyRect, matchKind, matchKindWithReply } from "../../../shared/model";
 import {
-  isNonEmptyRect,
-  matchKind,
-  matchKindWithReply,
-  maybe,
-  nothing,
-  toNonEmptyText,
-  type CaptureScale,
-  type JobId,
-  type NonEmptyRect,
-} from "../../../shared/model";
-import { sendOffscreenToBg } from "../../api/channels";
-import { createThumbnailDataUrl, cropImage } from "../../api/offscreen/canvas";
-import { copyInOffscreen } from "../../api/offscreen/clipboard";
+  offscreenHandlers,
+  registerCopyReply,
+  registerRunReply,
+  type OffscreenEnv,
+} from "../../api/offscreen/interpreter";
 import {
   parseBgToOffscreenMsg,
   type BgToOffscreenMsg,
   type BgToOffscreenResponses,
+  type OffscreenToBgMsg,
 } from "../../model/messages";
+import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
 
-let jobQueue: Promise<unknown> = Promise.resolve();
+const idSource = {
+  crypto: { randomUUID: () => crypto.randomUUID() },
+  Date: { now: () => Date.now() },
+  Math: { random: () => Math.random() },
+};
+
+const offscreenEnv: OffscreenEnv = {
+  chrome: {
+    runtime: {
+      get id() {
+        return chrome.runtime.id;
+      },
+      sendMessage: (message) => chrome.runtime.sendMessage<OffscreenToBgMsg, unknown>(message),
+    },
+  },
+  reportProgress: (status, progress) =>
+    offscreenProgram.dispatch({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
+  cancelledJobs: new Set(),
+  croppedImages: new Map(),
+  pendingRunReplies: new Map(),
+  pendingCopyReplies: new Map(),
+};
 
 const offscreenProgram = startProgram({
   init: [INITIAL_OFFSCREEN_MODEL, []],
   update: updateOffscreen,
-  interpreter: {
-    SendProgressToBg: ({ message }) => {
-      void sendOffscreenToBg(message).catch(() => {});
-    },
-  },
+  run: runCmdPrograms(offscreenCmdProgram, offscreenHandlers, offscreenEnv),
 });
 
-function isJobCancelled(jobId: JobId): boolean {
-  return offscreenProgram.getState().cancelledJobIds.includes(jobId);
-}
-
-async function runOcrJob(params: {
-  readonly jobId: JobId;
-  readonly dataUrl: string;
-  readonly rect: NonEmptyRect;
-  readonly scale: CaptureScale;
-  readonly dir: DirMode;
-  readonly tabId: number;
-}): Promise<OcrResultResponse> {
-  const { jobId, dataUrl, rect, scale, dir, tabId } = params;
-  offscreenProgram.dispatch({ kind: "JobStarted", jobId, tabId });
-  const isCancelled = (): boolean => isJobCancelled(jobId);
-
-  try {
-    if (isCancelled()) {
-      return { kind: "cancelled" };
-    }
-    const canvas = await cropImage(dataUrl, rect, scale);
-    if (isCancelled()) {
-      return { kind: "cancelled" };
-    }
-    const thumb = createThumbnailDataUrl(canvas);
-    if (thumb.kind === "just") {
-      offscreenProgram.dispatch({ kind: "ThumbnailReady", jobId, tabId, thumb: thumb.value });
-    }
-    const text = await recognizeNdlOcr(
-      canvas,
-      dir,
-      (status, progress) =>
-        offscreenProgram.dispatch({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
-      isCancelled,
-    );
-    if (isCancelled()) {
-      return { kind: "cancelled" };
-    }
-    return maybe<string, OcrResultResponse>(
-      { kind: "ok", text: "", copied: false, thumb: nothing() },
-      (nonEmpty) => ({
-        kind: "ok",
-        text: nonEmpty,
-        copied: copyInOffscreen(nonEmpty),
-        thumb,
-      }),
-      toNonEmptyText(text),
-    );
-  } catch (err: unknown) {
-    if ((err instanceof Error && err.name === "AbortError") || isCancelled()) {
-      return { kind: "cancelled" };
-    }
-    return { kind: "error", error: err instanceof Error ? err.message : String(err) };
-  } finally {
-    offscreenProgram.dispatch({ kind: "JobFinished", jobId });
-  }
-}
-
 function handleRunMessage(
-  msg: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>,
+  {
+    jobId,
+    dataUrl,
+    rect,
+    scale,
+    dir,
+    tabId,
+  }: Extract<BgToOffscreenMsg, { readonly kind: "ocr:run" }>,
   sendResponse: (response: BgToOffscreenResponses["ocr:run"]) => void,
 ): boolean {
-  const { rect } = msg;
   if (
-    !msg.dataUrl.startsWith("data:image/png;base64,") ||
-    msg.dataUrl.length > MAX_DATA_URL_LENGTH ||
+    !dataUrl.startsWith("data:image/png;base64,") ||
+    dataUrl.length > MAX_DATA_URL_LENGTH ||
     !isNonEmptyRect(rect)
   ) {
     sendResponse({
@@ -111,15 +70,11 @@ function handleRunMessage(
     } satisfies OcrResultResponse);
     return false;
   }
-
-  const next = jobQueue
-    .then(() => runOcrJob({ ...msg, rect }))
-    .catch((err: unknown): OcrResultResponse => ({
-      kind: "error",
-      error: err instanceof Error ? err.message : String(err),
-    }));
-  jobQueue = next;
-  void next.then(sendResponse);
+  registerRunReply(offscreenEnv, jobId, sendResponse);
+  offscreenProgram.dispatch({
+    kind: "RunRequested",
+    request: { jobId, dataUrl, rect, scale, dir, tabId },
+  });
   return true;
 }
 
@@ -131,13 +86,15 @@ function handleMessage(msg: BgToOffscreenMsg, sendResponse: (response: unknown) 
       return false;
     },
     "ocr:warm": (_warm, reply) => {
-      void warmNdlOcr().catch(() => {});
+      offscreenProgram.dispatch({ kind: "WarmRequested" });
       reply({ ok: true });
       return false;
     },
     "clipboard:write": ({ text }, reply) => {
-      reply({ ok: copyInOffscreen(text) });
-      return false;
+      const requestId = createId(idSource);
+      registerCopyReply(offscreenEnv, requestId, reply);
+      offscreenProgram.dispatch({ kind: "ClipboardWriteRequested", requestId, text });
+      return true;
     },
     "ocr:run": (run, reply) => handleRunMessage(run, reply),
   });

@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import {
+  asJobId,
+  err,
+  interpretAsync,
+  isNonEmptyRect,
+  just,
+  nothing,
+  ok,
+  toNonEmptyText,
+  type AsyncHandler,
+} from "../../../shared/model";
+import type { BackgroundCmd } from "./cmd";
+import type { BackgroundAnswers, BackgroundOp } from "./ops";
+import { backgroundCmdProgram } from "./program";
+
+type Scripted = Partial<BackgroundAnswers>;
+
+/** Handlers that touch nothing: they record each op and answer from the script. */
+function recording(
+  script: Scripted,
+  ops: BackgroundOp[],
+): AsyncHandler<BackgroundOp, BackgroundAnswers> {
+  const answer =
+    <K extends BackgroundOp["kind"]>(kind: K, fallback: BackgroundAnswers[K]) =>
+    (op: BackgroundOp) => {
+      ops.push(op);
+      return script[kind] ?? fallback;
+    };
+  return {
+    SaveRunningJobs: answer("SaveRunningJobs", undefined),
+    ReadActiveTab: answer("ReadActiveTab", nothing()),
+    InjectContentScript: answer("InjectContentScript", true),
+    ToggleOverlay: answer("ToggleOverlay", true),
+    CaptureVisibleTab: answer("CaptureVisibleTab", ok("data:image/png;base64,AA==")),
+    NotifyTab: answer("NotifyTab", undefined),
+    EnsureOffscreen: answer("EnsureOffscreen", ok(undefined)),
+    RunOcrOffscreen: answer("RunOcrOffscreen", ok(nothing())),
+    CancelOcrOffscreen: answer("CancelOcrOffscreen", undefined),
+    WarmOcrOffscreen: answer("WarmOcrOffscreen", undefined),
+    WriteClipboardOffscreen: answer("WriteClipboardOffscreen", true),
+    AppendClip: answer("AppendClip", undefined),
+    DeleteClip: answer("DeleteClip", undefined),
+    ClearClips: answer("ClearClips", undefined),
+    SendCaptureReply: answer("SendCaptureReply", undefined),
+    SendCopyReply: answer("SendCopyReply", undefined),
+  };
+}
+
+const jobId = asJobId("job-1");
+const rect = { x: 0, y: 0, width: 10, height: 10 };
+
+function captureCmd(): BackgroundCmd {
+  if (!isNonEmptyRect(rect)) {
+    throw new Error("the sample rect must have an area");
+  }
+  return {
+    kind: "RunCaptureFlow",
+    jobId,
+    tabId: 1,
+    windowId: 2,
+    rect,
+    scale: { kind: "dpr", dpr: 1 },
+    dir: "auto",
+  };
+}
+
+async function run(cmd: BackgroundCmd, script: Scripted = {}) {
+  const ops: BackgroundOp[] = [];
+  const outcome = await interpretAsync(backgroundCmdProgram(cmd), recording(script, ops));
+  return { trace: ops.map((op) => op.kind), ops, outcome };
+}
+
+describe("backgroundCmdProgram", () => {
+  it("captures, tells the tab, prepares the offscreen document and runs OCR, in that order", async () => {
+    const response = { kind: "cancelled" } as const;
+    const { trace, outcome } = await run(captureCmd(), { RunOcrOffscreen: ok(just(response)) });
+    expect(trace).toEqual(["CaptureVisibleTab", "NotifyTab", "EnsureOffscreen", "RunOcrOffscreen"]);
+    expect(outcome).toEqual(just({ kind: "CaptureCompleted", jobId, response }));
+  });
+
+  it("stops at the first failing step and reports it", async () => {
+    const shot = await run(captureCmd(), { CaptureVisibleTab: err("capture denied") });
+    expect(shot.trace).toEqual(["CaptureVisibleTab"]);
+    expect(shot.outcome).toEqual(just({ kind: "CaptureFailed", jobId, error: "capture denied" }));
+
+    const offscreen = await run(captureCmd(), { EnsureOffscreen: err("no document") });
+    expect(offscreen.trace).toEqual(["CaptureVisibleTab", "NotifyTab", "EnsureOffscreen"]);
+    expect(offscreen.outcome).toEqual(just({ kind: "CaptureFailed", jobId, error: "no document" }));
+  });
+
+  it("saves the clip, if there is one, before replying", async () => {
+    const reply = {
+      kind: "ReplyCapture",
+      jobId,
+      response: { kind: "cancelled" },
+    } as const;
+    expect((await run({ ...reply, clip: nothing() })).trace).toEqual(["SendCaptureReply"]);
+    const text = toNonEmptyText("認識テキスト");
+    expect(text.kind).toBe("just");
+    if (text.kind === "just") {
+      const clip = just({ text: text.value, thumb: nothing() });
+      expect((await run({ ...reply, clip })).trace).toEqual(["AppendClip", "SendCaptureReply"]);
+    }
+  });
+
+  it("runs a command that is an operation as that operation, without a message", async () => {
+    const { trace, outcome } = await run({ kind: "CancelOcrOffscreen", jobId });
+    expect(trace).toEqual(["CancelOcrOffscreen"]);
+    expect(outcome).toEqual(nothing());
+  });
+
+  const page = just({ id: 7, url: just("https://example.com") });
+
+  it("puts the content script in the tab, closes the overlay of another tab, then toggles", async () => {
+    const first = await run({ kind: "ToggleOcrOverlay", tab: page, previous: nothing() });
+    expect(first.trace).toEqual(["InjectContentScript", "ToggleOverlay"]);
+    expect(first.outcome).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: true }));
+
+    const same = await run({ kind: "ToggleOcrOverlay", tab: page, previous: just(7) });
+    expect(same.trace).toEqual(["InjectContentScript", "ToggleOverlay"]);
+
+    const other = await run(
+      { kind: "ToggleOcrOverlay", tab: page, previous: just(3) },
+      { ToggleOverlay: false },
+    );
+    expect(other.ops).toEqual([
+      { kind: "InjectContentScript", tabId: 7 },
+      { kind: "NotifyTab", tabId: 3, message: { kind: "ocr:close" } },
+      { kind: "ToggleOverlay", tabId: 7 },
+    ]);
+    expect(other.outcome).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: false }));
+  });
+
+  it("leaves a tab alone when its URL cannot take a script or the injection fails", async () => {
+    const internal = just({ id: 7, url: just("chrome://extensions") });
+    const refused = await run({ kind: "ToggleOcrOverlay", tab: internal, previous: just(3) });
+    expect(refused.trace).toEqual([]);
+    expect(refused.outcome).toEqual(nothing());
+
+    const blocked = await run(
+      { kind: "ToggleClipboardPanel", tab: page },
+      { InjectContentScript: false },
+    );
+    expect(blocked.trace).toEqual(["InjectContentScript"]);
+  });
+
+  it("asks for the active tab when the event names none", async () => {
+    const none = await run({ kind: "ToggleClipboardPanel", tab: nothing() });
+    expect(none.trace).toEqual(["ReadActiveTab"]);
+
+    const active = await run(
+      { kind: "ToggleClipboardPanel", tab: nothing() },
+      { ReadActiveTab: just({ id: 9, url: nothing() }) },
+    );
+    expect(active.ops).toEqual([
+      { kind: "ReadActiveTab" },
+      { kind: "InjectContentScript", tabId: 9 },
+      { kind: "NotifyTab", tabId: 9, message: { kind: "clipboard:toggle" } },
+    ]);
+  });
+
+  it("warms OCR only once the offscreen document is there", async () => {
+    expect((await run({ kind: "WarmOcr" })).trace).toEqual(["EnsureOffscreen", "WarmOcrOffscreen"]);
+    const failed = await run({ kind: "WarmOcr" }, { EnsureOffscreen: err("no document") });
+    expect(failed.trace).toEqual(["EnsureOffscreen"]);
+  });
+
+  it("always answers a clipboard request, with false when the document cannot be made", async () => {
+    const cmd: BackgroundCmd = { kind: "WriteClipboard", requestId: "r1", text: "写し" };
+    const copied = await run(cmd);
+    expect(copied.ops).toEqual([
+      { kind: "EnsureOffscreen" },
+      { kind: "WriteClipboardOffscreen", text: "写し" },
+      { kind: "SendCopyReply", requestId: "r1", ok: true },
+    ]);
+    const failed = await run(cmd, { EnsureOffscreen: err("no document") });
+    expect(failed.ops).toEqual([
+      { kind: "EnsureOffscreen" },
+      { kind: "SendCopyReply", requestId: "r1", ok: false },
+    ]);
+  });
+});

@@ -11,6 +11,15 @@ const ENTRY_WIRING = `function mount(dispatch, listen, view) {
   const isField = (el) =>
     el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLElement;
   document.body.append(view(isField, Date.now(), window.innerWidth, window.innerHeight));
+  return {
+    setTimeout: (handler, ms) => window.setTimeout(handler, ms),
+    clearTimeout: (id) => window.clearTimeout(id),
+    requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
+    matchMedia: (query) => window.matchMedia(query),
+    removeEventListener: (type, listener) => window.removeEventListener(type, listener),
+    writeText: (text) => navigator.clipboard.writeText(text),
+    randomUUID: () => crypto.randomUUID(),
+  };
 }`;
 
 describe("checkContentEntrypointBoundary", () => {

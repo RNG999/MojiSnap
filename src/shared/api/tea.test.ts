@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { noCmd, withCmds, type Transition } from "../model";
-import { startProgram } from "./tea";
+import {
+  flatMap,
+  just,
+  noCmd,
+  nothing,
+  perform,
+  pure,
+  withCmds,
+  type Effect,
+  type Maybe,
+  type Transition,
+} from "../model";
+import { runCmdPrograms, startProgram } from "./tea";
 
 type Msg = { readonly kind: "Inc" } | { readonly kind: "Noop" } | { readonly kind: "Done" };
 type Cmd = { readonly kind: "FollowUp" };
@@ -23,13 +34,11 @@ describe("TEA runtime startProgram", () => {
     const program = startProgram<number, Msg, Cmd>({
       init: withCmds(0, [{ kind: "FollowUp" }]),
       update,
-      interpreter: {
-        FollowUp: (_cmd, dispatch) => {
-          executed.push("FollowUp");
-          if (executed.length === 1) {
-            dispatch({ kind: "Done" });
-          }
-        },
+      run: (_cmd, dispatch) => {
+        executed.push("FollowUp");
+        if (executed.length === 1) {
+          dispatch({ kind: "Done" });
+        }
       },
     });
 
@@ -54,5 +63,37 @@ describe("TEA runtime startProgram", () => {
     program.dispatch({ kind: "Done" });
     expect(program.getState()).toBe(21);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs a command as a program on handlers that read the environment, and dispatches its outcome", async () => {
+    type Op = { readonly kind: "Read" } | { readonly kind: "Log"; readonly line: string };
+    type Answers = { readonly Read: number; readonly Log: undefined };
+    const toProgram = (cmd: Cmd): Effect<Op, Answers, Maybe<Msg>> =>
+      flatMap(perform<Op, Answers, { readonly kind: "Read" }>({ kind: "Read" }), (n) =>
+        flatMap(
+          perform<Op, Answers, Extract<Op, { readonly kind: "Log" }>>({
+            kind: "Log",
+            line: `${cmd.kind} read ${n}`,
+          }),
+          () => pure(n > 0 ? just<Msg>({ kind: "Done" }) : nothing()),
+        ),
+      );
+    const env = { source: 7, lines: [] as string[] };
+    const handlers = {
+      Read: (_op: Op, { source }: { readonly source: number }) => Promise.resolve(source),
+      Log: (op: Extract<Op, { readonly kind: "Log" }>, { lines }: { readonly lines: string[] }) => {
+        lines.push(op.line);
+        return Promise.resolve(undefined);
+      },
+    };
+
+    const program = startProgram<number, Msg, Cmd>({
+      init: withCmds(0, [{ kind: "FollowUp" }]),
+      update: (model, msg) => noCmd(msg.kind === "Done" ? model + 10 : model),
+      run: runCmdPrograms(toProgram, handlers, env),
+    });
+
+    await vi.waitFor(() => expect(program.getState()).toBe(10));
+    expect(env.lines).toEqual(["FollowUp read 7"]);
   });
 });

@@ -88,7 +88,12 @@ describe("content OCR TEA transitions", () => {
       kind: "error",
       message: "テキストを認識できませんでした",
     });
-    expect(cEmpty).toContainEqual({ kind: "ScheduleToastFade", id: "j1", delayMs: 3000 });
+    expect(cEmpty).toContainEqual({
+      kind: "DispatchAfter",
+      delayMs: 3000,
+      scope: "toast:j1",
+      msg: { kind: "ToastFadeStarted", id: "j1" },
+    });
 
     // Error / nothing / cancelled responses
     const [mErr] = handleOcrResponse(m1, asJobId("j1"), just({ kind: "error", error: "timeout" }));
@@ -117,7 +122,12 @@ describe("content OCR TEA transitions", () => {
       kind: "error",
       message: "クリップボードへのコピーに失敗しました",
     });
-    expect(cFbFail).toContainEqual({ kind: "ScheduleToastFade", id: "j1", delayMs: 2200 });
+    expect(cFbFail).toContainEqual({
+      kind: "DispatchAfter",
+      delayMs: 2200,
+      scope: "toast:j1",
+      msg: { kind: "ToastFadeStarted", id: "j1" },
+    });
   });
 
   it("cancels specific or latest active job, deduplicates cancellation, and suppresses late progress", () => {

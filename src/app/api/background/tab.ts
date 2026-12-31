@@ -1,79 +1,44 @@
-import { just, Maybe, maybe, nothing } from "../../../shared/model";
+import { fromUndefined, just, nothing, type Maybe } from "../../../shared/model";
+import type { TabTarget } from "../../model/background/ops";
 import {
   parseBgToContentResponse,
   type BgToContentMsg,
   type BgToContentResponses,
 } from "../../model/messages";
 
-let activeOverlayTabId: Maybe<number> = nothing();
+export interface TabMessaging {
+  readonly chrome: {
+    readonly tabs: {
+      readonly sendMessage: (tabId: number, message: BgToContentMsg) => Promise<unknown>;
+    };
+  };
+}
+
+export interface TabQuery {
+  readonly chrome: {
+    readonly tabs: {
+      readonly query: (queryInfo: {
+        readonly active: true;
+        readonly currentWindow: true;
+      }) => Promise<readonly Pick<chrome.tabs.Tab, "id" | "url">[]>;
+    };
+  };
+}
 
 export async function sendToTab<K extends BgToContentMsg["kind"]>(
+  { chrome }: TabMessaging,
   tabId: number,
   msg: Extract<BgToContentMsg, { readonly kind: K }>,
 ): Promise<Maybe<BgToContentResponses[K]>> {
-  const raw = await chrome.tabs.sendMessage<BgToContentMsg, unknown>(tabId, msg);
+  const raw = await chrome.tabs.sendMessage(tabId, msg);
   return parseBgToContentResponse(msg.kind, raw);
 }
 
-function isInjectableUrl(url: string): boolean {
-  return /^(https?|file):/iu.test(url);
-}
-
-async function ensureContentScript(tab: chrome.tabs.Tab): Promise<boolean> {
-  if (!tab.id) {
-    return false;
-  }
-  if (tab.url && !isInjectableUrl(tab.url)) {
-    return false;
-  }
+export async function readActiveTab({ chrome }: TabQuery): Promise<Maybe<TabTarget>> {
   try {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ["content.js"],
-    });
-    return true;
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tab?.id ? just({ id: tab.id, url: fromUndefined(tab.url) }) : nothing();
   } catch {
-    return false;
-  }
-}
-
-export function clearActiveOverlayTab(tabId: number): void {
-  if (Maybe.contains(activeOverlayTabId, tabId)) {
-    activeOverlayTabId = nothing();
-  }
-}
-
-export async function triggerOcrOnTab(tab: chrome.tabs.Tab): Promise<void> {
-  if (!(await ensureContentScript(tab)) || !tab.id) {
-    return;
-  }
-
-  maybe(
-    undefined,
-    (prevId) => {
-      if (prevId !== tab.id) {
-        void sendToTab(prevId, { kind: "ocr:close" }).catch(() => {});
-        activeOverlayTabId = nothing();
-      }
-    },
-    activeOverlayTabId,
-  );
-
-  try {
-    const res = await sendToTab(tab.id, { kind: "ocr:toggle" });
-    activeOverlayTabId = maybe(false, ({ open }) => open, res) ? just(tab.id) : nothing();
-  } catch {
-    // 保護ページ等ではスキップ
-  }
-}
-
-export async function toggleClipboardOnTab(tab: chrome.tabs.Tab): Promise<void> {
-  if (!(await ensureContentScript(tab)) || !tab.id) {
-    return;
-  }
-  try {
-    await sendToTab(tab.id, { kind: "clipboard:toggle" });
-  } catch {
-    // 保護ページ等ではスキップ
+    return nothing();
   }
 }

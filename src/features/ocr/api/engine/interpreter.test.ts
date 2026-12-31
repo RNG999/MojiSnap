@@ -1,38 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
-import { createOrtOcrInterpreter } from "./interpreter";
+import { describe, expect, it } from "vitest";
+import { interpretAsync, perform } from "../../../../shared/model";
+import type { OcrAnswers, OcrOp } from "../../model/ops";
+import { ortOcrHandlers } from "./interpreter";
 
-const dummyCanvas = { width: 100, height: 40 } as HTMLCanvasElement;
+type CheckAbort = Extract<OcrOp, { readonly kind: "CheckAbort" }>;
 
-describe("createOrtOcrInterpreter (Handler boundary)", () => {
-  it("rejects with AbortError when isCancelled returns true", async () => {
-    const handler = createOrtOcrInterpreter({
-      canvas: dummyCanvas,
-      fetchTimeoutMs: 5_000,
-      jobTimeoutMs: 60_000,
-      onProgress: () => {},
-      isCancelled: () => true,
-    });
-    await expect(handler.CheckAbort({ kind: "CheckAbort" })).rejects.toMatchObject({
+const check = perform<CheckAbort, Pick<OcrAnswers, "CheckAbort">, CheckAbort>({
+  kind: "CheckAbort",
+});
+
+describe("ortOcrHandlers", () => {
+  it("rejects with AbortError when the job is cancelled", async () => {
+    const env = { isCancelled: () => true, deadlineAt: 1_000, Date: { now: () => 0 } };
+    await expect(interpretAsync(check, ortOcrHandlers, env)).rejects.toMatchObject({
       name: "AbortError",
     });
   });
 
-  it("rejects with timeout error when jobTimeoutMs Coeffect budget is exceeded", async () => {
-    vi.useFakeTimers();
-    const base = 1_700_000_000_000;
-    vi.setSystemTime(base);
-
-    const handler = createOrtOcrInterpreter({
-      canvas: dummyCanvas,
-      fetchTimeoutMs: 5_000,
-      jobTimeoutMs: 1_000,
-      onProgress: () => {},
-      isCancelled: () => false,
-    });
-    await expect(handler.CheckAbort({ kind: "CheckAbort" })).resolves.toBeUndefined();
-
-    vi.setSystemTime(base + 1_500);
-    await expect(handler.CheckAbort({ kind: "CheckAbort" })).rejects.toThrow("タイムアウト");
-    vi.useRealTimers();
+  it("rejects once the clock passes the deadline", async () => {
+    const clock = { at: 0 };
+    const env = { isCancelled: () => false, deadlineAt: 1_000, Date: { now: () => clock.at } };
+    await expect(interpretAsync(check, ortOcrHandlers, env)).resolves.toBeUndefined();
+    clock.at = 1_500;
+    await expect(interpretAsync(check, ortOcrHandlers, env)).rejects.toThrow("タイムアウト");
   });
 });

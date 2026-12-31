@@ -1,4 +1,15 @@
-import type { CmdInterpreter, Kinded, Transition } from "../model";
+import {
+  interpretAsync,
+  maybe,
+  type AsyncHandler,
+  type CmdRunner,
+  type Effect,
+  type Kinded,
+  type LawfulAnswers,
+  type Maybe,
+  type NeedsOf,
+  type Transition,
+} from "../model";
 
 export interface RunningProgram<Model, Msg> {
   readonly getState: () => Model;
@@ -6,21 +17,38 @@ export interface RunningProgram<Model, Msg> {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
+/** Runs each command as the program `toProgram` gives for it, and dispatches the message it ends with. */
+export function runCmdPrograms<
+  Cmd extends Kinded,
+  Msg extends Kinded,
+  Op extends Kinded,
+  Answers extends LawfulAnswers<Op, Answers>,
+  Handlers extends AsyncHandler<Op, Answers, never>,
+>(
+  toProgram: (cmd: Cmd) => Effect<Op, Answers, Maybe<Msg>>,
+  handlers: Handlers,
+  ...env: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
+    ? readonly []
+    : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
+): CmdRunner<Cmd, Msg> {
+  return (cmd, dispatch) => {
+    void interpretAsync<Op, Answers, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
+      (outcome) => maybe(undefined, dispatch, outcome),
+    );
+  };
+}
+
 export function startProgram<Model, Msg, Cmd extends Kinded>(config: {
   readonly init: Transition<Model, Cmd>;
   readonly update: (model: Model, msg: Msg) => Transition<Model, Cmd>;
-  readonly interpreter: CmdInterpreter<Cmd, Msg>;
+  readonly run: CmdRunner<Cmd, Msg>;
 }): RunningProgram<Model, Msg> {
   let state = config.init[0];
   const listeners = new Set<() => void>();
 
   const runCmds = (cmds: readonly Cmd[]): void => {
     for (const cmd of cmds) {
-      const handler = config.interpreter[cmd.kind as Cmd["kind"]] as (
-        c: Cmd,
-        d: (m: Msg) => void,
-      ) => void;
-      handler(cmd, dispatch);
+      config.run(cmd, dispatch);
     }
   };
 

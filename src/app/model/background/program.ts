@@ -1,0 +1,175 @@
+import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
+import type { BackgroundCmd } from "./cmd";
+import type { BackgroundMsg } from "./msg";
+import {
+  backgroundPerform,
+  type BackgroundAnswers,
+  type BackgroundEffect,
+  type BackgroundOp,
+  type TabTarget,
+} from "./ops";
+
+const NO_OCR_RESPONSE = "OCR処理から応答がありません";
+
+type Outcome = BackgroundEffect<Maybe<BackgroundMsg>>;
+
+function captureFlow({
+  jobId,
+  tabId,
+  windowId,
+  rect,
+  scale,
+  dir,
+}: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>): Outcome {
+  const failed = (error: string): Maybe<BackgroundMsg> =>
+    just({ kind: "CaptureFailed", jobId, error });
+  return Effect.gen(function* () {
+    const shot = yield* backgroundPerform({ kind: "CaptureVisibleTab", windowId });
+    if (!shot.ok) {
+      return failed(shot.error);
+    }
+    yield* backgroundPerform({
+      kind: "NotifyTab",
+      tabId,
+      message: { kind: "ocr:captured", jobId },
+    });
+    const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
+    if (!offscreen.ok) {
+      return failed(offscreen.error);
+    }
+    const ran = yield* backgroundPerform({
+      kind: "RunOcrOffscreen",
+      request: {
+        target: "offscreen",
+        kind: "ocr:run",
+        jobId,
+        dataUrl: shot.value,
+        rect,
+        scale,
+        dir,
+        tabId,
+      },
+    });
+    if (!ran.ok) {
+      return failed(ran.error);
+    }
+    return just({
+      kind: "CaptureCompleted",
+      jobId,
+      response: fromMaybe({ kind: "error", error: NO_OCR_RESPONSE }, ran.value),
+    });
+  });
+}
+
+function replyCapture({
+  jobId,
+  response,
+  clip,
+}: Extract<BackgroundCmd, { readonly kind: "ReplyCapture" }>): Outcome {
+  return Effect.gen(function* () {
+    if (clip.kind === "just") {
+      yield* backgroundPerform({ kind: "AppendClip", ...clip.value });
+    }
+    yield* backgroundPerform({ kind: "SendCaptureReply", jobId, response });
+    return nothing();
+  });
+}
+
+function isInjectableUrl(url: string): boolean {
+  return /^(https?|file):/iu.test(url);
+}
+
+/** The given tab, or else the active one, once the content script is in it. */
+function injectedTab(tab: Maybe<TabTarget>): BackgroundEffect<Maybe<number>> {
+  return Effect.gen(function* () {
+    const target = tab.kind === "just" ? tab : yield* backgroundPerform({ kind: "ReadActiveTab" });
+    if (target.kind === "nothing") {
+      return nothing();
+    }
+    const { id, url } = target.value;
+    if (url.kind === "just" && !isInjectableUrl(url.value)) {
+      return nothing();
+    }
+    const injected = yield* backgroundPerform({ kind: "InjectContentScript", tabId: id });
+    return injected ? just(id) : nothing();
+  });
+}
+
+function toggleOcrOverlay({
+  tab,
+  previous,
+}: Extract<BackgroundCmd, { readonly kind: "ToggleOcrOverlay" }>): Outcome {
+  return Effect.gen(function* () {
+    const target = yield* injectedTab(tab);
+    if (target.kind === "nothing") {
+      return nothing();
+    }
+    const tabId = target.value;
+    if (previous.kind === "just" && previous.value !== tabId) {
+      yield* backgroundPerform({
+        kind: "NotifyTab",
+        tabId: previous.value,
+        message: { kind: "ocr:close" },
+      });
+    }
+    const open = yield* backgroundPerform({ kind: "ToggleOverlay", tabId });
+    return just({ kind: "OverlayToggled", tabId, open });
+  });
+}
+
+function toggleClipboardPanel({
+  tab,
+}: Extract<BackgroundCmd, { readonly kind: "ToggleClipboardPanel" }>): Outcome {
+  return Effect.gen(function* () {
+    const target = yield* injectedTab(tab);
+    if (target.kind === "just") {
+      yield* backgroundPerform({
+        kind: "NotifyTab",
+        tabId: target.value,
+        message: { kind: "clipboard:toggle" },
+      });
+    }
+    return nothing();
+  });
+}
+
+function warmOcr(): Outcome {
+  return Effect.gen(function* () {
+    const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
+    if (offscreen.ok) {
+      yield* backgroundPerform({ kind: "WarmOcrOffscreen" });
+    }
+    return nothing();
+  });
+}
+
+function writeClipboard({
+  requestId,
+  text,
+}: Extract<BackgroundCmd, { readonly kind: "WriteClipboard" }>): Outcome {
+  return Effect.gen(function* () {
+    const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
+    const ok = offscreen.ok
+      ? yield* backgroundPerform({ kind: "WriteClipboardOffscreen", text })
+      : false;
+    yield* backgroundPerform({ kind: "SendCopyReply", requestId, ok });
+    return nothing();
+  });
+}
+
+export const backgroundCmdProgram = relayWire<
+  BackgroundCmd,
+  BackgroundOp,
+  BackgroundAnswers,
+  Maybe<BackgroundMsg>
+>(
+  {
+    RunCaptureFlow: captureFlow,
+    ReplyCapture: replyCapture,
+    ToggleOcrOverlay: toggleOcrOverlay,
+    ToggleClipboardPanel: toggleClipboardPanel,
+    WarmOcr: warmOcr,
+    WriteClipboard: writeClipboard,
+  },
+  nothing(),
+);

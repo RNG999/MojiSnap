@@ -40,7 +40,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
     expect(res).toEqual(ok("抽象エフェクト経由の行"));
   });
 
-  it("satisfies foldM_subst fusion law for production pipelineWire", async () => {
+  it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
     const ocrHandler: AsyncHandler<OcrOp, OcrAnswers> = {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,

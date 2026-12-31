@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   asJobId,
+  interpretAsync,
   just,
   nothing,
   toNonEmptyText,
@@ -8,7 +9,9 @@ import {
   type NonEmptyRect,
   type Rect,
 } from "../../../shared/model";
-import { createBackgroundInterpreter } from "./interpreter";
+import { backgroundPerform } from "../../model/background/ops";
+import { backgroundCmdProgram } from "../../model/background/program";
+import { backgroundHandlers, registerCopyReply, type BackgroundEnv } from "./interpreter";
 
 function withArea(rect: Rect): NonEmptyRect {
   if (!isNonEmptyRect(rect)) {
@@ -17,28 +20,57 @@ function withArea(rect: Rect): NonEmptyRect {
   return rect;
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+type Chrome = BackgroundEnv["chrome"];
 
-describe("createBackgroundInterpreter (Handler boundary)", () => {
+function envWith(parts: {
+  readonly local?: Chrome["storage"]["local"];
+  readonly captureVisibleTab?: Chrome["tabs"]["captureVisibleTab"];
+  readonly getContexts?: Chrome["runtime"]["getContexts"];
+  readonly sendMessage?: Chrome["runtime"]["sendMessage"];
+}): BackgroundEnv {
+  return {
+    chrome: {
+      runtime: {
+        id: "ext",
+        sendMessage: parts.sendMessage ?? (async () => undefined),
+        getURL: (file) => `chrome-extension://id/${file}`,
+        getContexts: parts.getContexts ?? (async () => []),
+      },
+      storage: {
+        local: parts.local ?? { get: async () => ({}), set: async () => {} },
+        session: { set: async () => {} },
+      },
+      tabs: {
+        captureVisibleTab: parts.captureVisibleTab ?? (async () => "data:image/png;base64,AA=="),
+        sendMessage: async () => ({ ok: true }),
+        query: async () => [],
+      },
+      scripting: { executeScript: async () => undefined },
+      offscreen: { createDocument: async () => {} },
+    },
+    crypto: { randomUUID: () => "clip-1" },
+    Date: { now: () => 0 },
+    Math: { random: () => 0 },
+    state: { clipWrites: Promise.resolve(), creatingOffscreen: nothing() },
+    pendingCaptureReplies: new Map(),
+    pendingCopyReplies: new Map(),
+  };
+}
+
+describe("background commands on the real handlers", () => {
   it("awaits appendClip storage write before invoking ReplyCapture callback", async () => {
     const order: string[] = [];
-    vi.stubGlobal("chrome", {
-      storage: {
-        local: {
-          get: vi.fn(async () => ({})),
-          set: vi.fn(async () => {
-            order.push("storage.set");
-          }),
+    const env = envWith({
+      local: {
+        get: async () => ({}),
+        set: async () => {
+          order.push("storage.set");
         },
       },
     });
-
-    const executor = createBackgroundInterpreter();
     const jobId = asJobId("job-order");
     const done = new Promise<void>((resolve) => {
-      executor.registerReply(jobId, () => {
+      env.pendingCaptureReplies.set(jobId, () => {
         order.push("reply");
         resolve();
       });
@@ -47,14 +79,15 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
     const nonEmpty = toNonEmptyText("認識テキスト");
     expect(nonEmpty.kind).toBe("just");
     if (nonEmpty.kind === "just") {
-      executor.interpreter.ReplyCapture(
-        {
+      await interpretAsync(
+        backgroundCmdProgram({
           kind: "ReplyCapture",
           jobId,
           response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
           clip: just({ text: nonEmpty.value, thumb: nothing() }),
-        },
-        () => {},
+        }),
+        backgroundHandlers,
+        env,
       );
     }
 
@@ -63,19 +96,40 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
   });
 
   it("dispatches CaptureFailed when captureVisibleTab rejects", async () => {
-    vi.stubGlobal("chrome", {
-      tabs: {
-        captureVisibleTab: vi.fn(async () => {
-          throw new Error("capture denied");
-        }),
+    const env = envWith({
+      captureVisibleTab: async () => {
+        throw new Error("capture denied");
       },
     });
 
-    const executor = createBackgroundInterpreter();
     const jobId = asJobId("job-fail");
-    const dispatched = await new Promise<unknown>((resolve) => {
-      executor.interpreter.RunCaptureFlow(
-        {
+    const dispatched = await interpretAsync(
+      backgroundCmdProgram({
+        kind: "RunCaptureFlow",
+        jobId,
+        tabId: 1,
+        windowId: 1,
+        rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
+        scale: { kind: "dpr", dpr: 1 },
+        dir: "auto",
+      }),
+      backgroundHandlers,
+      env,
+    );
+
+    expect(dispatched).toEqual(just({ kind: "CaptureFailed", jobId, error: "capture denied" }));
+  });
+
+  it("turns a missing or malformed offscreen answer into an error response", async () => {
+    for (const answer of [undefined, { ok: true }, { kind: "ok", text: "t" }]) {
+      const env = envWith({
+        getContexts: async () => [{ contextType: "OFFSCREEN_DOCUMENT" }],
+        sendMessage: async () => answer,
+      });
+
+      const jobId = asJobId("job-silent");
+      const dispatched = await interpretAsync(
+        backgroundCmdProgram({
           kind: "RunCaptureFlow",
           jobId,
           tabId: 1,
@@ -83,55 +137,91 @@ describe("createBackgroundInterpreter (Handler boundary)", () => {
           rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
           scale: { kind: "dpr", dpr: 1 },
           dir: "auto",
-        },
-        (msg) => resolve(msg),
+        }),
+        backgroundHandlers,
+        env,
       );
-    });
 
-    expect(dispatched).toEqual({
-      kind: "CaptureFailed",
-      jobId,
-      error: "capture denied",
-    });
+      expect(dispatched).toEqual(
+        just({
+          kind: "CaptureCompleted",
+          jobId,
+          response: { kind: "error", error: "OCR処理から応答がありません" },
+        }),
+      );
+    }
   });
 
-  it("turns a missing or malformed offscreen answer into an error response", async () => {
-    for (const answer of [undefined, { ok: true }, { kind: "ok", text: "t" }]) {
-      vi.stubGlobal("chrome", {
+  it("injects content.js and answers false when the page refuses it", async () => {
+    const injected: unknown[] = [];
+    const base = envWith({});
+    const scripted = (executeScript: Chrome["scripting"]["executeScript"]): BackgroundEnv => ({
+      ...base,
+      chrome: { ...base.chrome, scripting: { executeScript } },
+    });
+    const inject = backgroundPerform({ kind: "InjectContentScript", tabId: 1 });
+    const accepted = await interpretAsync(
+      inject,
+      backgroundHandlers,
+      scripted(async (injection) => {
+        injected.push(injection);
+      }),
+    );
+    expect(accepted).toBe(true);
+    expect(injected).toEqual([{ target: { tabId: 1 }, files: ["content.js"] }]);
+
+    const refused = await interpretAsync(
+      inject,
+      backgroundHandlers,
+      scripted(async () => {
+        throw new Error("Cannot access contents of url");
+      }),
+    );
+    expect(refused).toBe(false);
+  });
+
+  it("toggles the overlay of a tab and reports whether it is now open", async () => {
+    const sent: unknown[] = [];
+    const base = envWith({});
+    const env: BackgroundEnv = {
+      ...base,
+      chrome: {
+        ...base.chrome,
         tabs: {
-          captureVisibleTab: vi.fn(async () => "data:image/png;base64,AA=="),
-          sendMessage: vi.fn(async () => ({ ok: true })),
-        },
-        runtime: {
-          getContexts: vi.fn(async () => [{ contextType: "OFFSCREEN_DOCUMENT" }]),
-          getURL: (file: string) => `chrome-extension://id/${file}`,
-          ContextType: { OFFSCREEN_DOCUMENT: "OFFSCREEN_DOCUMENT" },
-          sendMessage: vi.fn(async () => answer),
-        },
-      });
-
-      const executor = createBackgroundInterpreter();
-      const jobId = asJobId("job-silent");
-      const dispatched = await new Promise<unknown>((resolve) => {
-        executor.interpreter.RunCaptureFlow(
-          {
-            kind: "RunCaptureFlow",
-            jobId,
-            tabId: 1,
-            windowId: 1,
-            rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
-            scale: { kind: "dpr", dpr: 1 },
-            dir: "auto",
+          ...base.chrome.tabs,
+          sendMessage: async (tabId, message) => {
+            sent.push([tabId, message]);
+            return { ok: true, open: message.kind === "ocr:toggle" };
           },
-          (msg) => resolve(msg),
-        );
-      });
+        },
+      },
+    };
+    const outcome = await interpretAsync(
+      backgroundCmdProgram({
+        kind: "ToggleOcrOverlay",
+        tab: just({ id: 2, url: just("https://example.org") }),
+        previous: just(1),
+      }),
+      backgroundHandlers,
+      env,
+    );
+    expect(sent).toEqual([
+      [1, { kind: "ocr:close" }],
+      [2, { kind: "ocr:toggle" }],
+    ]);
+    expect(outcome).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
+  });
 
-      expect(dispatched).toEqual({
-        kind: "CaptureCompleted",
-        jobId,
-        response: { kind: "error", error: "OCR処理から応答がありません" },
-      });
-    }
+  it("answers the registered clipboard request once, with what the offscreen document said", async () => {
+    const env = envWith({
+      getContexts: async () => [{ contextType: "OFFSCREEN_DOCUMENT" }],
+      sendMessage: async () => ({ ok: true }),
+    });
+    const answers: unknown[] = [];
+    registerCopyReply(env, "r1", (response) => answers.push(response));
+    const cmd = { kind: "WriteClipboard", requestId: "r1", text: "写し" } as const;
+    await interpretAsync(backgroundCmdProgram(cmd), backgroundHandlers, env);
+    await interpretAsync(backgroundCmdProgram(cmd), backgroundHandlers, env);
+    expect(answers).toEqual([{ ok: true }]);
   });
 });

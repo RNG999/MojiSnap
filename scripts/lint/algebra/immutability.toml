@@ -17,6 +17,11 @@ what = ["++"]
 reason = "画素や配列を走査する for ループの添字と、暗い画素を数えるカウンタ"
 
 [[exceptions]]
+files = ["src/app/api/offscreen/interpreter.ts"]
+what = [".add()", ".delete()", ".set()"]
+reason = "実行中のジョブの切り出し画像と中断の印、返信先を、ジョブ ID ごとに登録し、ジョブが終わったら外す"
+
+[[exceptions]]
 files = ["src/shared/api/tea.ts"]
 what = [".add()", ".delete()"]
 reason = "TEA のランタイムが、状態の購読者を登録し、解除時に外す"
@@ -29,7 +34,7 @@ reason = "OCR の結果を待っている返信先を、ジョブ ID ごとに�
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
 what = [".delete()", ".set()"]
-reason = "トーストごとのタイマーを登録し、消えるときと出し直すときに外す"
+reason = "待機中の Sleep をスコープごとに登録し、終わったときと取り消されたときに外す"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts", "src/features/ocr/api/ort/session.ts"]
@@ -37,9 +42,9 @@ what = [".delete()", ".set()"]
 reason = "同じ読み込みを二重に始めないための、処理中・読み込み済みの表"
 
 [[exceptions]]
-files = ["src/app/api/background/session.ts"]
-what = [".set()"]
-reason = "chrome.storage.session への書き込み（関数経由で取得しているため、Map の変更と区別できない）"
+files = ["src/app/api/background/clip.ts", "src/app/api/background/offscreen.ts"]
+what = ["assign", "mutable property"]
+reason = "環境として受け取った状態（書き込みの待ち行列、offscreen 文書を生成中の Promise）を書き換える"
 
 [[exceptions]]
 files = [
@@ -80,26 +85,6 @@ reason = "ONNX Runtime の設定（ort.env）を書き込む"
 files = ["src/features/ocr/lib/parseq/tensor.ts"]
 what = ["assign"]
 reason = "ヒストグラムとテンソルの配列に値を書き込む"
-
-[[exceptions]]
-files = ["src/app/api/background/clip.ts", "src/app/entrypoints/offscreen/index.ts"]
-what = ["let"]
-reason = "処理を順番に実行するための待ち行列（Promise の鎖）を保持する"
-
-[[exceptions]]
-files = ["src/app/api/background/offscreen.ts"]
-what = ["let"]
-reason = "offscreen 文書を生成中の Promise を保持し、二重に生成しない"
-
-[[exceptions]]
-files = ["src/app/api/background/tab.ts"]
-what = ["let"]
-reason = "オーバーレイを表示中のタブ ID を保持する"
-
-[[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
-what = ["let"]
-reason = "描画待ちが終わったかと、取り消せるように待機中のスクロール用タイマーを覚える"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]

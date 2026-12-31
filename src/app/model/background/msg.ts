@@ -1,11 +1,13 @@
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import type {
   CaptureScale,
+  ClipId,
   JobId,
   Maybe,
   NonEmptyRect,
   SafeImageDataUrl,
 } from "../../../shared/model";
+import type { TabTarget } from "./ops";
 
 export type BackgroundMsg =
   | {
@@ -38,4 +40,11 @@ export type BackgroundMsg =
       readonly kind: "CaptureFailed";
       readonly jobId: JobId;
       readonly error: string;
-    };
+    }
+  | { readonly kind: "OcrToggleRequested"; readonly tab: Maybe<TabTarget> }
+  | { readonly kind: "ClipboardToggleRequested"; readonly tab: Maybe<TabTarget> }
+  | { readonly kind: "OverlayToggled"; readonly tabId: number; readonly open: boolean }
+  | { readonly kind: "WarmRequested" }
+  | { readonly kind: "ClipboardWriteRequested"; readonly requestId: string; readonly text: string }
+  | { readonly kind: "ClipDeleteRequested"; readonly id: ClipId }
+  | { readonly kind: "ClipsClearRequested" };

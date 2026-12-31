@@ -1,14 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyText } from "./copy";
+import { describe, expect, it, vi } from "vitest";
+import { copyText, type ClipboardPage } from "./copy";
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-function stubPage(options: { readonly writeText: () => Promise<void>; readonly legacy: boolean }) {
-  vi.stubGlobal("navigator", { clipboard: { writeText: options.writeText } });
-  vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
-  vi.stubGlobal("document", { execCommand: vi.fn(() => options.legacy) });
+function pageWith(options: {
+  readonly writeText: () => Promise<void>;
+  readonly legacy: boolean;
+}): ClipboardPage {
+  return {
+    navigator: { clipboard: { writeText: options.writeText } },
+    window: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
+    document: { execCopy: vi.fn(() => options.legacy) },
+  };
 }
 
 const denied = async (): Promise<void> => {
@@ -21,22 +22,22 @@ const broken = async (): Promise<boolean> => {
 
 describe("copyText", () => {
   it("does not use the fallback when the page can copy", async () => {
-    stubPage({ writeText: async () => {}, legacy: false });
+    const page = pageWith({ writeText: async () => {}, legacy: false });
     const fallback = vi.fn(async () => false);
-    await expect(copyText("t", fallback)).resolves.toBe(true);
+    await expect(copyText(page, "t", fallback)).resolves.toBe(true);
     expect(fallback).not.toHaveBeenCalled();
   });
 
   it("uses the fallback when the page cannot copy, and reports that answer", async () => {
-    stubPage({ writeText: denied, legacy: false });
+    const page = pageWith({ writeText: denied, legacy: false });
     const fallback = vi.fn(async () => true);
-    await expect(copyText("t", fallback)).resolves.toBe(true);
+    await expect(copyText(page, "t", fallback)).resolves.toBe(true);
     expect(fallback).toHaveBeenCalledWith("t");
-    await expect(copyText("t", async () => false)).resolves.toBe(false);
+    await expect(copyText(page, "t", async () => false)).resolves.toBe(false);
   });
 
   it("reports failure when the fallback throws", async () => {
-    stubPage({ writeText: denied, legacy: false });
-    await expect(copyText("t", broken)).resolves.toBe(false);
+    const page = pageWith({ writeText: denied, legacy: false });
+    await expect(copyText(page, "t", broken)).resolves.toBe(false);
   });
 });

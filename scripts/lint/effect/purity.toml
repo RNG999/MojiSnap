@@ -1,29 +1,27 @@
 # 時刻・乱数・タイマー・DOM・async を使ってよいファイル。
 
 [[exceptions]]
-files = ["src/app/api/background/clip.ts"]
+files = [
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+]
 what = ["Date.now"]
-reason = "クリップに作成時刻を記録する"
+reason = "現在時刻を読み、値としてモデルや表示に渡すか、時計として handler の環境に入れる"
 
 [[exceptions]]
-files = ["src/app/entrypoints/content/index.tsx", "src/app/entrypoints/offscreen/index.ts"]
+files = ["src/features/ocr/api/engine/runner.ts"]
 what = ["Date.now"]
-reason = "現在時刻を読み、値としてモデルや表示に渡す"
+reason = "OCR ジョブの期限を決め、時計として環境に渡す（handler は環境の時計だけを読む）"
 
 [[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["Date.now"]
-reason = "OCR ジョブの制限時間を判定する"
-
-[[exceptions]]
-files = ["src/shared/api/id/create.ts"]
-what = ["Date.now"]
-reason = "crypto.randomUUID が使えない環境で、ID に生成時刻を含める"
-
-[[exceptions]]
-files = ["src/shared/api/id/create.ts"]
-what = ["Math.random"]
-reason = "crypto.randomUUID が使えない環境で、ID の衝突を避ける乱数を足す"
+files = [
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+]
+what = ["Math.random", "crypto.randomUUID"]
+reason = "ID を作る関数（createId）に、乱数の出どころを渡す"
 
 [[exceptions]]
 files = [
@@ -31,10 +29,8 @@ files = [
   "src/app/api/background/interpreter.ts",
   "src/app/api/background/offscreen.ts",
   "src/app/api/background/tab.ts",
-  "src/app/api/content/interpreter.ts",
   "src/app/api/offscreen/canvas.ts",
-  "src/app/entrypoints/background/index.ts",
-  "src/app/entrypoints/offscreen/index.ts",
+  "src/app/api/offscreen/interpreter.ts",
   "src/features/ocr/api/cache/opfs.ts",
   "src/features/ocr/api/cache/vocab.ts",
   "src/features/ocr/api/engine/interpreter.ts",
@@ -44,6 +40,7 @@ files = [
   "src/features/ocr/api/ort/session.ts",
   "src/shared/api/chrome/storage.ts",
   "src/shared/api/clipboard/copy.ts",
+  "src/shared/api/promise/settle.ts",
 ]
 what = ["async"]
 reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・クリップボード・SHA-256 の計算・画像の読み込み）の完了を待つ"
@@ -52,11 +49,6 @@ reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・クリップボ
 files = ["src/shared/model/effect.ts"]
 what = ["async"]
 reason = "非同期の Effect を順に実行する（interpretAsync）"
-
-[[exceptions]]
-files = ["src/shared/api/id/create.ts"]
-what = ["crypto.randomUUID"]
-reason = "ID を乱数から作る（使えない環境では時刻と Math.random に切り替える）"
 
 [[exceptions]]
 files = [
@@ -70,14 +62,14 @@ what = ["document"]
 reason = "画像処理用の canvas 要素を作る"
 
 [[exceptions]]
-files = ["src/app/api/offscreen/clipboard.ts", "src/shared/api/clipboard/copy.ts"]
+files = ["src/app/api/offscreen/clipboard.ts"]
 what = ["document"]
 reason = "execCommand の copy でクリップボードに書き込む"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["document"]
-reason = "Shadow DOM のホスト要素を作り直してページに取り付け、ページ側で入力中かを調べる"
+reason = "Shadow DOM のホスト要素を作り直してページに取り付け、ページ側で入力中かを調べ、execCommand の copy を環境に入れる"
 
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]
@@ -95,36 +87,21 @@ what = ["new Promise"]
 reason = "処理の合間に制御を返し、中断を受け付ける"
 
 [[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
-what = ["requestAnimationFrame"]
-reason = "撮影の前に画面の描き直しを 2 フレーム待ち、スクロールを次の描画に合わせる"
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["requestAnimationFrame", "setTimeout"]
+reason = "handler に渡す環境に、ページのタイマーと描画待ちを入れる"
 
 [[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
+files = ["src/features/ocr/api/engine/runner.ts"]
 what = ["setTimeout"]
-reason = "コピー済みの表示・トースト・削除の演出を一定時間後に進め、描画待ちの打ち切りとスクロールの遅延にも使う"
-
-[[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["setTimeout"]
-reason = "処理の合間に制御を返し、中断を受け付ける"
-
-[[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
-what = ["window"]
-reason = "表示領域の大きさと、動きを減らす設定を読む"
+reason = "handler に渡す環境に、処理の合間に制御を返すためのタイマーを入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["window"]
-reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得"
+reason = "キー入力の購読、二重起動の防止、表示領域の大きさの取得、handler に渡す環境（表示領域・動きを減らす設定・copy イベント）の組み立て"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
 what = ["window"]
 reason = "スレッド数を決めるために、実行環境が cross-origin isolated かを読む"
-
-[[exceptions]]
-files = ["src/shared/api/clipboard/copy.ts"]
-what = ["window"]
-reason = "copy イベントを購読する"

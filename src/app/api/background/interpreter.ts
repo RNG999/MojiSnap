@@ -1,89 +1,124 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
-import { fromMaybe, maybe, type CmdInterpreter, type JobId } from "../../../shared/model";
-import type { BackgroundCmd } from "../../model/background/cmd";
-import type { BackgroundMsg } from "../../model/background/msg";
+import { settle, type RuntimeMessaging } from "../../../shared/api";
+import { maybe, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
+import type { BackgroundAnswers, BackgroundOp } from "../../model/background/ops";
+import type { BgToOffscreenMsg } from "../../model/messages";
 import { sendToOffscreen } from "../channels";
-import { appendClip } from "./clip";
-import { ensureOffscreenDocument } from "./offscreen";
-import { saveRunningJobs } from "./session";
-import { clearActiveOverlayTab, sendToTab } from "./tab";
+import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
+import { ensureOffscreenDocument, type OffscreenNeeds } from "./offscreen";
+import { saveRunningJobs, type SessionNeeds } from "./session";
+import { readActiveTab, sendToTab, type TabMessaging, type TabQuery } from "./tab";
 
-const NO_OCR_RESPONSE = "OCR処理から応答がありません";
+type Reply = (response: OcrResultResponse) => void;
+type CopyReply = (response: { readonly ok: boolean }) => void;
 
-async function runCaptureFlow(
-  cmd: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>,
-): Promise<OcrResultResponse> {
-  const dataUrl = await chrome.tabs.captureVisibleTab(cmd.windowId, { format: "png" });
-  void sendToTab(cmd.tabId, { kind: "ocr:captured", jobId: cmd.jobId }).catch(() => {});
-  await ensureOffscreenDocument();
-  const response = await sendToOffscreen({
-    target: "offscreen",
-    kind: "ocr:run",
-    jobId: cmd.jobId,
-    dataUrl,
-    rect: cmd.rect,
-    scale: cmd.scale,
-    dir: cmd.dir,
-    tabId: cmd.tabId,
-  });
-  return fromMaybe<OcrResultResponse>({ kind: "error", error: NO_OCR_RESPONSE }, response);
+interface NeedsCaptureReplies {
+  readonly pendingCaptureReplies: Map<JobId, Reply>;
 }
 
-export interface BackgroundCommandExecutor {
-  readonly registerReply: (jobId: JobId, reply: (response: OcrResultResponse) => void) => void;
-  readonly interpreter: CmdInterpreter<BackgroundCmd, BackgroundMsg>;
+interface NeedsCopyReplies {
+  readonly pendingCopyReplies: Map<string, CopyReply>;
 }
 
-export function createBackgroundInterpreter(): BackgroundCommandExecutor {
-  const pendingReplies = new Map<string, (response: OcrResultResponse) => void>();
-
-  return {
-    registerReply: (jobId, reply) => {
-      pendingReplies.set(jobId, reply);
-    },
-
-    interpreter: {
-      SyncRunningJobs: ({ jobs }) => {
-        saveRunningJobs(jobs);
-      },
-      ClearOverlayTab: ({ tabId }) => {
-        clearActiveOverlayTab(tabId);
-      },
-      RunCaptureFlow: (captureCmd, dispatch) => {
-        void runCaptureFlow(captureCmd)
-          .then((response) => {
-            dispatch({ kind: "CaptureCompleted", jobId: captureCmd.jobId, response });
-          })
-          .catch((err: unknown) => {
-            dispatch({
-              kind: "CaptureFailed",
-              jobId: captureCmd.jobId,
-              error: err instanceof Error ? err.message : String(err),
-            });
-          });
-      },
-      ForwardProgressToTab: ({ tabId, jobId, status, progress }) => {
-        void sendToTab(tabId, { kind: "ocr:progress", jobId, status, progress }).catch(() => {});
-      },
-      ForwardCancelToOffscreen: ({ jobId }) => {
-        void sendToOffscreen({ target: "offscreen", kind: "ocr:cancel", jobId }).catch(() => {});
-      },
-      ReplyCapture: ({ jobId, response, clip }) => {
-        const reply = pendingReplies.get(jobId);
-        if (!reply) {
-          return;
-        }
-        pendingReplies.delete(jobId);
-        maybe(
-          () => reply(response),
-          (saved) => () => {
-            void appendClip(saved.text, saved.thumb)
-              .catch(() => {})
-              .finally(() => reply(response));
-          },
-          clip,
-        )();
-      },
-    },
+interface NeedsCapture {
+  readonly chrome: {
+    readonly tabs: {
+      readonly captureVisibleTab: (
+        windowId: number,
+        options: { readonly format: "png" },
+      ) => Promise<string>;
+    };
   };
 }
+
+interface NeedsInjection {
+  readonly chrome: {
+    readonly scripting: {
+      readonly executeScript: (injection: {
+        readonly target: { readonly tabId: number };
+        readonly files: string[];
+      }) => Promise<unknown>;
+    };
+  };
+}
+
+interface NeedsOffscreenChannel {
+  readonly chrome: RuntimeMessaging<BgToOffscreenMsg>;
+}
+
+export function registerCaptureReply(
+  { pendingCaptureReplies }: NeedsCaptureReplies,
+  jobId: JobId,
+  reply: Reply,
+): void {
+  pendingCaptureReplies.set(jobId, reply);
+}
+
+export function registerCopyReply(
+  { pendingCopyReplies }: NeedsCopyReplies,
+  requestId: string,
+  reply: CopyReply,
+): void {
+  pendingCopyReplies.set(requestId, reply);
+}
+
+export const backgroundHandlers = {
+  SaveRunningJobs: ({ jobs }, env: SessionNeeds) => {
+    saveRunningJobs(env, jobs);
+  },
+  ReadActiveTab: (_op, env: TabQuery) => readActiveTab(env),
+  InjectContentScript: ({ tabId }, { chrome }: NeedsInjection) =>
+    chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] }).then(
+      () => true,
+      () => false,
+    ),
+  ToggleOverlay: ({ tabId }, env: TabMessaging) =>
+    sendToTab(env, tabId, { kind: "ocr:toggle" }).then(
+      (response) => maybe(false, ({ open }) => open, response),
+      () => false,
+    ),
+  CaptureVisibleTab: ({ windowId }, { chrome }: NeedsCapture) =>
+    settle(() => chrome.tabs.captureVisibleTab(windowId, { format: "png" })),
+  NotifyTab: ({ tabId, message }, env: TabMessaging) => {
+    void sendToTab(env, tabId, message).catch(() => {});
+  },
+  EnsureOffscreen: (_op, env: OffscreenNeeds) =>
+    settle(async () => {
+      await ensureOffscreenDocument(env);
+      return undefined;
+    }),
+  RunOcrOffscreen: ({ request }, { chrome }: NeedsOffscreenChannel) =>
+    settle(() => sendToOffscreen(chrome, request)),
+  CancelOcrOffscreen: ({ jobId }, { chrome }: NeedsOffscreenChannel) => {
+    void sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:cancel", jobId }).catch(
+      () => {},
+    );
+  },
+  WarmOcrOffscreen: (_op, { chrome }: NeedsOffscreenChannel) => {
+    void sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:warm" }).catch(() => {});
+  },
+  WriteClipboardOffscreen: ({ text }, { chrome }: NeedsOffscreenChannel) =>
+    sendToOffscreen(chrome, { target: "offscreen", kind: "clipboard:write", text }).then(
+      (response) => maybe(false, ({ ok: copied }) => copied, response),
+      () => false,
+    ),
+  AppendClip: ({ text, thumb }, env: ClipNeeds) =>
+    appendClip(env, text, thumb).then(
+      () => undefined,
+      () => undefined,
+    ),
+  DeleteClip: ({ id }, env: ClipNeeds) => deleteClip(env, id).then(() => undefined),
+  ClearClips: (_op, env: ClipNeeds) => clearClips(env).then(() => undefined),
+  SendCaptureReply: ({ jobId, response }, { pendingCaptureReplies }: NeedsCaptureReplies) => {
+    const reply = pendingCaptureReplies.get(jobId);
+    pendingCaptureReplies.delete(jobId);
+    reply?.(response);
+  },
+  SendCopyReply: ({ requestId, ok: copied }, { pendingCopyReplies }: NeedsCopyReplies) => {
+    const reply = pendingCopyReplies.get(requestId);
+    pendingCopyReplies.delete(requestId);
+    reply?.({ ok: copied });
+  },
+} satisfies AsyncHandler<BackgroundOp, BackgroundAnswers, never>;
+
+export type BackgroundEnv = NeedsOf<typeof backgroundHandlers>;

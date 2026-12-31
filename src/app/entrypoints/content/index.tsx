@@ -3,6 +3,7 @@ import { isCopySepId, parseClipItems } from "../../../entities/clip";
 import { parseRunningJobs } from "../../../entities/ocr";
 import {
   isOwnExtensionSender,
+  runCmdPrograms,
   startProgram,
   subscribeStorageChanges,
   type RunningProgram,
@@ -13,8 +14,9 @@ import {
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
 import { matchKind, matchKindWithReply, maybe } from "../../../shared/model";
-import { createContentInterpreter, createShadowDomHandles } from "../../api/content/interpreter";
+import { contentHandlers, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../model/content/msg";
+import { contentCmdProgram } from "../../model/content/program";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../model/content/state";
 import { keydownToMsg } from "../../model/content/keymap";
 import { updateContent } from "../../model/content/update";
@@ -22,8 +24,49 @@ import {
   parseBgToContentMsg,
   type BgToContentMsg,
   type BgToContentResponses,
+  type ContentToBgMsg,
 } from "../../model/messages";
 import { ContentApp } from "./ContentApp";
+
+const platform = {
+  chrome: {
+    runtime: {
+      get id() {
+        return chrome.runtime.id;
+      },
+      sendMessage: (message: ContentToBgMsg) =>
+        chrome.runtime.sendMessage<ContentToBgMsg, unknown>(message),
+    },
+    storage: {
+      local: {
+        get: (keys: string | string[]) => chrome.storage.local.get(keys),
+        set: (items: Record<string, unknown>) => chrome.storage.local.set(items),
+      },
+      session: { get: (keys: string | string[]) => chrome.storage.session.get(keys) },
+    },
+  },
+  window: {
+    get innerWidth() {
+      return window.innerWidth;
+    },
+    get innerHeight() {
+      return window.innerHeight;
+    },
+    setTimeout: (handler: () => void, ms: number) => window.setTimeout(handler, ms),
+    clearTimeout: (timer: number) => window.clearTimeout(timer),
+    requestAnimationFrame: (callback: () => void) => window.requestAnimationFrame(callback),
+    matchMedia: (query: string) => window.matchMedia(query),
+    addEventListener: (type: "copy", listener: (e: ClipboardEvent) => void, capture: boolean) =>
+      window.addEventListener(type, listener, capture),
+    removeEventListener: (type: "copy", listener: (e: ClipboardEvent) => void, capture: boolean) =>
+      window.removeEventListener(type, listener, capture),
+  },
+  navigator: { clipboard: { writeText: (text: string) => navigator.clipboard.writeText(text) } },
+  document: { execCopy: () => document.execCommand("copy") },
+  crypto: { randomUUID: () => crypto.randomUUID() },
+  Date: { now: () => Date.now() },
+  Math: { random: () => Math.random() },
+};
 
 // scripts/build.mjs の inlineContentCssPlugin が vanilla-extract 出力 CSS へ置換する
 const INLINE_CSS = "__MOJISNAP_INLINE_CSS__";
@@ -161,7 +204,11 @@ if (!window.mojisnapMounted) {
   const program = startProgram({
     init: [INITIAL_CONTENT_MODEL, [{ kind: "HydrateStorage" }]],
     update: updateContent,
-    interpreter: createContentInterpreter(createShadowDomHandles(shadow)),
+    run: runCmdPrograms(contentCmdProgram, contentHandlers, {
+      ...platform,
+      dom: createShadowDomHandles(shadow),
+      sleeps: new Map(),
+    }),
   });
   bindSubscriptions(program, shadow);
 

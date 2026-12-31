@@ -1,16 +1,20 @@
-/**
- * Coeffect (Petricek, Orchard & Mycroft, ICFP 2014):
- * 計算が実行環境から必要とするリソース・能力（時間予算・中断シグナル・ストレージ等）を
- * 環境 Env からの射影として明示する型。
- */
-export interface Coeffect<in Env, out Slice> {
-  readonly keys: readonly (keyof Env)[];
-  readonly project: (env: Env) => Slice;
-}
+type UnionToIntersection<U> = (U extends unknown ? (member: U) => void : never) extends (
+  merged: infer I,
+) => void
+  ? I
+  : never;
 
-export function needing<Env>(): <Key extends keyof Env, Out>(
-  keys: readonly Key[],
-  project: (slice: Pick<Env, Key>) => Out,
-) => Coeffect<Pick<Env, Key>, Out> {
-  return (keys, project) => ({ keys, project });
-}
+type NeedOf<Handler> = Handler extends (op: never, env: infer Env) => unknown
+  ? unknown extends Env
+    ? never
+    : Env
+  : never;
+
+/**
+ * The environment a set of handlers needs: the union of what each one asks for (as record types,
+ * their intersection). A flat coeffect in the sense of Petricek, Orchard & Mycroft (ICFP 2014,
+ * Example 16: implicit parameters), where requirements are sets of named, typed resources.
+ */
+export type NeedsOf<Handlers> = UnionToIntersection<
+  { [K in keyof Handlers]: NeedOf<Handlers[K]> }[keyof Handlers]
+>;

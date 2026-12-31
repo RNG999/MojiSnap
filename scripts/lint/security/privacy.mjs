@@ -43,14 +43,12 @@ function checkFetchOptions(rel, node, errors) {
   const options = init.properties.map(describeOption);
   for (const [name, assignment] of options) {
     if (!allowedFetchOptions.has(name) && !allowedFetchOptions.has(assignment)) {
-      errors.push(
-        `${rel}: fetch() option ${assignment} is forbidden (noninterference: no data egress)`,
-      );
+      errors.push(`${rel}: fetch() option ${assignment} is forbidden (no data egress)`);
     }
   }
   const written = new Set(options.map(([, assignment]) => assignment));
   if (allowedFetchOptions.some((entry) => entry.includes("=") && !written.has(entry))) {
-    errors.push(`${rel}: fetch() must write every pinned option in privacy.toml (noninterference)`);
+    errors.push(`${rel}: fetch() must write every pinned option in privacy.toml (no data egress)`);
   }
 }
 
@@ -76,19 +74,19 @@ function checkGlobals(rel, program, errors) {
   for (const use of collectGlobalUses(program)) {
     const egress = describeEgress(use);
     if (egress) {
-      errors.push(`${rel}: ${egress} is forbidden (noninterference: no data egress)`);
+      errors.push(`${rel}: ${egress} is forbidden (no data egress)`);
     }
     if (use.path[0] !== "fetch" || use.role === "typeof") {
       continue;
     }
     fetchLocationErrors.push({
       kind: "fetch",
-      message: `${rel}: fetch() is forbidden outside allowed asset fetcher (noninterference)`,
+      message: `${rel}: fetch() is forbidden outside allowed asset fetcher (no data egress)`,
     });
     if (isBareCall(use)) {
       checkFetchOptions(rel, use.node, errors);
     } else {
-      errors.push(`${rel}: fetch must be called directly, not aliased or passed (noninterference)`);
+      errors.push(`${rel}: fetch must be called directly, not aliased or passed (no data egress)`);
     }
   }
   return fetchLocationErrors;
@@ -108,17 +106,17 @@ function isDynamicRemoteUrl(node) {
 
 function checkNode(rel, node, errors) {
   if (isDynamicRemoteUrl(node)) {
-    errors.push(`${rel}: building a remote URL from data is forbidden (noninterference)`);
+    errors.push(`${rel}: building a remote URL from data is forbidden (no data egress)`);
   }
   if (node.type === "MemberExpression" || node.type === "Property") {
     const name = keyName(node);
     if (BANNED_EGRESS_METHODS.has(name)) {
-      errors.push(`${rel}: ${name}() is forbidden (noninterference: no data egress)`);
+      errors.push(`${rel}: ${name}() is forbidden (no data egress)`);
     }
   }
 }
 
-export function checkPrivacyNoninterference(parsedFiles) {
+export function checkNoDataEgress(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => checkNode(rel, node, errors));

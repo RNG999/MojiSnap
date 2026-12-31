@@ -1,4 +1,10 @@
-import type { JobId, Maybe, Ratio, SafeImageDataUrl } from "../../../shared/model";
+import {
+  nothing,
+  type JobId,
+  type Maybe,
+  type Ratio,
+  type SafeImageDataUrl,
+} from "../../../shared/model";
 
 export interface BackgroundJob {
   readonly id: JobId;
@@ -11,8 +17,10 @@ export interface BackgroundJob {
 
 export interface BackgroundModel {
   readonly jobs: Readonly<Record<string, BackgroundJob>>;
+  readonly overlayTabId: Maybe<number>;
 }
 
 export const INITIAL_BACKGROUND_MODEL: BackgroundModel = {
   jobs: {},
+  overlayTabId: nothing(),
 };

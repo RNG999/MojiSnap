@@ -28,6 +28,10 @@ what = ["effect/io.mjs: typeof"]
 reason = "typeof は存在を調べるだけで I/O を行わない（ルールの定義）"
 
 [[allow]]
+what = ["effect/replay.mjs: const"]
+reason = "Effect.gen のブロックで使ってよい宣言の種類。再生されるブロックに再代入できる束縛を置かない（ルールの定義）"
+
+[[allow]]
 what = ["effect/signature.mjs: 0", "effect/signature.mjs: 1", "effect/signature.mjs: 8"]
 reason = "import と再 export をたどる深さの初期値・増分・上限。循環した再 export で止まらなくなるのを防ぎ、上限を超えた型は定義なしとして報告する"
 
@@ -80,6 +84,10 @@ what = ["shared/globals.mjs: call", "shared/globals.mjs: typeof"]
 reason = "参照の種類を表す名前。変えると各ルールが呼び出しや typeof を見分けられなくなる。何を許すかは各ルールが決める"
 
 [[allow]]
+what = ["shared/globals.mjs: globalThis"]
+reason = "グローバルオブジェクトの名前。読み飛ばして、その先の名前（globalThis.crossOriginIsolated なら crossOriginIsolated）で各ルールが判定する"
+
+[[allow]]
 what = ["shared/globals.mjs: window"]
 reason = "グローバルオブジェクトの名前。window.x を x と同じものとして扱うための語彙で、何を許すかは各ルールが決める"
 
@@ -97,7 +105,7 @@ what = [
 reason = "トークンの置き場所（vars とそれを作る関数）と、テンプレート内の語の区切り方・2 つ目以降の数え方（ルールの定義）"
 
 [[allow]]
-what = ["test/mealytest.mjs: .pbt.ts", "test/wiretest.mjs: .test.ts"]
+what = ["test/updatetest.mjs: .pbt.ts", "test/wiretest.mjs: .test.ts"]
 reason = "必ず置かせるテストファイルの名前。無効にすると要求を満たせなくなるだけで、許可ではない"
 
 [[allow]]

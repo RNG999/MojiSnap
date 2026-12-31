@@ -1,4 +1,4 @@
-import { err, needing, ok, type AsyncHandler, type Result } from "../../../../shared/model";
+import { err, ok, type AsyncHandler, type Result } from "../../../../shared/model";
 import { detectDarkBackground } from "../image/canvas";
 import { hasVisibleCanvasContrast } from "../image/visibility";
 import type { OcrAnswers, OcrOp } from "../../model/ops";
@@ -10,19 +10,15 @@ import { runParseqInference } from "../ort/parseq";
 
 export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
-  readonly fetchTimeoutMs: number;
-  readonly jobTimeoutMs: number;
+  readonly fetchEnv: FetchResourceEnv;
+  readonly deadlineAt: number;
+  readonly Date: { readonly now: () => number };
+  readonly setTimeout: (handler: () => void, ms: number) => unknown;
   readonly onProgress: ProgressCb;
   readonly isCancelled: () => boolean;
 }
 
-const fetchCoeffect = needing<OcrRuntimeEnv>()(["fetchTimeoutMs"], ({ fetchTimeoutMs }) => ({
-  timeoutMs: fetchTimeoutMs,
-}));
-
-const deadlineCoeffect = needing<OcrRuntimeEnv>()(["jobTimeoutMs"], ({ jobTimeoutMs }) => ({
-  deadlineAt: Date.now() + jobTimeoutMs,
-}));
+type Needs<Key extends keyof OcrRuntimeEnv> = Pick<OcrRuntimeEnv, Key>;
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
@@ -39,55 +35,53 @@ async function catchAsResult<T>(task: () => Promise<T>): Promise<Result<T, strin
   }
 }
 
-export function createOrtOcrInterpreter(env: OcrRuntimeEnv): AsyncHandler<OcrOp, OcrAnswers> {
-  const { canvas, onProgress, isCancelled } = env;
-  const fetchEnv: FetchResourceEnv = fetchCoeffect.project(env);
-  const { deadlineAt } = deadlineCoeffect.project(env);
-
-  return {
-    DetectDarkBackground: () => Promise.resolve(detectDarkBackground(canvas)),
-    HasVisibleContent: () => Promise.resolve(hasVisibleCanvasContrast(canvas)),
-    EnsureVocab: () =>
-      catchAsResult(async () => {
-        await ensureVocab(fetchEnv);
-        return undefined;
+export const ortOcrHandlers = {
+  DetectDarkBackground: (_op, { canvas }: Needs<"canvas">) => detectDarkBackground(canvas),
+  HasVisibleContent: (_op, { canvas }: Needs<"canvas">) => hasVisibleCanvasContrast(canvas),
+  EnsureVocab: (_op, { fetchEnv }: Needs<"fetchEnv">) =>
+    catchAsResult(async () => {
+      await ensureVocab(fetchEnv);
+      return undefined;
+    }),
+  DetectLines: (
+    { invertDark },
+    { canvas, onProgress, fetchEnv }: Needs<"canvas" | "onProgress" | "fetchEnv">,
+  ) => catchAsResult(() => detectLines(canvas, invertDark, onProgress, fetchEnv)),
+  RunParseq: (op, { canvas, onProgress, fetchEnv }: Needs<"canvas" | "onProgress" | "fetchEnv">) =>
+    catchAsResult(() =>
+      runParseqInference({
+        sourceCanvas: canvas,
+        modelKey: op.modelKey,
+        box: op.box,
+        isVertical: op.isVertical,
+        pad: op.pad,
+        invertDark: op.invertDark,
+        normalizeContrast: op.normalizeContrast,
+        onProgress,
+        fetchEnv,
       }),
-    DetectLines: ({ invertDark }) =>
-      catchAsResult(() => detectLines(canvas, invertDark, onProgress, fetchEnv)),
-    RunParseq: (op) =>
-      catchAsResult(() =>
-        runParseqInference({
-          sourceCanvas: canvas,
-          modelKey: op.modelKey,
-          box: op.box,
-          isVertical: op.isVertical,
-          pad: op.pad,
-          invertDark: op.invertDark,
-          normalizeContrast: op.normalizeContrast,
-          onProgress,
-          fetchEnv,
-        }),
-      ),
-    ReportProgress: ({ status, progress }) => {
-      onProgress(status, progress);
-      return Promise.resolve(undefined);
-    },
-    YieldFrame: () =>
-      new Promise((resolve) => {
-        setTimeout(() => resolve(undefined), 0);
-      }),
-    CheckAbort: () => {
-      if (isCancelled()) {
-        const abortErr = new Error("cancelled");
-        abortErr.name = "AbortError";
-        return Promise.reject(abortErr);
-      }
-      if (Date.now() > deadlineAt) {
-        return Promise.reject(
-          new Error("OCR処理がタイムアウトしました。範囲を絞って再度お試しください"),
-        );
-      }
-      return Promise.resolve(undefined);
-    },
-  };
-}
+    ),
+  ReportProgress: ({ status, progress }, { onProgress }: Needs<"onProgress">) => {
+    onProgress(status, progress);
+  },
+  YieldFrame: (_op, { setTimeout }: Needs<"setTimeout">) =>
+    new Promise<undefined>((resolve) => {
+      setTimeout(() => resolve(undefined), 0);
+    }),
+  CheckAbort: (
+    _op,
+    { isCancelled, deadlineAt, Date }: Needs<"isCancelled" | "deadlineAt" | "Date">,
+  ) => {
+    if (isCancelled()) {
+      const abortErr = new Error("cancelled");
+      abortErr.name = "AbortError";
+      return Promise.reject(abortErr);
+    }
+    if (Date.now() > deadlineAt) {
+      return Promise.reject(
+        new Error("OCR処理がタイムアウトしました。範囲を絞って再度お試しください"),
+      );
+    }
+    return undefined;
+  },
+} satisfies AsyncHandler<OcrOp, OcrAnswers, never>;

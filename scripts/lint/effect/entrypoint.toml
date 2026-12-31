@@ -16,13 +16,23 @@ reason = "キー入力時に、入力欄にフォーカスがあるかを判定�
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
-what = ["addEventListener"]
-reason = "キー入力を購読する"
+what = ["addEventListener", "removeEventListener"]
+reason = "キー入力を購読し、handler に渡す環境に copy イベントの購読と解除を入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["chrome"]
 reason = "拡張機能のメッセージを購読する"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["clearTimeout", "requestAnimationFrame", "setTimeout"]
+reason = "handler に渡す環境に、ページのタイマーと描画待ちを入れる"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["crypto"]
+reason = "ID を作る関数（createId）に、乱数の出どころを渡す"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
@@ -36,5 +46,15 @@ reason = "表示領域の大きさを読み、画面に渡す"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
+what = ["matchMedia"]
+reason = "handler に渡す環境に、動きを減らす設定の読み取りを入れる"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
 what = ["mojisnapMounted"]
 reason = "二重起動を防ぐ目印を読み書きする"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["navigator"]
+reason = "handler に渡す環境に、クリップボードへの書き込みを入れる"

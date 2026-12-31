@@ -1,18 +1,15 @@
-import type { JobId, SafeImageDataUrl } from "../../../shared/model";
+import type { JobId } from "../../../shared/model";
+import type { OcrRunRequest } from "./ops";
 
 export type OffscreenMsg =
-  | { readonly kind: "JobStarted"; readonly jobId: JobId; readonly tabId: number }
+  | { readonly kind: "RunRequested"; readonly request: OcrRunRequest }
   | {
       readonly kind: "ProgressEmitted";
       readonly status: string;
       readonly progress: number;
       readonly now: number;
     }
-  | {
-      readonly kind: "ThumbnailReady";
-      readonly jobId: JobId;
-      readonly tabId: number;
-      readonly thumb: SafeImageDataUrl;
-    }
   | { readonly kind: "CancelReceived"; readonly jobId: JobId }
-  | { readonly kind: "JobFinished"; readonly jobId: JobId };
+  | { readonly kind: "JobFinished"; readonly jobId: JobId }
+  | { readonly kind: "WarmRequested" }
+  | { readonly kind: "ClipboardWriteRequested"; readonly requestId: string; readonly text: string };

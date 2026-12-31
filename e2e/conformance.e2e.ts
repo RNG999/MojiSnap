@@ -15,7 +15,7 @@ const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" :
 
 type ObservedPanel = "closed" | "overlay" | "clipboard";
 
-type IocoInput =
+type PageInput =
   | { readonly kind: "msg"; readonly message: "ocr:toggle" | "clipboard:toggle" | "ocr:close" }
   | { readonly kind: "key"; readonly key: "Escape" | "c" | "s" | "v" };
 
@@ -34,7 +34,7 @@ const STORED_HISTORY = [
   },
 ];
 
-const IOCO_TRACE: readonly IocoInput[] = [
+const INPUT_TRACE: readonly PageInput[] = [
   { kind: "msg", message: "ocr:toggle" },
   { kind: "key", key: "v" },
   { kind: "key", key: "c" },
@@ -48,7 +48,7 @@ const IOCO_TRACE: readonly IocoInput[] = [
   { kind: "msg", message: "clipboard:toggle" },
 ];
 
-function stepSpecModel(model: ContentModel, input: IocoInput): ContentModel {
+function stepSpecModel(model: ContentModel, input: PageInput): ContentModel {
   if (input.kind === "msg") {
     const msgMap: Record<typeof input.message, ContentMsg> = {
       "ocr:toggle": { kind: "ToggleOverlay" },
@@ -67,7 +67,7 @@ function startBlankServer(): Promise<{
   return new Promise((resolve) => {
     const server = http.createServer((_req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end("<!doctype html><html lang='ja'><body><p>ioco fixture</p></body></html>");
+      res.end("<!doctype html><html lang='ja'><body><p>conformance fixture</p></body></html>");
     });
     server.listen(0, "127.0.0.1", () => {
       const addr = server.address();
@@ -80,9 +80,9 @@ function startBlankServer(): Promise<{
   });
 }
 
-test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy specification across input traces", async () => {
+test("the page in real Chromium shows what ContentModel predicts, for every input trace", async () => {
   const fixture = await startBlankServer();
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "mojisnap-ioco-"));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "mojisnap-conformance-"));
   const userDataDir = path.join(tmpRoot, "profile");
   const xdgConfig = path.join(tmpRoot, "cfg");
   const xdgCache = path.join(tmpRoot, "cache");
@@ -122,13 +122,12 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
         return shadow?.querySelector('[data-panel="clipboard"]') ? "clipboard" : "closed";
       });
 
-    // Timed ioco (Briones & Brinksma 2004) + MTL (Koymans 1990):
-    // 1. Bounded liveness: Box(input -> Diamond_[0, 500ms](observed == spec.panel.kind)) via expect.poll
-    // 2. Continuous safety: Box !(overlay && clipboard) via MutationObserver during every transition
+    // After every input the page must show the panel the model predicts within 500 ms, and the
+    // overlay and the clipboard must never be shown together (watched by a MutationObserver).
     let specModel = INITIAL_CONTENT_MODEL;
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe(specModel.panel.kind);
 
-    for (const [idx, input] of IOCO_TRACE.entries()) {
+    for (const [idx, input] of INPUT_TRACE.entries()) {
       specModel = stepSpecModel(specModel, input);
       if (input.kind === "msg") {
         await page.evaluate(
@@ -141,7 +140,7 @@ test("ioco conformance: real Chromium Shadow DOM refines ContentModel Mealy spec
       await expect
         .poll(observeBrowserPanel, {
           timeout: 500,
-          message: `tioco/MTL mismatch at step ${idx} (${JSON.stringify(input)})`,
+          message: `page and model disagree at step ${idx} (${JSON.stringify(input)})`,
         })
         .toBe(specModel.panel.kind);
     }

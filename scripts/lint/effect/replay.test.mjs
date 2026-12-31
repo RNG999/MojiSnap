@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { parseModule } from "../shared/ast.mjs";
+import { checkReplayableGen } from "./replay.mjs";
+
+const errorsIn = (code) => checkReplayableGen([parseModule("src/entities/x/model/a.ts", code)]);
+
+describe("effect/replay.mjs", () => {
+  it("accepts a block of const bindings and yield*", () => {
+    expect(
+      errorsIn("const p = Effect.gen(function* () { const a = yield* ask(); return a + 1; });"),
+    ).toEqual([]);
+    expect(errorsIn("let n = 0; n += 1; const m = Maybe.gen(function* () { let k = 1; })")).toEqual(
+      [],
+    );
+  });
+
+  it("forbids rebinding inside the block, whatever it targets", () => {
+    for (const [body, found] of [
+      ["count += 1;", "an assignment"],
+      ["seen.total = 1;", "an assignment"],
+      ["count++;", "an assignment"],
+      ["let a = yield* ask();", "a let declaration"],
+      ["var a = 1;", "a var declaration"],
+      ["if (ok) { for (let i = 0; ; ) { break; } }", "a let declaration"],
+    ]) {
+      const errors = errorsIn(`const p = Effect.gen(function* () { ${body} });`);
+      expect(errors.length, body).toBeGreaterThan(0);
+      expect(errors[0], body).toContain(`${found} inside Effect.gen`);
+    }
+  });
+
+  it("requires the block to be written in place", () => {
+    for (const code of [
+      "const p = Effect.gen(block);",
+      "const p = Effect.gen(() => iterate());",
+      "const p = Effect.gen(function () { return iterate(); });",
+    ]) {
+      expect(errorsIn(code), code).toEqual([expect.stringContaining("inline function*")]);
+    }
+  });
+});

@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   composeWire,
+  Effect as Do,
   flatMap,
   interpretAsync,
   perform,
@@ -84,7 +85,7 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("satisfies Monad-of-Free-Monads laws (subst_send, subst_send_op, subst_bind, subst_comp, LawfulCategory Wire)", async () => {
+  it("subst extends a wire lawfully: identity wire, one operation, bind, composition, and wires compose as a category", async () => {
     await fc.assert(
       fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
         const op: OpA = { kind: "Inc", n };
@@ -92,15 +93,15 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
           flatMap(perform<OpA, AnsA, OpA>({ kind: "Inc", n: x }), (y) => pure(y + 10)),
         );
 
-        // subst_send: subst perform m == m
+        // identity wire: subst perform m == m
         expect(interpretSync(subst(idWireA, prog), handlerA)).toBe(interpretSync(prog, handlerA));
 
-        // subst_send_op: subst h (perform op) == h op
+        // one operation: subst h (perform op) == h op
         expect(interpretSync(subst(wireAB, perform<OpA, AnsA, OpA>(op)), handlerB)).toBe(
           interpretSync(wireAB(op), handlerB),
         );
 
-        // subst_bind: subst h (flatMap m k) == flatMap (subst h m) (x => subst h (k x))
+        // bind: subst h (flatMap m k) == flatMap (subst h m) (x => subst h (k x))
         expect(interpretSync(subst(wireAB, flatMap(prog, stepPlusFive)), handlerB)).toBe(
           interpretSync(
             flatMap(subst(wireAB, prog), (x) => subst(wireAB, stepPlusFive(x))),
@@ -108,12 +109,12 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
           ),
         );
 
-        // subst_comp: subst g (subst h m) == subst (composeWire h g) m
+        // composition: subst g (subst h m) == subst (composeWire h g) m
         expect(interpretSync(subst(wireBC, subst(wireAB, prog)), handlerC)).toBe(
           interpretSync(subst(composeWire(wireAB, wireBC), prog), handlerC),
         );
 
-        // LawfulCategory Wire: id_comp & comp_id
+        // category: the identity wire is a unit of composeWire on both sides
         expect(interpretSync(composeWire(idWireA, wireAB)(op), handlerB)).toBe(
           interpretSync(wireAB(op), handlerB),
         );
@@ -124,7 +125,7 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("satisfies Fusion law (foldM_subst) for both sync and async lawful handlers", async () => {
+  it("fuses: running a wired program equals running the original on the wired handler, sync and async", async () => {
     const composedSyncHandler = {
       Inc: (op: OpA) => interpretSync(composeWire(wireAB, wireBC)(op), handlerC),
     };
@@ -148,6 +149,30 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         expect(lhs).toBe(rhs);
       }),
       { numRuns: 50 },
+    );
+  });
+
+  it("Effect.gen equals the flatMap chain it stands for, and its continuations can be called again", async () => {
+    await fc.assert(
+      fc.property(fc.integer(), fc.integer(), fc.integer(), (start, first, second) => {
+        const chain = flatMap(stepDouble(start), (a) => flatMap(stepSub(a), (b) => pure(a + b)));
+        const block = Do.gen(function* () {
+          const a = yield* stepDouble(start);
+          const b = yield* stepSub(a);
+          return a + b;
+        });
+        expect(interpretSync(block, handlerA)).toBe(interpretSync(chain, handlerA));
+        // the same value, run a second time
+        expect(interpretSync(block, handlerA)).toBe(interpretSync(chain, handlerA));
+        // one continuation, resumed with two different answers
+        if (block.tag === "impure" && chain.tag === "impure") {
+          for (const answer of [first, second, first]) {
+            expect(interpretSync(block.cont(answer), handlerA)).toBe(
+              interpretSync(chain.cont(answer), handlerA),
+            );
+          }
+        }
+      }),
     );
   });
 });

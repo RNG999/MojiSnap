@@ -9,6 +9,10 @@ import {
 import type { ContentCmd } from "./cmd";
 import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
 
+function toastScope(id: string): string {
+  return `toast:${id}`;
+}
+
 function upsertToast(
   model: ContentModel,
   nextItem: ToastItem,
@@ -21,10 +25,17 @@ function upsertToast(
     : [...model.toasts, nextItem];
 
   const cmds: readonly ContentCmd[] = [
-    { kind: "CancelToastTimers", id: nextItem.id },
+    { kind: "CancelSleeps", scope: toastScope(nextItem.id) },
     ...extraCmds,
     ...(durationMs > 0
-      ? [{ kind: "ScheduleToastFade" as const, id: nextItem.id, delayMs: durationMs }]
+      ? [
+          {
+            kind: "DispatchAfter" as const,
+            delayMs: durationMs,
+            scope: toastScope(nextItem.id),
+            msg: { kind: "ToastFadeStarted" as const, id: nextItem.id },
+          },
+        ]
       : []),
   ];
   return withCmds({ ...model, toasts }, cmds);
@@ -129,13 +140,20 @@ export function fadeToast(model: ContentModel, id: string): Transition<ContentMo
       ...model,
       toasts: model.toasts.map((t) => (t.id === id ? { ...t, leaving: true } : t)),
     },
-    [{ kind: "ScheduleToastRemove", id, delayMs: 170 }],
+    [
+      {
+        kind: "DispatchAfter",
+        delayMs: 170,
+        scope: toastScope(id),
+        msg: { kind: "ToastRemoved", id },
+      },
+    ],
   );
 }
 
 export function removeToast(model: ContentModel, id: string): Transition<ContentModel, ContentCmd> {
   return withCmds({ ...model, toasts: model.toasts.filter((t) => t.id !== id) }, [
-    { kind: "CancelToastTimers", id },
+    { kind: "CancelSleeps", scope: toastScope(id) },
   ]);
 }
 
@@ -149,6 +167,6 @@ export function clickOkToast(
       panel: INITIAL_CLIPBOARD_PANEL,
       toasts: model.toasts.filter((t) => t.id !== id),
     },
-    [{ kind: "CancelToastTimers", id }],
+    [{ kind: "CancelSleeps", scope: toastScope(id) }],
   );
 }

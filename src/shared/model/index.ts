@@ -11,18 +11,19 @@ export {
   type JobId,
   type ModelPx,
 } from "./brand";
-export { needing, type Coeffect } from "./coeffect";
+export type { NeedsOf } from "./coeffect";
 export {
   composeWire,
   createWire,
+  Effect,
   flatMap,
   interpretAsync,
   perform,
   pure,
+  relayWire,
   subst,
   type AnswersOf,
   type AsyncHandler,
-  type Effect,
   type Kinded,
   type LawfulAnswers,
   type NonPromise,
@@ -55,5 +56,5 @@ export {
   type SafeImageDataUrl,
 } from "./refinement";
 export { err, ok, type Result } from "./result";
-export { noCmd, withCmds, type CmdInterpreter, type Transition } from "./tea";
+export { noCmd, withCmds, type CmdRunner, type Transition } from "./tea";
 export type { ToastItem } from "./toast";

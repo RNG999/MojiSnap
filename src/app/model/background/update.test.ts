@@ -39,7 +39,7 @@ function captureReq(
   };
 }
 
-describe("Background Mealy updateBackground transitions", () => {
+describe("updateBackground transitions", () => {
   it("queues first job as preparing and second concurrent job as waiting, ignoring cancelled jobs", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
@@ -52,10 +52,9 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(m1.jobs[j1]?.status).toBe("OCRを準備中...");
     expect(c1).toEqual([
       {
-        kind: "SyncRunningJobs",
+        kind: "SaveRunningJobs",
         jobs: [{ id: j1, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: nothing() }],
       },
-      { kind: "ClearOverlayTab", tabId: 10 },
       {
         kind: "RunCaptureFlow",
         jobId: j1,
@@ -91,7 +90,7 @@ describe("Background Mealy updateBackground transitions", () => {
     const [m3, c3] = updateBackground(mCanceled, captureReq(j3, just(30), "h"));
     expect(m3.jobs[j3]?.status).toBe("OCRを準備中...");
     expect(c3[0]).toEqual({
-      kind: "SyncRunningJobs",
+      kind: "SaveRunningJobs",
       jobs: [{ id: j3, status: "OCRを準備中...", progress: ZERO_RATIO, thumb: nothing() }],
     });
   });
@@ -123,7 +122,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(m1ThumbEmpty.jobs[j1]?.thumb).toEqual(nothing());
     expect(c1ThumbEmpty).toEqual([
       {
-        kind: "SyncRunningJobs",
+        kind: "SaveRunningJobs",
         jobs: [{ id: j1, status: "前処理中", progress: clampRatio(0.2), thumb: nothing() }],
       },
     ]);
@@ -141,11 +140,14 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(m2.jobs[j1]?.progress).toBe(clampRatio(0.6));
     expect(m2.jobs[j1]?.thumb).toEqual(just(validThumb));
     expect(c2).toContainEqual({
-      kind: "ForwardProgressToTab",
+      kind: "NotifyTab",
       tabId: 10,
-      jobId: j1,
-      status: "OCR認識中...",
-      progress: clampRatio(0.6),
+      message: {
+        kind: "ocr:progress",
+        jobId: j1,
+        status: "OCR認識中...",
+        progress: clampRatio(0.6),
+      },
     });
 
     const [m3, c3] = updateBackground(m2, {
@@ -157,7 +159,7 @@ describe("Background Mealy updateBackground transitions", () => {
       thumb: nothing(),
     });
     expect(m3.jobs[j1]?.thumb).toEqual(just(validThumb));
-    expect(c3.some((c) => c.kind === "ForwardProgressToTab")).toBe(false);
+    expect(c3.some((c) => c.kind === "NotifyTab")).toBe(false);
 
     // Cancelled job ignores subsequent progress
     const [mCanceled] = updateBackground(m3, {
@@ -195,13 +197,13 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(mById.jobs[j3]?.cancelled).toBe(false);
     expect(cById).toEqual([
       {
-        kind: "SyncRunningJobs",
+        kind: "SaveRunningJobs",
         jobs: [
           { id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
           { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
         ],
       },
-      { kind: "ForwardCancelToOffscreen", jobId: j1 },
+      { kind: "CancelOcrOffscreen", jobId: j1 },
     ]);
 
     // Re-cancelling an already-cancelled job is a no-op
@@ -222,7 +224,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(mOk.jobs[j1]).toBeUndefined();
     expect(mOk.jobs[j2]?.id).toBe(j2);
     expect(cOk[0]).toEqual({
-      kind: "SyncRunningJobs",
+      kind: "SaveRunningJobs",
       jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() }],
     });
     expect(cOk).toContainEqual({
@@ -283,7 +285,7 @@ describe("Background Mealy updateBackground transitions", () => {
     expect(mFail.jobs[j1]).toBeUndefined();
     expect(mFail.jobs[j2]?.id).toBe(j2);
     expect(cFail[0]).toEqual({
-      kind: "SyncRunningJobs",
+      kind: "SaveRunningJobs",
       jobs: [{ id: j2, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() }],
     });
     expect(cFail).toContainEqual({
@@ -292,5 +294,28 @@ describe("Background Mealy updateBackground transitions", () => {
       response: { kind: "error", error: "network error" },
       clip: nothing(),
     });
+  });
+
+  it("remembers the tab whose overlay is open, and forgets it when that tab starts a capture", () => {
+    const tab = just({ id: 10, url: just("https://example.com") });
+    const [asked, toggle] = updateBackground(INITIAL_BACKGROUND_MODEL, {
+      kind: "OcrToggleRequested",
+      tab,
+    });
+    expect(asked).toEqual(INITIAL_BACKGROUND_MODEL);
+    expect(toggle).toEqual([{ kind: "ToggleOcrOverlay", tab, previous: nothing() }]);
+
+    const [open] = updateBackground(asked, { kind: "OverlayToggled", tabId: 10, open: true });
+    expect(open.overlayTabId).toEqual(just(10));
+    const [, again] = updateBackground(open, { kind: "OcrToggleRequested", tab });
+    expect(again).toEqual([{ kind: "ToggleOcrOverlay", tab, previous: just(10) }]);
+
+    const [elsewhere] = updateBackground(open, captureReq(asJobId("job-a"), just(11)));
+    expect(elsewhere.overlayTabId).toEqual(just(10));
+    const [captured] = updateBackground(open, captureReq(asJobId("job-b"), just(10)));
+    expect(captured.overlayTabId).toEqual(nothing());
+
+    const [closed] = updateBackground(open, { kind: "OverlayToggled", tabId: 10, open: false });
+    expect(closed.overlayTabId).toEqual(nothing());
   });
 });

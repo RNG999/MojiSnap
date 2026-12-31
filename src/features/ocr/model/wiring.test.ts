@@ -12,7 +12,7 @@ import { buildOcrPipelineProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
 
 describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
-  it("satisfies foldM_subst fusion law for production pipelineWire", async () => {
+  it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
     const ocrHandler: AsyncHandler<OcrOp, OcrAnswers> = {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
