@@ -1,23 +1,46 @@
-import { walkAst } from "../shared/ast.mjs";
+import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { coLocatedTests, expectation, propertyAssertion } from "../shared/tests.mjs";
 
-const WIRE_BUILDERS = new Set(["createWire", "composeWire"]);
+const WIRE_TYPE = "Wire";
 
-function definesWire(program) {
+function isWireType(typeNode) {
+  return (
+    typeNode?.type === "TSTypeReference" &&
+    typeNode.typeName?.type === "Identifier" &&
+    typeNode.typeName.name === WIRE_TYPE
+  );
+}
+
+function wireBuilders(parsedFiles) {
+  const names = new Set();
+  for (const { program } of parsedFiles) {
+    walkAst(program, (node) => {
+      if (node.type === "FunctionDeclaration" && isWireType(node.returnType?.typeAnnotation)) {
+        names.add(node.id?.name);
+      }
+      if (
+        node.type === "VariableDeclarator" &&
+        FUNCTION_NODES.has(node.init?.type) &&
+        isWireType(node.init.returnType?.typeAnnotation)
+      ) {
+        names.add(node.id?.name);
+      }
+    });
+  }
+  return names;
+}
+
+function definesWire(program, builders) {
   let found = false;
   walkAst(program, (node) => {
     if (
       node.type === "CallExpression" &&
       node.callee?.type === "Identifier" &&
-      WIRE_BUILDERS.has(node.callee.name)
+      builders.has(node.callee.name)
     ) {
       found = true;
     }
-    if (
-      node.type === "TSTypeReference" &&
-      node.typeName?.type === "Identifier" &&
-      node.typeName.name === "Wire"
-    ) {
+    if (isWireType(node)) {
       found = true;
     }
   });
@@ -26,8 +49,9 @@ function definesWire(program) {
 
 export function checkWireTestObligation(parsedFiles, parsedTestFiles) {
   const errors = [];
+  const builders = wireBuilders(parsedFiles);
   for (const { rel, program } of parsedFiles) {
-    if (!definesWire(program)) {
+    if (!definesWire(program, builders)) {
       continue;
     }
     if (

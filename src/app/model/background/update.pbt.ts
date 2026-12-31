@@ -67,7 +67,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
       windowId: arbMaybeTabId,
       rect: arbRect,
       scale: fc.constantFrom(
-        { kind: "dpr" as const, dpr: 1 },
+        { kind: "viewport" as const, size: { width: 800, height: 600 } },
         { kind: "viewport" as const, size: { width: 390, height: 844 } },
       ),
       dir: arbDir,

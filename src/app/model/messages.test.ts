@@ -16,7 +16,7 @@ const CAPTURE = {
   kind: "ocr:capture",
   jobId: "j1",
   rect: RECT,
-  scale: { kind: "dpr", dpr: 2 },
+  scale: { kind: "viewport", size: { width: 800, height: 600 } },
   dir: "auto",
 };
 
@@ -67,7 +67,8 @@ describe("runtime message parsing", () => {
       { kind: "ocr:cancel", jobId: 1 },
       { ...CAPTURE, rect: { ...RECT, width: "30" } },
       { ...CAPTURE, scale: { kind: "zoom" } },
-      { ...CAPTURE, scale: { kind: "dpr", dpr: Number.NaN } },
+      { ...CAPTURE, scale: { kind: "dpr", dpr: 2 } },
+      { ...CAPTURE, scale: { kind: "viewport", size: { width: Number.NaN, height: 600 } } },
       { ...CAPTURE, dir: "diagonal" },
     ]) {
       expect(parseContentToBgMsg(raw), JSON.stringify(raw)).toEqual(nothing());

@@ -16,9 +16,10 @@ export interface Size {
   readonly height: number;
 }
 
-export type CaptureScale =
-  | { readonly kind: "viewport"; readonly size: Size }
-  | { readonly kind: "dpr"; readonly dpr: number };
+export interface CaptureScale {
+  readonly kind: "viewport";
+  readonly size: Size;
+}
 
 export interface DeviceRect {
   readonly x: DevicePx;
@@ -51,7 +52,6 @@ function isSize(raw: unknown): raw is Size {
 export function isCaptureScale(raw: unknown): raw is CaptureScale {
   const parsed = parseKind<CaptureScale>(raw, {
     viewport: { size: isSize },
-    dpr: { dpr: isFiniteNumber },
   });
   return parsed.kind === "just";
 }
@@ -71,10 +71,6 @@ export function scaleCssRectToDevice(
       sx: isFiniteNumber(size.width) && size.width > 0 ? bounds.width / size.width : 1,
       sy: isFiniteNumber(size.height) && size.height > 0 ? bounds.height / size.height : 1,
     }),
-    dpr: ({ dpr }) => {
-      const s = isFiniteNumber(dpr) && dpr > 0 ? dpr : 1;
-      return { sx: s, sy: s };
-    },
   });
   const x = Math.max(0, Math.round(rect.x * sx));
   const y = Math.max(0, Math.round(rect.y * sy));

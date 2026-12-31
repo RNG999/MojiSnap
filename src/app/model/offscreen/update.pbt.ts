@@ -21,7 +21,7 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
   .map((p): OcrRunRequest => ({
     ...p,
     dataUrl: "data:image/png;base64,AA==",
-    scale: { kind: "dpr", dpr: 1 },
+    scale: { kind: "viewport", size: { width: 800, height: 600 } },
     dir: "auto",
   }));
 
