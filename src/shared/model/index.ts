@@ -22,7 +22,7 @@ export {
   perform,
   pure,
   performedWith,
-  subst,
+  substFree,
   type OpOf,
   type PerformedAs,
   type OutcomeOf,

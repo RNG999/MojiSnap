@@ -8,7 +8,7 @@ import {
   bind,
   perform,
   pure,
-  subst,
+  substFree,
   type Effect,
   type OpCall,
   type OpOf,
@@ -102,7 +102,7 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("subst extends a wire lawfully: identity wire, one operation, bind, composition, and wires compose as a category", async () => {
+  it("substFree extends a wire lawfully: identity wire, one operation, bind, composition, and wires compose as a category", async () => {
     await fc.assert(
       fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
         const op: OpA = { kind: "Inc", n };
@@ -110,25 +110,27 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
           bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y + 10)),
         );
 
-        // identity wire: subst perform m == m
-        expect(interpretSync(subst(idWireA, prog), handlerA)).toBe(interpretSync(prog, handlerA));
+        // identity wire: substFree perform m == m
+        expect(interpretSync(substFree(idWireA, prog), handlerA)).toBe(
+          interpretSync(prog, handlerA),
+        );
 
-        // one operation: subst h (perform op) == h op
-        expect(interpretSync(subst(wireAB, perform<SigA, "Inc">(op)), handlerB)).toBe(
+        // one operation: substFree h (perform op) == h op
+        expect(interpretSync(substFree(wireAB, perform<SigA, "Inc">(op)), handlerB)).toBe(
           interpretSync(wireAB(op), handlerB),
         );
 
-        // bind: subst h (bind m k) == bind (subst h m) (x => subst h (k x))
-        expect(interpretSync(subst(wireAB, bind(prog, stepPlusFive)), handlerB)).toBe(
+        // bind: substFree h (bind m k) == bind (substFree h m) (x => substFree h (k x))
+        expect(interpretSync(substFree(wireAB, bind(prog, stepPlusFive)), handlerB)).toBe(
           interpretSync(
-            bind(subst(wireAB, prog), (x) => subst(wireAB, stepPlusFive(x))),
+            bind(substFree(wireAB, prog), (x) => substFree(wireAB, stepPlusFive(x))),
             handlerB,
           ),
         );
 
-        // composition: subst g (subst h m) == subst (composeWire h g) m
-        expect(interpretSync(subst(wireBC, subst(wireAB, prog)), handlerC)).toBe(
-          interpretSync(subst(composeWire(wireAB, wireBC), prog), handlerC),
+        // composition: substFree g (substFree h m) == substFree (composeWire h g) m
+        expect(interpretSync(substFree(wireBC, substFree(wireAB, prog)), handlerC)).toBe(
+          interpretSync(substFree(composeWire(wireAB, wireBC), prog), handlerC),
         );
 
         // category: the identity wire is a unit of composeWire on both sides
@@ -155,9 +157,9 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         const prog = bind(perform<SigA, "Inc">({ kind: "Inc", n }), (x) =>
           bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y * 3)),
         );
-        const wired = subst(composeWire(wireAB, wireBC), prog);
+        const wired = substFree(composeWire(wireAB, wireBC), prog);
 
-        // Sync fusion: interpret(subst(w, m), alg) == interpret(m, op => interpret(w(op), alg))
+        // Sync fusion: interpret(substFree(w, m), alg) == interpret(m, op => interpret(w(op), alg))
         expect(interpretSync(wired, handlerC)).toBe(interpretSync(prog, composedSyncHandler));
 
         // Async fusion (valid because AnsA / AnsB / AnsC satisfy NonPromise)

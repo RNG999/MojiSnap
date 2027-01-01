@@ -16,7 +16,7 @@ describe("effect/discard.mjs", () => {
   });
 
   it("reports every combinator it matches on when its result is dropped", () => {
-    for (const name of ["pure", "perform", "bind", "map", "subst"]) {
+    for (const name of ["pure", "perform", "bind", "map", "substFree"]) {
       const code = `${name}(x);`;
       const errors = checkNoDiscardedEffects([parseModule(MODEL, code)]);
       expect(

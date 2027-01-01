@@ -4,7 +4,7 @@ const FREER_CONSTRUCTORS = new Set([
   "pure",
   "perform",
   "bind",
-  "subst",
+  "substFree",
   "composeWire",
   "createWire",
 ]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
-import { clampRatio, ok, subst, type AsyncHandler, nothing } from "../../../shared/model";
+import { clampRatio, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
 import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
@@ -39,7 +39,7 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpret(subst(pipelineWire, abstractProg), ocrHandler, undefined);
+    const lhs = await interpret(substFree(pipelineWire, abstractProg), ocrHandler, undefined);
     const rhs = await interpret(
       abstractProg,
       {

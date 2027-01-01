@@ -156,7 +156,8 @@ export function bind<S extends SignatureOf<S>, A, B>(
 /**
  * Each operation of E as a program over F. Taking free monads is itself a monad (Libkind &
  * Spivak, EPTCS 429, 2025, Theorem 2.11: free is left adjoint to forgetful); a Wire is a Kleisli
- * arrow of it, `subst` its extension and `composeWire` its composition. The names are ours.
+ * arrow of it, `substFree` its extension (PureScript `substFree :: (f ~> Free g) -> Free f ~> Free g`)
+ * and `composeWire` its composition; `Wire` and `composeWire` are our names.
  */
 export type Wire<E extends SignatureOf<E>, F extends SignatureOf<F>> = <K extends KindOf<E>>(
   op: OpOf<E, K>,
@@ -173,7 +174,7 @@ export function createWire<E extends SignatureOf<E>, F extends SignatureOf<F>>(
   return (op) => handlers[op.kind](op);
 }
 
-export function subst<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(
+export function substFree<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(
   wire: Wire<E, F>,
   program: Effect<E, A>,
 ): Effect<F, A> {
@@ -185,7 +186,7 @@ export function composeWire<
   F extends SignatureOf<F>,
   G extends SignatureOf<G>,
 >(w1: Wire<E, F>, w2: Wire<F, G>): Wire<E, G> {
-  return (op) => subst(w2, w1(op));
+  return (op) => substFree(w2, w1(op));
 }
 
 /** The operations of kinds `K` as ones that give `Out`: as commands, say, which end with a message. */

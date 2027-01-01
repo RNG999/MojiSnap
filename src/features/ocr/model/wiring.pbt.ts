@@ -5,7 +5,7 @@ import {
   clampRatio,
   err,
   ok,
-  subst,
+  substFree,
   type AsyncHandler,
   type Result,
   nothing,
@@ -190,7 +190,7 @@ describe("pipelineWire fusion law & EffSpec contract PBT", () => {
         const left = createTracedOcrHandler(scenario);
         const right = createTracedOcrHandler(scenario);
 
-        const lhs = await interpret(subst(pipelineWire, prog), left.handler, undefined);
+        const lhs = await interpret(substFree(pipelineWire, prog), left.handler, undefined);
         const rhs = await interpret(prog, composePipelineHandler(right.handler), undefined);
 
         expect(lhs).toEqual(rhs);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
-import { checkReplayableGen } from "./replay.mjs";
+import { checkNoRecursionInGen, checkReplayableGen } from "./replay.mjs";
 
 const errorsIn = (code) => checkReplayableGen([parseModule("src/entities/x/model/a.ts", code)]);
 
@@ -37,5 +37,27 @@ describe("effect/replay.mjs", () => {
     ]) {
       expect(errorsIn(code), code).toEqual([expect.stringContaining("inline function*")]);
     }
+  });
+
+  it("forbids a function that yields to itself inside Effect.gen, declared or bound to a const", () => {
+    const declared = parseModule(
+      "src/features/x/model/a.ts",
+      "function loop(n) { return Effect.gen(function* () { const x = yield* step(n); return yield* loop(n - 1); }); }",
+    );
+    const bound = parseModule(
+      "src/features/x/model/b.ts",
+      "const loop = (n) => Effect.gen(function* () { return yield* loop(n - 1); });",
+    );
+    const viaBind = parseModule(
+      "src/features/x/model/c.ts",
+      "function loop(n) { return bind(step(n), () => loop(n - 1)); }",
+    );
+    const other = parseModule(
+      "src/features/x/model/d.ts",
+      "function run(n) { return Effect.gen(function* () { yield loop(n); return yield* step(loop(n)); }); }",
+    );
+    expect(checkNoRecursionInGen([declared]).length).toBe(1);
+    expect(checkNoRecursionInGen([bound]).length).toBe(1);
+    expect(checkNoRecursionInGen([viaBind, other])).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ reason = "操作の呼び出しを開いて handler に渡し、結果を継続�
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
 what = [".unpack"]
-reason = "操作の呼び出しを開いて継続をつなぎ替える関数（bind / subst）の定義元"
+reason = "操作の呼び出しを開いて継続をつなぎ替える関数（bind / substFree）の定義元"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]

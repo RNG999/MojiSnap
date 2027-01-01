@@ -7,11 +7,11 @@ const api = (code) => checkWiringBoundary([parseModule("src/app/api/x.ts", code)
 describe("effect/wiring.mjs", () => {
   it("catches Freer tree construction and raw wiring in api/entrypoints, allows in model/", () => {
     const badApi = parseModule("src/entities/x/api/h.ts", 'const p = perform({ kind: "Ping" });');
-    const badSubst = parseModule("src/entities/x/api/w.ts", "const p = subst(w, m);");
+    const badSubst = parseModule("src/entities/x/api/w.ts", "const p = substFree(w, m);");
     const badCompose = parseModule("src/app/entrypoints/x/i.ts", "const w = composeWire(a, b);");
     const goodModel = parseModule(
       "src/entities/x/model/p.ts",
-      'const p = subst(w, perform({ kind: "Ping" }));',
+      'const p = substFree(w, perform({ kind: "Ping" }));',
     );
 
     expect(checkWiringBoundary([badApi]).length).toBeGreaterThan(0);
@@ -21,7 +21,11 @@ describe("effect/wiring.mjs", () => {
   });
 
   it("catches a combinator passed or aliased without a call, and ignores property names", () => {
-    for (const code of ["const p = pure;", "items.map(perform);", "const t = { build: subst };"]) {
+    for (const code of [
+      "const p = pure;",
+      "items.map(perform);",
+      "const t = { build: substFree };",
+    ]) {
       expect(api(code), code).toHaveLength(1);
     }
     for (const code of [

@@ -5,7 +5,7 @@ import { checkSumStateModeling } from "./algebra/sumstate.mjs";
 import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
-import { checkReplayableGen } from "./effect/replay.mjs";
+import { checkNoRecursionInGen, checkReplayableGen } from "./effect/replay.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
@@ -96,6 +96,7 @@ const errors = [
   ...checkInferredOperations(parsedFiles),
   ...checkRightAssocFlatMap(parsedFiles),
   ...checkReplayableGen(parsedFiles),
+  ...checkNoRecursionInGen(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),
   ...checkContentEntrypointBoundary(parsedFiles),
   ...checkEntrypointImports(parsedFiles),

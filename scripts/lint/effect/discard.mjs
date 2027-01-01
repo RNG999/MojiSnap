@@ -1,6 +1,6 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 
-const EFFECT_BUILDERS = new Set(["pure", "perform", "bind", "map", "subst"]);
+const EFFECT_BUILDERS = new Set(["pure", "perform", "bind", "map", "substFree"]);
 const PERFORM_WRAPPER_RE = /^[a-z]+Perform$/u;
 const EFFECT_TYPE = "Effect";
 
