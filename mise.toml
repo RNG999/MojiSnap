@@ -20,11 +20,7 @@ run = "pnpm run check"
 [tasks.proofs]
 description = "Check the Lean proofs that the structure lint rests on"
 dir = "scripts/lint/proofs"
-run = [
-  "lake build",
-  "lake exe conformance | jq -c . > .lake/conformance.json",
-  "jq -c . conformance.json | diff - .lake/conformance.json",
-]
+run = "lake build"
 
 [tasks."gha:lint"]
 description = "Run actionlint and zizmor (pedantic) on GitHub Actions workflows"

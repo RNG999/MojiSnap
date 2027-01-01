@@ -2,7 +2,7 @@ import Authority.CopiedAnswers
 import Authority.Interpreter
 
 /-! Runs of the model, printed so that the real interpreter can be run on the same terms
-and compared (conformance.json). -/
+and compared. -/
 
 namespace Authority
 

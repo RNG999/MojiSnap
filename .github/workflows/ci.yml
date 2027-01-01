@@ -111,12 +111,6 @@ jobs:
           build: "true"
           use-github-cache: "false"
 
-      - name: Check that the saved runs of the model are the ones it gives now
-        working-directory: scripts/lint/proofs
-        run: |
-          lake exe conformance | jq -c . > .lake/conformance.json
-          jq -c . conformance.json | diff - .lake/conformance.json
-
   test:
     name: Unit & Property Tests
     runs-on: ubuntu-latest
@@ -140,6 +134,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Install Lean, which the tests run the model with
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: scripts/lint/proofs
+          auto-config: "false"
+          build: "true"
+          use-github-cache: "false"
 
       - name: Run unit and PBT suite
         run: pnpm run test
@@ -249,6 +251,14 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Install Lean, which the tests run the model with
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: scripts/lint/proofs
+          auto-config: "false"
+          build: "true"
+          use-github-cache: "false"
 
       - name: Run incremental Stryker on changed files
         env:
