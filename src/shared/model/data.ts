@@ -4,14 +4,14 @@ import { just, Maybe, maybe, nothing } from "./maybe";
 function copy(value: unknown): Maybe<unknown> {
   if (isArray(value)) {
     const items = Array.from({ length: value.length }, (_hole, index) => value[index]);
-    return Maybe.traverse(items, copy);
+    return Maybe.traverse(copy, items);
   }
   if (isPlainRecord(value)) {
     const keys = Object.keys(value);
     return maybe(
       nothing(),
       (copies) => just(Object.fromEntries(keys.map((key, index) => [key, copies[index]]))),
-      Maybe.traverse(keys, (key) => copy(value[key])),
+      Maybe.traverse((key) => copy(value[key]), keys),
     );
   }
   return isPrimitive(value) ? just(value) : nothing();

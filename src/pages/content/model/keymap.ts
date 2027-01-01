@@ -115,7 +115,7 @@ export function keydownToMsg(
   hasModifier: boolean,
   isEditing = false,
 ): Maybe<ContentMsg> {
-  const asked = matchKind<ContentModel["panel"], Maybe<ContentMsg>>(model.panel, {
+  return matchKind<ContentModel["panel"], Maybe<ContentMsg>>(model.panel, {
     overlay: (panel) => overlayKeyToMsg(key, hasModifier, panel, model.dir),
     clipboard: (panel) =>
       clipboardKeyToMsg(
@@ -130,5 +130,4 @@ export function keydownToMsg(
         ? just({ kind: "Key", msg: { kind: "CancelLatestActiveJob" } })
         : nothing(),
   });
-  return asked;
 }

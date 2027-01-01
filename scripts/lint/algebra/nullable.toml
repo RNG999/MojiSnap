@@ -13,4 +13,4 @@ reason = "ONNX Runtime が返すオブジェクトの形（版によって持た
 [[exceptions]]
 files = ["src/shared/model/maybe.ts"]
 what = ["| undefined"]
-reason = "undefined を Maybe に変換する関数（fromUndefined）の引数"
+reason = "undefined を Maybe に変換する関数（toMaybe）の引数"

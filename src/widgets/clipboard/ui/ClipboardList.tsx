@@ -74,10 +74,10 @@ export function ClipboardList({
             item={item}
             now={now}
             order={orderMap.get(item.id) ?? 0}
-            isFocused={Maybe.contains(focusedId, item.id)}
-            isPreviewing={Maybe.contains(previewItemId, item.id)}
+            isFocused={Maybe.elem(item.id, focusedId)}
+            isPreviewing={Maybe.elem(item.id, previewItemId)}
             isRemoving={removingSet.has(item.id)}
-            isCopied={Maybe.contains(copiedId, item.id)}
+            isCopied={Maybe.elem(item.id, copiedId)}
           />
         ))}
         {runningJobs.map((job) => (

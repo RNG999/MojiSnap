@@ -1,4 +1,4 @@
-import { fromUndefined, just, nothing, type Maybe } from "../../../shared/model";
+import { toMaybe, just, nothing, type Maybe } from "../../../shared/model";
 import type { TabTarget } from "../../model/background/signature";
 
 export interface TabQuery {
@@ -15,7 +15,7 @@ export interface TabQuery {
 export async function readActiveTab({ chrome }: TabQuery): Promise<Maybe<TabTarget>> {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    return tab?.id ? just({ id: tab.id, url: fromUndefined(tab.url) }) : nothing();
+    return tab?.id ? just({ id: tab.id, url: toMaybe(tab.url) }) : nothing();
   } catch {
     return nothing();
   }

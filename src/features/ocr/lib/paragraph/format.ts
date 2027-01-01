@@ -1,5 +1,5 @@
 import { median } from "../../../../shared/lib/math";
-import { fromUndefined, maybe, type Maybe } from "../../../../shared/model";
+import { toMaybe, maybe, type Maybe } from "../../../../shared/model";
 import type { RecognizedLine } from "../../model/types";
 import { sanitizeOcrText } from "../sanitize/text";
 
@@ -174,7 +174,7 @@ export function formatRecognizedLines(rawLines: readonly RecognizedLine[]): stri
       if (!prev) {
         return acc;
       }
-      if (shouldKeepLineBreak(prev, curr, fromUndefined(metricsByBlock.get(curr.blockId)))) {
+      if (shouldKeepLineBreak(prev, curr, toMaybe(metricsByBlock.get(curr.blockId)))) {
         return [...acc, curr.text];
       }
       const head = acc.slice(0, -1);

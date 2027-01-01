@@ -7,7 +7,7 @@ import {
 } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
 import {
-  fromUndefined,
+  toMaybe,
   just,
   Maybe,
   maybe,
@@ -75,7 +75,7 @@ function deriveClipboardView(
   const orderMap = new Map<ClipId, number>(activeSelectedIds.map((id, index) => [id, index + 1]));
   const previewItem: Maybe<ClipItem> = maybe(
     nothing(),
-    (id) => fromUndefined(orderedItems.find((it) => it.id === id)),
+    (id) => toMaybe(orderedItems.find((it) => it.id === id)),
     previewId,
   );
   const listView = deriveListView(orderedItems.length, visibleItems, runningJobs, hasSearchTokens);
@@ -143,7 +143,7 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
             dispatch={dispatch}
             item={item}
             searchQuery={searchQuery}
-            isCopied={Maybe.contains(copiedId, item.id)}
+            isCopied={Maybe.elem(item.id, copiedId)}
           />
         ),
         previewItem,
