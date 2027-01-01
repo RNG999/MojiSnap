@@ -12,7 +12,7 @@ export {
   type StorageAreas,
 } from "./chrome/storage";
 export { subscribeStorageChanges } from "./chrome/subscription";
-export { copyText, type ClipboardPage } from "./clipboard/copy";
+export { copyOnPage, type ClipboardPage } from "./clipboard/copy";
 export { createId, type IdSource } from "./id/create";
 export { interpret } from "./interpret";
 export { settle } from "./promise/settle";

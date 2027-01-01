@@ -147,9 +147,7 @@ describe("content clipboard transitions", () => {
     expect(m3.panel.kind === "clipboard" && m3.panel.removingIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.selectedIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.previewId).toEqual(nothing());
-    expect(commitCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { kind: "clips:delete", id: c1 } },
-    ]);
+    expect(commitCmds).toEqual([{ kind: "clips:delete", id: c1 }]);
 
     // Preserves unrelated previewId on commitDeleteClip
     const [mOtherPrev] = toggleClipboardPreview(openClipboardModel, c2);
@@ -161,9 +159,7 @@ describe("content clipboard transitions", () => {
     const [mClosedDel, closedCmds] = commitDeleteClip(closedWithClips, c1);
     expect(mClosedDel.clips.map((c) => c.id)).toEqual([c2, c3]);
     expect(mClosedDel.panel.kind).toBe("closed");
-    expect(closedCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { kind: "clips:delete", id: c1 } },
-    ]);
+    expect(closedCmds).toEqual([{ kind: "clips:delete", id: c1 }]);
   });
 
   it("updates and clears clipboard searchQuery while preserving selection", () => {

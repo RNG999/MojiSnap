@@ -66,16 +66,13 @@ describe("updateOffscreen transitions", () => {
     });
     expect(c2).toEqual([
       {
-        kind: "SendProgressToBackground",
-        message: {
-          target: "background",
-          kind: "ocr:progress",
-          jobId: j1,
-          tabId: 7,
-          status: "OCR処理中...",
-          progress: clampRatio(0.2),
-          thumb: nothing(),
-        },
+        target: "background",
+        kind: "ocr:progress",
+        jobId: j1,
+        tabId: 7,
+        status: "OCR処理中...",
+        progress: clampRatio(0.2),
+        thumb: nothing(),
       },
     ]);
 

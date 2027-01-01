@@ -49,7 +49,7 @@ describe("TEA updateContent", () => {
     });
     expect(opened.panel.kind).toBe("overlay");
     expect(openCmds).toEqual([
-      { kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } },
+      { kind: "ocr:warm" },
       { kind: "Reply", callNo: "request:r1", response: { ok: true, open: true } },
     ]);
 
@@ -67,7 +67,7 @@ describe("TEA updateContent", () => {
       msg: { kind: "OpenOverlay" },
     });
     expect(explicitOpen.panel.kind).toBe("overlay");
-    expect(explicitCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
+    expect(explicitCmds).toEqual([{ kind: "ocr:warm" }]);
 
     const [closedOverlay] = updateContent(explicitOpen, {
       kind: "Background",
@@ -140,7 +140,7 @@ describe("TEA updateContent", () => {
     });
     expect(cleared.clips).toEqual([]);
     expect(cleared.panel.kind === "clipboard" && cleared.panel.selectedIds).toEqual([]);
-    expect(clearCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "clips:clear" } }]);
+    expect(clearCmds).toEqual([{ kind: "clips:clear" }]);
 
     const [clearedClosed] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
@@ -280,12 +280,12 @@ describe("TEA updateContent", () => {
       kind: "Clipboard",
       msg: { kind: "CancelJob", jobId: j1 },
     });
-    expect(cancelCmds.some((c) => c.kind === "SendRuntimeMessage")).toBe(true);
+    expect(cancelCmds.some((c) => c.kind === "ocr:cancel")).toBe(true);
     const [, cancelLatestCmds] = updateContent(s2, {
       kind: "Key",
       msg: { kind: "CancelLatestActiveJob" },
     });
-    expect(cancelLatestCmds.some((c) => c.kind === "SendRuntimeMessage")).toBe(true);
+    expect(cancelLatestCmds.some((c) => c.kind === "ocr:cancel")).toBe(true);
   });
 
   it("keeps the viewport it is told, and the same model when nothing changed", () => {

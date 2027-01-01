@@ -5,6 +5,7 @@ import {
   just,
   nothing,
   createWire,
+  maybe,
   performedWith,
   type Maybe,
 } from "../../../shared/model";
@@ -36,30 +37,23 @@ function captureFlow({
     if (!shot.ok) {
       return failed(shot.error);
     }
-    yield* backgroundPerform({
-      kind: "NotifyTab",
-      tabId,
-      message: { kind: "ocr:captured", jobId },
-    });
+    yield* backgroundPerform({ kind: "ocr:captured", tabId, jobId });
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     if (!offscreen.ok) {
       return failed(offscreen.error);
     }
     const ran = yield* backgroundPerform({
-      kind: "RunOcrOffscreen",
-      request: {
-        target: "offscreen",
-        kind: "ocr:run",
-        jobId,
-        dataUrl: shot.value,
-        rect,
-        scale,
-        dir,
-        tabId,
-      },
+      kind: "ocr:run",
+      target: "offscreen",
+      jobId,
+      dataUrl: shot.value,
+      rect,
+      scale,
+      dir,
+      tabId,
     });
     if (!ran.ok) {
-      return failed(ran.error);
+      return failed(ran.error.message);
     }
     return just({
       kind: "CaptureCompleted",
@@ -114,13 +108,10 @@ function toggleOcrOverlay({
     }
     const tabId = target.value;
     if (previous.kind === "just" && previous.value !== tabId) {
-      yield* backgroundPerform({
-        kind: "NotifyTab",
-        tabId: previous.value,
-        message: { kind: "ocr:close" },
-      });
+      yield* backgroundPerform({ kind: "ocr:close", tabId: previous.value });
     }
-    const open = yield* backgroundPerform({ kind: "ToggleOverlay", tabId });
+    const toggled = yield* backgroundPerform({ kind: "ocr:toggle", tabId });
+    const open = toggled.ok && maybe(false, (response) => response.open, toggled.value);
     return just({ kind: "OverlayToggled", tabId, open });
   });
 }
@@ -131,11 +122,7 @@ function toggleClipboardPanel({
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
     if (target.kind === "just") {
-      yield* backgroundPerform({
-        kind: "NotifyTab",
-        tabId: target.value,
-        message: { kind: "clipboard:toggle" },
-      });
+      yield* backgroundPerform({ kind: "clipboard:toggle", tabId: target.value });
     }
     return nothing();
   });
@@ -145,7 +132,7 @@ function warmOcr(): CmdProgram {
   return Effect.gen(function* () {
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     if (offscreen.ok) {
-      yield* backgroundPerform({ kind: "WarmOcrOffscreen" });
+      yield* backgroundPerform({ kind: "ocr:warm", target: "offscreen" });
     }
     return nothing();
   });
@@ -157,9 +144,10 @@ function writeClipboard({
 }: Extract<BackgroundCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
-    const ok = offscreen.ok
-      ? yield* backgroundPerform({ kind: "WriteClipboardOffscreen", text })
-      : false;
+    const written = offscreen.ok
+      ? yield* backgroundPerform({ kind: "clipboard:write", target: "offscreen", text })
+      : offscreen;
+    const ok = written.ok && maybe(false, (response) => response.ok, written.value);
     yield* backgroundPerform({ kind: "Reply", callNo, response: { ok } });
     return nothing();
   });
@@ -177,10 +165,10 @@ export const backgroundCmdProgram: (cmd: BackgroundCmd) => CmdProgram = createWi
   ToggleClipboardPanel: toggleClipboardPanel,
   WarmOcr: warmOcr,
   WriteClipboard: writeClipboard,
-  CancelOcrOffscreen: performed,
+  "ocr:cancel": performed,
   ClearClips: performed,
   DeleteClip: performed,
-  NotifyTab: performed,
+  "ocr:progress": performed,
   SaveRunningJobs: performed,
   Reply: performed,
 });

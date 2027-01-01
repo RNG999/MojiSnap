@@ -12,9 +12,7 @@ import {
 type Step = Transition<ContentModel, ContentCmd>;
 
 export function openOverlay(model: ContentModel): Step {
-  return withCmds({ ...model, panel: INITIAL_OVERLAY_PANEL }, [
-    { kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } },
-  ]);
+  return withCmds({ ...model, panel: INITIAL_OVERLAY_PANEL }, [{ kind: "ocr:warm" }]);
 }
 
 export function toggleOverlay(model: ContentModel): Step {

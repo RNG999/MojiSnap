@@ -128,11 +128,7 @@ function handleProgressReported(
   const nextJobs = { ...model.jobs, [msg.jobId]: updated };
   const cmds: readonly BackgroundCmd[] = [
     { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
-    {
-      kind: "NotifyTab",
-      tabId: msg.tabId,
-      message: { kind: "ocr:progress", jobId: msg.jobId, status: msg.status, progress },
-    },
+    { kind: "ocr:progress", tabId: msg.tabId, jobId: msg.jobId, status: msg.status, progress },
   ];
   return withCmds({ ...model, jobs: nextJobs }, cmds);
 }
@@ -148,7 +144,7 @@ function handleCancelRequested(
   const nextJobs = { ...model.jobs, [jobId]: { ...job, cancelled: true } };
   return withCmds({ ...model, jobs: nextJobs }, [
     { kind: "SaveRunningJobs", jobs: toRunningJobs(nextJobs) },
-    { kind: "CancelOcrOffscreen", jobId },
+    { kind: "ocr:cancel", target: "offscreen", jobId },
   ]);
 }
 

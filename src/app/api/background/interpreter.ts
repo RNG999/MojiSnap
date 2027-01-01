@@ -1,13 +1,14 @@
-import { settle, type RuntimeMessaging } from "../../../shared/api";
-import { maybe, type AsyncHandler, type NeedsOf } from "../../../shared/model";
+import { settle } from "../../../shared/api";
+import { type AsyncHandler, type NeedsOf } from "../../../shared/model";
 import type { BackgroundSignature } from "../../model/background/signature";
-import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import { backgroundToOffscreen } from "../../../entities/messaging";
 import { replyToCall, type NeedsCalls } from "../calls";
-import { sendToOffscreen } from "../channels";
+import { askChannel, tellChannel } from "../channels";
 import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
 import { ensureOffscreenDocument, type OffscreenNeeds } from "./offscreen";
 import { saveRunningJobs, type SessionNeeds } from "./session";
-import { readActiveTab, sendToTab, type TabMessaging, type TabQuery } from "./tab";
+import { readActiveTab, type TabQuery } from "./tab";
+import { askTab, tellTab } from "./tabChannel";
 
 interface NeedsCapture {
   readonly chrome: {
@@ -31,9 +32,8 @@ interface NeedsInjection {
   };
 }
 
-interface NeedsOffscreenChannel {
-  readonly chrome: RuntimeMessaging<BackgroundToOffscreenMsg>;
-}
+const askOffscreen = askChannel(backgroundToOffscreen);
+const tellOffscreen = tellChannel(backgroundToOffscreen);
 
 export const backgroundHandlers = {
   SaveRunningJobs: ({ jobs }, env: SessionNeeds) => {
@@ -45,36 +45,22 @@ export const backgroundHandlers = {
       () => true,
       () => false,
     ),
-  ToggleOverlay: ({ tabId }, env: TabMessaging) =>
-    sendToTab(env, tabId, { kind: "ocr:toggle" }).then(
-      (response) => maybe(false, ({ open }) => open, response),
-      () => false,
-    ),
   CaptureVisibleTab: ({ windowId }, { chrome }: NeedsCapture) =>
     settle(() => chrome.tabs.captureVisibleTab(windowId, { format: "png" })),
-  NotifyTab: ({ tabId, message }, env: TabMessaging) => {
-    void sendToTab(env, tabId, message).catch(() => {});
-  },
   EnsureOffscreen: (_op, env: OffscreenNeeds) =>
     settle(async () => {
       await ensureOffscreenDocument(env);
       return undefined;
     }),
-  RunOcrOffscreen: ({ request }, { chrome }: NeedsOffscreenChannel) =>
-    settle(() => sendToOffscreen(chrome, request)),
-  CancelOcrOffscreen: ({ jobId }, { chrome }: NeedsOffscreenChannel) => {
-    void sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:cancel", jobId }).catch(
-      () => {},
-    );
-  },
-  WarmOcrOffscreen: (_op, { chrome }: NeedsOffscreenChannel) => {
-    void sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:warm" }).catch(() => {});
-  },
-  WriteClipboardOffscreen: ({ text }, { chrome }: NeedsOffscreenChannel) =>
-    sendToOffscreen(chrome, { target: "offscreen", kind: "clipboard:write", text }).then(
-      (response) => maybe(false, ({ ok: copied }) => copied, response),
-      () => false,
-    ),
+  "ocr:run": askOffscreen,
+  "clipboard:write": askOffscreen,
+  "ocr:cancel": tellOffscreen,
+  "ocr:warm": tellOffscreen,
+  "ocr:toggle": askTab,
+  "ocr:close": tellTab,
+  "clipboard:toggle": tellTab,
+  "ocr:captured": tellTab,
+  "ocr:progress": tellTab,
   AppendClip: ({ text, thumb }, env: ClipNeeds) =>
     appendClip(env, text, thumb).then(
       () => undefined,

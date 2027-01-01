@@ -11,7 +11,7 @@ export interface ClipboardPage {
   readonly document: { readonly execCopy: () => boolean };
 }
 
-function legacyCopy({ window, document }: ClipboardPage, text: string): boolean {
+function execCopyText({ window, document }: ClipboardPage, text: string): boolean {
   let copied = false;
   const onCopy: CopyListener = (e) => {
     e.preventDefault();
@@ -29,24 +29,13 @@ function legacyCopy({ window, document }: ClipboardPage, text: string): boolean 
 
 /**
  * navigator.clipboard is missing on plain-HTTP pages and rejects without focus; execCommand works
- * in both. `copyFallback` is for when both fail.
+ * in both. False when neither copied.
  */
-export async function copyText(
-  page: ClipboardPage,
-  text: string,
-  copyFallback: (text: string) => Promise<boolean>,
-): Promise<boolean> {
+export async function copyOnPage(page: ClipboardPage, text: string): Promise<boolean> {
   try {
     await page.navigator.clipboard.writeText(text);
     return true;
   } catch {
-    if (legacyCopy(page, text)) {
-      return true;
-    }
-    try {
-      return await copyFallback(text);
-    } catch {
-      return false;
-    }
+    return execCopyText(page, text);
   }
 }

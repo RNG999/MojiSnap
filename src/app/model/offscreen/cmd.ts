@@ -18,7 +18,7 @@ interface OwnCmdSignature {
 export type OffscreenCmdSignature = OwnCmdSignature &
   PerformedAs<
     OffscreenSignature,
-    "CancelJob" | "Reply" | "SendProgressToBackground" | "WarmOcrEngine",
+    "CancelJob" | "Reply" | "ocr:progress" | "WarmOcrEngine",
     Maybe<OffscreenMsg>
   >;
 

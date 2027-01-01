@@ -13,6 +13,7 @@ import {
   just,
   nothing,
   createWire,
+  maybe,
   performedWith,
   type Maybe,
 } from "../../../shared/model";
@@ -77,8 +78,11 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
   return Effect.gen(function* () {
     const size = yield* contentPerform({ kind: "ReadViewportSize" });
     const answered = yield* contentPerform({
-      kind: "RequestCapture",
-      request: { kind: "ocr:capture", jobId, rect, scale: { kind: "viewport", size }, dir },
+      kind: "ocr:capture",
+      jobId,
+      rect,
+      scale: { kind: "viewport", size },
+      dir,
     });
     if (answered.ok) {
       return just({ kind: "OcrResponseReceived", jobId, response: answered.value });
@@ -90,23 +94,34 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
   });
 }
 
+/** On the page if it lets us; otherwise by asking background, which copies in its own document. */
+function copyText(text: string): ContentEffect<boolean> {
+  return Effect.gen(function* () {
+    if (yield* contentPerform({ kind: "CopyOnPage", text })) {
+      return true;
+    }
+    const asked = yield* contentPerform({ kind: "clipboard:write", text });
+    return asked.ok && maybe(false, (response) => response.ok, asked.value);
+  });
+}
+
 function copyTextFallback({ jobId, text }: CmdOf<"CopyTextFallback">): CmdProgram {
   return Effect.gen(function* () {
-    const ok = yield* contentPerform({ kind: "CopyText", text });
+    const ok = yield* copyText(text);
     return just({ kind: "CopyFallbackFinished", jobId, ok, charCount: text.length });
   });
 }
 
 function copyClipItem({ id, text }: CmdOf<"CopyClipItem">): CmdProgram {
   return Effect.gen(function* () {
-    const ok = yield* contentPerform({ kind: "CopyText", text });
+    const ok = yield* copyText(text);
     return ok ? just({ kind: "ClipboardCopiedOne", id }) : nothing();
   });
 }
 
 function copyBatchClips({ text }: CmdOf<"CopyBatchClips">): CmdProgram {
   return Effect.gen(function* () {
-    const ok = yield* contentPerform({ kind: "CopyText", text });
+    const ok = yield* copyText(text);
     return ok ? just({ kind: "ClipboardBatchCopied", charCount: text.length }) : nothing();
   });
 }
@@ -170,7 +185,10 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   BlurClipboardSearch: performed,
   CancelSleeps: performed,
   FocusClipboardSearch: performed,
-  SendRuntimeMessage: performed,
+  "ocr:warm": performed,
+  "ocr:cancel": performed,
+  "clips:delete": performed,
+  "clips:clear": performed,
   WriteLocalStorage: performed,
   Reply: performed,
 });

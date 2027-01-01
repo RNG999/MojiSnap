@@ -62,7 +62,7 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
           clips: [],
           panel: model.panel.kind === "clipboard" ? INITIAL_CLIPBOARD_PANEL : model.panel,
         },
-        [{ kind: "SendRuntimeMessage", message: { kind: "clips:clear" } }],
+        [{ kind: "clips:clear" }],
       ),
     StartOcr: () => openOverlay(model),
     Close: () => closeClipboard(model),
