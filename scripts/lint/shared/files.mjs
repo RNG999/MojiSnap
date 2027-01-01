@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const sharedDir = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(sharedDir, "../../..");
 export const SRC_DIR = path.join(ROOT_DIR, "src");
+export const E2E_DIR = path.join(ROOT_DIR, "e2e");
 export const LINT_DIR = path.join(ROOT_DIR, "scripts/lint");
 export const ENTRYPOINTS_DIR = "src/app/entrypoints/";
 export const APP_API_DIR = "src/app/api/";

@@ -9,7 +9,7 @@ import { keydownToMsg } from "../src/pages/content/model/keymap";
 import { updateContent } from "../src/pages/content/model/update";
 import { maybe } from "../src/shared/model";
 import { chromiumExecutable } from "./chromium";
-import { installContentHarness, type ContentHarness } from "./harness";
+import { installContentHarness } from "./harness";
 
 const DIST_DIR = path.resolve("dist");
 
@@ -113,7 +113,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
 
     const observeBrowserPanel = (): Promise<ObservedPanel> =>
       page.evaluate(() => {
-        const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+        const shadow = globalThis.mojisnapShadow;
         if (shadow?.querySelector('button[aria-label="終了"]')) {
           return "overlay";
         }
@@ -128,10 +128,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
     for (const [idx, input] of INPUT_TRACE.entries()) {
       specModel = stepSpecModel(specModel, input);
       if (input.kind === "msg") {
-        await page.evaluate(
-          (kind) => (globalThis as unknown as ContentHarness).mojisnapSend({ kind }),
-          input.message,
-        );
+        await page.evaluate((kind) => globalThis.mojisnapSend({ kind }), input.message);
       } else {
         await page.keyboard.press(input.key);
       }
@@ -148,9 +145,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
     // 2. Typing "ねこ" filters katakana "ネコと犬", renders <mark> highlight, and hides "すべて削除"
     // 3. Pressing "s" while focused in search input does NOT open overlay
     // 4. First Escape clears search query; second Escape closes clipboard panel
-    await page.evaluate(() =>
-      (globalThis as unknown as ContentHarness).mojisnapSend({ kind: "clipboard:toggle" }),
-    );
+    await page.evaluate(() => globalThis.mojisnapSend({ kind: "clipboard:toggle" }));
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
 
     const observeThumbnails = (): Promise<{
@@ -158,7 +153,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       readonly sources: readonly string[];
     }> =>
       page.evaluate(() => {
-        const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+        const shadow = globalThis.mojisnapShadow;
         return {
           rows: shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0,
           sources: Array.from(shadow?.querySelectorAll("img") ?? []).map((img) => img.src),
@@ -169,7 +164,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       .toEqual({ rows: 4, sources: [SAFE_THUMB] });
 
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       shadow?.querySelector<HTMLImageElement>('img[aria-label="画像を拡大"]')?.click();
     });
     await expect
@@ -186,7 +181,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+            const shadow = globalThis.mojisnapShadow;
             return shadow?.activeElement?.getAttribute("aria-label") ?? "";
           }),
         { timeout: 500 },
@@ -198,7 +193,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+            const shadow = globalThis.mojisnapShadow;
             const marks = shadow?.querySelectorAll("mark").length ?? 0;
             const hasClearAll = Boolean(shadow?.querySelector('button[aria-label="すべて削除"]'));
             const rows = shadow?.querySelectorAll('[aria-label="クリップを選択"]').length ?? 0;
@@ -210,14 +205,14 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
 
     // Opening preview highlights matched text inside PreviewPanel only
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       shadow?.querySelector<HTMLButtonElement>('button[aria-label="プレビュー"]')?.click();
     });
     await expect
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+            const shadow = globalThis.mojisnapShadow;
             return Array.from(shadow?.querySelectorAll("mark") ?? []).map((el) => el.textContent);
           }),
         { timeout: 500 },
@@ -230,7 +225,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+            const shadow = globalThis.mojisnapShadow;
             return shadow?.querySelectorAll("mark").length ?? 0;
           }),
         { timeout: 500 },
@@ -248,7 +243,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+            const shadow = globalThis.mojisnapShadow;
             const input = shadow?.querySelector<HTMLInputElement>('input[type="search"]');
             return input?.value ?? "missing";
           }),
@@ -263,7 +258,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
       .poll(
         () =>
           page.evaluate(() => {
-            const shadow = (globalThis as unknown as ContentHarness).mojisnapShadow;
+            const shadow = globalThis.mojisnapShadow;
             return shadow?.activeElement === null;
           }),
         { timeout: 500 },
@@ -275,9 +270,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
     await page.keyboard.press("Escape");
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("closed");
 
-    const safetyViolations = await page.evaluate(
-      () => (globalThis as unknown as ContentHarness).mojisnapSafetyViolations,
-    );
+    const safetyViolations = await page.evaluate(() => globalThis.mojisnapSafetyViolations);
     expect(safetyViolations).toBe(0);
   } finally {
     await context.close();

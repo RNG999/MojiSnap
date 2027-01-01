@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseSync } from "oxc-parser";
 import { findHiddenAllowances, findUnneededAllowances, listMutants } from "../shared/mutants.mjs";
-import { parseFiles, parseTestFiles } from "../shared/ast.mjs";
+import { parseE2eFiles, parseFiles, parseTestFiles } from "../shared/ast.mjs";
 import { listAllowances } from "../shared/config.mjs";
 import { LINT_DIR, ROOT_DIR, SRC_DIR, walkFiles } from "../shared/files.mjs";
 import { listRegisteredCalls } from "./registration.mjs";
@@ -139,6 +139,7 @@ async function judgeModule(target, users, rules) {
     allFiles,
     parsedFiles: parseFiles(allFiles),
     parsedTestFiles: parseTestFiles(allFiles),
+    parsedE2eFiles: parseE2eFiles(),
   };
   const file = path.join(LINT_DIR, target);
   const rel = path.relative(ROOT_DIR, file);

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseSync } from "oxc-parser";
-import { ANY_TEST_RE, ROOT_DIR } from "./files.mjs";
+import { ANY_TEST_RE, E2E_DIR, ROOT_DIR, walkFiles } from "./files.mjs";
 
 export const FUNCTION_NODES = new Set([
   "FunctionDeclaration",
@@ -32,6 +32,10 @@ export function parseFiles(allFiles) {
 
 export function parseTestFiles(allFiles) {
   return allFiles.filter((full) => isTypeScript(full) && isTest(full)).map(readModule);
+}
+
+export function parseE2eFiles() {
+  return walkFiles(E2E_DIR).filter(isTypeScript).map(readModule);
 }
 
 export function walkAst(node, visit) {

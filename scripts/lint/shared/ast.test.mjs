@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFiles, parseTestFiles } from "./ast.mjs";
+import { parseE2eFiles, parseFiles, parseTestFiles } from "./ast.mjs";
 import { SRC_DIR, walkFiles } from "./files.mjs";
 
 describe("shared/ast.mjs", () => {
@@ -10,6 +10,9 @@ describe("shared/ast.mjs", () => {
     expect(sources).toContain("src/shared/model/effect.ts");
     expect(sources).toContain("src/app/entrypoints/content/index.tsx");
     expect(tests).toContain("src/pages/content/model/update.test.ts");
+    const e2e = parseE2eFiles().map(({ rel }) => rel);
+    expect(e2e).toContain("e2e/harness.ts");
+    expect(e2e).toContain("e2e/extension.e2e.ts");
     expect(sources.filter((rel) => tests.includes(rel))).toEqual([]);
   });
 });
