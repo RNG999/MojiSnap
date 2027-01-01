@@ -10,7 +10,7 @@ import {
   type Size,
 } from "../../../shared/model";
 import type {
-  BackgroundToContentResponses,
+  BackgroundToContentSignature,
   ContentToBackgroundMsg,
   Reply,
 } from "../../../entities/messaging";
@@ -63,7 +63,7 @@ export interface ContentSignature {
     readonly in: { readonly behavior: "auto" | "smooth" };
     readonly out: undefined;
   };
-  readonly Reply: { readonly in: Reply<BackgroundToContentResponses>; readonly out: undefined };
+  readonly Reply: { readonly in: Reply<BackgroundToContentSignature>; readonly out: undefined };
 }
 
 export type ContentOp = OpOf<ContentSignature>;

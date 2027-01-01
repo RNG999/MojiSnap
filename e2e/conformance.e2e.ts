@@ -1,4 +1,4 @@
-import { receivedBackgroundToContentMsg } from "../src/entities/messaging";
+import { receivedMsg, backgroundToContent } from "../src/entities/messaging";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -52,7 +52,7 @@ function stepSpecModel(model: ContentModel, input: PageInput): ContentModel {
   if (input.kind === "msg") {
     return updateContent(model, {
       kind: "Background",
-      msg: receivedBackgroundToContentMsg({ kind: input.message }, "r1"),
+      msg: receivedMsg(backgroundToContent, { kind: input.message }, "r1"),
     })[0];
   }
   return maybe(model, (msg) => updateContent(model, msg)[0], keydownToMsg(model, input.key, false));

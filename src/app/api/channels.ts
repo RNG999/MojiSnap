@@ -1,41 +1,42 @@
 import type { RuntimeMessaging } from "../../shared/api";
-import type { Maybe } from "../../shared/model";
+import type { Maybe, OutcomeOf } from "../../shared/model";
 import {
-  parseBackgroundToOffscreenResponse,
-  parseContentToBackgroundResponse,
-  parseOffscreenToBackgroundResponse,
+  parseResponse,
+  backgroundToOffscreen,
+  contentToBackground,
+  offscreenToBackground,
   type BackgroundToOffscreenMsg,
-  type BackgroundToOffscreenResponses,
+  type BackgroundToOffscreenSignature,
   type ContentToBackgroundMsg,
-  type ContentToBackgroundResponses,
+  type ContentToBackgroundSignature,
   type OffscreenToBackgroundMsg,
-  type OffscreenToBackgroundResponses,
+  type OffscreenToBackgroundSignature,
 } from "../../entities/messaging";
 
 /** Every sender returns nothing() when the answer is missing or is not the response of its kind. */
 export function sendToBackground<K extends ContentToBackgroundMsg["kind"]>(
   chrome: RuntimeMessaging<ContentToBackgroundMsg>,
   msg: Extract<ContentToBackgroundMsg, { readonly kind: K }>,
-): Promise<Maybe<ContentToBackgroundResponses[K]>> {
+): Promise<Maybe<OutcomeOf<ContentToBackgroundSignature, K>>> {
   return chrome.runtime
     .sendMessage(msg)
-    .then((raw) => parseContentToBackgroundResponse(msg.kind, raw));
+    .then((raw) => parseResponse(contentToBackground, msg.kind, raw));
 }
 
 export function sendToOffscreen<K extends BackgroundToOffscreenMsg["kind"]>(
   chrome: RuntimeMessaging<BackgroundToOffscreenMsg>,
   msg: Extract<BackgroundToOffscreenMsg, { readonly kind: K }>,
-): Promise<Maybe<BackgroundToOffscreenResponses[K]>> {
+): Promise<Maybe<OutcomeOf<BackgroundToOffscreenSignature, K>>> {
   return chrome.runtime
     .sendMessage(msg)
-    .then((raw) => parseBackgroundToOffscreenResponse(msg.kind, raw));
+    .then((raw) => parseResponse(backgroundToOffscreen, msg.kind, raw));
 }
 
 export function sendOffscreenToBackground<K extends OffscreenToBackgroundMsg["kind"]>(
   chrome: RuntimeMessaging<OffscreenToBackgroundMsg>,
   msg: Extract<OffscreenToBackgroundMsg, { readonly kind: K }>,
-): Promise<Maybe<OffscreenToBackgroundResponses[K]>> {
+): Promise<Maybe<OutcomeOf<OffscreenToBackgroundSignature, K>>> {
   return chrome.runtime
     .sendMessage(msg)
-    .then((raw) => parseOffscreenToBackgroundResponse(msg.kind, raw));
+    .then((raw) => parseResponse(offscreenToBackground, msg.kind, raw));
 }

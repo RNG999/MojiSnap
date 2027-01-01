@@ -15,8 +15,9 @@ import {
 } from "../../../shared/model";
 import {
   type ContentToBackgroundMsg,
-  receivedContentToBackgroundMsg,
-  receivedOffscreenToBackgroundMsg,
+  receivedMsg,
+  contentToBackground,
+  offscreenToBackground,
 } from "../../../entities/messaging";
 import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
@@ -34,7 +35,7 @@ const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
   return {
     kind: "Content",
-    msg: receivedContentToBackgroundMsg(msg, "r1"),
+    msg: receivedMsg(contentToBackground, msg, "r1"),
     from: { tabId, windowId: just(1) },
   };
 }
@@ -54,7 +55,8 @@ function progressed(
 ): BackgroundMsg {
   return {
     kind: "Offscreen",
-    msg: receivedOffscreenToBackgroundMsg(
+    msg: receivedMsg(
+      offscreenToBackground,
       { target: "background", kind: "ocr:progress", jobId, tabId, status, progress, thumb },
       "r1",
     ),

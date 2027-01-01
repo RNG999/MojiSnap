@@ -3,8 +3,9 @@ import { matchKind } from "../../../shared/model";
 import { acceptCall } from "../../api/calls";
 import { offscreenHandlers, type OffscreenEnv } from "../../api/offscreen/interpreter";
 import {
-  parseBackgroundToOffscreenMsg,
-  receivedBackgroundToOffscreenMsg,
+  parseMsg,
+  backgroundToOffscreen,
+  receivedMsg,
   type OffscreenToBackgroundMsg,
 } from "../../../entities/messaging";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
@@ -44,9 +45,9 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender)) {
     return false;
   }
-  return matchKind(parseBackgroundToOffscreenMsg(raw), {
+  return matchKind(parseMsg(backgroundToOffscreen, raw), {
     just: ({ value }) => {
-      const msg = receivedBackgroundToOffscreenMsg(value, createId(idSource));
+      const msg = receivedMsg(backgroundToOffscreen, value, createId(idSource));
       return acceptCall(offscreenEnv, msg.callNo, sendResponse, () => {
         offscreenProgram.dispatch({ kind: "Background", msg });
       });

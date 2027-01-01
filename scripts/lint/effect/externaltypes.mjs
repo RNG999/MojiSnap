@@ -1,9 +1,9 @@
-import { walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import {
   buildTypeGraph,
   findTypeDefinition,
+  inferredNames,
   mappedKeys,
   walkScoped,
 } from "../shared/typegraph.mjs";
@@ -27,16 +27,6 @@ function packageNames(program) {
       }
     }
   }
-  return names;
-}
-
-function inferredNames(node) {
-  const names = new Set();
-  walkAst(node, (inner) => {
-    if (inner.type === "TSInferType") {
-      names.add(inner.typeParameter.name.name);
-    }
-  });
   return names;
 }
 

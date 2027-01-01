@@ -12,7 +12,7 @@ import {
   type SafeImageDataUrl,
 } from "../../../shared/model";
 import type {
-  BackgroundToOffscreenResponses,
+  BackgroundToOffscreenSignature,
   OffscreenToBackgroundMsg,
   Reply,
 } from "../../../entities/messaging";
@@ -51,7 +51,7 @@ export interface OffscreenSignature {
   readonly ReleaseJob: { readonly in: { readonly jobId: JobId }; readonly out: undefined };
   readonly WarmOcrEngine: { readonly in: Record<never, never>; readonly out: undefined };
   readonly Reply: {
-    readonly in: Reply<BackgroundToOffscreenResponses>;
+    readonly in: Reply<BackgroundToOffscreenSignature>;
     readonly out: undefined;
   };
 }

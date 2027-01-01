@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { asJobId, clampRatio, isNonEmptyRect, nothing, type JobId } from "../../../shared/model";
 import {
   jobCallNo,
-  receivedBackgroundToOffscreenMsg,
+  receivedMsg,
+  backgroundToOffscreen,
   type BackgroundToOffscreenMsg,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
@@ -30,7 +31,7 @@ function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
 
 const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
   kind: "Background",
-  msg: receivedBackgroundToOffscreenMsg(msg, "r1"),
+  msg: receivedMsg(backgroundToOffscreen, msg, "r1"),
 });
 const ran = (request: OcrRunRequest): OffscreenMsg =>
   told({ target: "offscreen", kind: "ocr:run", ...request });

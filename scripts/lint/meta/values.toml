@@ -25,6 +25,10 @@ what = ["effect/externaltypes.mjs: const"]
 reason = "as const の const は型の名前ではない（予約語なので、同じ名前の型は作れない）"
 
 [[allow]]
+what = ["effect/inferred.mjs: NoInfer"]
+reason = "TypeScript は NoInfer<…> の中から型引数の候補を取らない（5.4 のリリースノート）。だから中に書いた型は、値から操作の型を持ち込む経路にならない（ルールの定義）"
+
+[[allow]]
 what = ["effect/inferred.mjs: keyof"]
 reason = "keyof S は操作の種類の名前（文字列）の合併で、操作の値を運べない（ルールの定義）"
 

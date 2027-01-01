@@ -1,15 +1,14 @@
 import type { OcrResultResponse } from "../../ocr/@x/messaging";
-import type { JobId, Kinded, OutcomesOf, Transition } from "../../../shared/model";
-import type {
-  BackgroundToContentMsg,
-  BackgroundToContentResponses,
-  BackgroundToOffscreenMsg,
-  BackgroundToOffscreenResponses,
-  ContentToBackgroundMsg,
-  ContentToBackgroundResponses,
-  OffscreenToBackgroundMsg,
-  OffscreenToBackgroundResponses,
-} from "./messages";
+import {
+  isJobId,
+  type JobId,
+  type Kinded,
+  type OpOf,
+  type OutcomeOf,
+  type SignatureOf,
+  type Transition,
+} from "../../../shared/model";
+import type { Channel } from "./messages";
 
 declare const responseOfCall: unique symbol;
 
@@ -30,11 +29,10 @@ interface ResponseOfCall<in out Response> {
   readonly of: Response;
 }
 
-export type Received<Msg extends Kinded, Responses extends OutcomesOf<Msg>> = {
-  readonly [K in Msg["kind"]]: Extract<Msg, { readonly kind: K }> & {
-    readonly callNo: CallNo<Responses[K]>;
-  };
-}[Msg["kind"]];
+/** A message of a channel as its receiver takes it: under the number its response goes by. */
+export type Received<S extends SignatureOf<S>, K extends keyof S & string = keyof S & string> = {
+  readonly [P in K]: OpOf<S, P> & { readonly callNo: CallNo<OutcomeOf<S, P>> };
+}[K];
 
 interface ReplyTo<Response> {
   readonly kind: "Reply";
@@ -43,9 +41,9 @@ interface ReplyTo<Response> {
 }
 
 /** The one operation that answers a received message: the response of its kind, under its number. */
-export type Reply<Responses> = {
-  readonly [K in keyof Responses]: ReplyTo<Responses[K]>;
-}[keyof Responses];
+export type Reply<S extends SignatureOf<S>> = {
+  readonly [K in keyof S & string]: ReplyTo<OutcomeOf<S, K>>;
+}[keyof S & string];
 
 /** The transition, and after its commands the response of the call. */
 export function withReply<Model, Cmd extends Kinded, Response>(
@@ -60,59 +58,18 @@ export function jobCallNo(jobId: JobId): CallNo<OcrResultResponse> {
   return `job:${jobId}` as CallNo<OcrResultResponse>;
 }
 
-type ReceivedAs<
-  Msg extends Kinded,
-  Responses extends OutcomesOf<Msg>,
-  K extends Msg["kind"],
-> = Extract<Received<Msg, Responses>, { readonly kind: K }>;
-
-function numbered<Msg extends Kinded, Responses extends OutcomesOf<Msg>, K extends Msg["kind"]>(
-  msg: Msg,
-  callNo: string,
-): ReceivedAs<Msg, Responses, K> {
-  return { ...msg, callNo } as ReceivedAs<Msg, Responses, K>;
-}
-
-/*
+/**
  * A message as its receiver takes it. `fresh` numbers one that does not come with a number of
  * its sender's; a request to run or to capture comes with its job.
  */
-
-export function receivedBackgroundToOffscreenMsg<K extends BackgroundToOffscreenMsg["kind"]>(
-  msg: Extract<BackgroundToOffscreenMsg, { readonly kind: K }>,
+export function receivedMsg<S extends SignatureOf<S>, K extends keyof S & string>(
+  channel: Channel<S>,
+  msg: NoInfer<OpOf<S>> & { readonly kind: K },
   fresh: string,
-): ReceivedAs<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, K> {
-  const sent: BackgroundToOffscreenMsg = msg;
-  return numbered<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, K>(
-    sent,
-    sent.kind === "ocr:run" ? jobCallNo(sent.jobId) : `request:${fresh}`,
-  );
-}
-
-export function receivedContentToBackgroundMsg<K extends ContentToBackgroundMsg["kind"]>(
-  msg: Extract<ContentToBackgroundMsg, { readonly kind: K }>,
-  fresh: string,
-): ReceivedAs<ContentToBackgroundMsg, ContentToBackgroundResponses, K> {
-  const sent: ContentToBackgroundMsg = msg;
-  return numbered<ContentToBackgroundMsg, ContentToBackgroundResponses, K>(
-    sent,
-    sent.kind === "ocr:capture" ? jobCallNo(sent.jobId) : `request:${fresh}`,
-  );
-}
-
-export function receivedOffscreenToBackgroundMsg<K extends OffscreenToBackgroundMsg["kind"]>(
-  msg: Extract<OffscreenToBackgroundMsg, { readonly kind: K }>,
-  fresh: string,
-): ReceivedAs<OffscreenToBackgroundMsg, OffscreenToBackgroundResponses, K> {
-  return numbered<OffscreenToBackgroundMsg, OffscreenToBackgroundResponses, K>(
-    msg,
-    `request:${fresh}`,
-  );
-}
-
-export function receivedBackgroundToContentMsg<K extends BackgroundToContentMsg["kind"]>(
-  msg: Extract<BackgroundToContentMsg, { readonly kind: K }>,
-  fresh: string,
-): ReceivedAs<BackgroundToContentMsg, BackgroundToContentResponses, K> {
-  return numbered<BackgroundToContentMsg, BackgroundToContentResponses, K>(msg, `request:${fresh}`);
+): Received<S, K> {
+  const jobId: unknown = "jobId" in msg ? msg.jobId : undefined;
+  const jobKinds: readonly string[] = channel.jobKinds;
+  const ofJob = jobKinds.includes(msg.kind) && isJobId(jobId);
+  const callNo = ofJob ? jobCallNo(jobId) : `request:${fresh}`;
+  return { ...msg, callNo } as Received<S, K>;
 }

@@ -25,7 +25,6 @@ export {
   subst,
   type OpOf,
   type OutcomeOf,
-  type OutcomesOf,
   type SignatureOf,
   type AsyncHandler,
   type Kinded,

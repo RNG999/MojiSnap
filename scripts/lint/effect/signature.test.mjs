@@ -20,11 +20,9 @@ const CORE = parseModule(
   `export interface Kinded { readonly kind: string }
    export type SignatureOf<S> = { readonly [K in keyof S]: { readonly in: unknown; readonly out: unknown } };
    export type LawfulSignature<S extends SignatureOf<S>> = S;
-   export type OutcomesOf<Msg extends Kinded> = { readonly [K in Msg["kind"]]: unknown };
    export type Effect<S extends SignatureOf<S>, A> = { readonly s: S; readonly a: A };
    export function perform<S extends SignatureOf<S>, K extends keyof S>(op: S[K]): Effect<S, 1> { return op; }
    export const run = <S extends LawfulSignature<S>, A>(a: A) => a;
-   export type Received<Msg extends Kinded, Responses extends OutcomesOf<Msg>> = Msg & Responses;
    export type Tagged<U extends Kinded> = U;`,
 );
 const USER = "src/entities/x/model/use.ts";
@@ -33,7 +31,7 @@ const usedAs = (code) =>
     CORE,
     parseModule(
       USER,
-      `import { perform, run, type Effect, type Received, type Tagged } from "../../../shared/model/effect"; ${code}`,
+      `import { perform, run, type Effect, type Tagged } from "../../../shared/model/effect"; ${code}`,
     ),
   ]);
 const BAD =
@@ -51,7 +49,6 @@ describe("types given where a generic expects operations or outcomes", () => {
       [`${REPLIES} type P = Effect<Replies, 1>;`, '"Replies"'],
       [`${BAD} const p = perform<Instructions, "Go">(op);`, '"Instructions"'],
       [`${BAD} const r = run<Instructions, 1>(1);`, '"Instructions"'],
-      [`${TOLD} type R = Received<Told, { readonly Go: number }>;`, '"Told"'],
       [
         "type P = Effect<{ readonly Go: { readonly in: { readonly el: HTMLElement }; readonly out: 1 } }, 1>;",
         "type argument of Effect",
@@ -117,6 +114,20 @@ describe("effect/signature.mjs", () => {
     ]) {
       expect(signatureErrors(code), code).toHaveLength(1);
     }
+  });
+
+  it("takes a name that a conditional type infers for one in scope", () => {
+    const outOf = "type OutOf<T> = T extends { readonly out: infer Out } ? Out : never;";
+    expect(
+      signatureErrors(
+        `${outOf} export type PingOp = { readonly kind: "Ping"; readonly n: OutOf<1> };`,
+      ),
+    ).toEqual([]);
+    expect(
+      usedAs(
+        "type P = Effect<{ readonly Go: { readonly in: 1; readonly out: 1 extends infer Out ? Out : never } }, 1>;",
+      ),
+    ).toEqual([]);
   });
 
   it("follows what an interface extends", () => {

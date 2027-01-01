@@ -1,9 +1,10 @@
-import { fromUndefined, just, nothing, type Maybe } from "../../../shared/model";
+import { fromUndefined, just, nothing, type Maybe, type OutcomeOf } from "../../../shared/model";
 import type { TabTarget } from "../../model/background/signature";
 import {
-  parseBackgroundToContentResponse,
+  parseResponse,
+  backgroundToContent,
   type BackgroundToContentMsg,
-  type BackgroundToContentResponses,
+  type BackgroundToContentSignature,
 } from "../../../entities/messaging";
 
 export interface TabMessaging {
@@ -29,9 +30,9 @@ export async function sendToTab<K extends BackgroundToContentMsg["kind"]>(
   { chrome }: TabMessaging,
   tabId: number,
   msg: Extract<BackgroundToContentMsg, { readonly kind: K }>,
-): Promise<Maybe<BackgroundToContentResponses[K]>> {
+): Promise<Maybe<OutcomeOf<BackgroundToContentSignature, K>>> {
   const raw = await chrome.tabs.sendMessage(tabId, msg);
-  return parseBackgroundToContentResponse(msg.kind, raw);
+  return parseResponse(backgroundToContent, msg.kind, raw);
 }
 
 export async function readActiveTab({ chrome }: TabQuery): Promise<Maybe<TabTarget>> {

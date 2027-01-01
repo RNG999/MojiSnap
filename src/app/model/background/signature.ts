@@ -14,8 +14,8 @@ import {
 import type {
   BackgroundToContentMsg,
   BackgroundToOffscreenMsg,
-  ContentToBackgroundResponses,
-  OffscreenToBackgroundResponses,
+  ContentToBackgroundSignature,
+  OffscreenToBackgroundSignature,
   Reply,
 } from "../../../entities/messaging";
 
@@ -66,7 +66,7 @@ export interface BackgroundSignature {
   readonly DeleteClip: { readonly in: { readonly id: ClipId }; readonly out: undefined };
   readonly ClearClips: { readonly in: Record<never, never>; readonly out: undefined };
   readonly Reply: {
-    readonly in: Reply<ContentToBackgroundResponses> | Reply<OffscreenToBackgroundResponses>;
+    readonly in: Reply<ContentToBackgroundSignature> | Reply<OffscreenToBackgroundSignature>;
     readonly out: undefined;
   };
 }

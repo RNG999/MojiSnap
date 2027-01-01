@@ -1,7 +1,6 @@
 import {
   type CallNo,
-  type ContentToBackgroundMsg,
-  type ContentToBackgroundResponses,
+  type ContentToBackgroundSignature,
   type OffscreenToBackgroundMsg,
   type Received,
   withReply,
@@ -29,7 +28,7 @@ import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg, ContentSender } from "./msg";
 import type { BackgroundJob, BackgroundModel } from "./state";
 
-type FromContent = Received<ContentToBackgroundMsg, ContentToBackgroundResponses>;
+type FromContent = Received<ContentToBackgroundSignature>;
 
 function toRunningJobs(jobs: Readonly<Record<string, BackgroundJob>>): readonly RunningJob[] {
   return Object.values(jobs)
@@ -200,7 +199,7 @@ function handleCaptureFailed(
 function cancelRequested(
   model: BackgroundModel,
   jobId: JobId,
-  callNo: CallNo<ContentToBackgroundResponses["ocr:cancel"]>,
+  callNo: CallNo<ContentToBackgroundSignature["ocr:cancel"]["out"]>,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[jobId];
   const cancelledCount = job && !job.cancelled ? 1 : 0;

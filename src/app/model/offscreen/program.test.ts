@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobCallNo, receivedBackgroundToOffscreenMsg } from "../../../entities/messaging";
+import { jobCallNo, receivedMsg, backgroundToOffscreen } from "../../../entities/messaging";
 import { interpret } from "../../../shared/api";
 import {
   asJobId,
@@ -50,7 +50,8 @@ function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<Offscreen
 }
 
 const jobId = asJobId("job-1");
-const writeCallNo = receivedBackgroundToOffscreenMsg<"clipboard:write">(
+const writeCallNo = receivedMsg(
+  backgroundToOffscreen,
   { target: "offscreen", kind: "clipboard:write", text: "コピー" },
   "r1",
 ).callNo;
