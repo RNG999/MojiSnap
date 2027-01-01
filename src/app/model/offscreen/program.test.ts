@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { jobCallNo, receivedBackgroundToOffscreenMsg } from "../../../entities/messaging";
 import { interpret } from "../../../shared/api";
 import {
   asJobId,
@@ -44,13 +45,16 @@ function recording(
     RecognizeText: answer("RecognizeText", ok("認識テキスト")),
     CopyText: answer("CopyText", true),
     ReleaseJob: answer("ReleaseJob", undefined),
-    SendRunReply: answer("SendRunReply", undefined),
     WarmOcrEngine: answer("WarmOcrEngine", undefined),
-    SendCopyReply: answer("SendCopyReply", undefined),
+    Reply: answer("Reply", undefined),
   };
 }
 
 const jobId = asJobId("job-1");
+const writeCallNo = receivedBackgroundToOffscreenMsg<"clipboard:write">(
+  { target: "offscreen", kind: "clipboard:write", text: "コピー" },
+  "r1",
+).callNo;
 const rect = { x: 0, y: 0, width: 10, height: 10 };
 
 function runCmd(): OffscreenCmd {
@@ -86,10 +90,10 @@ const finished = just({ kind: "JobFinished", jobId });
 describe("offscreenCmdProgram", () => {
   it("crops, recognizes, copies, releases the job and replies, in that order", async () => {
     const { trace, ops, endMsg } = await run(runCmd());
-    expect(trace).toEqual(["CropImage", "RecognizeText", "CopyText", "ReleaseJob", "SendRunReply"]);
+    expect(trace).toEqual(["CropImage", "RecognizeText", "CopyText", "ReleaseJob", "Reply"]);
     expect(ops.at(-1)).toEqual({
-      kind: "SendRunReply",
-      jobId,
+      kind: "Reply",
+      callNo: jobCallNo(jobId),
       response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
     });
     expect(endMsg).toEqual(finished);
@@ -118,7 +122,7 @@ describe("offscreenCmdProgram", () => {
 
   it("does not copy an empty text", async () => {
     const { trace, ops } = await run(runCmd(), { RecognizeText: ok("") });
-    expect(trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "SendRunReply"]);
+    expect(trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(ops.at(-1)).toMatchObject({
       response: { kind: "ok", text: "", copied: false, thumb: nothing() },
     });
@@ -126,12 +130,12 @@ describe("offscreenCmdProgram", () => {
 
   it("replies with the error of the failing step, and still releases the job", async () => {
     const crop = await run(runCmd(), { CropImage: err("範囲外") });
-    expect(crop.trace).toEqual(["CropImage", "ReleaseJob", "SendRunReply"]);
+    expect(crop.trace).toEqual(["CropImage", "ReleaseJob", "Reply"]);
     expect(crop.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "範囲外" } });
     expect(crop.endMsg).toEqual(finished);
 
     const recognize = await run(runCmd(), { RecognizeText: err("timeout") });
-    expect(recognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "SendRunReply"]);
+    expect(recognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(recognize.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "timeout" } });
   });
 
@@ -139,35 +143,30 @@ describe("offscreenCmdProgram", () => {
     const cancelled = { response: { kind: "cancelled" } };
 
     const before = await run(runCmd(), { cancelled: [true] });
-    expect(before.trace).toEqual(["ReleaseJob", "SendRunReply"]);
+    expect(before.trace).toEqual(["ReleaseJob", "Reply"]);
     expect(before.ops.at(-1)).toMatchObject(cancelled);
 
     const afterCrop = await run(runCmd(), { cancelled: [false, true] });
-    expect(afterCrop.trace).toEqual(["CropImage", "ReleaseJob", "SendRunReply"]);
+    expect(afterCrop.trace).toEqual(["CropImage", "ReleaseJob", "Reply"]);
     expect(afterCrop.ops.at(-1)).toMatchObject(cancelled);
 
     const afterRecognize = await run(runCmd(), {
       cancelled: [false, false, true],
       RecognizeText: err("cancelled"),
     });
-    expect(afterRecognize.trace).toEqual([
-      "CropImage",
-      "RecognizeText",
-      "ReleaseJob",
-      "SendRunReply",
-    ]);
+    expect(afterRecognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(afterRecognize.ops.at(-1)).toMatchObject(cancelled);
     expect(afterRecognize.endMsg).toEqual(finished);
   });
 
   it("copies the text and replies with whether it worked", async () => {
     const { ops, endMsg } = await run(
-      { kind: "WriteClipboard", requestId: "r1", text: "コピー" },
+      { kind: "WriteClipboard", callNo: writeCallNo, text: "コピー" },
       { CopyText: false },
     );
     expect(ops).toEqual([
       { kind: "CopyText", text: "コピー" },
-      { kind: "SendCopyReply", requestId: "r1", ok: false },
+      { kind: "Reply", callNo: writeCallNo, response: { ok: false } },
     ]);
     expect(endMsg).toEqual(nothing());
   });

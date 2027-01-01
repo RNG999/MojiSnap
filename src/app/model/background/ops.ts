@@ -9,7 +9,13 @@ import {
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
-import type { BackgroundToContentMsg, BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import type {
+  BackgroundToContentMsg,
+  BackgroundToOffscreenMsg,
+  ContentToBackgroundResponses,
+  OffscreenToBackgroundResponses,
+  Reply,
+} from "../../../entities/messaging";
 
 export interface TabTarget {
   readonly id: number;
@@ -42,12 +48,8 @@ export type BackgroundOp =
     }
   | { readonly kind: "DeleteClip"; readonly id: ClipId }
   | { readonly kind: "ClearClips" }
-  | {
-      readonly kind: "SendCaptureReply";
-      readonly jobId: JobId;
-      readonly response: OcrResultResponse;
-    }
-  | { readonly kind: "SendCopyReply"; readonly requestId: string; readonly ok: boolean };
+  | Reply<ContentToBackgroundResponses>
+  | Reply<OffscreenToBackgroundResponses>;
 
 export interface BackgroundOutcomes {
   readonly SaveRunningJobs: undefined;
@@ -64,8 +66,7 @@ export interface BackgroundOutcomes {
   readonly AppendClip: undefined;
   readonly DeleteClip: undefined;
   readonly ClearClips: undefined;
-  readonly SendCaptureReply: undefined;
-  readonly SendCopyReply: undefined;
+  readonly Reply: undefined;
 }
 
 export type BackgroundEffect<A> = Effect<BackgroundOp, BackgroundOutcomes, A>;

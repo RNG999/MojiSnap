@@ -142,3 +142,11 @@
 - **名前で合わせる合併は「つぶれる和」で、交わらない和とは別物**（Garrigue「Code reuse through polymorphic variants」5 節を本文で確認）。共通の祖先を共有できる代わりに、同じ名前が同じ意味を持つことが条件になる。交わらない和では、共有したいものが 2 つに分かれる。
 - **TypeScript の合併型は、名前の重なりを何も指摘しない**（試し書きで確認）。同じ `kind` で中身が違う場合、同じ `kind` で意味が違う場合、部品がページ内部のメッセージと同じ `kind` を宣言した場合の 3 つとも、型検査を通った。包んで入れる形では 3 つとも別の値になる。
 - **スライスの公開の入口は、実行環境ごとに分けてよい**（FSD「Public API」の Environment-specific Public APIs。サブエージェントの引用で、本文は未確認）。`index.model.ts` を置いて DOM なしの側から読む形は、steiger・DOM なしの型検査・自作 lint を通った。
+- **遠くの相手を呼んで返事を待つ形は、「呼び出し」と「結果」の 2 つの信号に番号を付けて組む**（Ahman・Pretnar「Asynchronous Effects」POPL 2021、2.1 節・5.3 節を本文で確認。`call : A × int`、`result : B × int`。番号は**呼ぶ側**が振る）。読んでいない節：3 節・4 節。このコードでは受け取った側が入口で番号を振り（`Received`）、返事は `Reply` という操作 1 種類にした。番号の型が返事の型を運ぶので（`CallNo<Response>`）、種類と返事の組み合わせは値の型で決まり、種類ごとに型が変わる場合分けは要らなくなった。
+- **同じ番号の呼び出しが 2 つ届くと、`update` は両方に答えを出す。** 性質テストが反例を出した（実行中のジョブを取り消したあと、同じジョブの実行要求が来る）。入口で、待っている番号と同じ番号の呼び出しを断る形にした（`acceptCall`）。
+- **3 者を通すテストの後始末は、ジョブを始めた順ではなく offscreen が走らせる順に終える。** 始めた順だと、同じ番号のジョブをもう一度始めたときに、待ち行列の後ろのジョブが終わらないまま残る。
+- **GADT は「構築子ごとに型引数が決まり、場合分けの枝の中でその型が分かる」データ型**（Peyton Jones ら「Simple Unification-based Type Inference for GADTs」ICFP 2006、2 節を本文で確認。`eval :: Term a -> a` の例）。読んでいない節：3 節以降。**TypeScript 7.1 は場合分けで型引数を絞らない**（試し書きで確認。`kind === "A"` の枝で `Out[K]` 型に文字列を返すと型エラー）。
+- **GADT がない言語では、構築子に「型が等しい」ことの証拠を持たせて代用できるが、証拠は関数の組になる**（Cheney・Hinze「First-Class Phantom Types」導入部、Yallop・Kiselyov「First-class modules」2 節を本文で確認。欠点として、注釈の負担、恒等関数の呼び出し、を挙げている）。TypeScript でも型検査を通ったが、操作が関数を持つので「操作はデータだけ」と両立しない。
+- **操作を 1 つの表（種類ごとに引数の型と結果の型）から作ると、`perform`・`interpret`・`flatMap`・場合分けが `as` なしで型検査を通った**（試し書きで確認。TypeScript 4.6 の「Indexed Access Inference Improvements」が公式に説明している形。表は Plotkin・Pretnar 2.1 節の signature、`op : α → β` の集まりにあたる）。継続が別の操作の結果を受け取る節は型エラーになった。実装には入れていない。
+- **関数をデータで表して `apply` で戻す変換（defunctionalization）で、型を保つには GADT が要る**（Yallop・White「Lightweight higher-kinded polymorphism」1.2 節を本文で確認。Pottier・Gauthier の引用で、その論文の本文は未読）。操作と handler の関係はこれと同じ形。
+- **印だけの型引数は共変になる。** `CallNo<{ok, cancelledCount}>` が `CallNo<{ok}>` に代入でき、取り消しの返事を `{ ok: true }` で済ませても型検査を通った。印の中身を `in out` 付きのインターフェースにすると不変になった（TypeScript 4.7 のリリースノートは、必要より厳しい指定を「可能だが勧めない」と書いている）。`string & 注釈付きインターフェース` の形では効かず、関数型の印は「操作はデータだけ」の lint が止めた。

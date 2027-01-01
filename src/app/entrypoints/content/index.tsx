@@ -13,7 +13,8 @@ import {
   CLIP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
-import { matchKind, matchKindTo, maybe } from "../../../shared/model";
+import { matchKind, maybe } from "../../../shared/model";
+import { acceptCall, type NeedsCalls } from "../../api/calls";
 import { contentHandlers, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../../pages/content";
 import { contentCmdProgram } from "../../../pages/content";
@@ -22,9 +23,7 @@ import { keydownToMsg } from "../../../pages/content";
 import { updateContent } from "../../../pages/content";
 import {
   parseBackgroundToContentMsg,
-  type BackgroundToContentMsg,
-  type BackgroundToContentResponses,
-  type Replying,
+  receivedBackgroundToContentMsg,
   type ContentToBackgroundMsg,
 } from "../../../entities/messaging";
 import { ContentApp } from "../../../pages/content";
@@ -78,33 +77,7 @@ declare global {
   }
 }
 
-function handleRuntimeMessage(
-  program: RunningProgram<ContentModel, ContentMsg>,
-  msg: BackgroundToContentMsg,
-  sendResponse: (response: unknown) => void,
-): void {
-  program.dispatch({ kind: "Background", msg });
-  matchKindTo<
-    BackgroundToContentMsg,
-    Replying<BackgroundToContentMsg, BackgroundToContentResponses, void>
-  >(msg, {
-    "ocr:toggle": () => (reply) => {
-      reply({ ok: true, open: program.getState().panel.kind === "overlay" });
-    },
-    "ocr:close": () => (reply) => {
-      reply({ ok: true });
-    },
-    "clipboard:toggle": () => (reply) => {
-      reply({ ok: true });
-    },
-    "ocr:captured": () => (reply) => {
-      reply({ ok: true });
-    },
-    "ocr:progress": () => (reply) => {
-      reply({ ok: true });
-    },
-  })(sendResponse);
-}
+const calls: NeedsCalls = { pendingCalls: new Map() };
 
 function bindSubscriptions(
   program: RunningProgram<ContentModel, ContentMsg>,
@@ -114,11 +87,18 @@ function bindSubscriptions(
     if (!isOwnExtensionSender(sender)) {
       return false;
     }
-    matchKind(parseBackgroundToContentMsg(raw), {
-      just: ({ value }) => handleRuntimeMessage(program, value, sendResponse),
-      nothing: () => sendResponse({ ok: true }),
+    return matchKind(parseBackgroundToContentMsg(raw), {
+      just: ({ value }) => {
+        const msg = receivedBackgroundToContentMsg(value, crypto.randomUUID());
+        return acceptCall(calls, msg.callNo, sendResponse, () => {
+          program.dispatch({ kind: "Background", msg });
+        });
+      },
+      nothing: () => {
+        sendResponse({ ok: true });
+        return false;
+      },
     });
-    return false;
   });
 
   const sendViewport = (): void => {
@@ -213,6 +193,7 @@ if (!window.mojisnapMounted) {
       ...platform,
       dom: createShadowDomHandles(shadow),
       sleeps: new Map(),
+      ...calls,
     }),
   });
   bindSubscriptions(program, shadow);

@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { ContentToBackgroundMsg } from "../../../entities/messaging";
+import {
+  type ContentToBackgroundMsg,
+  jobCallNo,
+  receivedContentToBackgroundMsg,
+  receivedOffscreenToBackgroundMsg,
+} from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import {
   asClipId,
@@ -54,7 +59,11 @@ function fromContent(
   msg: ContentToBackgroundMsg,
   from: ContentSender = { tabId: just(1), windowId: just(1) },
 ): BackgroundMsg {
-  return { kind: "Content", msg, from, requestId: "r1" };
+  return {
+    kind: "Content",
+    msg: receivedContentToBackgroundMsg(msg, "r1"),
+    from,
+  };
 }
 
 /** Requests that keep nothing in the model: each is handed on as one command. */
@@ -93,7 +102,10 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
     })
     .map((p): BackgroundMsg => ({
       kind: "Offscreen",
-      msg: { target: "background", kind: "ocr:progress", ...p },
+      msg: receivedOffscreenToBackgroundMsg(
+        { target: "background", kind: "ocr:progress", ...p },
+        "r1",
+      ),
     })),
   arbJobId.map((jobId) => fromContent({ kind: "ocr:cancel", jobId })),
   fc
@@ -107,6 +119,17 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
     .map((p): BackgroundMsg => ({ kind: "OverlayToggled", ...p })),
   arbRequest,
 );
+
+/** Whether the command answers the call: a reply, or a flow that ends in one. */
+function answers(cmd: BackgroundCmd, callNo: string): boolean {
+  if (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") {
+    return cmd.callNo === callNo;
+  }
+  return (
+    (cmd.kind === "ReplyCapture" || cmd.kind === "RunCaptureFlow") &&
+    jobCallNo(cmd.jobId) === callNo
+  );
+}
 
 function assertSyncConsistency(model: BackgroundModel, cmds: readonly BackgroundCmd[]): void {
   const expectedIds = Object.values(model.jobs)
@@ -128,7 +151,7 @@ function assertCancellationRaceSafety(
   if (msg.kind === "Offscreen") {
     const prevJob = prev.jobs[msg.msg.jobId];
     if (!prevJob || prevJob.cancelled) {
-      expect(cmds).toEqual([]);
+      expect(cmds.filter((cmd) => cmd.kind !== "Reply")).toEqual([]);
     }
   }
   if (msg.kind === "CaptureCompleted") {
@@ -182,7 +205,39 @@ describe("Background update: invariants that hold after any sequence of messages
         );
         const [next, cmds] = updateBackground(model, request);
         expect(next).toEqual(model);
-        expect(cmds).toHaveLength(1);
+        expect(cmds.filter((cmd) => cmd.kind !== "Reply")).toHaveLength(1);
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("answers what content or offscreen sent exactly once: at once, or by a command that will", async () => {
+    await fc.assert(
+      fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 30 }), (msgs) => {
+        msgs.reduce<BackgroundModel>((model, msg) => {
+          const [next, cmds] = updateBackground(model, msg);
+          if (msg.kind === "Content" || msg.kind === "Offscreen") {
+            expect(cmds.filter((cmd) => answers(cmd, msg.msg.callNo))).toHaveLength(1);
+          }
+          return next;
+        }, INITIAL_BACKGROUND_MODEL);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("answers a capture exactly once when its flow ends", async () => {
+    await fc.assert(
+      fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 30 }), (msgs) => {
+        msgs.reduce<BackgroundModel>((model, msg) => {
+          const [next, cmds] = updateBackground(model, msg);
+          if (msg.kind === "CaptureCompleted" || msg.kind === "CaptureFailed") {
+            expect(
+              cmds.filter((cmd) => cmd.kind === "ReplyCapture" && cmd.jobId === msg.jobId),
+            ).toHaveLength(1);
+          }
+          return next;
+        }, INITIAL_BACKGROUND_MODEL);
       }),
       { numRuns: 150 },
     );

@@ -1,4 +1,10 @@
-import type { ContentToBackgroundMsg, OffscreenToBackgroundMsg } from "../../../entities/messaging";
+import type {
+  ContentToBackgroundMsg,
+  ContentToBackgroundResponses,
+  OffscreenToBackgroundMsg,
+  OffscreenToBackgroundResponses,
+  Received,
+} from "../../../entities/messaging";
 import type { OcrResultResponse } from "../../../entities/ocr";
 import type { JobId, Maybe } from "../../../shared/model";
 import type { TabTarget } from "./ops";
@@ -12,11 +18,13 @@ export interface ContentSender {
 export type BackgroundMsg =
   | {
       readonly kind: "Content";
-      readonly msg: ContentToBackgroundMsg;
+      readonly msg: Received<ContentToBackgroundMsg, ContentToBackgroundResponses>;
       readonly from: ContentSender;
-      readonly requestId: string;
     }
-  | { readonly kind: "Offscreen"; readonly msg: OffscreenToBackgroundMsg }
+  | {
+      readonly kind: "Offscreen";
+      readonly msg: Received<OffscreenToBackgroundMsg, OffscreenToBackgroundResponses>;
+    }
   | {
       readonly kind: "CaptureCompleted";
       readonly jobId: JobId;

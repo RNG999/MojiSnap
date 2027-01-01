@@ -1,4 +1,11 @@
-import type { ContentToBackgroundMsg, OffscreenToBackgroundMsg } from "../../../entities/messaging";
+import {
+  type CallNo,
+  type ContentToBackgroundMsg,
+  type ContentToBackgroundResponses,
+  type OffscreenToBackgroundMsg,
+  type Received,
+  withReply,
+} from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
@@ -21,6 +28,8 @@ import {
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg, ContentSender } from "./msg";
 import type { BackgroundJob, BackgroundModel } from "./state";
+
+type FromContent = Received<ContentToBackgroundMsg, ContentToBackgroundResponses>;
 
 function toRunningJobs(jobs: Readonly<Record<string, BackgroundJob>>): readonly RunningJob[] {
   return Object.values(jobs)
@@ -188,15 +197,25 @@ function handleCaptureFailed(
   ]);
 }
 
+function cancelRequested(
+  model: BackgroundModel,
+  jobId: JobId,
+  callNo: CallNo<ContentToBackgroundResponses["ocr:cancel"]>,
+): Transition<BackgroundModel, BackgroundCmd> {
+  const job = model.jobs[jobId];
+  const cancelledCount = job && !job.cancelled ? 1 : 0;
+  return withReply(handleCancelRequested(model, jobId), callNo, { ok: true, cancelledCount });
+}
+
 function updateFromContent(
   model: BackgroundModel,
-  own: ContentToBackgroundMsg,
+  own: FromContent,
   from: ContentSender,
-  requestId: string,
 ): Transition<BackgroundModel, BackgroundCmd> {
-  return matchKind(own, {
-    "ocr:warm": () => withCmds(model, [{ kind: "WarmOcr" }]),
-    "ocr:cancel": ({ jobId }) => handleCancelRequested(model, jobId),
+  return matchKind<FromContent, Transition<BackgroundModel, BackgroundCmd>>(own, {
+    "ocr:warm": ({ callNo }) =>
+      withReply(withCmds(model, [{ kind: "WarmOcr" }]), callNo, { ok: true }),
+    "ocr:cancel": ({ jobId, callNo }) => cancelRequested(model, jobId, callNo),
     "ocr:capture": ({ jobId, rect, scale, dir }) =>
       isNonEmptyRect(rect)
         ? handleCaptureRequested(model, { jobId, ...from, rect, scale, dir })
@@ -208,9 +227,12 @@ function updateFromContent(
               clip: nothing(),
             },
           ]),
-    "clipboard:write": ({ text }) => withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
-    "clips:delete": ({ id }) => withCmds(model, [{ kind: "DeleteClip", id }]),
-    "clips:clear": () => withCmds(model, [{ kind: "ClearClips" }]),
+    "clipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
+    "clips:delete": ({ id, callNo }) =>
+      withReply(withCmds(model, [{ kind: "DeleteClip", id }]), callNo, { ok: true }),
+    "clips:clear": ({ callNo }) =>
+      withReply(withCmds(model, [{ kind: "ClearClips" }]), callNo, { ok: true }),
   });
 }
 
@@ -219,8 +241,9 @@ export function updateBackground(
   msg: BackgroundMsg,
 ): Transition<BackgroundModel, BackgroundCmd> {
   return matchKind(msg, {
-    Content: ({ msg: own, from, requestId }) => updateFromContent(model, own, from, requestId),
-    Offscreen: ({ msg: own }) => handleProgressReported(model, own),
+    Content: ({ msg: own, from }) => updateFromContent(model, own, from),
+    Offscreen: ({ msg: own }) =>
+      withReply(handleProgressReported(model, own), own.callNo, { ok: true }),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
     OcrToggleRequested: ({ tab }) =>

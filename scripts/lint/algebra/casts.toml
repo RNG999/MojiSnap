@@ -1,6 +1,11 @@
 # 型キャスト（as）を使ってよいファイル。
 
 [[exceptions]]
+files = ["src/entities/messaging/model/call.ts"]
+what = ["as"]
+reason = "受信したメッセージに付ける呼び出し番号に、その種類の返事の型の印を付ける（番号を作れるのはこのファイルだけ）"
+
+[[exceptions]]
 files = ["src/shared/api/interpret.ts"]
 what = ["as"]
 reason = "操作の kind から handler を引く箇所で、TypeScript が kind と handler の対応を推論できない（interpret）"

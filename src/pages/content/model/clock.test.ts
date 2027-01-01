@@ -1,3 +1,4 @@
+import { receivedBackgroundToContentMsg } from "../../../entities/messaging";
 import { describe, expect, it } from "vitest";
 import { INITIAL_CONTENT_MODEL } from "./state";
 import { updateContent } from "./update";
@@ -23,7 +24,13 @@ describe("content clock", () => {
     expect(lateCmds).toEqual([]);
 
     expect(
-      updateContent(closed, { kind: "Background", msg: { kind: "clipboard:toggle" } })[1],
-    ).toEqual([{ kind: "WatchClock", afterMs: 0 }]);
+      updateContent(closed, {
+        kind: "Background",
+        msg: receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, "r1"),
+      })[1],
+    ).toEqual([
+      { kind: "Reply", callNo: "request:r1", response: { ok: true } },
+      { kind: "WatchClock", afterMs: 0 },
+    ]);
   });
 });

@@ -1,9 +1,14 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type {
-  BackgroundToOffscreenMsg,
-  ContentToBackgroundMsg,
-  OffscreenToBackgroundMsg,
+import {
+  jobCallNo,
+  receivedBackgroundToContentMsg,
+  receivedBackgroundToOffscreenMsg,
+  receivedContentToBackgroundMsg,
+  receivedOffscreenToBackgroundMsg,
+  type BackgroundToOffscreenMsg,
+  type ContentToBackgroundMsg,
+  type OffscreenToBackgroundMsg,
 } from "../../entities/messaging";
 import type { OcrResultResponse } from "../../entities/ocr";
 import {
@@ -23,14 +28,11 @@ import type { OffscreenCmd } from "../model/offscreen/cmd";
 import { offscreenCmdProgram } from "../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../model/offscreen/state";
 import { updateOffscreen } from "../model/offscreen/update";
-import {
-  backgroundHandlers,
-  registerCaptureReply,
-  type BackgroundEnv,
-} from "./background/interpreter";
+import { backgroundHandlers } from "./background/interpreter";
 import type { TabMessaging } from "./background/tab";
 import { contentHandlers } from "./content/interpreter";
-import { offscreenHandlers, registerRunReply, type OffscreenEnv } from "./offscreen/interpreter";
+import { acceptCall, type NeedsCalls } from "./calls";
+import { offscreenHandlers } from "./offscreen/interpreter";
 
 type SystemEvent =
   | { readonly kind: "StartOcr"; readonly jobId: JobId }
@@ -40,21 +42,18 @@ type SystemEvent =
   | { readonly kind: "ToggleClipboard" };
 
 const SAMPLE_PAINT = { rect: { x: 10, y: 10, width: 120, height: 60 }, overlapsToast: false };
-const CONFIRMED = { ok: true };
 const SENDER = { tabId: just(1), windowId: just(1) };
 
 function runtimeOf<Msg>(sendMessage: (msg: Msg) => Promise<unknown>): RuntimeMessaging<Msg> {
   return { runtime: { id: "test", sendMessage } };
 }
 
-/** What a browser carries: handed straight to the receiver, answered at once or on its reply. */
-function carry(
-  hand: () => void,
-  awaitReply?: (reply: (answer: unknown) => void) => void,
-): Promise<unknown> {
-  const answered = awaitReply ? new Promise<unknown>(awaitReply) : Promise.resolve(CONFIRMED);
-  hand();
-  return answered;
+/** What a browser carries: the receiver holds the call, and what it replies is the answer. */
+function carry(calls: NeedsCalls, callNo: string, tell: () => void): Promise<unknown> {
+  return new Promise<unknown>((reply) => {
+    const held = acceptCall(calls, callNo, reply, tell);
+    return held ? undefined : reply(undefined);
+  });
 }
 
 type Program<Op, Msg> =
@@ -72,11 +71,9 @@ type Program<Op, Msg> =
 function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
   const failures: unknown[] = [];
   const savedClips: string[] = [];
-  const inflightJobs = new Set<JobId>();
-  const captureReplies: Pick<BackgroundEnv, "pendingCaptureReplies"> = {
-    pendingCaptureReplies: new Map(),
-  };
-  const runReplies: Pick<OffscreenEnv, "pendingRunReplies"> = { pendingRunReplies: new Map() };
+  const contentCalls: NeedsCalls = { pendingCalls: new Map() };
+  const backgroundCalls: NeedsCalls = { pendingCalls: new Map() };
+  const offscreenCalls: NeedsCalls = { pendingCalls: new Map() };
 
   /** One program: its model, and its commands run to where each rests or waits for an answer. */
   function part<Model, Msg, Cmd, Op>(
@@ -100,34 +97,30 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     return own;
   }
 
-  const contentChrome = runtimeOf<ContentToBackgroundMsg>((msg) =>
-    carry(
-      () => background.tell({ kind: "Content", msg, from: SENDER, requestId: "r1" }),
-      msg.kind === "ocr:capture"
-        ? (reply) => registerCaptureReply(captureReplies, msg.jobId, reply)
-        : undefined,
-    ),
-  );
-  const backgroundChrome = runtimeOf<BackgroundToOffscreenMsg>((msg) =>
-    carry(
-      () => offscreen.tell({ kind: "Background", msg, requestId: "r1" }),
-      msg.kind === "ocr:run"
-        ? (reply) => registerRunReply(runReplies, msg.jobId, reply)
-        : undefined,
-    ),
-  );
-  const offscreenChrome = runtimeOf<OffscreenToBackgroundMsg>((msg) =>
-    carry(() => background.tell({ kind: "Offscreen", msg })),
-  );
-  const sendToTab: TabMessaging["chrome"]["tabs"]["sendMessage"] = (_tabId, msg) =>
-    carry(() => content.tell({ kind: "Background", msg }));
+  const contentChrome = runtimeOf<ContentToBackgroundMsg>((sent) => {
+    const msg = receivedContentToBackgroundMsg(sent, crypto.randomUUID());
+    const tell = (): void => background.tell({ kind: "Content", msg, from: SENDER });
+    return carry(backgroundCalls, msg.callNo, tell);
+  });
+  const backgroundChrome = runtimeOf<BackgroundToOffscreenMsg>((sent) => {
+    const msg = receivedBackgroundToOffscreenMsg(sent, crypto.randomUUID());
+    return carry(offscreenCalls, msg.callNo, () => offscreen.tell({ kind: "Background", msg }));
+  });
+  const offscreenChrome = runtimeOf<OffscreenToBackgroundMsg>((sent) => {
+    const msg = receivedOffscreenToBackgroundMsg(sent, crypto.randomUUID());
+    return carry(backgroundCalls, msg.callNo, () => background.tell({ kind: "Offscreen", msg }));
+  });
+  const sendToTab: TabMessaging["chrome"]["tabs"]["sendMessage"] = (_tabId, sent) => {
+    const msg = receivedBackgroundToContentMsg(sent, crypto.randomUUID());
+    return carry(contentCalls, msg.callNo, () => content.tell({ kind: "Background", msg }));
+  };
   const tabs: TabMessaging = { chrome: { tabs: { sendMessage: sendToTab } } };
 
   const content = part(
     initialContent,
     updateContent,
     (cmd: ContentCmd) =>
-      cmd.kind === "CaptureAndRunOcr" || cmd.kind === "SendRuntimeMessage"
+      ["CaptureAndRunOcr", "SendRuntimeMessage", "Reply"].includes(cmd.kind)
         ? contentCmdProgram(cmd)
         : undefined,
     (op) => {
@@ -140,6 +133,9 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
       if (op.kind === "SendRuntimeMessage") {
         return contentHandlers.SendRuntimeMessage(op, { chrome: contentChrome });
       }
+      if (op.kind === "Reply") {
+        return contentHandlers.Reply(op, contentCalls);
+      }
       throw new Error(`content asked for an operation this test does not answer: ${op.kind}`);
     },
   );
@@ -148,10 +144,9 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     INITIAL_BACKGROUND_MODEL,
     updateBackground,
     (cmd: BackgroundCmd) =>
-      cmd.kind === "RunCaptureFlow" ||
-      cmd.kind === "ReplyCapture" ||
-      cmd.kind === "CancelOcrOffscreen" ||
-      cmd.kind === "NotifyTab"
+      ["RunCaptureFlow", "ReplyCapture", "CancelOcrOffscreen", "NotifyTab", "Reply"].includes(
+        cmd.kind,
+      )
         ? backgroundCmdProgram(cmd)
         : undefined,
     (op) => {
@@ -173,9 +168,8 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
       if (op.kind === "AppendClip") {
         return void savedClips.push(op.text);
       }
-      if (op.kind === "SendCaptureReply") {
-        inflightJobs.delete(op.jobId);
-        return backgroundHandlers.SendCaptureReply(op, captureReplies);
+      if (op.kind === "Reply") {
+        return backgroundHandlers.Reply(op, backgroundCalls);
       }
       throw new Error(`background asked for an operation this test does not answer: ${op.kind}`);
     },
@@ -185,12 +179,12 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     INITIAL_OFFSCREEN_MODEL,
     updateOffscreen,
     (cmd: OffscreenCmd) =>
-      cmd.kind === "SendRunReply" || cmd.kind === "SendProgressToBackground"
+      cmd.kind === "Reply" || cmd.kind === "SendProgressToBackground"
         ? offscreenCmdProgram(cmd)
         : undefined,
     (op) => {
-      if (op.kind === "SendRunReply") {
-        return offscreenHandlers.SendRunReply(op, runReplies);
+      if (op.kind === "Reply") {
+        return offscreenHandlers.Reply(op, offscreenCalls);
       }
       if (op.kind === "SendProgressToBackground") {
         return offscreenHandlers.SendProgressToBackground(op, { chrome: offscreenChrome });
@@ -209,12 +203,11 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
       ? { kind: "cancelled" }
       : { kind: "ok", text, copied: true, thumb: nothing() };
     offscreen.tell({ kind: "JobFinished", jobId });
-    offscreenHandlers.SendRunReply({ kind: "SendRunReply", jobId, response }, runReplies);
+    offscreenHandlers.Reply({ kind: "Reply", callNo: jobCallNo(jobId), response }, offscreenCalls);
   }
 
   function happen(ev: SystemEvent): void {
-    if (ev.kind === "StartOcr" && !inflightJobs.has(ev.jobId)) {
-      inflightJobs.add(ev.jobId);
+    if (ev.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(ev.jobId))) {
       content.tell({ kind: "CleanPaintReady", jobId: ev.jobId, ...SAMPLE_PAINT });
     } else if (ev.kind === "CancelOcr") {
       content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: ev.jobId } });
@@ -223,8 +216,16 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     } else if (ev.kind === "OffscreenComplete") {
       completeOffscreenJob(ev.jobId, ev.text);
     } else if (ev.kind === "ToggleClipboard") {
-      content.tell({ kind: "Background", msg: { kind: "clipboard:toggle" } });
+      const msg = receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, crypto.randomUUID());
+      content.tell({ kind: "Background", msg });
     }
+  }
+
+  /** One thing happens, and everything it sets off runs until each program rests or waits. */
+  async function step(ev: SystemEvent): Promise<void> {
+    happen(ev);
+    await new Promise((settled) => setImmediate(settled));
+    expect(failures).toEqual([]);
   }
 
   return {
@@ -232,14 +233,21 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     background,
     offscreen,
     savedClips,
-    inflightJobs,
-    awaitedCaptures: captureReplies.pendingCaptureReplies,
-    awaitedRuns: runReplies.pendingRunReplies,
-    /** One thing happens, and everything it sets off runs until each program rests or waits. */
-    step: async (ev: SystemEvent): Promise<void> => {
-      happen(ev);
-      await new Promise((settled) => setImmediate(settled));
-      expect(failures).toEqual([]);
+    /** The calls still waiting for a response: content's, then background's, then offscreen's. */
+    awaited: (): readonly string[] =>
+      [contentCalls, backgroundCalls, offscreenCalls].flatMap((calls) => [
+        ...calls.pendingCalls.keys(),
+      ]),
+    step,
+    /** The OCR engine finishes every job offscreen still has, in the order offscreen runs them. */
+    drain: async (): Promise<void> => {
+      while (offscreen.model.active.kind === "running") {
+        await step({
+          kind: "OffscreenComplete",
+          jobId: offscreen.model.active.jobId,
+          text: "drain",
+        });
+      }
     },
   };
 }
@@ -278,17 +286,14 @@ describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", 
               expect(system.savedClips.length).toBe(prevClips);
             }
           }
-          for (const jobId of system.inflightJobs) {
-            await system.step({ kind: "OffscreenComplete", jobId, text: "drain" });
-          }
+          await system.drain();
 
           expect(Object.keys(system.background.model.jobs)).toEqual([]);
           expect(Object.keys(system.content.model.activeJobs)).toEqual([]);
           expect(system.offscreen.model.active.kind).toBe("idle");
           expect(system.offscreen.model.queue).toEqual([]);
           expect(system.offscreen.model.cancelledJobIds).toEqual([]);
-          expect(system.awaitedCaptures.size).toBe(0);
-          expect(system.awaitedRuns.size).toBe(0);
+          expect(system.awaited()).toEqual([]);
         },
       ),
       { numRuns: 150 },
@@ -301,17 +306,14 @@ describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", 
     await system.step({ kind: "StartOcr", jobId });
     expect(Object.keys(system.background.model.jobs)).toEqual([jobId]);
     expect(system.offscreen.model.active).toMatchObject({ kind: "running", jobId });
-    expect([...system.awaitedCaptures.keys()]).toEqual([jobId]);
-    expect([...system.awaitedRuns.keys()]).toEqual([jobId]);
+    expect(system.awaited()).toEqual([jobCallNo(jobId), jobCallNo(jobId)]);
     expect(system.content.model.toastHiddenForCapture).toBe(false);
 
     await system.step({ kind: "OffscreenComplete", jobId, text: "認識結果A" });
     expect(system.savedClips).toEqual(["認識結果A"]);
-    expect(system.inflightJobs.size).toBe(0);
     expect(system.background.model.jobs).toEqual({});
     expect(system.content.model.activeJobs).toEqual({});
-    expect(system.awaitedCaptures.size).toBe(0);
-    expect(system.awaitedRuns.size).toBe(0);
+    expect(system.awaited()).toEqual([]);
   });
 
   it("saves nothing for a capture the page cancelled while offscreen was running it", async () => {
@@ -325,6 +327,6 @@ describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", 
     expect(system.savedClips).toEqual([]);
     expect(system.background.model.jobs).toEqual({});
     expect(system.offscreen.model.cancelledJobIds).toEqual([]);
-    expect(system.awaitedRuns.size).toBe(0);
+    expect(system.awaited()).toEqual([]);
   });
 });

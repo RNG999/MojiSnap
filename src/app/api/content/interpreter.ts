@@ -14,6 +14,7 @@ import {
 import { asJobId, err, maybe, ok, type AsyncHandler, type NeedsOf } from "../../../shared/model";
 import type { ContentOutcomes, ContentOp } from "../../../pages/content";
 import type { ContentToBackgroundMsg } from "../../../entities/messaging";
+import { replyToCall, type NeedsCalls } from "../calls";
 import { sendToBackground } from "../channels";
 
 interface Timers {
@@ -178,6 +179,9 @@ export const contentHandlers = {
         resolve(undefined);
       });
     }),
+  Reply: (reply, env: NeedsCalls) => {
+    replyToCall(env, reply);
+  },
 } satisfies AsyncHandler<ContentOp, ContentOutcomes, never>;
 
 export type ContentEnv = NeedsOf<typeof contentHandlers>;

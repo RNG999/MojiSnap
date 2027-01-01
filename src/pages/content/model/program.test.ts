@@ -46,6 +46,7 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentOp
     BlurClipboardSearch: answer("BlurClipboardSearch", undefined),
     ReadReducedMotion: answer("ReadReducedMotion", false),
     ScrollFocusedClip: answer("ScrollFocusedClip", undefined),
+    Reply: answer("Reply", undefined),
   };
 }
 

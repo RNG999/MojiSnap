@@ -1,5 +1,9 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
-import type { BackgroundToContentMsg } from "../../../entities/messaging";
+import type {
+  BackgroundToContentMsg,
+  BackgroundToContentResponses,
+  Received,
+} from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import type { ClipId, JobId, Maybe, Rect } from "../../../shared/model";
 import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
@@ -62,7 +66,10 @@ export type ContentMsg =
     }
   | { readonly kind: "ToastFadeStarted"; readonly id: string }
   | { readonly kind: "ToastRemoved"; readonly id: string }
-  | { readonly kind: "Background"; readonly msg: BackgroundToContentMsg }
+  | {
+      readonly kind: "Background";
+      readonly msg: Received<BackgroundToContentMsg, BackgroundToContentResponses>;
+    }
   | { readonly kind: "Key"; readonly msg: KeyMsg }
   | { readonly kind: "Overlay"; readonly msg: OverlayMsg }
   | { readonly kind: "Clipboard"; readonly msg: ClipboardMsg }

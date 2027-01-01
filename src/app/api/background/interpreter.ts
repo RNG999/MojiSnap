@@ -1,24 +1,13 @@
-import type { OcrResultResponse } from "../../../entities/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
-import { maybe, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
+import { maybe, type AsyncHandler, type NeedsOf } from "../../../shared/model";
 import type { BackgroundOutcomes, BackgroundOp } from "../../model/background/ops";
 import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import { replyToCall, type NeedsCalls } from "../calls";
 import { sendToOffscreen } from "../channels";
 import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
 import { ensureOffscreenDocument, type OffscreenNeeds } from "./offscreen";
 import { saveRunningJobs, type SessionNeeds } from "./session";
 import { readActiveTab, sendToTab, type TabMessaging, type TabQuery } from "./tab";
-
-type Reply = (response: OcrResultResponse) => void;
-type CopyReply = (response: { readonly ok: boolean }) => void;
-
-interface NeedsCaptureReplies {
-  readonly pendingCaptureReplies: Map<JobId, Reply>;
-}
-
-interface NeedsCopyReplies {
-  readonly pendingCopyReplies: Map<string, CopyReply>;
-}
 
 interface NeedsCapture {
   readonly chrome: {
@@ -44,22 +33,6 @@ interface NeedsInjection {
 
 interface NeedsOffscreenChannel {
   readonly chrome: RuntimeMessaging<BackgroundToOffscreenMsg>;
-}
-
-export function registerCaptureReply(
-  { pendingCaptureReplies }: NeedsCaptureReplies,
-  jobId: JobId,
-  reply: Reply,
-): void {
-  pendingCaptureReplies.set(jobId, reply);
-}
-
-export function registerCopyReply(
-  { pendingCopyReplies }: NeedsCopyReplies,
-  requestId: string,
-  reply: CopyReply,
-): void {
-  pendingCopyReplies.set(requestId, reply);
 }
 
 export const backgroundHandlers = {
@@ -109,15 +82,8 @@ export const backgroundHandlers = {
     ),
   DeleteClip: ({ id }, env: ClipNeeds) => deleteClip(env, id).then(() => undefined),
   ClearClips: (_op, env: ClipNeeds) => clearClips(env).then(() => undefined),
-  SendCaptureReply: ({ jobId, response }, { pendingCaptureReplies }: NeedsCaptureReplies) => {
-    const reply = pendingCaptureReplies.get(jobId);
-    pendingCaptureReplies.delete(jobId);
-    reply?.(response);
-  },
-  SendCopyReply: ({ requestId, ok: copied }, { pendingCopyReplies }: NeedsCopyReplies) => {
-    const reply = pendingCopyReplies.get(requestId);
-    pendingCopyReplies.delete(requestId);
-    reply?.({ ok: copied });
+  Reply: (reply, env: NeedsCalls) => {
+    replyToCall(env, reply);
   },
 } satisfies AsyncHandler<BackgroundOp, BackgroundOutcomes, never>;
 

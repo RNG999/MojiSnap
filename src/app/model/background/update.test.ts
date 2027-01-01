@@ -13,7 +13,11 @@ import {
   isNonEmptyRect,
   type NonEmptyRect,
 } from "../../../shared/model";
-import type { ContentToBackgroundMsg } from "../../../entities/messaging";
+import {
+  type ContentToBackgroundMsg,
+  receivedContentToBackgroundMsg,
+  receivedOffscreenToBackgroundMsg,
+} from "../../../entities/messaging";
 import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
 import { updateBackground } from "./update";
@@ -28,7 +32,17 @@ function withArea(rect: Rect): NonEmptyRect {
 const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
 function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
-  return { kind: "Content", msg, from: { tabId, windowId: just(1) }, requestId: "r1" };
+  return {
+    kind: "Content",
+    msg: receivedContentToBackgroundMsg(msg, "r1"),
+    from: { tabId, windowId: just(1) },
+  };
+}
+
+const CONFIRMED = { kind: "Reply", callNo: "request:r1", response: { ok: true } };
+
+function cancelledReply(cancelledCount: number) {
+  return { kind: "Reply", callNo: "request:r1", response: { ok: true, cancelledCount } };
 }
 
 function progressed(
@@ -40,7 +54,10 @@ function progressed(
 ): BackgroundMsg {
   return {
     kind: "Offscreen",
-    msg: { target: "background", kind: "ocr:progress", jobId, tabId, status, progress, thumb },
+    msg: receivedOffscreenToBackgroundMsg(
+      { target: "background", kind: "ocr:progress", jobId, tabId, status, progress, thumb },
+      "r1",
+    ),
   };
 }
 
@@ -126,7 +143,7 @@ describe("updateBackground transitions", () => {
     const unknown = asJobId("unknown");
     expect(
       updateBackground(INITIAL_BACKGROUND_MODEL, progressed(unknown, "解析中", 0.5, nothing(), 10)),
-    ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
+    ).toEqual([INITIAL_BACKGROUND_MODEL, [CONFIRMED]]);
 
     const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
 
@@ -166,7 +183,7 @@ describe("updateBackground transitions", () => {
     const [mCanceled] = updateBackground(m3, fromContent({ kind: "ocr:cancel", jobId: j1 }));
     expect(updateBackground(mCanceled, progressed(j1, "late", 0.9, nothing(), 10))).toEqual([
       mCanceled,
-      [],
+      [CONFIRMED],
     ]);
   });
 
@@ -177,7 +194,7 @@ describe("updateBackground transitions", () => {
 
     expect(
       updateBackground(INITIAL_BACKGROUND_MODEL, fromContent({ kind: "ocr:cancel", jobId: j1 })),
-    ).toEqual([INITIAL_BACKGROUND_MODEL, []]);
+    ).toEqual([INITIAL_BACKGROUND_MODEL, [cancelledReply(0)]]);
 
     const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
     const [m2] = updateBackground(m1, captureReq(j2, just(20)));
@@ -196,12 +213,12 @@ describe("updateBackground transitions", () => {
         ],
       },
       { kind: "CancelOcrOffscreen", jobId: j1 },
+      cancelledReply(1),
     ]);
 
-    // Re-cancelling an already-cancelled job is a no-op
     expect(updateBackground(mById, fromContent({ kind: "ocr:cancel", jobId: j1 }))).toEqual([
       mById,
-      [],
+      [cancelledReply(0)],
     ]);
   });
 

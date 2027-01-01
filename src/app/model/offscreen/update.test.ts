@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { asJobId, clampRatio, isNonEmptyRect, nothing, type JobId } from "../../../shared/model";
-import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import {
+  jobCallNo,
+  receivedBackgroundToOffscreenMsg,
+  type BackgroundToOffscreenMsg,
+} from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./ops";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
@@ -26,17 +30,18 @@ function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
 
 const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
   kind: "Background",
-  msg,
-  requestId: "r1",
+  msg: receivedBackgroundToOffscreenMsg(msg, "r1"),
 });
 const ran = (request: OcrRunRequest): OffscreenMsg =>
   told({ target: "offscreen", kind: "ocr:run", ...request });
 const cancelled = (jobId: JobId): OffscreenMsg =>
   told({ target: "offscreen", kind: "ocr:cancel", jobId });
 
+const CONFIRMED = { kind: "Reply", callNo: "request:r1", response: { ok: true } };
+
 const cancelledReply = (jobId: JobId) => ({
-  kind: "SendRunReply",
-  jobId,
+  kind: "Reply",
+  callNo: jobCallNo(jobId),
   response: { kind: "cancelled" },
 });
 
@@ -126,17 +131,17 @@ describe("updateOffscreen transitions", () => {
     const [m2] = updateOffscreen(m1, ran(requestFor(j2)));
 
     const [m3, waiting] = updateOffscreen(m2, cancelled(j2));
-    expect(waiting).toEqual([cancelledReply(j2)]);
+    expect(waiting).toEqual([cancelledReply(j2), CONFIRMED]);
     expect(m3.queue).toEqual([]);
     expect(m3.cancelledJobIds).toEqual([]);
 
     const [m4, running] = updateOffscreen(m3, cancelled(j1));
-    expect(running).toEqual([{ kind: "CancelJob", jobId: j1 }]);
+    expect(running).toEqual([{ kind: "CancelJob", jobId: j1 }, CONFIRMED]);
     expect(m4.cancelledJobIds).toEqual([j1]);
-    expect(updateOffscreen(m4, cancelled(j1))).toEqual([m4, []]);
+    expect(updateOffscreen(m4, cancelled(j1))).toEqual([m4, [CONFIRMED]]);
 
     const [m5, early] = updateOffscreen(m4, cancelled(j3));
-    expect(early).toEqual([]);
+    expect(early).toEqual([CONFIRMED]);
     const [m6, arrived] = updateOffscreen(m5, ran(requestFor(j3)));
     expect(arrived).toEqual([cancelledReply(j3)]);
     expect(m6.queue).toEqual([]);
@@ -171,12 +176,12 @@ describe("updateOffscreen transitions", () => {
   it("hands warming and a clipboard write to their commands", () => {
     expect(
       updateOffscreen(INITIAL_OFFSCREEN_MODEL, told({ target: "offscreen", kind: "ocr:warm" }))[1],
-    ).toEqual([{ kind: "WarmOcrEngine" }]);
+    ).toEqual([{ kind: "WarmOcrEngine" }, CONFIRMED]);
     expect(
       updateOffscreen(
         INITIAL_OFFSCREEN_MODEL,
         told({ target: "offscreen", kind: "clipboard:write", text: "コピー" }),
       )[1],
-    ).toEqual([{ kind: "WriteClipboard", requestId: "r1", text: "コピー" }]);
+    ).toEqual([{ kind: "WriteClipboard", callNo: "request:r1", text: "コピー" }]);
   });
 });

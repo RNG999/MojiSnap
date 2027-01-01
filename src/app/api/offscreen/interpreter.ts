@@ -1,15 +1,12 @@
-import type { OcrResultResponse } from "../../../entities/ocr";
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
 import type { OffscreenOutcomes, OffscreenOp } from "../../model/offscreen/ops";
+import { replyToCall, type NeedsCalls } from "../calls";
 import { sendOffscreenToBackground } from "../channels";
 import { createThumbnailDataUrl, cropImage } from "./canvas";
 import { copyInOffscreen } from "./clipboard";
-
-type RunReply = (response: OcrResultResponse) => void;
-type CopyReply = (response: { readonly ok: boolean }) => void;
 
 interface NeedsChannel {
   readonly chrome: RuntimeMessaging<OffscreenToBackgroundMsg>;
@@ -25,30 +22,6 @@ interface NeedsImages {
 
 interface NeedsProgress {
   readonly reportProgress: (status: string, progress: number) => void;
-}
-
-interface NeedsRunReplies {
-  readonly pendingRunReplies: Map<JobId, RunReply>;
-}
-
-interface NeedsCopyReplies {
-  readonly pendingCopyReplies: Map<string, CopyReply>;
-}
-
-export function registerRunReply(
-  { pendingRunReplies }: NeedsRunReplies,
-  jobId: JobId,
-  reply: RunReply,
-): void {
-  pendingRunReplies.set(jobId, reply);
-}
-
-export function registerCopyReply(
-  { pendingCopyReplies }: NeedsCopyReplies,
-  requestId: string,
-  reply: CopyReply,
-): void {
-  pendingCopyReplies.set(requestId, reply);
 }
 
 export const offscreenHandlers = {
@@ -79,18 +52,11 @@ export const offscreenHandlers = {
     croppedImages.delete(jobId);
     cancelledJobs.delete(jobId);
   },
-  SendRunReply: ({ jobId, response }, { pendingRunReplies }: NeedsRunReplies) => {
-    const reply = pendingRunReplies.get(jobId);
-    pendingRunReplies.delete(jobId);
-    reply?.(response);
-  },
   WarmOcrEngine: () => {
     void warmNdlOcr().catch(() => {});
   },
-  SendCopyReply: ({ requestId, ok: copied }, { pendingCopyReplies }: NeedsCopyReplies) => {
-    const reply = pendingCopyReplies.get(requestId);
-    pendingCopyReplies.delete(requestId);
-    reply?.({ ok: copied });
+  Reply: (reply, env: NeedsCalls) => {
+    replyToCall(env, reply);
   },
 } satisfies AsyncHandler<OffscreenOp, OffscreenOutcomes, never>;
 

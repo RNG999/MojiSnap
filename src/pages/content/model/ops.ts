@@ -7,7 +7,11 @@ import {
   type Result,
   type Size,
 } from "../../../shared/model";
-import type { ContentToBackgroundMsg } from "../../../entities/messaging";
+import type {
+  BackgroundToContentResponses,
+  ContentToBackgroundMsg,
+  Reply,
+} from "../../../entities/messaging";
 
 export type ContentOp =
   | { readonly kind: "ReadLocalStorage"; readonly keys: readonly string[] }
@@ -28,7 +32,8 @@ export type ContentOp =
   | { readonly kind: "FocusClipboardSearch" }
   | { readonly kind: "BlurClipboardSearch" }
   | { readonly kind: "ReadReducedMotion" }
-  | { readonly kind: "ScrollFocusedClip"; readonly behavior: "auto" | "smooth" };
+  | { readonly kind: "ScrollFocusedClip"; readonly behavior: "auto" | "smooth" }
+  | Reply<BackgroundToContentResponses>;
 
 export interface CaptureFailure {
   readonly message: string;
@@ -52,6 +57,7 @@ export interface ContentOutcomes {
   readonly BlurClipboardSearch: undefined;
   readonly ReadReducedMotion: boolean;
   readonly ScrollFocusedClip: undefined;
+  readonly Reply: undefined;
 }
 
 export type ContentEffect<A> = Effect<ContentOp, ContentOutcomes, A>;
