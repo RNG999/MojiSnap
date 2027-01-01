@@ -2,7 +2,7 @@ import { err, ok, type AsyncHandler, type Result } from "../../../../shared/mode
 import { detectDarkBackground } from "../image/canvas";
 import { hasVisibleCanvasContrast } from "../image/visibility";
 import type { OcrSignature } from "../../model/signature";
-import type { ProgressCb } from "../../model/types";
+import type { ProgressCallback } from "../../model/types";
 import { ensureVocab } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { detectLines } from "../ort/deim";
@@ -14,7 +14,7 @@ export interface OcrRuntimeEnv {
   readonly deadlineAt: number;
   readonly Date: { readonly now: () => number };
   readonly setTimeout: (handler: () => void, ms: number) => unknown;
-  readonly onProgress: ProgressCb;
+  readonly onProgress: ProgressCallback;
   readonly isCancelled: () => boolean;
 }
 

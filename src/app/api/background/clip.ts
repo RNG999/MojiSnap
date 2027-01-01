@@ -23,8 +23,8 @@ function enqueueClipWrite(
 ): Promise<void> {
   state.clipWrites = state.clipWrites
     .then(async () => {
-      const res = await chrome.storage.local.get(CLIP_STORAGE_KEY);
-      const list = parseClipItems(res[CLIP_STORAGE_KEY]);
+      const stored = await chrome.storage.local.get(CLIP_STORAGE_KEY);
+      const list = parseClipItems(stored[CLIP_STORAGE_KEY]);
       const next = transform(list);
       await chrome.storage.local.set({ [CLIP_STORAGE_KEY]: toStoredClipItems(next) });
     })

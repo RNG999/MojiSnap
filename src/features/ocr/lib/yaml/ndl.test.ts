@@ -14,21 +14,21 @@ describe("parseNdlYaml", () => {
       "  2: ignored_after_names",
     ].join("\r\n");
 
-    const mapRes = parseNdlYaml(mapYaml);
-    expect(mapRes.size).toBe(2);
-    expect(mapRes.get(0)).toBe("line_main");
-    expect(mapRes.get(1)).toBe("line_title");
-    expect(mapRes.has(2)).toBe(false);
+    const mapResult = parseNdlYaml(mapYaml);
+    expect(mapResult.size).toBe(2);
+    expect(mapResult.get(0)).toBe("line_main");
+    expect(mapResult.get(1)).toBe("line_title");
+    expect(mapResult.has(2)).toBe(false);
 
     const listYaml = "names:\r\n  - line_main\r\n  - 'line_title'\r\nother: true\r\n";
-    const listRes = parseNdlYaml(listYaml);
-    expect(listRes.get(0)).toBe("line_main");
-    expect(listRes.get(1)).toBe("line_title");
+    const listResult = parseNdlYaml(listYaml);
+    expect(listResult.get(0)).toBe("line_main");
+    expect(listResult.get(1)).toBe("line_title");
 
     const inlineYaml = "names: ['line_main', , \"line_note\"]\r\n";
-    const inlineRes = parseNdlYaml(inlineYaml);
-    expect(inlineRes.get(0)).toBe("line_main");
-    expect(inlineRes.has(1)).toBe(false);
-    expect(inlineRes.get(2)).toBe("line_note");
+    const inlineResult = parseNdlYaml(inlineYaml);
+    expect(inlineResult.get(0)).toBe("line_main");
+    expect(inlineResult.has(1)).toBe(false);
+    expect(inlineResult.get(2)).toBe("line_note");
   });
 });

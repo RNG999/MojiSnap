@@ -11,7 +11,7 @@ import {
 import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../../config/assets";
 import { nms } from "../../lib/deim/nms";
 import { isVisibleBoxSize } from "../../lib/image/box";
-import type { DetectedBox, ProgressCb } from "../../model/types";
+import type { DetectedBox, ProgressCallback } from "../../model/types";
 import { getClassNames } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { getCtx2d } from "../image/canvas";
@@ -190,7 +190,7 @@ function extractDetectedBoxes(
 export async function detectLines(
   sourceCanvas: HTMLCanvasElement,
   invertDark: boolean,
-  onProgress: ProgressCb,
+  onProgress: ProgressCallback,
   fetchEnv: FetchResourceEnv,
 ): Promise<DetectedBox[]> {
   const session = await loadSession("deim", "レイアウトモデル", onProgress, fetchEnv);

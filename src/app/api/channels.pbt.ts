@@ -198,24 +198,24 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     offscreenHandlers.Reply({ kind: "Reply", callNo: jobCallNo(jobId), response }, offscreenCalls);
   }
 
-  function happen(ev: SystemEvent): void {
-    if (ev.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(ev.jobId))) {
-      content.tell({ kind: "CleanPaintReady", jobId: ev.jobId, ...SAMPLE_PAINT });
-    } else if (ev.kind === "CancelOcr") {
-      content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: ev.jobId } });
-    } else if (ev.kind === "OffscreenProgress") {
-      offscreen.tell({ ...ev, kind: "ProgressEmitted", status: "OCR認識中..." });
-    } else if (ev.kind === "OffscreenComplete") {
-      completeOffscreenJob(ev.jobId, ev.text);
-    } else if (ev.kind === "ToggleClipboard") {
+  function happen(event: SystemEvent): void {
+    if (event.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(event.jobId))) {
+      content.tell({ kind: "CleanPaintReady", jobId: event.jobId, ...SAMPLE_PAINT });
+    } else if (event.kind === "CancelOcr") {
+      content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: event.jobId } });
+    } else if (event.kind === "OffscreenProgress") {
+      offscreen.tell({ ...event, kind: "ProgressEmitted", status: "OCR認識中..." });
+    } else if (event.kind === "OffscreenComplete") {
+      completeOffscreenJob(event.jobId, event.text);
+    } else if (event.kind === "ToggleClipboard") {
       const msg = receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "toggle");
       content.tell({ kind: "Background", msg });
     }
   }
 
   /** One thing happens, and everything it sets off runs until each program rests or waits. */
-  async function step(ev: SystemEvent): Promise<void> {
-    happen(ev);
+  async function step(event: SystemEvent): Promise<void> {
+    happen(event);
     await new Promise((settled) => setImmediate(settled));
     expect(failures).toEqual([]);
   }
@@ -268,12 +268,12 @@ describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", 
         fc.array(arbSystemEvent, { minLength: 1, maxLength: 40 }),
         async (events) => {
           const system = createSystem();
-          for (const ev of events) {
+          for (const event of events) {
             const prevClips = system.savedClips.length;
             const wasCancelled =
-              ev.kind === "OffscreenComplete" &&
-              system.background.model.jobs[ev.jobId]?.cancelled === true;
-            await system.step(ev);
+              event.kind === "OffscreenComplete" &&
+              system.background.model.jobs[event.jobId]?.cancelled === true;
+            await system.step(event);
             if (wasCancelled) {
               expect(system.savedClips.length).toBe(prevClips);
             }

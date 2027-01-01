@@ -114,8 +114,8 @@ export function handleOcrResponse(
       id: jobId,
       message: "OCR失敗: 不明なエラー",
     }),
-    (res) =>
-      matchKind(res, {
+    (ocrResponse) =>
+      matchKind(ocrResponse, {
         cancelled: () => showCancelToast(cleanedModel, jobId),
         error: ({ error }) =>
           showErrorToast(cleanedModel, {

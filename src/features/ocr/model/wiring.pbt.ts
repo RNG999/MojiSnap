@@ -147,9 +147,9 @@ function createTracedOcrHandler(scenario: Scenario): {
       if (state.visibleCheckedFalse) {
         contractViolations.push("RunParseq called after HasVisibleContent returned false");
       }
-      const idx = state.callIndex % scenario.predictions.length;
+      const index = state.callIndex % scenario.predictions.length;
       state.callIndex += 1;
-      return scenario.predictions[idx] ?? err("no-pred");
+      return scenario.predictions[index] ?? err("no-pred");
     },
     ReportProgress: async (op) => {
       trace.push(`ReportProgress:${op.progress.toFixed(4)}`);

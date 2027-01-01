@@ -106,9 +106,9 @@ describe("content OCR TEA transitions", () => {
     expect(mRespCancel.toasts[0]?.kind).toBe("cancel");
 
     // RequestFailed & CopyFallbackFinished (ok & fail)
-    const [mReqFail] = handleOcrRequestFailed(m1, asJobId("j1"), "通信エラー");
-    expect(mReqFail.activeJobs["j1"]).toBeUndefined();
-    expect(mReqFail.toasts[0]).toMatchObject({ kind: "error", message: "通信エラー" });
+    const [mRequestFail] = handleOcrRequestFailed(m1, asJobId("j1"), "通信エラー");
+    expect(mRequestFail.activeJobs["j1"]).toBeUndefined();
+    expect(mRequestFail.toasts[0]).toMatchObject({ kind: "error", message: "通信エラー" });
 
     const [mFbOk] = handleCopyFallbackFinished(INITIAL_CONTENT_MODEL, asJobId("j1"), true, 5);
     expect(mFbOk.toasts[0]).toMatchObject({ kind: "ok", meta: just("5文字") });

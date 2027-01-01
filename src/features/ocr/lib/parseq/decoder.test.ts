@@ -4,7 +4,7 @@ import { decodeParseqLogits, isBetterPrediction, isLowConfidence } from "./decod
 
 describe("parseq-decoder", () => {
   it("decodes argmax characters until EOS, skips out-of-range indices, and computes probabilities", () => {
-    // Step 0: idx 1 ('A') wins strongly; Step 1: idx 2 ('B') has moderate confidence (~0.5); Step 2: EOS (idx 0)
+    // Step 0: index 1 ('A') wins strongly; Step 1: index 2 ('B') has moderate confidence (~0.5); Step 2: EOS (index 0)
     const logits = new Float32Array([
       -5,
       10,

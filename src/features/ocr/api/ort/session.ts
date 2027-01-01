@@ -1,6 +1,6 @@
 import { fromUndefined, maybe, nothing, type Maybe } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
-import type { ModelKey, ProgressCb } from "../../model/types";
+import type { ModelKey, ProgressCallback } from "../../model/types";
 import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "../cache/opfs";
 
 export interface OrtTensor {
@@ -125,7 +125,7 @@ export function extractInputHW(
 async function createSessionWithSelfHeal(
   asset: OcrAssetSpec,
   label: string,
-  onProgress: ProgressCb,
+  onProgress: ProgressCallback,
   env: FetchResourceEnv,
 ): Promise<OrtSession> {
   const loadBytes = (): Promise<ArrayBuffer> =>
@@ -158,7 +158,7 @@ async function createSessionWithSelfHeal(
 export async function loadSession(
   key: ModelKey,
   label: string,
-  onProgress: ProgressCb,
+  onProgress: ProgressCallback,
   env: FetchResourceEnv,
 ): Promise<OrtSession> {
   const cached = sessions.get(key);

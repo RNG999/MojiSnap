@@ -23,7 +23,7 @@ export function ToggleGroup<T extends string>({
   stopPropagation = false,
   onChange,
 }: ToggleGroupProps<T>) {
-  const activeIdx = Math.max(
+  const activeIndex = Math.max(
     0,
     options.findIndex((opt) => opt.id === value),
   );
@@ -36,7 +36,7 @@ export function ToggleGroup<T extends string>({
         className={styles.thumb}
         style={{
           width: `calc((100% - 2 * ${styles.togglePadVar}) / ${options.length})`,
-          transform: `translateX(${activeIdx * 100}%)`,
+          transform: `translateX(${activeIndex * 100}%)`,
         }}
       />
       {options.map((opt) => {

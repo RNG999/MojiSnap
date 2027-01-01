@@ -92,12 +92,12 @@ function groupByAxis(
 ): readonly LeafGroup[] {
   return sortedLines.reduce<readonly LeafGroup[]>((groups, line) => {
     const coord = getCoord(line);
-    const matchIdx = groups.findIndex((g) => Math.abs(g.center - coord) <= tolerance);
-    if (matchIdx === -1) {
+    const matchIndex = groups.findIndex((g) => Math.abs(g.center - coord) <= tolerance);
+    if (matchIndex === -1) {
       return [...groups, { center: coord, items: [line] }];
     }
-    return groups.map((g, idx) => {
-      if (idx !== matchIdx) {
+    return groups.map((g, index) => {
+      if (index !== matchIndex) {
         return g;
       }
       const nextItems = [...g.items, line];
