@@ -20,11 +20,11 @@ type SyncHandler<S extends SignatureOf<S>> = {
   readonly [K in keyof S & string]: (op: OpOf<S, K>) => OutcomeOf<S, K>;
 };
 
-function stepSync<S extends SignatureOf<S>, K extends keyof S & string, A>(
-  node: OpCall<S, K, A>,
+function stepSync<S extends SignatureOf<S>, A>(
+  node: OpCall<S, A>,
   handler: SyncHandler<S>,
 ): Effect<S, A> {
-  return node.cont(handler[node.op.kind](node.op));
+  return node.unpack((op, cont) => cont(handler[op.kind](op)));
 }
 
 function interpretSync<S extends SignatureOf<S>, A>(
@@ -184,8 +184,9 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         // one continuation, resumed with two different outcomes
         if (block.tag === "impure" && chain.tag === "impure") {
           for (const outcome of [first, second, first]) {
-            expect(interpretSync(block.cont(outcome), handlerA)).toBe(
-              interpretSync(chain.cont(outcome), handlerA),
+            const given = { Inc: () => outcome };
+            expect(interpretSync(stepSync(block, given), handlerA)).toBe(
+              interpretSync(stepSync(chain, given), handlerA),
             );
           }
         }
