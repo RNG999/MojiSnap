@@ -188,26 +188,16 @@ export function composeWire<
   return (op) => subst(w2, w1(op));
 }
 
-/**
- * The commands of a program are its operations and some of its own: an operation is performed as
- * it is and ends with `relayed`, and each of the others has a program. (The relay of Kiselyov &
- * Ishii 2015, section 3.2.) A command of its own cannot have the kind of an operation.
- */
-export function relayWire<Own extends Kinded, S extends SignatureOf<S>, Out>(
-  programs: {
-    readonly [K in Own["kind"]]: K extends KindOf<S>
-      ? never
-      : (cmd: Extract<Own, { readonly kind: K }>) => Effect<S, Out>;
-  },
-  relayed: Out,
-): (cmd: Own | OpOf<S>) => Effect<S, Out> {
-  const table: Readonly<Record<string, (cmd: never) => Effect<S, Out>>> = programs;
-  return (cmd) => {
-    const program = Object.hasOwn(table, cmd.kind) ? table[cmd.kind] : undefined;
-    return program
-      ? (program as (cmd: Own | OpOf<S>) => Effect<S, Out>)(cmd)
-      : flatMap(perform<S, KindOf<S>>(cmd as OpOf<S>), () => pure(relayed));
-  };
+/** The operations of kinds `K` as ones that give `Out`: as commands, say, which end with a message. */
+export type PerformedAs<S extends SignatureOf<S>, K extends KindOf<S>, Out> = {
+  readonly [P in K]: { readonly in: S[P]["in"]; readonly out: Out };
+};
+
+/** Performs the operation it is given as it is, and ends with `end` whatever the operation gave. */
+export function performedWith<S extends SignatureOf<S>, Out>(
+  end: Out,
+): <K extends KindOf<S>>(op: OpOf<S, K>) => Effect<S, Out> {
+  return <K extends KindOf<S>>(op: OpOf<S, K>) => flatMap(perform<S, K>(op), () => pure(end));
 }
 
 /**

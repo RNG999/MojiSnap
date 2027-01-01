@@ -1,45 +1,62 @@
+import type { BackgroundMsg } from "./msg";
 import type { CallNo } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import type {
   CaptureScale,
   JobId,
   Maybe,
+  OpOf,
+  PerformedAs,
   NonEmptyText,
   NonEmptyRect,
   SafeImageDataUrl,
 } from "../../../shared/model";
-import type { BackgroundOp, TabTarget } from "./signature";
+import type { BackgroundSignature, TabTarget } from "./signature";
 
-/** An operation is a command as it is; the others are sequences of operations (program.ts). */
-export type BackgroundCmd =
-  | BackgroundOp
-  | {
-      readonly kind: "RunCaptureFlow";
+interface OwnCmdSignature {
+  readonly RunCaptureFlow: {
+    readonly in: {
       readonly jobId: JobId;
       readonly tabId: number;
       readonly windowId: number;
       readonly rect: NonEmptyRect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
-    }
-  | {
-      readonly kind: "ReplyCapture";
+    };
+    readonly out: Maybe<BackgroundMsg>;
+  };
+  readonly ReplyCapture: {
+    readonly in: {
       readonly jobId: JobId;
       readonly response: OcrResultResponse;
       readonly clip: Maybe<{
         readonly text: NonEmptyText;
         readonly thumb: Maybe<SafeImageDataUrl>;
       }>;
-    }
-  | {
-      readonly kind: "ToggleOcrOverlay";
-      readonly tab: Maybe<TabTarget>;
-      readonly previous: Maybe<number>;
-    }
-  | { readonly kind: "ToggleClipboardPanel"; readonly tab: Maybe<TabTarget> }
-  | { readonly kind: "WarmOcr" }
-  | {
-      readonly kind: "WriteClipboard";
-      readonly callNo: CallNo<{ readonly ok: boolean }>;
-      readonly text: string;
     };
+    readonly out: Maybe<BackgroundMsg>;
+  };
+  readonly ToggleOcrOverlay: {
+    readonly in: { readonly tab: Maybe<TabTarget>; readonly previous: Maybe<number> };
+    readonly out: Maybe<BackgroundMsg>;
+  };
+  readonly ToggleClipboardPanel: {
+    readonly in: { readonly tab: Maybe<TabTarget> };
+    readonly out: Maybe<BackgroundMsg>;
+  };
+  readonly WarmOcr: { readonly in: Record<never, never>; readonly out: Maybe<BackgroundMsg> };
+  readonly WriteClipboard: {
+    readonly in: { readonly callNo: CallNo<{ readonly ok: boolean }>; readonly text: string };
+    readonly out: Maybe<BackgroundMsg>;
+  };
+}
+
+/** What `update` asks for: each command gives the message its program ends with, if any. */
+export type BackgroundCmdSignature = OwnCmdSignature &
+  PerformedAs<
+    BackgroundSignature,
+    "Reply" | "CancelOcrOffscreen" | "ClearClips" | "DeleteClip" | "NotifyTab" | "SaveRunningJobs",
+    Maybe<BackgroundMsg>
+  >;
+
+export type BackgroundCmd = OpOf<BackgroundCmdSignature>;

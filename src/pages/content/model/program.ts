@@ -7,15 +7,18 @@ import {
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
 import { isArray, isRecord } from "../../../shared/lib/guard";
-import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
-import type { ContentCmd } from "./cmd";
-import type { ContentMsg } from "./msg";
 import {
-  contentPerform,
-  type ContentEffect,
-  type ContentOp,
-  type ContentSignature,
-} from "./signature";
+  Effect,
+  fromMaybe,
+  just,
+  nothing,
+  createWire,
+  performedWith,
+  type Maybe,
+} from "../../../shared/model";
+import type { ContentCmd, ContentCmdSignature } from "./cmd";
+import type { ContentMsg } from "./msg";
+import { contentPerform, type ContentEffect, type ContentSignature } from "./signature";
 
 type CmdProgram = ContentEffect<Maybe<ContentMsg>>;
 type CmdOf<K extends ContentCmd["kind"]> = Extract<ContentCmd, { readonly kind: K }>;
@@ -149,21 +152,25 @@ function watchClock({ afterMs }: CmdOf<"WatchClock">): CmdProgram {
   });
 }
 
-export const contentCmdProgram = relayWire<
-  Exclude<ContentCmd, ContentOp>,
-  ContentSignature,
-  Maybe<ContentMsg>
->(
-  {
-    HydrateStorage: hydrateStorage,
-    WaitCleanPaint: waitCleanPaint,
-    CaptureAndRunOcr: captureAndRunOcr,
-    CopyTextFallback: copyTextFallback,
-    CopyClipItem: copyClipItem,
-    CopyBatchClips: copyBatchClips,
-    DispatchAfter: dispatchAfter,
-    ScrollFocusedClipIntoView: scrollFocusedClipIntoView,
-    WatchClock: watchClock,
-  },
-  nothing(),
-);
+const performed = performedWith<ContentSignature, Maybe<ContentMsg>>(nothing());
+
+export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
+  ContentCmdSignature,
+  ContentSignature
+>({
+  HydrateStorage: hydrateStorage,
+  WaitCleanPaint: waitCleanPaint,
+  CaptureAndRunOcr: captureAndRunOcr,
+  CopyTextFallback: copyTextFallback,
+  CopyClipItem: copyClipItem,
+  CopyBatchClips: copyBatchClips,
+  DispatchAfter: dispatchAfter,
+  ScrollFocusedClipIntoView: scrollFocusedClipIntoView,
+  WatchClock: watchClock,
+  BlurClipboardSearch: performed,
+  CancelSleeps: performed,
+  FocusClipboardSearch: performed,
+  SendRuntimeMessage: performed,
+  WriteLocalStorage: performed,
+  Reply: performed,
+});

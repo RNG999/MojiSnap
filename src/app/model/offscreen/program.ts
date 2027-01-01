@@ -4,17 +4,17 @@ import {
   Effect,
   just,
   nothing,
-  relayWire,
+  createWire,
+  performedWith,
   toNonEmptyText,
   type Maybe,
 } from "../../../shared/model";
-import type { OffscreenCmd } from "./cmd";
+import type { OffscreenCmd, OffscreenCmdSignature } from "./cmd";
 import type { OffscreenMsg } from "./msg";
 import {
   offscreenPerform,
   type OcrRunRequest,
   type OffscreenEffect,
-  type OffscreenOp,
   type OffscreenSignature,
 } from "./signature";
 
@@ -95,8 +95,16 @@ function writeClipboard({
   });
 }
 
-export const offscreenCmdProgram = relayWire<
-  Exclude<OffscreenCmd, OffscreenOp>,
-  OffscreenSignature,
-  Maybe<OffscreenMsg>
->({ RunOcrJob: runOcrJob, WriteClipboard: writeClipboard }, nothing());
+const performed = performedWith<OffscreenSignature, Maybe<OffscreenMsg>>(nothing());
+
+export const offscreenCmdProgram: (cmd: OffscreenCmd) => CmdProgram = createWire<
+  OffscreenCmdSignature,
+  OffscreenSignature
+>({
+  RunOcrJob: runOcrJob,
+  WriteClipboard: writeClipboard,
+  CancelJob: performed,
+  Reply: performed,
+  SendProgressToBackground: performed,
+  WarmOcrEngine: performed,
+});

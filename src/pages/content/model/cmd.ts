@@ -1,27 +1,56 @@
+import type { Maybe, OpOf, PerformedAs } from "../../../shared/model";
 import type { DirMode } from "../../../entities/ocr";
 import type { ClipId, JobId, Rect } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
-import type { ContentOp } from "./signature";
+import type { ContentSignature } from "./signature";
 
-/** An operation is a command as it is; the others are sequences of operations (program.ts). */
-export type ContentCmd =
-  | ContentOp
-  | { readonly kind: "HydrateStorage" }
-  | { readonly kind: "WaitCleanPaint"; readonly rect: Rect; readonly overlapsToast: boolean }
-  | {
-      readonly kind: "CaptureAndRunOcr";
-      readonly jobId: JobId;
-      readonly rect: Rect;
-      readonly dir: DirMode;
-    }
-  | { readonly kind: "CopyTextFallback"; readonly jobId: JobId; readonly text: string }
-  | { readonly kind: "CopyClipItem"; readonly id: ClipId; readonly text: string }
-  | { readonly kind: "CopyBatchClips"; readonly text: string }
-  | { readonly kind: "ScrollFocusedClipIntoView"; readonly delayMs: number }
-  | { readonly kind: "WatchClock"; readonly afterMs: number }
-  | {
-      readonly kind: "DispatchAfter";
-      readonly delayMs: number;
-      readonly scope: string;
-      readonly msg: ContentMsg;
-    };
+interface OwnCmdSignature {
+  readonly HydrateStorage: { readonly in: Record<never, never>; readonly out: Maybe<ContentMsg> };
+  readonly WaitCleanPaint: {
+    readonly in: { readonly rect: Rect; readonly overlapsToast: boolean };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly CaptureAndRunOcr: {
+    readonly in: { readonly jobId: JobId; readonly rect: Rect; readonly dir: DirMode };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly CopyTextFallback: {
+    readonly in: { readonly jobId: JobId; readonly text: string };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly CopyClipItem: {
+    readonly in: { readonly id: ClipId; readonly text: string };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly CopyBatchClips: {
+    readonly in: { readonly text: string };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly ScrollFocusedClipIntoView: {
+    readonly in: { readonly delayMs: number };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly WatchClock: {
+    readonly in: { readonly afterMs: number };
+    readonly out: Maybe<ContentMsg>;
+  };
+  readonly DispatchAfter: {
+    readonly in: { readonly delayMs: number; readonly scope: string; readonly msg: ContentMsg };
+    readonly out: Maybe<ContentMsg>;
+  };
+}
+
+/** What `update` asks for: each command gives the message its program ends with, if any. */
+export type ContentCmdSignature = OwnCmdSignature &
+  PerformedAs<
+    ContentSignature,
+    | "Reply"
+    | "BlurClipboardSearch"
+    | "CancelSleeps"
+    | "FocusClipboardSearch"
+    | "SendRuntimeMessage"
+    | "WriteLocalStorage",
+    Maybe<ContentMsg>
+  >;
+
+export type ContentCmd = OpOf<ContentCmdSignature>;

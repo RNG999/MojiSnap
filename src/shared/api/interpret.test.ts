@@ -12,8 +12,8 @@ describe("interpret", () => {
     const prog = flatMap(perform<Sig, "Inc">({ kind: "Inc", n: 2 }), (a) =>
       flatMap(perform<Sig, "Inc">({ kind: "Inc", n: a }), (b) => pure<Sig, number>(b * 10)),
     );
-    expect(await interpret(prog, handler)).toBe(40);
-    expect(await interpret(pure<Sig, number>(7), handler)).toBe(7);
+    expect(await interpret(prog, handler, undefined)).toBe(40);
+    expect(await interpret(pure<Sig, number>(7), handler, undefined)).toBe(7);
   });
 
   it("hands the program a copy of each outcome, and refuses an outcome that is not data", async () => {
@@ -26,12 +26,12 @@ describe("interpret", () => {
     const given = { items: [1, 2] };
     const ask = perform<Asking, "Ask">({ kind: "Ask" });
 
-    const told = await interpret(ask, { Ask: () => given });
+    const told = await interpret(ask, { Ask: () => given }, undefined);
     expect(told).toEqual(given);
     expect(told === given).toBe(false);
 
     const withFunction = { items: [1], go: () => 1 };
-    await expect(interpret(ask, { Ask: () => withFunction })).rejects.toThrow(
+    await expect(interpret(ask, { Ask: () => withFunction }, undefined)).rejects.toThrow(
       "the outcome of Ask is not data",
     );
   });

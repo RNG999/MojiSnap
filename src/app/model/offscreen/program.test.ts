@@ -81,7 +81,7 @@ function sampleThumb(): Maybe<SafeImageDataUrl> {
 
 async function run(cmd: OffscreenCmd, script: Scripted = {}) {
   const ops: OffscreenOp[] = [];
-  const endMsg = await interpret(offscreenCmdProgram(cmd), recording(script, ops));
+  const endMsg = await interpret(offscreenCmdProgram(cmd), recording(script, ops), undefined);
   return { trace: ops.map((op) => op.kind), ops, endMsg };
 }
 

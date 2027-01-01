@@ -1,6 +1,7 @@
 import { interpret } from "../../../../shared/api";
 
 import type { DirMode } from "../../../../entities/ocr";
+import type { NeedsOf } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCb } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS } from "../cache/opfs";
@@ -26,7 +27,7 @@ export async function recognizeNdlOcr(
   isCancelled: () => boolean,
 ): Promise<string> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
-  const result = await interpret(program, ortOcrHandlers, {
+  const env: NeedsOf<typeof ortOcrHandlers> = {
     canvas,
     fetchEnv: { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS },
     deadlineAt: Date.now() + DEFAULT_JOB_TIMEOUT_MS,
@@ -34,7 +35,8 @@ export async function recognizeNdlOcr(
     setTimeout: (handler, ms) => setTimeout(handler, ms),
     onProgress,
     isCancelled,
-  });
+  };
+  const result = await interpret(program, ortOcrHandlers, env);
   if (!result.ok) {
     throw new Error(result.error);
   }

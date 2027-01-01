@@ -9,7 +9,6 @@ import {
   type Kinded,
   type LawfulSignature,
   type Maybe,
-  type NeedsOf,
   type Transition,
 } from "../model";
 
@@ -24,16 +23,14 @@ export function runCmdPrograms<
   Cmd extends Kinded,
   Msg extends Kinded,
   S extends LawfulSignature<S>,
-  Handlers extends AsyncHandler<S, never>,
+  Env,
 >(
   toProgram: (cmd: Cmd) => Effect<S, Maybe<Msg>>,
-  handlers: Handlers,
-  ...env: unknown extends NeedsOf<Pick<Handlers, keyof S & string>>
-    ? readonly []
-    : readonly [env: NeedsOf<Pick<Handlers, keyof S & string>>]
+  handlers: NoInfer<AsyncHandler<S, Env>>,
+  env: Env,
 ): CmdRunner<Cmd, Msg> {
   return (cmd, dispatch) => {
-    void interpret<S, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then((endMsg) =>
+    void interpret<S, Maybe<Msg>, Env>(toProgram(cmd), handlers, env).then((endMsg) =>
       maybe(undefined, dispatch, endMsg),
     );
   };
