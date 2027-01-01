@@ -1,6 +1,7 @@
 import { toMaybe, maybe, nothing, type Maybe } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import type { ModelKey, ProgressCallback } from "../../model/types";
+import { decideWasmThreadCount, type WasmThreadFacts } from "../../lib/wasm/threads";
 import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "../cache/opfs";
 
 export interface OrtTensor {
@@ -16,7 +17,7 @@ export interface OrtSession {
   readonly run: (feeds: Record<string, OrtTensor>) => Promise<Record<string, OrtTensor>>;
 }
 
-interface OrtGlobal {
+export interface OrtGlobal {
   readonly env: {
     readonly wasm: {
       wasmPaths: string;
@@ -45,34 +46,24 @@ interface InputMeta {
   readonly type?: string;
 }
 
-declare const ort: OrtGlobal;
-
-const MAX_WASM_THREADS = 4;
+export interface SessionEnv {
+  readonly fetchEnv: FetchResourceEnv;
+  readonly ort: OrtGlobal;
+  readonly wasm: WasmThreadFacts & { readonly paths: string };
+}
 
 const sessions = new Map<ModelKey, OrtSession>();
 const pendingSessions = new Map<ModelKey, Promise<OrtSession>>();
 
-function decideWasmThreadCount(): number {
-  const canThread =
-    globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === "function";
-  if (!canThread) {
-    return 1;
-  }
-  const cores =
-    typeof navigator !== "undefined" && Number.isFinite(navigator.hardwareConcurrency)
-      ? navigator.hardwareConcurrency
-      : 2;
-  return Math.max(1, Math.min(MAX_WASM_THREADS, Math.floor(cores)));
-}
-
-function configureOrt(): void {
-  ort.env.wasm.wasmPaths = chrome.runtime.getURL("vendor/ort/");
-  ort.env.wasm.numThreads = decideWasmThreadCount();
+function configureOrt({ ort, wasm }: SessionEnv): void {
+  ort.env.wasm.wasmPaths = wasm.paths;
+  ort.env.wasm.numThreads = decideWasmThreadCount(wasm);
   ort.env.wasm.simd = true;
   ort.env.logLevel = "error";
 }
 
 export function createOrtTensor(
+  ort: OrtGlobal,
   type: "float32" | "int32" | "int64",
   data: Float32Array | Int32Array | BigInt64Array,
   dims: number[],
@@ -122,7 +113,7 @@ async function createSessionWithSelfHeal(
   asset: OcrAssetSpec,
   label: string,
   onProgress: ProgressCallback,
-  env: FetchResourceEnv,
+  { ort, fetchEnv: env }: SessionEnv,
 ): Promise<OrtSession> {
   const loadBytes = (): Promise<ArrayBuffer> =>
     loadOpfsBytes(
@@ -155,7 +146,7 @@ export async function loadSession(
   key: ModelKey,
   label: string,
   onProgress: ProgressCallback,
-  env: FetchResourceEnv,
+  env: SessionEnv,
 ): Promise<OrtSession> {
   const cached = sessions.get(key);
   if (cached) {
@@ -167,7 +158,7 @@ export async function loadSession(
   }
 
   const promise = (async (): Promise<OrtSession> => {
-    configureOrt();
+    configureOrt(env);
     const session = await createSessionWithSelfHeal(NDLOCR_ASSETS[key], label, onProgress, env);
     sessions.set(key, session);
     return session;

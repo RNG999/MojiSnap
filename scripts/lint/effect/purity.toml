@@ -173,11 +173,6 @@ what = ["chrome.runtime"]
 reason = "拡張機能のメッセージを購読し、handler に渡す環境に送信と自分の ID の読み取りを入れる"
 
 [[exceptions]]
-files = ["src/features/ocr/api/ort/session.ts"]
-what = ["chrome.runtime"]
-reason = "同梱した WASM の URL を得る"
-
-[[exceptions]]
 files = ["src/shared/api/chrome/sender.ts"]
 what = ["chrome.runtime"]
 reason = "拡張機能がまだ有効かと、メッセージの送信元を確かめる"
@@ -198,9 +193,9 @@ what = ["clearTimeout"]
 reason = "handler に渡す環境に、タイマーの取り消しを入れる"
 
 [[exceptions]]
-files = ["src/features/ocr/api/ort/session.ts"]
-what = ["crossOriginIsolated", "typeof SharedArrayBuffer"]
-reason = "スレッド数を決めるために、実行環境がメモリを共有できるかを読む"
+files = ["src/app/entrypoints/offscreen/index.ts"]
+what = ["crossOriginIsolated", "navigator.hardwareConcurrency", "ort", "typeof SharedArrayBuffer"]
+reason = "handler に渡す環境に、ONNX Runtime と、スレッド数を決めるための事実（メモリを共有できるか、CPU のコア数）を入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/offscreen/index.ts"]
@@ -213,19 +208,14 @@ what = ["document.activeElement"]
 reason = "ページ側で入力中かを調べる"
 
 [[exceptions]]
-files = ["src/app/api/offscreen/clipboard.ts"]
+files = ["src/app/entrypoints/offscreen/index.ts"]
 what = ["document.body", "document.createElement", "document.execCommand"]
-reason = "textarea を一時的に置き、execCommand の copy でクリップボードに書き込む"
+reason = "handler に渡す環境に、canvas・img・textarea の作成と、execCommand の copy でクリップボードに書き込む手段を入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["document.createElement", "document.documentElement", "document.getElementById"]
 reason = "Shadow DOM のホスト要素を作り直してページに取り付ける"
-
-[[exceptions]]
-files = ["src/app/entrypoints/offscreen/index.ts"]
-what = ["document.createElement"]
-reason = "handler に渡す環境に、画像処理用の canvas 要素と、撮影した画像を読み込む img 要素の作成を入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
@@ -261,16 +251,6 @@ reason = "二重起動を防ぐ目印を読み書きする"
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["navigator.clipboard"]
 reason = "handler に渡す環境に、クリップボードへの書き込みを入れる"
-
-[[exceptions]]
-files = ["src/features/ocr/api/ort/session.ts"]
-what = ["navigator.hardwareConcurrency", "typeof navigator"]
-reason = "スレッド数を決めるために CPU のコア数を読む"
-
-[[exceptions]]
-files = ["src/features/ocr/api/ort/session.ts"]
-what = ["ort.InferenceSession", "ort.Tensor", "ort.env"]
-reason = "ONNX Runtime の設定と、推論セッションと入力テンソルの生成"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]

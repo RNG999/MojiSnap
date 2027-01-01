@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { jobCallNo } from "../../../entities/messaging";
 import { interpret } from "../../../shared/api";
 import { asJobId, err } from "../../../shared/model";
@@ -23,8 +23,22 @@ function emptyEnv(): OffscreenEnv {
       Date: { now: () => 0 },
       setTimeout: () => undefined,
       document: { createElement: unexpectedElement },
+      ort: {
+        env: { wasm: { wasmPaths: "", numThreads: 1, simd: true }, logLevel: "error" },
+        Tensor: vi.fn(),
+        InferenceSession: { create: () => Promise.reject(new Error("no session is expected")) },
+      },
+      wasm: {
+        paths: "",
+        canShareMemory: false,
+        hardwareConcurrency: 1,
+      },
     },
-    document: { createElement: unexpectedElement },
+    document: {
+      createElement: unexpectedElement,
+      body: { append: unexpectedElement },
+      execCommand: unexpectedElement,
+    },
     cancelledJobs: new Set(),
     croppedImages: new Map(),
     pendingCalls: new Map(),

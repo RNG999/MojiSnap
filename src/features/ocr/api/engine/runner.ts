@@ -16,12 +16,16 @@ function ignoreProgress(): void {}
 
 /** What the OCR engine takes from the document it runs in. */
 export type OcrHostEnv = Pick<FetchResourceEnv, "crypto" | "navigator"> &
-  Pick<OcrRuntimeEnv, "Date" | "setTimeout" | "document">;
+  Pick<OcrRuntimeEnv, "Date" | "setTimeout" | "document" | "ort" | "wasm">;
 
 export async function warmNdlOcr(host: OcrHostEnv): Promise<void> {
   const fetchEnv = { ...host, timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
   await ensureVocab(fetchEnv);
-  await loadSession("deim", "レイアウトモデル", ignoreProgress, fetchEnv);
+  await loadSession("deim", "レイアウトモデル", ignoreProgress, {
+    fetchEnv,
+    ort: host.ort,
+    wasm: host.wasm,
+  });
 }
 
 export async function recognizeNdlOcr(
@@ -39,6 +43,8 @@ export async function recognizeNdlOcr(
     Date: host.Date,
     setTimeout: host.setTimeout,
     document: host.document,
+    ort: host.ort,
+    wasm: host.wasm,
     onProgress,
     isCancelled,
   };

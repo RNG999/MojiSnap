@@ -6,7 +6,7 @@ import type { OffscreenSignature } from "../../model/offscreen/signature";
 import { replyToCall, type NeedsCalls } from "../calls";
 import { tellChannel } from "../channels";
 import { createThumbnailDataUrl, cropImage, type NeedsDocument } from "./canvas";
-import { copyInOffscreen } from "./clipboard";
+import { copyInOffscreen, type NeedsCopyDocument } from "./clipboard";
 
 const THUMBNAIL_MAX_EDGE = 960;
 
@@ -57,7 +57,7 @@ export const offscreenHandlers = {
           recognizeNdlOcr(canvas, dir, reportProgress, () => cancelledJobs.has(jobId), ocrHost),
         );
   },
-  CopyText: ({ text }) => copyInOffscreen(text),
+  CopyText: ({ text }, { document }: NeedsCopyDocument) => copyInOffscreen(text, { document }),
   ReleaseJob: ({ jobId }, { croppedImages, cancelledJobs }: NeedsImages & NeedsCancels) => {
     croppedImages.delete(jobId);
     cancelledJobs.delete(jobId);

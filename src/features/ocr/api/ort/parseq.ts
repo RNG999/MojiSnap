@@ -9,9 +9,8 @@ import type {
   ParseqPrediction,
   ProgressCallback,
 } from "../../model/types";
-import type { FetchResourceEnv } from "../cache/opfs";
 import { getCharset } from "../cache/vocab";
-import { createOrtTensor, extractInputHW, loadSession } from "./session";
+import { createOrtTensor, extractInputHW, loadSession, type SessionEnv } from "./session";
 
 const PARSEQ_FALLBACK_WIDTH: Record<ParseqModelKey, number> = {
   parseq30: 256,
@@ -52,8 +51,7 @@ export async function runParseqInference(params: {
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
   readonly onProgress: ProgressCallback;
-  readonly fetchEnv: FetchResourceEnv;
-  readonly canvasEnv: CanvasEnv;
+  readonly env: SessionEnv & CanvasEnv;
 }): Promise<ParseqPrediction> {
   const {
     sourceCanvas,
@@ -64,14 +62,13 @@ export async function runParseqInference(params: {
     invertDark,
     normalizeContrast,
     onProgress,
-    fetchEnv,
-    canvasEnv,
+    env,
   } = params;
-  const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad, canvasEnv);
-  const session = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, fetchEnv);
+  const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad, env);
+  const session = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, env);
   const { h: inH, w: inW } = extractInputHW(session, 24, PARSEQ_FALLBACK_WIDTH[modelKey]);
 
-  const ctx = getScratchCtx(inW, inH, canvasEnv);
+  const ctx = getScratchCtx(inW, inH, env);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(lineCanvas, 0, 0, inW, inH);
@@ -85,7 +82,7 @@ export async function runParseqInference(params: {
     throw new Error("PARSeq モデルの入出力定義が不正です");
   }
   const outputs = await session.run({
-    [inputName]: createOrtTensor("float32", tensorData, [1, 3, inH, inW]),
+    [inputName]: createOrtTensor(env.ort, "float32", tensorData, [1, 3, inH, inW]),
   });
 
   const outTensor = outputs[outputName];

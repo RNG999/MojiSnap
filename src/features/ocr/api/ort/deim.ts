@@ -13,7 +13,6 @@ import { nms } from "../../lib/deim/nms";
 import { isVisibleBoxSize } from "../../lib/image/box";
 import type { DetectedBox, ProgressCallback } from "../../model/types";
 import { getClassNames } from "../cache/vocab";
-import type { FetchResourceEnv } from "../cache/opfs";
 import { getCtx2d, type CanvasEnv } from "../image/canvas";
 import { hasVisibleContrast } from "../image/visibility";
 import {
@@ -22,6 +21,7 @@ import {
   getInputMeta,
   loadSession,
   type OrtSession,
+  type SessionEnv,
   type OrtTensor,
 } from "./session";
 
@@ -189,10 +189,10 @@ export async function detectLines(
   sourceCanvas: HTMLCanvasElement,
   invertDark: boolean,
   onProgress: ProgressCallback,
-  fetchEnv: FetchResourceEnv,
-  env: CanvasEnv,
+  env: SessionEnv & CanvasEnv,
 ): Promise<DetectedBox[]> {
-  const session = await loadSession("deim", "レイアウトモデル", onProgress, fetchEnv);
+  const { ort } = env;
+  const session = await loadSession("deim", "レイアウトモデル", onProgress, env);
   const { h: inH, w: inW } = extractInputHW(session, 800, 800);
   const paddedSize = Math.max(sourceCanvas.width, sourceCanvas.height);
 
@@ -205,15 +205,16 @@ export async function detectLines(
   inCanvas.height = inH;
   const tensorData = buildDeimTensor(sourceCanvas, inCanvas, paddedSize, invertDark);
   const feeds: Record<string, OrtTensor> = {
-    [primaryInput]: createOrtTensor("float32", tensorData, [1, 3, inH, inW]),
+    [primaryInput]: createOrtTensor(ort, "float32", tensorData, [1, 3, inH, inW]),
   };
 
   const sizeName = session.inputNames[1];
   if (sizeName) {
     const isInt32 = maybe(getInputMeta(session, sizeName), false, (m) => m.type === "int32");
     feeds[sizeName] = isInt32
-      ? createOrtTensor("int32", new Int32Array([paddedSize, paddedSize]), [1, 2])
+      ? createOrtTensor(ort, "int32", new Int32Array([paddedSize, paddedSize]), [1, 2])
       : createOrtTensor(
+          ort,
           "int64",
           new BigInt64Array([BigInt(paddedSize), BigInt(paddedSize)]),
           [1, 2],
