@@ -8,10 +8,10 @@ import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/pages/content/m
 import { keydownToMsg } from "../src/pages/content/model/keymap";
 import { updateContent } from "../src/pages/content/model/update";
 import { maybe } from "../src/shared/model";
+import { chromiumExecutable } from "./chromium";
 import { installContentHarness, type ContentHarness } from "./harness";
 
 const DIST_DIR = path.resolve("dist");
-const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
 
 type ObservedPanel = "closed" | "overlay" | "clipboard";
 
@@ -89,7 +89,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
   fs.mkdirSync(xdgCache, { recursive: true });
 
   const context = await chromium.launchPersistentContext(userDataDir, {
-    ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
+    ...chromiumExecutable(),
     headless: false,
     args: [
       "--headless=new",

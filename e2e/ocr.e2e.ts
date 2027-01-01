@@ -3,10 +3,10 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { chromium, expect, test, type BrowserContext, type Worker } from "@playwright/test";
+import { chromiumExecutable } from "./chromium";
 import { OCR_FIXTURES } from "./fixtures";
 
 const DIST_DIR = path.resolve("dist");
-const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
 const PROFILE_ROOT = path.resolve("test-results/ocr-e2e-profile");
 const ALLOWED_EXTERNAL_HOSTS = new Set(["raw.githubusercontent.com", "lab.ndl.go.jp"]);
 
@@ -58,7 +58,7 @@ async function launchExtensionContext(
   fs.mkdirSync(xdgCache, { recursive: true });
 
   const context = await chromium.launchPersistentContext(userDataDir, {
-    ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
+    ...chromiumExecutable(),
     headless: false,
     viewport: VIEWPORT,
     deviceScaleFactor,
@@ -246,7 +246,7 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
     const hiDpiContext = await chromium.launchPersistentContext(
       path.join(PROFILE_ROOT, "hidpi-shot"),
       {
-        ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
+        ...chromiumExecutable(),
         headless: false,
         viewport: VIEWPORT,
         deviceScaleFactor: 2,
