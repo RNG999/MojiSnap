@@ -72,13 +72,13 @@ function toTabTarget(tab: Maybe<chrome.tabs.Tab>): Maybe<TabTarget> {
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  backgroundProgram.dispatch({ kind: "OcrToggleRequested", tab: toTabTarget(just(tab)) });
+  backgroundProgram.dispatch({ kind: "OverlayToggleRequested", tab: toTabTarget(just(tab)) });
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "start_ocr") {
     backgroundProgram.dispatch({
-      kind: "OcrToggleRequested",
+      kind: "OverlayToggleRequested",
       tab: toTabTarget(fromUndefined(tab)),
     });
   } else if (command === "open_clipboard") {

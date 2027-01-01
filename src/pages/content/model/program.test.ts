@@ -150,12 +150,12 @@ describe("contentCmdProgram", () => {
 
   it("reports a copy only when it succeeded, except the fallback, which always reports", async () => {
     const id = asClipId("c1");
-    const one: ContentCmd = { kind: "CopyClipItem", id, text: "abc" };
-    const batch: ContentCmd = { kind: "CopyBatchClips", text: "abcd" };
+    const one: ContentCmd = { kind: "CopyClip", id, text: "abc" };
+    const batch: ContentCmd = { kind: "CopySelectedClips", text: "abcd" };
     const fallback: ContentCmd = { kind: "CopyTextFallback", jobId, text: "abcde" };
 
-    expect((await run(one)).endMsg).toEqual(just({ kind: "ClipboardCopiedOne", id }));
-    expect((await run(batch)).endMsg).toEqual(just({ kind: "ClipboardBatchCopied", charCount: 4 }));
+    expect((await run(one)).endMsg).toEqual(just({ kind: "ClipCopied", id }));
+    expect((await run(batch)).endMsg).toEqual(just({ kind: "SelectedClipsCopied", charCount: 4 }));
     expect((await run(one, { CopyText: false })).endMsg).toEqual(nothing());
     expect((await run(batch, { CopyText: false })).endMsg).toEqual(nothing());
     expect((await run(fallback, { CopyText: false })).endMsg).toEqual(
@@ -164,7 +164,7 @@ describe("contentCmdProgram", () => {
   });
 
   it("asks background to copy only when the page could not, and reports its response", async () => {
-    const one: ContentCmd = { kind: "CopyClipItem", id: asClipId("c1"), text: "abc" };
+    const one: ContentCmd = { kind: "CopyClip", id: asClipId("c1"), text: "abc" };
     const onPage = await run(one);
     expect(onPage.trace).toEqual([{ kind: "CopyText", text: "abc" }]);
 
@@ -176,7 +176,7 @@ describe("contentCmdProgram", () => {
       { kind: "CopyText", text: "abc" },
       { kind: "clipboard:write", text: "abc" },
     ]);
-    expect(asked.endMsg).toEqual(just({ kind: "ClipboardCopiedOne", id: asClipId("c1") }));
+    expect(asked.endMsg).toEqual(just({ kind: "ClipCopied", id: asClipId("c1") }));
 
     const unsent = { message: "boom", contextInvalidated: false };
     for (const outcome of [err(unsent), ok(nothing()), ok(just({ ok: false }))]) {

@@ -7,21 +7,11 @@ import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
 
 export type KeyMsg =
-  | { readonly kind: "CloseOverlay" }
-  | { readonly kind: "OverlayTogglePanel" }
-  | { readonly kind: "ChangeDir"; readonly dir: DirMode }
-  | { readonly kind: "OpenClipboard" }
-  | { readonly kind: "ClipboardClearSearch" }
-  | { readonly kind: "ClipboardBlurSearch" }
-  | { readonly kind: "CloseClipboard" }
-  | { readonly kind: "ClipboardMoveFocus"; readonly delta: -1 | 1 }
-  | { readonly kind: "ClipboardConfirmSearch" }
-  | { readonly kind: "ClipboardBatchCopy" }
-  | { readonly kind: "ClipboardActivateFocused"; readonly mode: "copy" | "preview" | "select" }
-  | { readonly kind: "ClipboardClosePreview" }
-  | { readonly kind: "ClipboardCloseZoom" }
-  | { readonly kind: "OpenOverlay" }
-  | { readonly kind: "ClipboardFocusSearch" }
+  | { readonly kind: "BlurClipboardSearch" }
+  | { readonly kind: "MoveClipFocus"; readonly delta: -1 | 1 }
+  | { readonly kind: "ConfirmClipboardSearch" }
+  | { readonly kind: "ActivateFocusedClip"; readonly mode: "copy" | "preview" | "select" }
+  | { readonly kind: "FocusClipboardSearch" }
   | { readonly kind: "CancelLatestActiveJob" };
 
 export type ContentMsg =
@@ -38,10 +28,10 @@ export type ContentMsg =
   | { readonly kind: "DeleteClipCommitted"; readonly id: ClipId }
   | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
   | { readonly kind: "ClockTicked"; readonly now: number }
-  | { readonly kind: "ClipboardCopiedOne"; readonly id: ClipId }
-  | { readonly kind: "ClipboardClearCopiedOne"; readonly id: ClipId }
-  | { readonly kind: "ClipboardBatchCopied"; readonly charCount: number }
-  | { readonly kind: "ClipboardClearBatchCopied" }
+  | { readonly kind: "ClipCopied"; readonly id: ClipId }
+  | { readonly kind: "ClipCopiedExpired"; readonly id: ClipId }
+  | { readonly kind: "SelectedClipsCopied"; readonly charCount: number }
+  | { readonly kind: "SelectedClipsCopiedExpired" }
   | {
       readonly kind: "CleanPaintReady";
       readonly jobId: JobId;

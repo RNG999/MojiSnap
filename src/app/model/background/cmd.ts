@@ -36,15 +36,15 @@ interface OwnCmdSignature {
     };
     readonly out: Maybe<BackgroundMsg>;
   };
-  readonly ToggleOcrOverlay: {
+  readonly ToggleOverlay: {
     readonly in: { readonly tab: Maybe<TabTarget>; readonly previous: Maybe<number> };
     readonly out: Maybe<BackgroundMsg>;
   };
-  readonly ToggleClipboardPanel: {
+  readonly ToggleClipboard: {
     readonly in: { readonly tab: Maybe<TabTarget> };
     readonly out: Maybe<BackgroundMsg>;
   };
-  readonly WarmOcr: { readonly in: Record<never, never>; readonly out: Maybe<BackgroundMsg> };
+  readonly WarmOcrEngine: { readonly in: Record<never, never>; readonly out: Maybe<BackgroundMsg> };
   readonly WriteClipboard: {
     readonly in: { readonly callNo: CallNo<{ readonly ok: boolean }>; readonly text: string };
     readonly out: Maybe<BackgroundMsg>;

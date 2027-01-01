@@ -31,7 +31,7 @@ export function ClipboardHeader({ totalCount, showClearAll, dispatch }: Clipboar
         {when(showClearAll, () => (
           <Button
             aria-label="すべて削除"
-            onClick={() => dispatch({ kind: "ClearAll" })}
+            onClick={() => dispatch({ kind: "ClearClips" })}
             className={styles.textBtn}
           >
             すべて削除

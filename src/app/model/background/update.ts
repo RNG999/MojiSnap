@@ -209,7 +209,7 @@ function updateFromContent(
 ): Transition<BackgroundModel, BackgroundCmd> {
   return matchKind<FromContent, Transition<BackgroundModel, BackgroundCmd>>(own, {
     "ocr:warm": ({ callNo }) =>
-      withReply(withCmds(model, [{ kind: "WarmOcr" }]), callNo, { ok: true }),
+      withReply(withCmds(model, [{ kind: "WarmOcrEngine" }]), callNo, { ok: true }),
     "ocr:cancel": ({ jobId, callNo }) => cancelRequested(model, jobId, callNo),
     "ocr:capture": ({ jobId, rect, scale, dir }) =>
       isNonEmptyRect(rect)
@@ -241,9 +241,9 @@ export function updateBackground(
       withReply(handleProgressReported(model, own), own.callNo, { ok: true }),
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
-    OcrToggleRequested: ({ tab }) =>
-      withCmds(model, [{ kind: "ToggleOcrOverlay", tab, previous: model.overlayTabId }]),
-    ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboardPanel", tab }]),
+    OverlayToggleRequested: ({ tab }) =>
+      withCmds(model, [{ kind: "ToggleOverlay", tab, previous: model.overlayTabId }]),
+    ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboard", tab }]),
     OverlayToggled: ({ tabId, open }) =>
       noCmd({ ...model, overlayTabId: open ? just(tabId) : nothing() }),
   });

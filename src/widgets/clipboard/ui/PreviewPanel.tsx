@@ -34,7 +34,7 @@ export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: Pre
           <Button
             title="このテキストをコピー"
             aria-label="コピー"
-            onClick={() => dispatch({ kind: "CopyOne", item: item })}
+            onClick={() => dispatch({ kind: "CopyClip", item: item })}
             className={styles.iconBtn}
           >
             {isCopied ? (

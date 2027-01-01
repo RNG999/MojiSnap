@@ -2,7 +2,7 @@
 
 # Privacy Policy — MojiSnap
 
-対象バージョン: v2027.101.13
+対象バージョン: v2027.101.14
 
 MojiSnap はユーザーのプライバシーを最優先に設計された Chrome 拡張機能です。
 

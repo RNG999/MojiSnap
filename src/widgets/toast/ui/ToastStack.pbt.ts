@@ -77,7 +77,7 @@ function msgsOnClick(item: ToastItem): readonly ToastMsg[] {
   if (item.kind === "ok") {
     return [{ kind: "ClickOk", id: item.id }];
   }
-  return item.kind === "progress" && item.cancellable ? [{ kind: "Cancel", id: item.id }] : [];
+  return item.kind === "progress" && item.cancellable ? [{ kind: "CancelJob", id: item.id }] : [];
 }
 
 it("sends one message of its own for each toast that takes a click, and nothing else", async () => {

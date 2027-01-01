@@ -29,7 +29,7 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
     { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
     { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
-    { kind: "Key", msg: { kind: "ClipboardMoveFocus", delta: 1 } },
+    { kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "CleanPaintReady",
@@ -48,9 +48,25 @@ const arbModel: fc.Arbitrary<ContentModel> = fc
 it("cancels a job the same way from a toast and from the clipboard panel", async () => {
   await fc.assert(
     fc.property(arbModel, arbJobId, (model, jobId) => {
-      expect(updateFromToast(model, { kind: "Cancel", id: jobId })).toEqual(
+      expect(updateFromToast(model, { kind: "CancelJob", id: jobId })).toEqual(
         updateFromClipboard(model, { kind: "CancelJob", jobId }),
       );
+    }),
+    { numRuns: 200 },
+  );
+});
+
+it("closes the overlay the same way from its view and for background's ocr:close", async () => {
+  await fc.assert(
+    fc.property(arbModel, (model) => {
+      const [next, cmds] = updateContent(model, {
+        kind: "Background",
+        msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1"),
+      });
+      expect(updateFromOverlay(model, { kind: "Close" })).toEqual([
+        next,
+        cmds.filter((cmd) => cmd.kind !== "Reply"),
+      ]);
     }),
     { numRuns: 200 },
   );

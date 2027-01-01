@@ -1,10 +1,10 @@
 import { fromMaybe, matchKind, noCmd, type Transition } from "../../../shared/model";
 import {
-  clearClipboardBatchCopied,
-  clearClipboardCopiedOne,
+  expireSelectedClipsCopied,
+  expireClipCopied,
   commitDeleteClip,
-  markClipboardBatchCopied,
-  markClipboardCopiedOne,
+  markSelectedClipsCopied,
+  markClipCopied,
   reconcileFocusedId,
 } from "./clipboard";
 import { clockTicked, watchClockOnOpen } from "./clock";
@@ -64,10 +64,10 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
           : { ...model, viewport: { width, height } },
       ),
 
-    ClipboardCopiedOne: ({ id }) => markClipboardCopiedOne(model, id),
-    ClipboardClearCopiedOne: ({ id }) => clearClipboardCopiedOne(model, id),
-    ClipboardBatchCopied: ({ charCount }) => markClipboardBatchCopied(model, charCount),
-    ClipboardClearBatchCopied: () => clearClipboardBatchCopied(model),
+    ClipCopied: ({ id }) => markClipCopied(model, id),
+    ClipCopiedExpired: ({ id }) => expireClipCopied(model, id),
+    SelectedClipsCopied: ({ charCount }) => markSelectedClipsCopied(model, charCount),
+    SelectedClipsCopiedExpired: () => expireSelectedClipsCopied(model),
 
     CleanPaintReady: ({ jobId, rect, overlapsToast }) =>
       handleCleanPaintReady(model, jobId, rect, overlapsToast),

@@ -69,7 +69,7 @@ function fromContent(
 
 /** Requests that keep nothing in the model: each is handed on as one command. */
 const arbRequest: fc.Arbitrary<BackgroundMsg> = fc.oneof(
-  arbTab.map((tab): BackgroundMsg => ({ kind: "OcrToggleRequested", tab })),
+  arbTab.map((tab): BackgroundMsg => ({ kind: "OverlayToggleRequested", tab })),
   arbTab.map((tab): BackgroundMsg => ({ kind: "ClipboardToggleRequested", tab })),
   fc.constant(fromContent({ kind: "ocr:warm" })),
   fc.constant(fromContent({ kind: "clipboard:write", text: "写し" })),
