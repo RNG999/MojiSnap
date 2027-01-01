@@ -1,10 +1,10 @@
 import {
   isContextInvalidatedError,
   safeSendRuntimeMessage,
-  settleWith,
+  settle,
   type RuntimeMessaging,
 } from "../../shared/api";
-import { type Maybe, type OpOf, type OutcomeOf, type SignatureOf } from "../../shared/model";
+import { err, type Maybe, type OpOf, type OutcomeOf, type SignatureOf } from "../../shared/model";
 import { parseResponse, type Channel, type SendFailure } from "../../entities/messaging";
 
 /** Gives nothing() when the answer is not the response of the kind of the message. */
@@ -16,12 +16,9 @@ export function sendMsg<S extends SignatureOf<S>, K extends keyof S & string>(
   return chrome.runtime.sendMessage(msg).then((raw) => parseResponse(channel, msg.kind, raw));
 }
 
-/** Why a message did not go out, read off what was thrown. */
-export function sendFailure(error: unknown): SendFailure {
-  return {
-    message: error instanceof Error ? error.message : String(error),
-    contextInvalidated: isContextInvalidatedError(error),
-  };
+/** Why a message did not go out, read off the error message. */
+export function sendFailure(message: string): SendFailure {
+  return { message, contextInvalidated: isContextInvalidatedError(message) };
 }
 
 interface NeedsChannel<S extends SignatureOf<S>> {
@@ -31,7 +28,9 @@ interface NeedsChannel<S extends SignatureOf<S>> {
 /** The handler of the messages of a channel that its sender waits on. */
 export function askChannel<S extends SignatureOf<S>>(channel: Channel<S>) {
   return <K extends keyof S & string>(msg: OpOf<S, K>, { chrome }: NeedsChannel<S>) =>
-    settleWith(() => sendMsg<S, K>(channel, chrome, msg), sendFailure);
+    settle(() => sendMsg<S, K>(channel, chrome, msg)).then((sent) =>
+      sent.ok ? sent : err(sendFailure(sent.error)),
+    );
 }
 
 /** The handler of the messages of a channel that its sender does not wait on. */

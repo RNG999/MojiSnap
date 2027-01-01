@@ -1,11 +1,11 @@
-import type { OpOf } from "../../../shared/model";
+import { err, type OpOf } from "../../../shared/model";
 import {
   backgroundToContent,
   parseResponse,
   type BackgroundToContentMsg,
   type BackgroundToContentSignature,
 } from "../../../entities/messaging";
-import { settleWith } from "../../../shared/api";
+import { settle } from "../../../shared/api";
 import { sendFailure } from "../channels";
 
 export interface TabMessaging {
@@ -22,15 +22,13 @@ export function askTab<K extends keyof BackgroundToContentSignature>(
   msg: MsgToTab & { readonly kind: K },
   { chrome }: TabMessaging,
 ) {
-  return settleWith(
-    () =>
-      chrome.tabs
-        .sendMessage(msg.tabId, msg)
-        .then((raw) =>
-          parseResponse<BackgroundToContentSignature, K>(backgroundToContent, msg.kind, raw),
-        ),
-    sendFailure,
-  );
+  return settle(() =>
+    chrome.tabs
+      .sendMessage(msg.tabId, msg)
+      .then((raw) =>
+        parseResponse<BackgroundToContentSignature, K>(backgroundToContent, msg.kind, raw),
+      ),
+  ).then((sent) => (sent.ok ? sent : err(sendFailure(sent.error))));
 }
 
 export function tellTab(msg: MsgToTab, { chrome }: TabMessaging): undefined {
