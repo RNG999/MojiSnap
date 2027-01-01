@@ -12,7 +12,7 @@ export function nothing<T = never>(): Maybe<T> {
   return NOTHING;
 }
 
-export function fromUndefined<T>(value: T | undefined): Maybe<T> {
+export function toMaybe<T>(value: T | undefined): Maybe<T> {
   return value === undefined ? NOTHING : just(value);
 }
 
@@ -32,8 +32,8 @@ export function fromMaybe<T>(fallback: T, ma: Maybe<T>): T {
   return ma.kind === "just" ? ma.value : fallback;
 }
 
-/** Setoid / Eq lifting: returns true iff ma is Just and equals expected */
-function contains<T>(ma: Maybe<T>, expected: T): boolean {
+/** Haskell `elem :: Eq a => a -> Maybe a -> Bool` */
+function elem<T>(expected: T, ma: Maybe<T>): boolean {
   return maybe(false, (value) => value === expected, ma);
 }
 
@@ -54,7 +54,7 @@ function gen<A>(body: () => Generator<Maybe<never>, A, unknown>): Maybe<A> {
 }
 
 /** Haskell `traverse :: (a -> Maybe b) -> [a] -> Maybe [b]`: every result, or nothing if one is missing. */
-function traverse<A, B>(items: readonly A[], f: (item: A) => Maybe<B>): Maybe<readonly B[]> {
+function traverse<A, B>(f: (item: A) => Maybe<B>, items: readonly A[]): Maybe<readonly B[]> {
   const found = items.flatMap((item) => maybe<B, readonly B[]>([], (value) => [value], f(item)));
   return found.length === items.length ? just(found) : NOTHING;
 }
@@ -62,6 +62,6 @@ function traverse<A, B>(items: readonly A[], f: (item: A) => Maybe<B>): Maybe<re
 export const Maybe = {
   gen,
   unwrap,
-  contains,
+  elem,
   traverse,
 } as const;

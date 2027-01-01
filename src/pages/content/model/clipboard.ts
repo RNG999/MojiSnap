@@ -1,6 +1,6 @@
 import { COPY_SEPS, getVisibleClips, type ClipItem } from "../../../entities/clip";
 import {
-  fromUndefined,
+  toMaybe,
   just,
   Maybe,
   maybe,
@@ -39,7 +39,7 @@ function toggleIdInList(ids: readonly ClipId[], id: ClipId): readonly ClipId[] {
 }
 
 function toggleMaybeId(current: Maybe<ClipId>, id: ClipId): Maybe<ClipId> {
-  return Maybe.contains(current, id) ? nothing() : just(id);
+  return Maybe.elem(id, current) ? nothing() : just(id);
 }
 
 export function reconcileFocusedId(
@@ -154,7 +154,7 @@ export function activateFocusedClip(
     const visible = getVisibleClips(model.clips, panel.searchQuery);
     const target = maybe<ClipId, Maybe<ClipItem>>(
       nothing(),
-      (id) => fromUndefined(visible.find((item) => item.id === id)),
+      (id) => toMaybe(visible.find((item) => item.id === id)),
       panel.focusedId,
     );
     return maybe<ClipItem, Transition<ContentModel, ContentCmd>>(
@@ -241,7 +241,7 @@ export function markClipCopied(model: ContentModel, id: ClipId): ContentTransiti
 
 export function expireClipCopied(model: ContentModel, id: ClipId): ContentTransition {
   return withClipboardPanel(model, (panel) =>
-    Maybe.contains(panel.copiedId, id)
+    Maybe.elem(id, panel.copiedId)
       ? updateClipboardPanel(model, panel, { copiedId: nothing() })
       : noCmd(model),
   );
@@ -303,7 +303,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
           focusedId: reconcileFocusedId(nextItems, model.panel.searchQuery, model.panel.focusedId),
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
-          previewId: Maybe.contains(model.panel.previewId, id)
+          previewId: Maybe.elem(id, model.panel.previewId)
             ? nothing<ClipId>()
             : model.panel.previewId,
         }

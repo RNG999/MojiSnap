@@ -42,7 +42,7 @@ function captureFlow({
     if (!offscreen.ok) {
       return failed(offscreen.error);
     }
-    const ran = yield* backgroundPerform({
+    const asked = yield* backgroundPerform({
       kind: "ocr:run",
       target: "offscreen",
       jobId,
@@ -52,13 +52,13 @@ function captureFlow({
       dir,
       tabId,
     });
-    if (!ran.ok) {
-      return failed(ran.error.message);
+    if (!asked.ok) {
+      return failed(asked.error.message);
     }
     return just({
       kind: "CaptureCompleted",
       jobId,
-      response: fromMaybe({ kind: "error", error: NO_OCR_RESPONSE }, ran.value),
+      response: fromMaybe({ kind: "error", error: NO_OCR_RESPONSE }, asked.value),
     });
   });
 }

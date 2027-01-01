@@ -1,4 +1,4 @@
-import { fromUndefined, maybe, nothing, type Maybe } from "../../../../shared/model";
+import { toMaybe, maybe, nothing, type Maybe } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import type { ModelKey, ProgressCallback } from "../../model/types";
 import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "../cache/opfs";
@@ -90,12 +90,12 @@ export function getInputMeta(session: OrtSession, inputName: string): Maybe<Inpu
     return nothing();
   }
   if (Array.isArray(raw)) {
-    return fromUndefined(
+    return toMaybe(
       raw.find((entry): entry is InputMeta => isInputMeta(entry) && entry.name === inputName),
     );
   }
   const found = Object.entries(raw).find(([key]) => key === inputName)?.[1];
-  return fromUndefined(isInputMeta(found) ? found : undefined);
+  return toMaybe(isInputMeta(found) ? found : undefined);
 }
 
 export function extractInputHW(

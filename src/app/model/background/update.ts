@@ -90,7 +90,7 @@ function handleCaptureRequested(
         cancelled: false,
       };
       const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
-      const overlayTabId = Maybe.contains(model.overlayTabId, tabId)
+      const overlayTabId = Maybe.elem(tabId, model.overlayTabId)
         ? nothing<number>()
         : model.overlayTabId;
       return withCmds({ jobs: nextJobs, overlayTabId }, [

@@ -5,7 +5,7 @@ import {
   runCmdPrograms,
   startProgram,
 } from "../../../shared/api";
-import { fromUndefined, just, Maybe, matchKind, nothing } from "../../../shared/model";
+import { toMaybe, just, Maybe, matchKind, nothing } from "../../../shared/model";
 import { acceptCall } from "../../api/calls";
 import { backgroundHandlers, type BackgroundEnv } from "../../api/background/interpreter";
 import type { TabTarget } from "../../model/background/signature";
@@ -67,7 +67,7 @@ void chrome.storage.session
 function toTabTarget(tab: Maybe<chrome.tabs.Tab>): Maybe<TabTarget> {
   return Maybe.gen(function* () {
     const { id, url } = yield* Maybe.unwrap(tab);
-    return { id: yield* Maybe.unwrap(fromUndefined(id)), url: fromUndefined(url) };
+    return { id: yield* Maybe.unwrap(toMaybe(id)), url: toMaybe(url) };
   });
 }
 
@@ -79,12 +79,12 @@ chrome.commands.onCommand.addListener((command, tab) => {
   if (command === "start_ocr") {
     backgroundProgram.dispatch({
       kind: "OverlayToggleRequested",
-      tab: toTabTarget(fromUndefined(tab)),
+      tab: toTabTarget(toMaybe(tab)),
     });
   } else if (command === "open_clipboard") {
     backgroundProgram.dispatch({
       kind: "ClipboardToggleRequested",
-      tab: toTabTarget(fromUndefined(tab)),
+      tab: toTabTarget(toMaybe(tab)),
     });
   }
 });
@@ -109,8 +109,8 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
         just: ({ value }) => {
           const msg = receivedMsg(contentToBackground, value, fresh);
           const from = {
-            tabId: fromUndefined(sender.tab?.id),
-            windowId: fromUndefined(sender.tab?.windowId),
+            tabId: toMaybe(sender.tab?.id),
+            windowId: toMaybe(sender.tab?.windowId),
           };
           return acceptCall(backgroundEnv, msg.callNo, sendResponse, () => {
             backgroundProgram.dispatch({ kind: "Content", msg, from });

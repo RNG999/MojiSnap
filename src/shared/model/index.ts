@@ -37,7 +37,7 @@ export {
 } from "./effect";
 export { matchKind } from "./match";
 export { isKindOf, isRecordOf, parseKind, type KindGuards } from "./parse";
-export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
+export { fromMaybe, toMaybe, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 export {
   isCaptureScale,
   isRect,

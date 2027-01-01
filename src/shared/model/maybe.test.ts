@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
+import { fromMaybe, toMaybe, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 
 const half = (n: number) => (n % 2 === 0 ? just(n / 2) : nothing<number>());
 
-describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
-  it("supports just, nothing, maybe, fromMaybe, and Maybe.contains", () => {
-    expect(fromUndefined(undefined)).toEqual(nothing());
-    expect(fromUndefined(42)).toEqual(just(42));
+describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.elem)", () => {
+  it("supports just, nothing, maybe, fromMaybe, and Maybe.elem", () => {
+    expect(toMaybe(undefined)).toEqual(nothing());
+    expect(toMaybe(42)).toEqual(just(42));
     expect(maybe("none", (n: number) => `v=${n}`, just(7))).toBe("v=7");
     expect(maybe("none", (n: number) => `v=${n}`, nothing<number>())).toBe("none");
     expect(fromMaybe("fallback", just("ok"))).toBe("ok");
     expect(fromMaybe("fallback", nothing<string>())).toBe("fallback");
-    expect(Maybe.contains(just("a"), "a")).toBe(true);
-    expect(Maybe.contains(just("a"), "b")).toBe(false);
-    expect(Maybe.contains(nothing<string>(), "a")).toBe(false);
+    expect(Maybe.elem("a", just("a"))).toBe(true);
+    expect(Maybe.elem("b", just("a"))).toBe(false);
+    expect(Maybe.elem("a", nothing<string>())).toBe(false);
   });
 
   it("isMaybeOf accepts nothing and a just whose value passes the guard, and nothing else", () => {
@@ -47,8 +47,8 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
   });
 
   it("Maybe.traverse gives every result in order, or nothing if one is missing", () => {
-    expect(Maybe.traverse([2, 4, 6], half)).toEqual(just([1, 2, 3]));
-    expect(Maybe.traverse([2, 3, 6], half)).toEqual(nothing());
-    expect(Maybe.traverse([], half)).toEqual(just([]));
+    expect(Maybe.traverse(half, [2, 4, 6])).toEqual(just([1, 2, 3]));
+    expect(Maybe.traverse(half, [2, 3, 6])).toEqual(nothing());
+    expect(Maybe.traverse(half, [])).toEqual(just([]));
   });
 });
