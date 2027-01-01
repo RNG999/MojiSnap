@@ -24,12 +24,7 @@ function stepSync<S extends SignatureOf<S>, A>(
   node: OpCall<S, A>,
   handler: SyncHandler<S>,
 ): Effect<S, A> {
-  return node.unpack(
-    <K extends keyof S & string>(
-      op: OpOf<S, K>,
-      cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
-    ): Effect<S, A> => cont(handler[op.kind](op)),
-  );
+  return node.unpack((op, cont) => cont(handler[op.kind](op)));
 }
 
 function interpretSync<S extends SignatureOf<S>, A>(

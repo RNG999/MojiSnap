@@ -63,6 +63,11 @@ interface Bindable<S extends SignatureOf<S>, A> {
   readonly [Symbol.iterator]: () => Generator<Effect<S, unknown>, A, unknown>;
 }
 
+type OnOp<S extends SignatureOf<S>, R> = <K extends KindOf<S>>(
+  op: OpOf<S, K>,
+  rest: (outcome: OutcomeOf<S, K>) => R,
+) => R;
+
 /** What is done with an operation call: it must do for a call of any kind, and cannot name it. */
 type OnOpCall<S extends SignatureOf<S>, A, R> = <K extends KindOf<S>>(
   op: OpOf<S, K>,
@@ -119,18 +124,33 @@ export function perform<S extends SignatureOf<S>, K extends KindOf<S>>(
   return impure<S, K, OutcomeOf<S, K>>(op, (outcome) => pure(outcome));
 }
 
+/**
+ * The one way a program is taken apart. `onPure` and `onOp` make `R` a model of the signature, and
+ * this is the homomorphism they induce from the free model (Plotkin & Pretnar, "Handling Algebraic
+ * Effects", LMCS 2013, section 4.2); sequencing is one such (section 4.3), and so is rewiring.
+ */
+function fold<S extends SignatureOf<S>, A, R>(
+  program: Effect<S, A>,
+  onPure: (value: A) => R,
+  onOp: OnOp<S, R>,
+): R {
+  return program.tag === "pure"
+    ? onPure(program.value)
+    : program.unpack((op, cont) =>
+        onOp(op, (outcome) => fold<S, A, R>(cont(outcome), onPure, onOp)),
+      );
+}
+
 export function flatMap<S extends SignatureOf<S>, A, B>(
   fa: Effect<S, A>,
   f: (a: A) => Effect<S, B>,
 ): Effect<S, B> {
-  return fa.tag === "pure"
-    ? f(fa.value)
-    : fa.unpack(
-        <K extends KindOf<S>>(
-          op: OpOf<S, K>,
-          cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
-        ): Effect<S, B> => impure<S, K, B>(op, (outcome) => flatMap(cont(outcome), f)),
-      );
+  return fold<S, A, Effect<S, B>>(
+    fa,
+    f,
+    <K extends KindOf<S>>(op: OpOf<S, K>, rest: (outcome: OutcomeOf<S, K>) => Effect<S, B>) =>
+      impure<S, K, B>(op, rest),
+  );
 }
 
 /**
@@ -157,14 +177,7 @@ export function subst<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(
   wire: Wire<E, F>,
   program: Effect<E, A>,
 ): Effect<F, A> {
-  return program.tag === "pure"
-    ? pure(program.value)
-    : program.unpack(
-        <K extends KindOf<E>>(
-          op: OpOf<E, K>,
-          cont: (outcome: OutcomeOf<E, K>) => Effect<E, A>,
-        ): Effect<F, A> => flatMap(wire<K>(op), (outcome) => subst(wire, cont(outcome))),
-      );
+  return fold<E, A, Effect<F, A>>(program, pure, (op, rest) => flatMap(wire(op), rest));
 }
 
 export function composeWire<

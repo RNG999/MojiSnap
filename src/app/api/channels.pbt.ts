@@ -85,12 +85,7 @@ function unanswered(op: { readonly kind: string }): never {
 }
 
 function answered<S extends SignatureOf<S>, A>(node: OpCall<S, A>, answers: Answers<S>) {
-  return node.unpack(
-    async <K extends keyof S & string>(
-      op: OpOf<S, K>,
-      cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
-    ): Promise<Effect<S, A>> => cont(await (answers[op.kind] ?? unanswered)(op)),
-  );
+  return node.unpack(async (op, cont) => cont(await (answers[op.kind] ?? unanswered)(op)));
 }
 
 /**
