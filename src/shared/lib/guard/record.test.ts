@@ -18,7 +18,7 @@ describe("isPlainRecord", () => {
     }
     expect(isPlainRecord({ a: 1 })).toBe(true);
     expect(isPlainRecord(JSON.parse('{"a":1}'))).toBe(true);
-    expect(isPlainRecord(Object.create(JSON.parse("null") as object))).toBe(true);
+    expect(isPlainRecord(Object.create(JSON.parse("null")))).toBe(true);
     for (const value of [[], new Shot(), new Map(), new Date(0), () => 1, "a", undefined]) {
       expect(isPlainRecord(value)).toBe(false);
     }

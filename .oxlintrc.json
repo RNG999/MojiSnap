@@ -59,6 +59,16 @@
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unsafe-function-type": "error",
     "typescript/no-empty-object-type": "error",
+    "typescript/no-restricted-types": [
+      "error",
+      {
+        "types": {
+          "object": {
+            "message": "object は関数・配列・クラスのインスタンスも受け入れます。中身が分かっているなら { readonly width: number } のようにフィールドを書き、分からないなら Record<string, unknown> を使ってください。"
+          }
+        }
+      }
+    ],
     "typescript/consistent-type-imports": "error",
     "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",

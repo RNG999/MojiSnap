@@ -15,7 +15,7 @@ describe("copyAsData", () => {
       list: [1, ["x"], { ok: false }],
     };
     expect(copyAsData(value)).toEqual(just(value));
-    const bare = copyAsData(Object.create(JSON.parse("null") as object));
+    const bare = copyAsData(Object.create(JSON.parse("null")));
     expect(bare.kind === "just" && Object.getPrototypeOf(bare.value)).toBe(Object.prototype);
   });
 
