@@ -12,6 +12,7 @@ import { checkNoDiscardedEffects } from "./effect/discard.mjs";
 import { checkFreerEncapsulation } from "./effect/encapsulation.mjs";
 import { checkEntrypointImports } from "./effect/entryimports.mjs";
 import { checkContentEntrypointBoundary } from "./effect/entrypoint.mjs";
+import { checkCallableDiscovery } from "./effect/callable.mjs";
 import { checkExternalTypes } from "./effect/externaltypes.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
@@ -22,7 +23,9 @@ import { checkWiringBoundary } from "./effect/wiring.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
 import { checkRuleNames } from "./meta/names.mjs";
+import { checkProofs } from "./meta/proofs.mjs";
 import { checkRuleRegistration } from "./meta/registration.mjs";
+import { checkRoutes } from "./meta/routes.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { checkRuleValues } from "./meta/values.mjs";
 import { checkModuleCohesion } from "./module/cohesion.mjs";
@@ -58,6 +61,8 @@ const parsedTestFiles = parseTestFiles(allFiles);
 const errors = [
   ...checkMetaLint(allFiles),
   ...checkRuleRegistration(),
+  ...checkProofs(),
+  ...(await checkRoutes()),
   ...(await checkRuleValues()),
   ...checkRuleNames(parsedFiles, parsedTestFiles, allFiles),
   ...checkSourceFileTypes(allFiles),
@@ -82,6 +87,7 @@ const errors = [
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
   ...checkExternalTypes(parsedFiles),
+  ...checkCallableDiscovery(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),
   ...checkNoDiscardedEffects(parsedFiles),
   ...checkEffectSignatures(parsedFiles),

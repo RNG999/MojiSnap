@@ -6,7 +6,7 @@ import {
   RUNNING_JOBS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
-import { isRecord } from "../../../shared/lib/guard";
+import { isArray, isRecord } from "../../../shared/lib/guard";
 import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
@@ -39,8 +39,8 @@ function hydrateStorage(): Outcome {
       kind: "StorageHydrated",
       dir: isDirMode(dir) ? just(dir) : nothing(),
       copySepId: isCopySepId(copySepId) ? just(copySepId) : nothing(),
-      clips: Array.isArray(clips) ? just(parseClipItems(clips)) : nothing(),
-      runningJobs: Array.isArray(runningJobs) ? just(parseRunningJobs(runningJobs)) : nothing(),
+      clips: isArray(clips) ? just(parseClipItems(clips)) : nothing(),
+      runningJobs: isArray(runningJobs) ? just(parseRunningJobs(runningJobs)) : nothing(),
     });
   });
 }

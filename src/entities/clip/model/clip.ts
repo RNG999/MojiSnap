@@ -1,4 +1,4 @@
-import { isRecord } from "../../../shared/lib/guard";
+import { isArray, isRecord } from "../../../shared/lib/guard";
 import {
   isClipId,
   fromMaybe,
@@ -31,7 +31,7 @@ export function toStoredClipItems(items: readonly ClipItem[]): readonly StoredCl
 }
 
 export function parseClipItems(raw: unknown): readonly ClipItem[] {
-  if (!Array.isArray(raw)) {
+  if (!isArray(raw)) {
     return [];
   }
   return raw.flatMap((entry): readonly ClipItem[] =>

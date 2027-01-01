@@ -1,4 +1,4 @@
-import { isRecord } from "../../../shared/lib/guard";
+import { isArray, isRecord } from "../../../shared/lib/guard";
 import {
   isJobId,
   clampRatio,
@@ -29,7 +29,7 @@ export function toStoredRunningJobs(jobs: readonly RunningJob[]): readonly Store
 }
 
 export function parseRunningJobs(raw: unknown): readonly RunningJob[] {
-  if (!Array.isArray(raw)) {
+  if (!isArray(raw)) {
     return [];
   }
   return raw.flatMap((entry): readonly RunningJob[] =>

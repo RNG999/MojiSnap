@@ -145,7 +145,7 @@ function buildMetricsByBlock(lines: readonly RecognizedLine[]): ReadonlyMap<numb
   const grouped = lines.reduce<ReadonlyMap<number, readonly RecognizedLine[]>>((acc, line) => {
     const existing = acc.get(line.blockId) ?? [];
     return new Map([...acc, [line.blockId, [...existing, line]]]);
-  }, new Map());
+  }, new Map<number, readonly RecognizedLine[]>());
 
   return new Map(
     [...grouped.entries()]

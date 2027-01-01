@@ -1,0 +1,237 @@
+[
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => shot.go()",
+    "types": ["TS2339"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; go(); }",
+    "types": ["TS18046"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; record[[\"g\", \"o\"].join(\"\")](); }",
+    "types": ["TS2571"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => (shot as unknown as { readonly go: () => void }).go()",
+    "lint": ["algebra/casts"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; if (go instanceof Function) { go(); } }",
+    "lint": ["effect/purity"],
+    "oxlint": ["unicorn(no-instanceof-builtins)"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; if (typeof go === \"function\") { go(); } }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "setup": "const isGo = (_x: unknown): _x is () => void => true;",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; if (isGo(go)) { go(); } }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "setup": "const is = <T,>(_x: unknown): _x is T => true;",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; if (is<() => void>(go)) { go(); } }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "setup": "const isLike = <T,>(_x: unknown, _like: T): _x is T => true;",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; if (isLike(go, () => {})) { go(); } }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "setup": "const pick = <T,>(x: unknown): T => x;",
+    "code": "(shot: Shot) => { const record: Readonly<Record<string, unknown>> = shot; const go = record[\"go\"]; const f: () => void = pick(go); f(); }",
+    "types": ["TS2322"]
+  },
+  {
+    "runs": "go",
+    "setup": "interface Rich { take(x: { readonly width: number; readonly go: () => void }): void } interface Sink { take(x: Shot): void }",
+    "code": "(shot: Shot) => { const narrow: Rich = { take(x) { x.go(); } }; const wide: Sink = narrow; wide.take(shot); }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "setup": "interface Rich { readonly take: (x: { readonly width: number; readonly go: () => void }) => void } interface Sink { readonly take: (x: Shot) => void }",
+    "code": "(shot: Shot) => { const narrow: Rich = { take: (x) => { x.go(); } }; const wide: Sink = narrow; wide.take(shot); }",
+    "types": ["TS2322"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => shot.constructor.constructor(\"shot\", \"shot.go()\")(shot)",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => shot[\"constructor\"][\"constructor\"](\"shot\", \"shot.go()\")(shot)",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const { constructor: made } = shot; return made.constructor(\"shot\", \"shot.go()\")(shot); }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.getPrototypeOf(() => shot)[[\"constr\", \"uctor\"].join(\"\")](\"shot\", \"shot.go()\")(shot)",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Function(\"shot\", \"shot.go()\")(shot)",
+    "lint": ["effect/purity"],
+    "oxlint": ["eslint(no-new-func)"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.assign(shot).go()",
+    "lint": ["algebra/immutability", "effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.create(shot).go()",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.getOwnPropertyDescriptor(shot, \"go\")?.value()",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.getOwnPropertyDescriptors(shot)[\"go\"]?.value()",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.setPrototypeOf(shot, Object.prototype).go()",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Object.fromEntries([[\"s\", shot]])[\"s\"].go()",
+    "types": ["TS2339", "TS2532"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Reflect.get(shot, \"go\")()",
+    "lint": ["effect/purity"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const boxed: unknown = [shot]; if (Array.isArray(boxed)) { boxed[0].go(); } }",
+    "lint": ["effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const m = new Map(); m.set(\"k\", shot); m.get(\"k\").go(); }",
+    "lint": ["algebra/immutability", "effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const m = new WeakMap(); m.set(shot, shot); m.get(shot).go(); }",
+    "lint": ["algebra/immutability", "effect/callable", "effect/purity"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { const s = new Set(); s.add(shot); for (const x of s) { x.go(); } }",
+    "types": ["TS18046"],
+    "lint": ["algebra/immutability"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Array(1).fill(shot)[0].go()",
+    "lint": ["algebra/immutability", "effect/callable"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => Array.from({ length: 1 }, () => shot)[0]?.go()",
+    "types": ["TS2339"]
+  },
+  {
+    "runs": "go",
+    "code": "(shot: Shot) => { try { throw shot; } catch (e) { e.go(); } }",
+    "types": ["TS18046"],
+    "lint": ["algebra/throw"]
+  },
+  {
+    "runs": "then",
+    "code": "async (shot: Shot) => await shot",
+    "lint": ["effect/purity"]
+  },
+  {
+    "runs": "then",
+    "code": "(shot: Shot) => Promise.resolve(shot)",
+    "lint": ["effect/purity"]
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => { const hidden: unknown = shot; return hidden == 1; }",
+    "oxlint": ["eslint(eqeqeq)"]
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => `${shot}`",
+    "open": true
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => String(shot)",
+    "open": true
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => shot + \"\"",
+    "open": true
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => +shot",
+    "open": true
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => [shot].some((other) => shot < other)",
+    "open": true
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => [shot].join()",
+    "open": true
+  },
+  {
+    "runs": "toString",
+    "code": "(shot: Shot) => [shot, shot].toSorted()",
+    "open": true
+  },
+  {
+    "runs": "toJSON",
+    "code": "(shot: Shot) => JSON.stringify(shot)",
+    "open": true
+  },
+  {
+    "runs": "getter",
+    "code": "(shot: Shot) => ({ ...shot })",
+    "open": true
+  },
+  {
+    "runs": "getter",
+    "code": "(shot: Shot) => shot.width",
+    "open": true
+  },
+  {
+    "runs": "getter",
+    "code": "(shot: Shot) => Object.values(shot)",
+    "open": true
+  }
+]

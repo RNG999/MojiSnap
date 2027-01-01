@@ -1,5 +1,6 @@
 [tools]
 actionlint = "latest"
+lean = "{{ read_file(path=config_root ~ '/scripts/lint/proofs/lean-toolchain') | trim | split(pat=':') | last | trim_start(pat='v') }}"
 node = "26"
 "npm:pnpm" = "11.5.0"
 zizmor = "latest"
@@ -15,6 +16,11 @@ run = "pnpm run dev"
 [tasks.check]
 description = "Run typecheck, oxlint, Steiger FSD check, and oxfmt check"
 run = "pnpm run check"
+
+[tasks.proofs]
+description = "Check the Lean proofs that the structure lint rests on"
+dir = "scripts/lint/proofs"
+run = "lake build"
 
 [tasks."gha:lint"]
 description = "Run actionlint and zizmor (pedantic) on GitHub Actions workflows"

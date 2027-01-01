@@ -46,6 +46,23 @@
 - 1 節：権限を引数として渡す形にすると、`map` のような高階関数は、渡された関数が純粋なら純粋になる（effect の多相が要らない）。
 - このコードでは：純粋な層の関数型の引数を禁止しない理由。「`=> void` の関数型を禁止する」という案には根拠がなかった。
 
+### Maffeis・Mitchell・Taly「Object Capabilities and Isolation of Untrusted JavaScript」IEEE S&P 2010
+
+- **確かめ方**：本文（`pdftotext`）。読んだ節：IV（権限の安全性）、V（権限の体系）。未読：I〜III、VI 以降（JavaScript の部分言語と Cajita への適用）。
+- **定義 5**：権限の写像が妥当であるとは、項が 1 歩で行う操作が、その項の権限と新しく作られたものの範囲に収まること。**定義 6**：権限の安全性は「つながりだけがつながりを生む」と「権限は増幅されない」の 2 つ。**定義 9・定理 2**：権限の体系について安全な言語は、権限について安全。**命題 1**：新しいつながりは、項がすでに届く権限どうしの間にしか生まれない。
+- **コードとの対応**（私の当てはめ）：`scripts/lint/proofs/Authority.lean` は、ヒープのない特別な場合。権限をひとつも持たない項は、操作を行わず、権限を返さない。文献の体系はヒープと書き換えを扱うが、この証明は扱っていない。
+
+### 模型と実装の対応をどう担保するか（2027-01-01 に本文で確認）
+
+どの文献も、模型と実際の言語・実装の同値は証明していない。主張と向きを明記し、テストで突き合わせ、信頼する部品を列挙している。
+
+- **Maffeis・Mitchell・Taly（上と同じ論文）VI・VII 節**：定義 10（Js）は識別子 `eval`・`Function`・`constructor` を含む項を除く。実行時に決まる名前の読み出し `e1[e2]` は静的に判定できないので、実行時の検査に書き換える。暗黙に読まれる名前の集合 Pnat（`toString`・`valueOf`・`constructor`・`prototype` など）がある。定義 15（Cajita）はグローバル変数・`this`・`e.p`・`e[e]` を禁じ、読み書きを監視関数に通し、許可した名前だけ読める。定理 5 の証明は「監視関数が正しく実装されていると仮定する」と書いている。未読：I〜III、VIII 以降。
+- **Politz・Eliopoulos・Guha・Krishnamurthi「ADsafety: Type-Based Verification of JavaScript Sandboxing」USENIX Security 2011**：読んだ節は 3〜6、7.3、8 の定理、9。lint（JSLint）が通す言語を型 `Widget` として書き出す（5 節）。lint と型の対応は主張 1「lint を通るなら型が付く」で、通る例と通らない例のテストで確かめる（5.2 節。向きは片方だけ）。食い違いが実際の lint のバグだった（9 節：引用符つきの `"__nodes__"` を見逃していた）。暗黙の `toString` 呼び出しで実行時の検査を破る例（9 節）。検証できなかった行数を明記（7.3 節：1,800 行中 11 行）。未読：1・2、7.1・7.2、10・11。
+- **Bodin ほか「A Trusted Mechanised JavaScript Specification」POPL 2014**：読んだのは 6 節の冒頭、6.1、6.2 の前半、7 節の冒頭。仕様（関係 JSCert）と実行できる解釈器（JSRef）を別に書き、「解釈器が出した結果は仕様で導ける」を証明する（`run_javascript_correct`。逆向きの完全性は未証明）。仕様と規格の対応は「見比べられる近さ」（規格の 1 行が規則 1〜2 個）。解釈器は test262 にかける。信頼する部品を列挙している（Coq、抽出、OCaml、構文解析器、つなぎのコード）。未読：1〜5 節。
+- **Guha・Saftoiu・Krishnamurthi「The Essence of JavaScript」ECOOP 2010**：読んだのは 3 節の「Adequacy」。主張 1（脱糖は全域）と主張 2（脱糖と評価が可換）は証明せず、Mozilla のテスト群で 3 つの処理系と出力を比べて確かめる。理由は「JavaScript の評価そのものの定義が別に要るから」。未読：ほかの全部。
+- **Bornholt ほか「Using Lightweight Formal Methods to Validate a Key-Value Storage Node in Amazon S3」SOSP 2021**：読んだのは 3 節と 4.1〜4.4。実行できる参照模型を実装と同じ言語で書き、操作の列を性質テストで生成して、実装と模型に同じ操作を流して比べる（「実装の振る舞いは模型が許すもの」の向き）。模型を単体テストの代役にも使い、古くならないようにする。網羅率で、テストが届かない場所を見つける。未読：1・2、5 節以降。
+- **取得したが未読**：Devriese・Birkedal・Piessens「Reasoning about Object Capabilities with Logical Relations and Effect Parametricity」EuroS&P 2016。**取得できなかった**：Bierman・Abadi・Torgersen「Understanding TypeScript」ECOOP 2014。
+
 ## 画面（TEA）
 
 ### Elm の公式ガイド（architecture、buttons）と `elm/html` 1.0.0 のソース（`Html.elm`、`Html/Events.elm`）
@@ -89,6 +106,13 @@
 - **JSX は、要素にメッセージの型を持たせられない。** 自前の木 `Html<Msg>` を作る関数 `h` を JSX の変換先にして型検査に当てた。JSX で書いた要素の型は常に `JSX.Element` の 1 つで、`Html<M>` に代入できず、違う型のメッセージも止まらなかった。関数呼び出し（`h("div", { onClick: msg })`）なら型は保たれるが、子の間でメッセージの型の推論が合わず、型引数を書く必要があった。
 - **部品は関数として呼んでテストできる。** フックを使わないので、`ToastStack(props)` を呼び、返った要素の木をたどってハンドラを起動できる。`dispatch` は、記録するだけの `update` で `startProgram` を起動すれば本物が得られる（差し替えもキャストも不要）。スタイルの読み込みには `vitest.config.ts` に `vanillaExtractPlugin()` が要る。
 - **入っている TypeScript 7 のパッケージは、コンパイラの API を公開していない**（公開しているのはバージョン情報と `tsc`）。型検査の情報を lint から読むには別のパッケージが要る。
+
+- **宣言にないフィールドの関数は、純粋な層から `as` なしで呼べた**（`scripts/lint/proofs/Authority/EachAssumptionIsNeeded.lean` の反例が指した場所を、background のプログラムに書いて確認）。型検査も lint も通った経路は 9 つ：`typeof x === "function"`、関数の型の型述語、総称の型述語に関数の型を型引数で渡す、メソッド形式の宣言（引数の比較が緩い）、`x.constructor.constructor("…")()`、`Object.create`、`Object.getOwnPropertyDescriptor`、`Array.isArray`（中身が `any[]` になる）、型引数のない `new Map()`。`effect/callable` でふさいだ。標準ライブラリが `any` を返す場所はほかにもありうる（数え上げなので、漏れは残る）。
+- **型引数を書かない `perform(値)` は、関数を持つ型でも型検査を通る**が、操作の型が土台の型に推論されるので、handler を本当の型で書くと型エラーになる（確認）。`effect/inferred` で型引数を必須にした。
+
+- **暗黙の呼び出しは、純粋な層で止まらない**（ADsafety 9 節の例を、background のプログラムに書いて確認）。`` `${x}` ``、`String(x)`、`x + ""`、`JSON.stringify(x)`、`{ ...x }` は型検査も lint も通る。答えが `toString`・`toJSON`・getter を持つ値なら、純粋な層がそれと知らずに関数を走らせる。`x == 1` は oxlint（`eqeqeq`）が止める。引用符つき・計算された名前の `constructor`（`x["constructor"]`、分割代入）は `effect/callable` が止める。実行時に作った名前での読み出しは、型が `unknown` になるので呼べない。
+- **型引数を書かずに推論させる総称の型述語は、型検査を通る**（`isLike = <T,>(x: unknown, _like: T): x is T => true` に自分で作った関数を渡すと、`x` が呼べる型になる。実行して隠れた関数が走ることを確認）。型述語の本体を TypeScript は検査しない。`effect/callable` は、関数型を入れられる型引数についての型述語を禁じる（`extends string` などの制約があれば許す）。
+- **経路の表**（`scripts/lint/proofs/routes.json`、45 通り）。ADsafety 5.2 節の「通る例・通らない例で lint と仕様を突き合わせる」に当たる。`meta/routes` が、表と、型検査・自作 lint・oxlint の実際の報告と、型を消して実行した結果を毎回比べる。止め手のない 11 通り（文字列への変換、`JSON.stringify`、getter）は `open` と印をつけてある。
 
 ## この記録より前に読んだもの
 

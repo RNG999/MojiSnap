@@ -1,0 +1,23 @@
+# 純粋な層（api・entrypoints 以外）は、渡された値を「呼べるもの」に変える書き方をしない。
+# 型の宣言にないフィールドに関数が入っていても、型の言い換え（algebra/casts）とこの検査の両方を通らないと呼べない。
+# 何を仮定すれば「純粋な層は権限を持たない」と言えるかは、scripts/lint/proofs/Authority.lean に証明がある。
+
+[[exceptions]]
+files = ["src/shared/lib/guard/array.ts"]
+what = ["Array.isArray"]
+reason = "配列かどうかを確かめ、中身を unknown として返す検査関数（isArray）の定義元。Array.isArray は中身を any にする"
+
+[[exceptions]]
+files = ["src/entities/messaging/model/messages.ts"]
+what = ["genericPredicate"]
+reason = "応答の種類ごとの検査関数の表の型（ResponseGuards）。述語の実装はなく、表に入る検査関数はそれぞれの定義元で検査される"
+
+[[exceptions]]
+files = ["src/shared/model/maybe.ts", "src/shared/model/parse.ts"]
+what = ["genericPredicate"]
+reason = "検査関数を組み合わせる関数（isMaybeOf・isKindOf・isRecordOf）の定義元。型引数は渡された検査関数が決め、値からは推論されない。呼べる型の検査関数は純粋な層で書けない"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["typeArgument"]
+reason = "Effect の実装そのもの。続き（cont）を持つ Effect を、型引数に書いて畳み込む（Effect.gen）"
