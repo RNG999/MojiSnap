@@ -23,7 +23,7 @@ export type CallNo<Response> = string & {
 
 /**
  * Marked invariant, so that a number stands for exactly the response of its kind: without the
- * mark, the number of a call could answer with only a part of what the call is owed.
+ * mark, the number of a call could reply with only a part of what the call is owed.
  */
 interface ResponseOfCall<in out Response> {
   readonly of: Response;
@@ -40,7 +40,7 @@ interface ReplyTo<Response> {
   readonly response: Response;
 }
 
-/** The one operation that answers a received message: the response of its kind, under its number. */
+/** The one operation that replies to a received message: the response of its kind, under its number. */
 export type Reply<S extends SignatureOf<S>> = {
   readonly [K in keyof S & string]: ReplyTo<OutcomeOf<S, K>>;
 }[keyof S & string];

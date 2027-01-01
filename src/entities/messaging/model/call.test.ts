@@ -5,7 +5,7 @@ import { backgroundToOffscreen, contentToBackground } from "./messages";
 
 const jobId = asJobId("j1");
 
-describe("the number a received message is answered under", () => {
+describe("the number a received message is replied to under", () => {
   it("is the job's for a run, which its sender numbered", () => {
     const run = {
       target: "offscreen",

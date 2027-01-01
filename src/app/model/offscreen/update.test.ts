@@ -121,7 +121,7 @@ describe("updateOffscreen transitions", () => {
     expect(m4).toEqual(INITIAL_OFFSCREEN_MODEL);
   });
 
-  it("aborts the running job, and answers a waiting or not yet arrived one as cancelled", () => {
+  it("aborts the running job, and replies to a waiting or not yet arrived one as cancelled", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
     const j3 = asJobId("j3");

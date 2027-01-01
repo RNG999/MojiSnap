@@ -53,7 +53,7 @@ it("flips whether a panel is open on its toggle, and leaves no overlay open on a
   );
 });
 
-it("answers what background sent exactly once, and a toggle with whether the overlay is then open", async () => {
+it("replies to what background sent exactly once, and a toggle with whether the overlay is then open", async () => {
   const jobId = asJobId("job-1");
   const arbSent = fc.constantFrom<BackgroundToContentMsg>(
     { kind: "ocr:toggle" },

@@ -36,12 +36,12 @@ describe("typed session channels", () => {
     expect(sendMessage).toHaveBeenCalledTimes(3);
   });
 
-  it("returns nothing when nobody answered or the answer is not the response of the message", async () => {
+  it("returns nothing when nobody responded or what came back is not the response of the message", async () => {
     const sendMessage = vi.fn();
     const chrome = { runtime: { id: "ext", sendMessage } };
 
-    for (const answer of [undefined, {}, { ok: "yes" }, "ok", { kind: "ok", text: "t" }]) {
-      sendMessage.mockResolvedValue(answer);
+    for (const received of [undefined, {}, { ok: "yes" }, "ok", { kind: "ok", text: "t" }]) {
+      sendMessage.mockResolvedValue(received);
       await expect(
         askChannel(contentToBackground)({ kind: "ocr:warm" }, { chrome }),
       ).resolves.toEqual(ok(nothing()));

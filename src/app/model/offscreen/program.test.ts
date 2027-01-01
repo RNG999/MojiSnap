@@ -20,13 +20,13 @@ import { offscreenCmdProgram } from "./program";
 type OffscreenOutcomes = { readonly [K in keyof OffscreenSignature]: OffscreenSignature[K]["out"] };
 
 type Scripted = Partial<Omit<OffscreenOutcomes, "ReadJobCancelled">> & {
-  /** One answer per ReadJobCancelled, in order; false once they run out. */
+  /** One outcome per ReadJobCancelled, in order; false once they run out. */
   readonly cancelled?: readonly boolean[];
 };
 
-/** Handlers that touch nothing: they record each op and answer from the script. */
+/** Handlers that touch nothing: they record each op and give its outcome from the script. */
 function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<OffscreenSignature> {
-  const answer =
+  const scriptedOr =
     <K extends Exclude<OffscreenOp["kind"], "ReadJobCancelled">>(
       kind: K,
       fallback: OffscreenOutcomes[K],
@@ -36,16 +36,16 @@ function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<Offscreen
       return script[kind] ?? fallback;
     };
   return {
-    "ocr:progress": answer("ocr:progress", undefined),
+    "ocr:progress": scriptedOr("ocr:progress", undefined),
     ReadJobCancelled: () =>
       script.cancelled?.[ops.filter((op) => op.kind !== "ReadJobCancelled").length] ?? false,
-    CancelJob: answer("CancelJob", undefined),
-    CropImage: answer("CropImage", ok(nothing())),
-    RecognizeText: answer("RecognizeText", ok("認識テキスト")),
-    CopyText: answer("CopyText", true),
-    ReleaseJob: answer("ReleaseJob", undefined),
-    WarmOcrEngine: answer("WarmOcrEngine", undefined),
-    Reply: answer("Reply", undefined),
+    CancelJob: scriptedOr("CancelJob", undefined),
+    CropImage: scriptedOr("CropImage", ok(nothing())),
+    RecognizeText: scriptedOr("RecognizeText", ok("認識テキスト")),
+    CopyText: scriptedOr("CopyText", true),
+    ReleaseJob: scriptedOr("ReleaseJob", undefined),
+    WarmOcrEngine: scriptedOr("WarmOcrEngine", undefined),
+    Reply: scriptedOr("Reply", undefined),
   };
 }
 
@@ -136,7 +136,7 @@ describe("offscreenCmdProgram", () => {
     expect(recognize.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "timeout" } });
   });
 
-  it("replies cancelled as soon as the job is seen cancelled, whatever the step answered", async () => {
+  it("replies cancelled as soon as the job is seen cancelled, whatever the step gave", async () => {
     const cancelled = { response: { kind: "cancelled" } };
 
     const before = await run(runCmd(), { cancelled: [true] });

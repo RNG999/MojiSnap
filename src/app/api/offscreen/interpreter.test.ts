@@ -32,7 +32,7 @@ describe("offscreen commands on the real handlers", () => {
     expect(await cancelled()).toBe(false);
   });
 
-  it("answers a registered call once, refuses its number while it waits, and passes over one that is not waiting", async () => {
+  it("replies to a registered call once, refuses its number while it waits, and passes over one that is not waiting", async () => {
     const env = emptyEnv();
     const replies: unknown[] = [];
     const handedOn: string[] = [];

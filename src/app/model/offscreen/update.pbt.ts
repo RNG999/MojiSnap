@@ -121,7 +121,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
     );
   });
 
-  it("answers a run request it cannot take with an error, and keeps nothing of it", async () => {
+  it("replies to a run request it cannot take with an error, and keeps nothing of it", async () => {
     await fc.assert(
       fc.property(
         fc.array(arbOffscreenMsg, { maxLength: 20 }),
@@ -160,7 +160,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
     );
   });
 
-  it("answers what background sent exactly once: at once, by a command that will, or by keeping the job", async () => {
+  it("replies to what background sent exactly once: at once, by a command that will, or by keeping the job", async () => {
     const arbSent: fc.Arbitrary<BackgroundToOffscreenMsg> = fc.oneof(
       fc.constant<BackgroundToOffscreenMsg>({ target: "offscreen", kind: "ocr:warm" }),
       arbJobId.map((jobId) => ({ target: "offscreen", kind: "ocr:cancel", jobId }) as const),
@@ -176,13 +176,13 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
         const msg = receivedMsg(backgroundToOffscreen, sent, "probe");
         fc.pre(msg.kind !== "ocr:run" || !heldIds(model).includes(msg.jobId));
         const [next, cmds] = updateOffscreen(model, { kind: "Background", msg });
-        const answers = cmds.filter(
+        const replies = cmds.filter(
           (cmd) =>
             (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") && cmd.callNo === msg.callNo,
         );
         const kept = msg.kind === "ocr:run" && heldIds(next).includes(msg.jobId);
 
-        expect(answers.length + (kept ? 1 : 0)).toBe(1);
+        expect(replies.length + (kept ? 1 : 0)).toBe(1);
       }),
       { numRuns: 300 },
     );

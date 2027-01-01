@@ -73,17 +73,17 @@ const arbToast: fc.Arbitrary<ToastItem> = fc.oneof(
   arbBase.map((base) => ({ ...base, kind: "error" as const })),
 );
 
-function answers(item: ToastItem): readonly ToastMsg[] {
+function msgsOnClick(item: ToastItem): readonly ToastMsg[] {
   if (item.kind === "ok") {
     return [{ kind: "ClickOk", id: item.id }];
   }
   return item.kind === "progress" && item.cancellable ? [{ kind: "Cancel", id: item.id }] : [];
 }
 
-it("sends one message of its own for each toast that answers a click, and nothing else", async () => {
+it("sends one message of its own for each toast that takes a click, and nothing else", async () => {
   await fc.assert(
     fc.property(fc.array(arbToast), (items) => {
-      expect(messagesSent(items)).toEqual(items.flatMap(answers));
+      expect(messagesSent(items)).toEqual(items.flatMap(msgsOnClick));
     }),
   );
 });

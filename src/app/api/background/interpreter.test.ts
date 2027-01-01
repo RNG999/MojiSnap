@@ -122,11 +122,11 @@ describe("background commands on the real handlers", () => {
     expect(dispatched).toEqual(just({ kind: "CaptureFailed", jobId, error: "capture denied" }));
   });
 
-  it("turns a missing or malformed offscreen answer into an error response", async () => {
-    for (const answer of [undefined, { ok: true }, { kind: "ok", text: "t" }]) {
+  it("turns a missing or malformed offscreen response into an error response", async () => {
+    for (const received of [undefined, { ok: true }, { kind: "ok", text: "t" }]) {
       const env = envWith({
         getContexts: async () => [{ contextType: "OFFSCREEN_DOCUMENT" }],
-        sendMessage: async () => answer,
+        sendMessage: async () => received,
       });
 
       const jobId = asJobId("job-silent");
@@ -154,7 +154,7 @@ describe("background commands on the real handlers", () => {
     }
   });
 
-  it("injects content.js and answers false when the page refuses it", async () => {
+  it("injects content.js and gives false when the page refuses it", async () => {
     const injected: unknown[] = [];
     const base = envWith({});
     const scripted = (executeScript: Chrome["scripting"]["executeScript"]): BackgroundEnv => ({
@@ -214,22 +214,22 @@ describe("background commands on the real handlers", () => {
     expect(endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
   });
 
-  it("answers the registered clipboard request once, with what the offscreen document said", async () => {
+  it("replies to the registered clipboard request once, with what the offscreen document said", async () => {
     const env = envWith({
       getContexts: async () => [{ contextType: "OFFSCREEN_DOCUMENT" }],
       sendMessage: async () => ({ ok: true }),
     });
-    const answers: unknown[] = [];
+    const responses: unknown[] = [];
     const { callNo } = receivedMsg(
       contentToBackground,
       { kind: "clipboard:write", text: "写し" },
       "r1",
     );
-    const reply = (response: unknown): void => void answers.push(response);
+    const reply = (response: unknown): void => void responses.push(response);
     acceptCall(env, callNo, reply, () => undefined);
     const cmd = { kind: "WriteClipboard", callNo, text: "写し" } as const;
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
-    expect(answers).toEqual([{ ok: true }]);
+    expect(responses).toEqual([{ ok: true }]);
   });
 });

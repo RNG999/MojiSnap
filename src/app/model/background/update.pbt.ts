@@ -122,8 +122,8 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   arbRequest,
 );
 
-/** Whether the command answers the call: a reply, or a flow that ends in one. */
-function answers(cmd: BackgroundCmd, callNo: string): boolean {
+/** Whether the command replies to the call: a reply, or a flow that ends in one. */
+function repliesTo(cmd: BackgroundCmd, callNo: string): boolean {
   if (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") {
     return cmd.callNo === callNo;
   }
@@ -213,13 +213,13 @@ describe("Background update: invariants that hold after any sequence of messages
     );
   });
 
-  it("answers what content or offscreen sent exactly once: at once, or by a command that will", async () => {
+  it("replies to what content or offscreen sent exactly once: at once, or by a command that will", async () => {
     await fc.assert(
       fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 30 }), (msgs) => {
         msgs.reduce<BackgroundModel>((model, msg) => {
           const [next, cmds] = updateBackground(model, msg);
           if (msg.kind === "Content" || msg.kind === "Offscreen") {
-            expect(cmds.filter((cmd) => answers(cmd, msg.msg.callNo))).toHaveLength(1);
+            expect(cmds.filter((cmd) => repliesTo(cmd, msg.msg.callNo))).toHaveLength(1);
           }
           return next;
         }, INITIAL_BACKGROUND_MODEL);
@@ -228,7 +228,7 @@ describe("Background update: invariants that hold after any sequence of messages
     );
   });
 
-  it("answers a capture exactly once when its flow ends", async () => {
+  it("replies to a capture exactly once when its flow ends", async () => {
     await fc.assert(
       fc.property(fc.array(arbBackgroundMsg, { minLength: 1, maxLength: 30 }), (msgs) => {
         msgs.reduce<BackgroundModel>((model, msg) => {
@@ -262,7 +262,7 @@ describe("Background update: invariants that hold after any sequence of messages
     );
   });
 
-  it("answers a capture request for a rect without area with an error, and keeps no job for it", async () => {
+  it("replies to a capture request for a rect without area with an error, and keeps no job for it", async () => {
     await fc.assert(
       fc.property(
         fc.array(arbBackgroundMsg, { maxLength: 20 }),
