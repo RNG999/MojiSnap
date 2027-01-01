@@ -22,8 +22,9 @@ import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../../pages/content
 import { keydownToMsg } from "../../../pages/content";
 import { updateContent } from "../../../pages/content";
 import {
-  parseBackgroundToContentMsg,
-  receivedBackgroundToContentMsg,
+  parseMsg,
+  backgroundToContent,
+  receivedMsg,
   type ContentToBackgroundMsg,
 } from "../../../entities/messaging";
 import { ContentApp } from "../../../pages/content";
@@ -87,9 +88,9 @@ function bindSubscriptions(
     if (!isOwnExtensionSender(sender)) {
       return false;
     }
-    return matchKind(parseBackgroundToContentMsg(raw), {
+    return matchKind(parseMsg(backgroundToContent, raw), {
       just: ({ value }) => {
-        const msg = receivedBackgroundToContentMsg(value, crypto.randomUUID());
+        const msg = receivedMsg(backgroundToContent, value, crypto.randomUUID());
         return acceptCall(calls, msg.callNo, sendResponse, () => {
           program.dispatch({ kind: "Background", msg });
         });

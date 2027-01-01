@@ -11,10 +11,6 @@ export interface Kinded {
 /** JS Promise はネストを自動フラット化して LawfulMonad を破るため、エフェクト応答・返却値から除外する */
 export type NonPromise<T> = T extends PromiseLike<unknown> ? never : T;
 
-export type OutcomesOf<Op extends Kinded> = {
-  readonly [K in Op["kind"]]: unknown;
-};
-
 /**
  * For each kind of operation, what it takes (`in`) and what it gives (`out`): the operation
  * symbols `op : α → β` of a signature (Plotkin & Pretnar, "Handling Algebraic Effects", LMCS

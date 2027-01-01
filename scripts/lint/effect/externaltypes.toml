@@ -3,7 +3,17 @@
 # src の型は定義までたどって確かめる。関数型は対象外（何を捕捉した関数を渡すかは、渡す側が決める）。
 
 [[allow]]
-what = ["Exclude", "Extract", "Omit", "Partial", "Pick", "Readonly", "Record", "ReturnType"]
+what = [
+  "Exclude",
+  "Extract",
+  "NoInfer",
+  "Omit",
+  "Partial",
+  "Pick",
+  "Readonly",
+  "Record",
+  "ReturnType",
+]
 reason = "型を組み替えるだけの TypeScript 標準の型"
 
 [[allow]]

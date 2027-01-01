@@ -1,4 +1,4 @@
-import { jobCallNo, receivedContentToBackgroundMsg } from "../../../entities/messaging";
+import { jobCallNo, receivedMsg, contentToBackground } from "../../../entities/messaging";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -220,7 +220,8 @@ describe("background commands on the real handlers", () => {
       sendMessage: async () => ({ ok: true }),
     });
     const answers: unknown[] = [];
-    const { callNo } = receivedContentToBackgroundMsg<"clipboard:write">(
+    const { callNo } = receivedMsg(
+      contentToBackground,
       { kind: "clipboard:write", text: "写し" },
       "r1",
     );

@@ -5,6 +5,7 @@ import { effectParams, genericOf } from "./signature.mjs";
 const CALLS = new Set(["CallExpression", "NewExpression"]);
 
 const carriers = loadAllow(import.meta.url);
+const NO_INFER = "NoInfer";
 
 function namesOutsideCarriers(typeNode, names) {
   if (!typeNode || typeof typeNode !== "object") {
@@ -14,6 +15,9 @@ function namesOutsideCarriers(typeNode, names) {
     return typeNode.some((item) => namesOutsideCarriers(item, names));
   }
   if (typeNode.type === "TSTypeOperator" && typeNode.operator === "keyof") {
+    return false;
+  }
+  if (typeNode.type === "TSTypeReference" && typeNode.typeName?.name === NO_INFER) {
     return false;
   }
   if (typeNode.type === "TSTypeReference" && typeNode.typeName?.type === "Identifier") {
@@ -30,7 +34,8 @@ function namesOutsideCarriers(typeNode, names) {
 /**
  * Functions that can be handed an operation as a plain value: one of their value parameters names
  * an operation type parameter outside a carrier, so inference would take the type from the value.
- * `keyof` of one names its kinds alone, which no value can be an operation by.
+ * `keyof` of one names its kinds alone, which no value can be an operation by; and TypeScript
+ * takes no candidate for inference from inside `NoInfer<…>` (release notes of 5.4).
  */
 function introducers(parsedFiles) {
   const found = new Map();

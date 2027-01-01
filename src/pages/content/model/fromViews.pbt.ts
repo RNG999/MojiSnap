@@ -1,4 +1,4 @@
-import { receivedBackgroundToContentMsg } from "../../../entities/messaging";
+import { receivedMsg, backgroundToContent } from "../../../entities/messaging";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asClipId, asJobId, nothing } from "../../../shared/model";
@@ -18,8 +18,11 @@ const clips = ["clip-1", "clip-2"].map((id) => ({
 
 const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constantFrom<ContentMsg>(
-    { kind: "Background", msg: receivedBackgroundToContentMsg({ kind: "ocr:toggle" }, "r1") },
-    { kind: "Background", msg: receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, "r1") },
+    { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1") },
+    {
+      kind: "Background",
+      msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1"),
+    },
     { kind: "ClipsChanged", items: clips },
     { kind: "Overlay", msg: { kind: "TogglePanel" } },
     { kind: "Clipboard", msg: { kind: "ChangeSearch", query: "テ" } },

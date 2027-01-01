@@ -4,13 +4,14 @@ import {
   buildTypeGraph,
   declaredParams,
   findTypeDefinition,
+  inferredNames,
   mappedKeys,
   walkScoped,
 } from "../shared/typegraph.mjs";
 
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
 const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Msg|Outcomes|Signature)$/u;
-const SIGNATURE_CONSTRAINTS = new Set(["SignatureOf", "LawfulSignature", "OutcomesOf"]);
+const SIGNATURE_CONSTRAINTS = new Set(["SignatureOf", "LawfulSignature"]);
 const GENERIC_DECLARATIONS = new Set([
   "TSTypeAliasDeclaration",
   "TSInterfaceDeclaration",
@@ -70,7 +71,11 @@ function checkType(ctx, fileRel, typeNode, typeParams, trace) {
 }
 
 function checkTypeBody(ctx, fileRel, declNode, trace) {
-  const typeParams = new Set([...declaredParams(declNode), ...mappedKeys(declNode)]);
+  const typeParams = new Set([
+    ...declaredParams(declNode),
+    ...mappedKeys(declNode),
+    ...inferredNames(declNode),
+  ]);
   const parts =
     declNode.type === "TSTypeAliasDeclaration"
       ? [declNode.typeAnnotation]
@@ -95,7 +100,7 @@ function referencedName(typeNode) {
 
 /**
  * Which type parameters of a generic stand for operations or their outcomes: a parameter
- * constrained as a signature (SignatureOf<P>, LawfulSignature<P>, OutcomesOf<P>), that P, and
+ * constrained as a signature (SignatureOf<P>, LawfulSignature<P>), that P, and
  * whatever constrains those or is constrained by them.
  */
 export function effectParams(generic) {
@@ -159,7 +164,13 @@ function checkInstantiations(graph, positions, { rel, program }, errors) {
       }
       const rootName = referencedName(arg) ?? `type argument of ${name}`;
       const ctx = { graph, originRel: rel, rootName, visited: new Set(), errors };
-      checkType(ctx, rel, arg, new Set([...scope, ...mappedKeys(arg)]), `${name}<…>`);
+      checkType(
+        ctx,
+        rel,
+        arg,
+        new Set([...scope, ...mappedKeys(arg), ...inferredNames(arg)]),
+        `${name}<…>`,
+      );
     }
   });
 }

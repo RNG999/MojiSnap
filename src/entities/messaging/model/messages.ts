@@ -23,254 +23,228 @@ import {
   type Rect,
   type SafeImageDataUrl,
   type KindGuards,
-  type Kinded,
-  type OutcomesOf,
+  type OpOf,
+  type OutcomeOf,
+  type SignatureOf,
 } from "../../../shared/model";
 
-/** Content -> Background 間のローカルセッション型 */
-export type ContentToBackgroundMsg =
-  | { readonly kind: "ocr:warm" }
-  | { readonly kind: "ocr:cancel"; readonly jobId: JobId }
-  | {
-      readonly kind: "ocr:capture";
+interface Ack {
+  readonly ok: boolean;
+}
+
+/*
+ * A channel's signature: for each kind of message, what it carries (`in`) and what its receiver
+ * answers (`out`).
+ */
+
+export interface ContentToBackgroundSignature {
+  readonly "ocr:warm": { readonly in: Record<never, never>; readonly out: Ack };
+  readonly "ocr:cancel": {
+    readonly in: { readonly jobId: JobId };
+    readonly out: { readonly ok: boolean; readonly cancelledCount: number };
+  };
+  readonly "ocr:capture": {
+    readonly in: {
       readonly jobId: JobId;
       readonly rect: Rect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
-    }
-  | { readonly kind: "clipboard:write"; readonly text: string }
-  | { readonly kind: "clips:delete"; readonly id: ClipId }
-  | { readonly kind: "clips:clear" };
-
-export interface ContentToBackgroundResponses {
-  readonly "ocr:warm": { readonly ok: boolean };
-  readonly "ocr:cancel": { readonly ok: boolean; readonly cancelledCount: number };
-  readonly "ocr:capture": OcrResultResponse;
-  readonly "clipboard:write": { readonly ok: boolean };
-  readonly "clips:delete": { readonly ok: boolean };
-  readonly "clips:clear": { readonly ok: boolean };
-}
-
-/** Background -> Content 間のローカルセッション型 */
-export type BackgroundToContentMsg =
-  | { readonly kind: "ocr:toggle" }
-  | { readonly kind: "ocr:close" }
-  | { readonly kind: "clipboard:toggle" }
-  | { readonly kind: "ocr:captured"; readonly jobId: JobId }
-  | {
-      readonly kind: "ocr:progress";
-      readonly jobId: JobId;
-      readonly status: string;
-      readonly progress: number;
     };
-
-export interface BackgroundToContentResponses {
-  readonly "ocr:toggle": { readonly ok: boolean; readonly open: boolean };
-  readonly "ocr:close": { readonly ok: boolean };
-  readonly "clipboard:toggle": { readonly ok: boolean };
-  readonly "ocr:captured": { readonly ok: boolean };
-  readonly "ocr:progress": { readonly ok: boolean };
+    readonly out: OcrResultResponse;
+  };
+  readonly "clipboard:write": { readonly in: { readonly text: string }; readonly out: Ack };
+  readonly "clips:delete": { readonly in: { readonly id: ClipId }; readonly out: Ack };
+  readonly "clips:clear": { readonly in: Record<never, never>; readonly out: Ack };
 }
 
-/** Background -> Offscreen 間のローカルセッション型（target: "offscreen" 必須） */
-export type BackgroundToOffscreenMsg =
-  | { readonly target: "offscreen"; readonly kind: "ocr:warm" }
-  | { readonly target: "offscreen"; readonly kind: "ocr:cancel"; readonly jobId: JobId }
-  | {
-      readonly target: "offscreen";
-      readonly kind: "ocr:run";
+export type ContentToBackgroundMsg = OpOf<ContentToBackgroundSignature>;
+
+export interface BackgroundToContentSignature {
+  readonly "ocr:toggle": {
+    readonly in: Record<never, never>;
+    readonly out: { readonly ok: boolean; readonly open: boolean };
+  };
+  readonly "ocr:close": { readonly in: Record<never, never>; readonly out: Ack };
+  readonly "clipboard:toggle": { readonly in: Record<never, never>; readonly out: Ack };
+  readonly "ocr:captured": { readonly in: { readonly jobId: JobId }; readonly out: Ack };
+  readonly "ocr:progress": {
+    readonly in: { readonly jobId: JobId; readonly status: string; readonly progress: number };
+    readonly out: Ack;
+  };
+}
+
+export type BackgroundToContentMsg = OpOf<BackgroundToContentSignature>;
+
+interface ToOffscreen {
+  readonly target: "offscreen";
+}
+
+export interface BackgroundToOffscreenSignature {
+  readonly "ocr:warm": { readonly in: ToOffscreen; readonly out: Ack };
+  readonly "ocr:cancel": {
+    readonly in: ToOffscreen & { readonly jobId: JobId };
+    readonly out: Ack;
+  };
+  readonly "ocr:run": {
+    readonly in: ToOffscreen & {
       readonly jobId: JobId;
       readonly dataUrl: string;
       readonly rect: Rect;
       readonly scale: CaptureScale;
       readonly dir: DirMode;
       readonly tabId: number;
-    }
-  | { readonly target: "offscreen"; readonly kind: "clipboard:write"; readonly text: string };
-
-export interface BackgroundToOffscreenResponses {
-  readonly "ocr:warm": { readonly ok: boolean };
-  readonly "ocr:cancel": { readonly ok: boolean };
-  readonly "ocr:run": OcrResultResponse;
-  readonly "clipboard:write": { readonly ok: boolean };
+    };
+    readonly out: OcrResultResponse;
+  };
+  readonly "clipboard:write": {
+    readonly in: ToOffscreen & { readonly text: string };
+    readonly out: Ack;
+  };
 }
 
-/** Offscreen -> Background 間のローカルセッション型（target: "background" 必須） */
-export type OffscreenToBackgroundMsg = {
-  readonly target: "background";
-  readonly kind: "ocr:progress";
-  readonly jobId: JobId;
-  readonly tabId: number;
-  readonly status: string;
-  readonly progress: number;
-  readonly thumb: Maybe<SafeImageDataUrl>;
-};
+export type BackgroundToOffscreenMsg = OpOf<BackgroundToOffscreenSignature>;
 
-export interface OffscreenToBackgroundResponses {
-  readonly "ocr:progress": { readonly ok: boolean };
+export interface OffscreenToBackgroundSignature {
+  readonly "ocr:progress": {
+    readonly in: {
+      readonly target: "background";
+      readonly jobId: JobId;
+      readonly tabId: number;
+      readonly status: string;
+      readonly progress: number;
+      readonly thumb: Maybe<SafeImageDataUrl>;
+    };
+    readonly out: Ack;
+  };
 }
 
-/*
- * A runtime message arrives as `unknown`: every listener parses it with one of the functions
- * below before acting on it. A message meant for another page, or from another build, is nothing().
+export type OffscreenToBackgroundMsg = OpOf<OffscreenToBackgroundSignature>;
+
+type JobKind<S> = {
+  readonly [K in keyof S & string]: S[K] extends {
+    readonly in: { readonly jobId: JobId };
+    readonly out: OcrResultResponse;
+  }
+    ? K
+    : never;
+}[keyof S & string];
+
+const channelMade: unique symbol = Symbol("channel");
+
+interface ChannelTables<S extends SignatureOf<S>> {
+  readonly msgs: KindGuards<OpOf<S>>;
+  readonly responses: {
+    readonly [K in keyof S & string]: (raw: unknown) => raw is OutcomeOf<S, K>;
+  };
+  /** The kinds that come with the number of their job, which then numbers the call. */
+  readonly jobKinds: readonly JobKind<S>[];
+}
+
+/**
+ * A channel as a value: what tells its messages and their responses from anything else. It stands
+ * for its signature the way a type representation stands for its type (Cheney & Hinze,
+ * "First-Class Phantom Types", 2003, section 2.1: `equal :: Rep τ → τ → τ → Bool`), so a function
+ * given one takes its signature from it. Only `makeChannel` makes one.
  */
+export interface Channel<S extends SignatureOf<S>> extends ChannelTables<S> {
+  readonly [channelMade]: true;
+}
 
-const CONTENT_TO_BG_GUARDS: KindGuards<ContentToBackgroundMsg> = {
-  "ocr:warm": {},
-  "ocr:cancel": { jobId: isJobId },
-  "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
-  "clipboard:write": { text: isString },
-  "clips:delete": { id: isClipId },
-  "clips:clear": {},
-};
+function makeChannel<S extends SignatureOf<S>>(tables: ChannelTables<S>): Channel<S> {
+  return { ...tables, [channelMade]: true };
+}
 
-const BG_TO_CONTENT_GUARDS: KindGuards<BackgroundToContentMsg> = {
-  "ocr:toggle": {},
-  "ocr:close": {},
-  "clipboard:toggle": {},
-  "ocr:captured": { jobId: isJobId },
-  "ocr:progress": { jobId: isJobId, status: isString, progress: isFiniteNumber },
-};
-
+const isAck = isRecordOf<Ack>({ ok: isBoolean });
 const toOffscreen = isLiteral("offscreen");
 
-const BG_TO_OFFSCREEN_GUARDS: KindGuards<BackgroundToOffscreenMsg> = {
-  "ocr:warm": { target: toOffscreen },
-  "ocr:cancel": { target: toOffscreen, jobId: isJobId },
-  "ocr:run": {
-    target: toOffscreen,
-    jobId: isJobId,
-    dataUrl: isString,
-    rect: isRect,
-    scale: isCaptureScale,
-    dir: isDirMode,
-    tabId: isFiniteNumber,
+export const contentToBackground = makeChannel<ContentToBackgroundSignature>({
+  msgs: {
+    "ocr:warm": {},
+    "ocr:cancel": { jobId: isJobId },
+    "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
+    "clipboard:write": { text: isString },
+    "clips:delete": { id: isClipId },
+    "clips:clear": {},
   },
-  "clipboard:write": { target: toOffscreen, text: isString },
-};
-
-const OFFSCREEN_TO_BG_GUARDS: KindGuards<OffscreenToBackgroundMsg> = {
-  "ocr:progress": {
-    target: isLiteral("background"),
-    jobId: isJobId,
-    tabId: isFiniteNumber,
-    status: isString,
-    progress: isFiniteNumber,
-    thumb: isMaybeOf(isSafeImageDataUrl),
+  responses: {
+    "ocr:warm": isAck,
+    "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
+    "ocr:capture": isOcrResultResponse,
+    "clipboard:write": isAck,
+    "clips:delete": isAck,
+    "clips:clear": isAck,
   },
-};
+  jobKinds: ["ocr:capture"],
+});
 
-export function parseContentToBackgroundMsg(raw: unknown): Maybe<ContentToBackgroundMsg> {
-  return parseKind(raw, CONTENT_TO_BG_GUARDS);
+export const backgroundToContent = makeChannel<BackgroundToContentSignature>({
+  msgs: {
+    "ocr:toggle": {},
+    "ocr:close": {},
+    "clipboard:toggle": {},
+    "ocr:captured": { jobId: isJobId },
+    "ocr:progress": { jobId: isJobId, status: isString, progress: isFiniteNumber },
+  },
+  responses: {
+    "ocr:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
+    "ocr:close": isAck,
+    "clipboard:toggle": isAck,
+    "ocr:captured": isAck,
+    "ocr:progress": isAck,
+  },
+  jobKinds: [],
+});
+
+export const backgroundToOffscreen = makeChannel<BackgroundToOffscreenSignature>({
+  msgs: {
+    "ocr:warm": { target: toOffscreen },
+    "ocr:cancel": { target: toOffscreen, jobId: isJobId },
+    "ocr:run": {
+      target: toOffscreen,
+      jobId: isJobId,
+      dataUrl: isString,
+      rect: isRect,
+      scale: isCaptureScale,
+      dir: isDirMode,
+      tabId: isFiniteNumber,
+    },
+    "clipboard:write": { target: toOffscreen, text: isString },
+  },
+  responses: {
+    "ocr:warm": isAck,
+    "ocr:cancel": isAck,
+    "ocr:run": isOcrResultResponse,
+    "clipboard:write": isAck,
+  },
+  jobKinds: ["ocr:run"],
+});
+
+export const offscreenToBackground = makeChannel<OffscreenToBackgroundSignature>({
+  msgs: {
+    "ocr:progress": {
+      target: isLiteral("background"),
+      jobId: isJobId,
+      tabId: isFiniteNumber,
+      status: isString,
+      progress: isFiniteNumber,
+      thumb: isMaybeOf(isSafeImageDataUrl),
+    },
+  },
+  responses: { "ocr:progress": isAck },
+  jobKinds: [],
+});
+
+export function parseMsg<S extends SignatureOf<S>>(
+  channel: Channel<S>,
+  raw: unknown,
+): Maybe<OpOf<S>> {
+  return parseKind<OpOf<S>>(raw, channel.msgs);
 }
 
-export function parseBackgroundToContentMsg(raw: unknown): Maybe<BackgroundToContentMsg> {
-  return parseKind(raw, BG_TO_CONTENT_GUARDS);
-}
-
-export function parseBackgroundToOffscreenMsg(raw: unknown): Maybe<BackgroundToOffscreenMsg> {
-  return parseKind(raw, BG_TO_OFFSCREEN_GUARDS);
-}
-
-export function parseOffscreenToBackgroundMsg(raw: unknown): Maybe<OffscreenToBackgroundMsg> {
-  return parseKind(raw, OFFSCREEN_TO_BG_GUARDS);
-}
-
-/** The responses of a channel are the outcomes of its messages: one for each kind. */
-type ResponseGuards<Msg extends Kinded, Responses extends OutcomesOf<Msg>> = {
-  readonly [K in Msg["kind"]]: (value: unknown) => value is Responses[K];
-};
-
-const isAck = isRecordOf<{ readonly ok: boolean }>({ ok: isBoolean });
-
-const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<
-  ContentToBackgroundMsg,
-  ContentToBackgroundResponses
-> = {
-  "ocr:warm": isAck,
-  "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
-  "ocr:capture": isOcrResultResponse,
-  "clipboard:write": isAck,
-  "clips:delete": isAck,
-  "clips:clear": isAck,
-};
-
-const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<
-  BackgroundToContentMsg,
-  BackgroundToContentResponses
-> = {
-  "ocr:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
-  "ocr:close": isAck,
-  "clipboard:toggle": isAck,
-  "ocr:captured": isAck,
-  "ocr:progress": isAck,
-};
-
-const BG_TO_OFFSCREEN_RESPONSE_GUARDS: ResponseGuards<
-  BackgroundToOffscreenMsg,
-  BackgroundToOffscreenResponses
-> = {
-  "ocr:warm": isAck,
-  "ocr:cancel": isAck,
-  "ocr:run": isOcrResultResponse,
-  "clipboard:write": isAck,
-};
-
-const OFFSCREEN_TO_BG_RESPONSE_GUARDS: ResponseGuards<
-  OffscreenToBackgroundMsg,
-  OffscreenToBackgroundResponses
-> = {
-  "ocr:progress": isAck,
-};
-
-function parseResponse<
-  Msg extends Kinded,
-  Responses extends OutcomesOf<Msg>,
-  K extends Msg["kind"],
->(guards: ResponseGuards<Msg, Responses>, kind: K, raw: unknown): Maybe<Responses[K]> {
-  return guards[kind](raw) ? just(raw) : nothing();
-}
-
-export function parseContentToBackgroundResponse<K extends keyof ContentToBackgroundResponses>(
+export function parseResponse<S extends SignatureOf<S>, K extends keyof S & string>(
+  channel: Channel<S>,
   kind: K,
   raw: unknown,
-): Maybe<ContentToBackgroundResponses[K]> {
-  return parseResponse<ContentToBackgroundMsg, ContentToBackgroundResponses, K>(
-    CONTENT_TO_BG_RESPONSE_GUARDS,
-    kind,
-    raw,
-  );
-}
-
-export function parseBackgroundToContentResponse<K extends keyof BackgroundToContentResponses>(
-  kind: K,
-  raw: unknown,
-): Maybe<BackgroundToContentResponses[K]> {
-  return parseResponse<BackgroundToContentMsg, BackgroundToContentResponses, K>(
-    BG_TO_CONTENT_RESPONSE_GUARDS,
-    kind,
-    raw,
-  );
-}
-
-export function parseBackgroundToOffscreenResponse<K extends keyof BackgroundToOffscreenResponses>(
-  kind: K,
-  raw: unknown,
-): Maybe<BackgroundToOffscreenResponses[K]> {
-  return parseResponse<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, K>(
-    BG_TO_OFFSCREEN_RESPONSE_GUARDS,
-    kind,
-    raw,
-  );
-}
-
-export function parseOffscreenToBackgroundResponse<K extends keyof OffscreenToBackgroundResponses>(
-  kind: K,
-  raw: unknown,
-): Maybe<OffscreenToBackgroundResponses[K]> {
-  return parseResponse<OffscreenToBackgroundMsg, OffscreenToBackgroundResponses, K>(
-    OFFSCREEN_TO_BG_RESPONSE_GUARDS,
-    kind,
-    raw,
-  );
+): Maybe<OutcomeOf<S, K>> {
+  return channel.responses[kind](raw) ? just(raw) : nothing();
 }

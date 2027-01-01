@@ -1,8 +1,7 @@
 import {
   jobCallNo,
   withReply,
-  type BackgroundToOffscreenMsg,
-  type BackgroundToOffscreenResponses,
+  type BackgroundToOffscreenSignature,
   type Received,
 } from "../../../entities/messaging";
 import {
@@ -22,7 +21,7 @@ import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
 import type { OffscreenModel } from "./state";
 
-type FromBackground = Received<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses>;
+type FromBackground = Received<BackgroundToOffscreenSignature>;
 
 const PROGRESS_THROTTLE_MS = 100;
 /** A cancel whose job never arrives is dropped once this many newer ones are kept. */

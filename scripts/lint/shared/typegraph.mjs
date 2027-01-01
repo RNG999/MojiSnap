@@ -83,6 +83,16 @@ export function mappedKeys(node) {
   return keys;
 }
 
+export function inferredNames(node) {
+  const names = new Set();
+  walkAst(node, (inner) => {
+    if (inner.type === "TSInferType") {
+      names.add(inner.typeParameter.name.name);
+    }
+  });
+  return names;
+}
+
 export function declaredParams(node) {
   return (node.typeParameters?.params ?? []).flatMap((p) =>
     p.name?.type === "Identifier" ? [p.name.name] : [],

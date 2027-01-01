@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { asJobId, isNonEmptyRect, type JobId, type Rect } from "../../../shared/model";
 import {
   jobCallNo,
-  receivedBackgroundToOffscreenMsg,
+  receivedMsg,
+  backgroundToOffscreen,
   type BackgroundToOffscreenMsg,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
@@ -32,7 +33,7 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
 
 const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
   kind: "Background",
-  msg: receivedBackgroundToOffscreenMsg(msg, "r1"),
+  msg: receivedMsg(backgroundToOffscreen, msg, "r1"),
 });
 
 const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
@@ -172,7 +173,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
           (acc, msg) => updateOffscreen(acc, msg)[0],
           INITIAL_OFFSCREEN_MODEL,
         );
-        const msg = receivedBackgroundToOffscreenMsg(sent, "probe");
+        const msg = receivedMsg(backgroundToOffscreen, sent, "probe");
         fc.pre(msg.kind !== "ocr:run" || !heldIds(model).includes(msg.jobId));
         const [next, cmds] = updateOffscreen(model, { kind: "Background", msg });
         const answers = cmds.filter(

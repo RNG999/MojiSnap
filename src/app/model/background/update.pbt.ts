@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   type ContentToBackgroundMsg,
   jobCallNo,
-  receivedContentToBackgroundMsg,
-  receivedOffscreenToBackgroundMsg,
+  receivedMsg,
+  contentToBackground,
+  offscreenToBackground,
 } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import {
@@ -61,7 +62,7 @@ function fromContent(
 ): BackgroundMsg {
   return {
     kind: "Content",
-    msg: receivedContentToBackgroundMsg(msg, "r1"),
+    msg: receivedMsg(contentToBackground, msg, "r1"),
     from,
   };
 }
@@ -102,7 +103,8 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
     })
     .map((p): BackgroundMsg => ({
       kind: "Offscreen",
-      msg: receivedOffscreenToBackgroundMsg(
+      msg: receivedMsg(
+        offscreenToBackground,
         { target: "background", kind: "ocr:progress", ...p },
         "r1",
       ),

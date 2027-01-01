@@ -2,7 +2,7 @@
 # 排他的かどうかを機械的に見分ける基準は文献になく、発見的な検査なので、ここで 1 つずつ判断する。
 
 [[allow]]
-what = ["BackgroundToContentResponses"]
+what = ["BackgroundToContentSignature"]
 reason = "ocr:toggle の返事。受け取れたか（ok）と、そのあとオーバーレイが開いているか（open）は別のこと"
 
 [[allow]]

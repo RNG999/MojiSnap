@@ -1,8 +1,6 @@
 import type {
-  ContentToBackgroundMsg,
-  ContentToBackgroundResponses,
-  OffscreenToBackgroundMsg,
-  OffscreenToBackgroundResponses,
+  ContentToBackgroundSignature,
+  OffscreenToBackgroundSignature,
   Received,
 } from "../../../entities/messaging";
 import type { OcrResultResponse } from "../../../entities/ocr";
@@ -18,12 +16,12 @@ export interface ContentSender {
 export type BackgroundMsg =
   | {
       readonly kind: "Content";
-      readonly msg: Received<ContentToBackgroundMsg, ContentToBackgroundResponses>;
+      readonly msg: Received<ContentToBackgroundSignature>;
       readonly from: ContentSender;
     }
   | {
       readonly kind: "Offscreen";
-      readonly msg: Received<OffscreenToBackgroundMsg, OffscreenToBackgroundResponses>;
+      readonly msg: Received<OffscreenToBackgroundSignature>;
     }
   | {
       readonly kind: "CaptureCompleted";

@@ -1,6 +1,5 @@
 import {
-  type BackgroundToContentMsg,
-  type BackgroundToContentResponses,
+  type BackgroundToContentSignature,
   type CallNo,
   type Received,
   withReply,
@@ -11,7 +10,7 @@ import { handleOcrCaptured, handleOcrProgress } from "./ocr";
 import { closeOverlay, toggleClipboard, toggleOverlay } from "./panel";
 import type { ContentModel } from "./state";
 
-type FromBackground = Received<BackgroundToContentMsg, BackgroundToContentResponses>;
+type FromBackground = Received<BackgroundToContentSignature>;
 
 export function updateFromBackground(
   model: ContentModel,

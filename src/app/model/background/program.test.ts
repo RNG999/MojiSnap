@@ -1,4 +1,4 @@
-import { receivedContentToBackgroundMsg } from "../../../entities/messaging";
+import { receivedMsg, contentToBackground } from "../../../entities/messaging";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -72,7 +72,8 @@ async function run(cmd: BackgroundCmd, script: Scripted = {}) {
   return { trace: ops.map((op) => op.kind), ops, endMsg };
 }
 
-const writeCallNo = receivedContentToBackgroundMsg<"clipboard:write">(
+const writeCallNo = receivedMsg(
+  contentToBackground,
   { kind: "clipboard:write", text: "写し" },
   "r1",
 ).callNo;

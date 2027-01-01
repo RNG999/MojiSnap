@@ -1,4 +1,4 @@
-import { receivedBackgroundToContentMsg } from "../../../entities/messaging";
+import { receivedMsg, backgroundToContent } from "../../../entities/messaging";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
@@ -59,16 +59,16 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constant<ContentMsg>({
     kind: "Background",
-    msg: receivedBackgroundToContentMsg({ kind: "ocr:toggle" }, "r1"),
+    msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1"),
   }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenOverlay" } }),
   fc.constant<ContentMsg>({
     kind: "Background",
-    msg: receivedBackgroundToContentMsg({ kind: "ocr:close" }, "r1"),
+    msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1"),
   }),
   fc.constant<ContentMsg>({
     kind: "Background",
-    msg: receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, "r1"),
+    msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1"),
   }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenClipboard" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "CloseClipboard" } }),
@@ -143,7 +143,7 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     .map((p): ContentMsg => ({ kind: "CleanPaintReady", ...p })),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "Background",
-    msg: receivedBackgroundToContentMsg({ kind: "ocr:captured", jobId }, "r1"),
+    msg: receivedMsg(backgroundToContent, { kind: "ocr:captured", jobId }, "r1"),
   })),
   fc
     .record({
@@ -153,7 +153,7 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     })
     .map((p): ContentMsg => ({
       kind: "Background",
-      msg: receivedBackgroundToContentMsg({ kind: "ocr:progress", ...p }, "r1"),
+      msg: receivedMsg(backgroundToContent, { kind: "ocr:progress", ...p }, "r1"),
     })),
   fc
     .record({ jobId: arbJobId, response: arbOcrResponse })

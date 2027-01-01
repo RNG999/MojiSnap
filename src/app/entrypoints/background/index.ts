@@ -13,10 +13,10 @@ import { backgroundCmdProgram } from "../../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
 import {
-  parseContentToBackgroundMsg,
-  parseOffscreenToBackgroundMsg,
-  receivedContentToBackgroundMsg,
-  receivedOffscreenToBackgroundMsg,
+  parseMsg,
+  contentToBackground,
+  offscreenToBackground,
+  receivedMsg,
   type BackgroundToContentMsg,
   type BackgroundToOffscreenMsg,
 } from "../../../entities/messaging";
@@ -94,9 +94,9 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
     return false;
   }
   const fresh = createId(backgroundEnv);
-  return matchKind(parseOffscreenToBackgroundMsg(raw), {
+  return matchKind(parseMsg(offscreenToBackground, raw), {
     just: ({ value }) => {
-      const msg = receivedOffscreenToBackgroundMsg(value, fresh);
+      const msg = receivedMsg(offscreenToBackground, value, fresh);
       return (
         isOffscreenSender(sender) &&
         acceptCall(backgroundEnv, msg.callNo, sendResponse, () => {
@@ -105,9 +105,9 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
       );
     },
     nothing: () =>
-      matchKind(parseContentToBackgroundMsg(raw), {
+      matchKind(parseMsg(contentToBackground, raw), {
         just: ({ value }) => {
-          const msg = receivedContentToBackgroundMsg(value, fresh);
+          const msg = receivedMsg(contentToBackground, value, fresh);
           const from = {
             tabId: fromUndefined(sender.tab?.id),
             windowId: fromUndefined(sender.tab?.windowId),

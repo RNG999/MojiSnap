@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { asJobId } from "../../../shared/model";
-import {
-  jobCallNo,
-  receivedBackgroundToOffscreenMsg,
-  receivedContentToBackgroundMsg,
-  withReply,
-} from "./call";
+import { jobCallNo, receivedMsg, withReply } from "./call";
+import { backgroundToOffscreen, contentToBackground } from "./messages";
 
 const jobId = asJobId("j1");
 
@@ -21,7 +17,7 @@ describe("the number a received message is answered under", () => {
       scale: { kind: "viewport", size: { width: 8, height: 6 } },
       dir: "auto",
     } as const;
-    expect(receivedBackgroundToOffscreenMsg<"ocr:run">(run, "f1")).toEqual({
+    expect(receivedMsg(backgroundToOffscreen, run, "f1")).toEqual({
       ...run,
       callNo: jobCallNo(jobId),
     });
@@ -29,8 +25,8 @@ describe("the number a received message is answered under", () => {
 
   it("is a fresh one for any other, and never a job's", () => {
     const cancel = { target: "offscreen", kind: "ocr:cancel", jobId } as const;
-    const first = receivedBackgroundToOffscreenMsg<"ocr:cancel">(cancel, "f1");
-    const second = receivedBackgroundToOffscreenMsg<"ocr:cancel">(cancel, "f2");
+    const first = receivedMsg(backgroundToOffscreen, cancel, "f1");
+    const second = receivedMsg(backgroundToOffscreen, cancel, "f2");
 
     expect(first).toEqual({ ...cancel, callNo: first.callNo });
     expect(first.callNo === second.callNo).toBe(false);
@@ -39,10 +35,7 @@ describe("the number a received message is answered under", () => {
   });
 
   it("adds the response of a call after the commands of the transition", () => {
-    const { callNo } = receivedContentToBackgroundMsg<"ocr:cancel">(
-      { kind: "ocr:cancel", jobId },
-      "f1",
-    );
+    const { callNo } = receivedMsg(contentToBackground, { kind: "ocr:cancel", jobId }, "f1");
     const response = { ok: true, cancelledCount: 1 };
     expect(withReply(["model", [{ kind: "Earlier" }]], callNo, response)).toEqual([
       "model",
