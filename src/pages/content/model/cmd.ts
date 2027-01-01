@@ -18,11 +18,11 @@ interface OwnCmdSignature {
     readonly in: { readonly jobId: JobId; readonly text: string };
     readonly out: Maybe<ContentMsg>;
   };
-  readonly CopyClipItem: {
+  readonly CopyClip: {
     readonly in: { readonly id: ClipId; readonly text: string };
     readonly out: Maybe<ContentMsg>;
   };
-  readonly CopyBatchClips: {
+  readonly CopySelectedClips: {
     readonly in: { readonly text: string };
     readonly out: Maybe<ContentMsg>;
   };

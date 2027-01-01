@@ -54,7 +54,7 @@ function ClipCardActions({
         aria-label="コピー"
         onClick={(e) => {
           e.stopPropagation();
-          dispatch({ kind: "CopyOne", item: item });
+          dispatch({ kind: "CopyClip", item: item });
         }}
         className={styles.iconBtn}
       >
@@ -66,7 +66,7 @@ function ClipCardActions({
         aria-label="削除"
         onClick={(e) => {
           e.stopPropagation();
-          dispatch({ kind: "DeleteItem", id: item.id });
+          dispatch({ kind: "DeleteClip", id: item.id });
         }}
         className={styles.delBtn}
       >
@@ -118,7 +118,7 @@ export function ClipCard({
         tabIndex={0}
         aria-label="クリップにフォーカス"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => dispatch({ kind: "FocusItem", id: item.id })}
+        onClick={() => dispatch({ kind: "FocusClip", id: item.id })}
         onDoubleClick={() => dispatch({ kind: "TogglePreview", id: item.id })}
         onKeyDown={(e) => {
           if (e.key === " ") {
@@ -126,7 +126,7 @@ export function ClipCard({
             dispatch({ kind: "ToggleSelect", id: item.id });
           } else if (e.key === "Enter") {
             e.preventDefault();
-            dispatch({ kind: "CopyOne", item: item });
+            dispatch({ kind: "CopyClip", item: item });
           }
         }}
         className={styles.itemRow}

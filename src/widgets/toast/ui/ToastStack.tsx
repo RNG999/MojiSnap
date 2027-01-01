@@ -90,7 +90,7 @@ function CancelButton({ item, dispatch }: CancelButtonProps): ReactNode {
           aria-label="キャンセル"
           onClick={(e) => {
             e.stopPropagation();
-            dispatch({ kind: "Cancel", id });
+            dispatch({ kind: "CancelJob", id });
           }}
           className={styles.cancelBtn}
         >

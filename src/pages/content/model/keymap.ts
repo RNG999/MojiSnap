@@ -1,6 +1,6 @@
 import { DIR_MODES } from "../../../entities/ocr";
 import { just, matchKind, maybe, nothing, type Maybe } from "../../../shared/model";
-import type { ContentMsg, KeyMsg } from "./msg";
+import type { ContentMsg } from "./msg";
 import type { ClipboardPanelState, ContentModel, OverlayPanelState } from "./state";
 
 function overlayKeyToMsg(
@@ -8,9 +8,13 @@ function overlayKeyToMsg(
   hasModifier: boolean,
   panel: OverlayPanelState,
   dir: ContentModel["dir"],
-): Maybe<KeyMsg> {
+): Maybe<ContentMsg> {
   if (key === "Escape") {
-    return just(panel.panelOpen ? { kind: "OverlayTogglePanel" } : { kind: "CloseOverlay" });
+    return just(
+      panel.panelOpen
+        ? { kind: "Overlay", msg: { kind: "TogglePanel" } }
+        : { kind: "Overlay", msg: { kind: "Close" } },
+    );
   }
   if (panel.drag.kind === "dragging" || hasModifier) {
     return nothing();
@@ -19,41 +23,45 @@ function overlayKeyToMsg(
   if (lower === "v") {
     const idx = DIR_MODES.findIndex((m) => m.id === dir);
     const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length]?.id ?? "auto";
-    return just({ kind: "ChangeDir", dir: nextDir });
+    return just({ kind: "Overlay", msg: { kind: "ChangeDir", dir: nextDir } });
   }
   if (lower === "c") {
-    return just({ kind: "OpenClipboard" });
+    return just({ kind: "Overlay", msg: { kind: "OpenClipboard" } });
   }
   return nothing();
 }
 
-function clipboardEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<KeyMsg> {
+function clipboardEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<ContentMsg> {
   if (searchQuery.length > 0) {
-    return just({ kind: "ClipboardClearSearch" });
+    return just({ kind: "Clipboard", msg: { kind: "ClearSearch" } });
   }
-  return just(isEditing ? { kind: "ClipboardBlurSearch" } : { kind: "CloseClipboard" });
+  return just(
+    isEditing
+      ? { kind: "Key", msg: { kind: "BlurClipboardSearch" } }
+      : { kind: "Clipboard", msg: { kind: "Close" } },
+  );
 }
 
 function clipboardNavKeyToMsg(
   key: string,
   panel: ClipboardPanelState,
   isEditing: boolean,
-): Maybe<KeyMsg> {
+): Maybe<ContentMsg> {
   if (key === "ArrowDown") {
-    return just({ kind: "ClipboardMoveFocus", delta: 1 });
+    return just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } });
   }
   if (key === "ArrowUp") {
-    return just({ kind: "ClipboardMoveFocus", delta: -1 });
+    return just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: -1 } });
   }
   if (key === "Enter") {
     if (isEditing) {
-      return just({ kind: "ClipboardConfirmSearch" });
+      return just({ kind: "Key", msg: { kind: "ConfirmClipboardSearch" } });
     }
     if (panel.selectedIds.length > 0) {
-      return just({ kind: "ClipboardBatchCopy" });
+      return just({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } });
     }
     return panel.focusedId.kind === "just"
-      ? just({ kind: "ClipboardActivateFocused", mode: "copy" })
+      ? just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "copy" } })
       : nothing();
   }
   return nothing();
@@ -65,16 +73,16 @@ function clipboardKeyToMsg(
   panel: ClipboardPanelState,
   isEditing: boolean,
   hasSearchInput: boolean,
-): Maybe<KeyMsg> {
+): Maybe<ContentMsg> {
   if (key === "Escape") {
     const closeOrClearSearch = clipboardEscapeToMsg(panel.searchQuery, isEditing);
-    return maybe<string, Maybe<KeyMsg>>(
-      maybe<string, Maybe<KeyMsg>>(
+    return maybe<string, Maybe<ContentMsg>>(
+      maybe<string, Maybe<ContentMsg>>(
         closeOrClearSearch,
-        () => just({ kind: "ClipboardClosePreview" }),
+        () => just({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
         panel.previewId,
       ),
-      () => just({ kind: "ClipboardCloseZoom" }),
+      () => just({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
       panel.zoomedThumbnail,
     );
   }
@@ -86,17 +94,17 @@ function clipboardKeyToMsg(
     return nav;
   }
   if (key === " " && panel.focusedId.kind === "just") {
-    return just({ kind: "ClipboardActivateFocused", mode: "select" });
+    return just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "select" } });
   }
   const lower = key.toLowerCase();
   if (lower === "p" && panel.focusedId.kind === "just") {
-    return just({ kind: "ClipboardActivateFocused", mode: "preview" });
+    return just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "preview" } });
   }
   if (lower === "s") {
-    return just({ kind: "OpenOverlay" });
+    return just({ kind: "Clipboard", msg: { kind: "StartOcr" } });
   }
   if (key === "/" && hasSearchInput) {
-    return just({ kind: "ClipboardFocusSearch" });
+    return just({ kind: "Key", msg: { kind: "FocusClipboardSearch" } });
   }
   return nothing();
 }
@@ -107,7 +115,7 @@ export function keydownToMsg(
   hasModifier: boolean,
   isEditing = false,
 ): Maybe<ContentMsg> {
-  const asked = matchKind<ContentModel["panel"], Maybe<KeyMsg>>(model.panel, {
+  const asked = matchKind<ContentModel["panel"], Maybe<ContentMsg>>(model.panel, {
     overlay: (panel) => overlayKeyToMsg(key, hasModifier, panel, model.dir),
     clipboard: (panel) =>
       clipboardKeyToMsg(
@@ -119,8 +127,8 @@ export function keydownToMsg(
       ),
     closed: () =>
       key === "Escape" && Object.values(model.activeJobs).some((j) => !j.cancelled)
-        ? just({ kind: "CancelLatestActiveJob" })
+        ? just({ kind: "Key", msg: { kind: "CancelLatestActiveJob" } })
         : nothing(),
   });
-  return maybe<KeyMsg, Maybe<ContentMsg>>(nothing(), (msg) => just({ kind: "Key", msg }), asked);
+  return asked;
 }

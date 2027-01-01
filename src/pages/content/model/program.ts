@@ -112,17 +112,17 @@ function copyTextFallback({ jobId, text }: CmdOf<"CopyTextFallback">): CmdProgra
   });
 }
 
-function copyClipItem({ id, text }: CmdOf<"CopyClipItem">): CmdProgram {
+function copyClip({ id, text }: CmdOf<"CopyClip">): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* copyText(text);
-    return ok ? just({ kind: "ClipboardCopiedOne", id }) : nothing();
+    return ok ? just({ kind: "ClipCopied", id }) : nothing();
   });
 }
 
-function copyBatchClips({ text }: CmdOf<"CopyBatchClips">): CmdProgram {
+function copySelectedClips({ text }: CmdOf<"CopySelectedClips">): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* copyText(text);
-    return ok ? just({ kind: "ClipboardBatchCopied", charCount: text.length }) : nothing();
+    return ok ? just({ kind: "SelectedClipsCopied", charCount: text.length }) : nothing();
   });
 }
 
@@ -177,8 +177,8 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   WaitCleanPaint: waitCleanPaint,
   CaptureAndRunOcr: captureAndRunOcr,
   CopyTextFallback: copyTextFallback,
-  CopyClipItem: copyClipItem,
-  CopyBatchClips: copyBatchClips,
+  CopyClip: copyClip,
+  CopySelectedClips: copySelectedClips,
   DispatchAfter: dispatchAfter,
   ScrollFocusedClipIntoView: scrollFocusedClipIntoView,
   WatchClock: watchClock,

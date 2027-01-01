@@ -200,7 +200,7 @@ describe("background commands on the real handlers", () => {
     };
     const endMsg = await interpret(
       backgroundCmdProgram({
-        kind: "ToggleOcrOverlay",
+        kind: "ToggleOverlay",
         tab: just({ id: 2, url: just("https://example.org") }),
         previous: just(1),
       }),

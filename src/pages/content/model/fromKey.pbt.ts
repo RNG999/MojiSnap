@@ -2,13 +2,11 @@ import { receivedMsg, backgroundToContent } from "../../../entities/messaging";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asClipId, asJobId, nothing } from "../../../shared/model";
-import type { ContentMsg } from "./msg";
+import type { ContentMsg, KeyMsg } from "./msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
 import { updateFromKey } from "./fromKey";
-import { updateFromClipboard, updateFromOverlay } from "./fromViews";
 
-const arbDir = fc.constantFrom<"auto" | "v" | "h">("auto", "v", "h");
 const arbJobId = fc.constantFrom("job-1", "job-2").map(asJobId);
 const clips = ["clip-1", "clip-2"].map((id) => ({
   id: asClipId(id),
@@ -30,7 +28,7 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
     { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
     { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
-    { kind: "Key", msg: { kind: "ClipboardMoveFocus", delta: 1 } },
+    { kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "CleanPaintReady",
@@ -46,71 +44,32 @@ const arbModel: fc.Arbitrary<ContentModel> = fc
     msgs.reduce<ContentModel>((model, msg) => updateContent(model, msg)[0], INITIAL_CONTENT_MODEL),
   );
 
-type Step = ReturnType<typeof updateFromKey>;
-type SameStep = readonly [
-  byKey: (model: ContentModel) => Step,
-  byView: (model: ContentModel) => Step,
-];
-
-const arbSameStep: fc.Arbitrary<SameStep> = fc.oneof(
-  arbDir.map((dir): SameStep => [
-    (model) => updateFromKey(model, { kind: "ChangeDir", dir }),
-    (model) => updateFromOverlay(model, { kind: "ChangeDir", dir }),
-  ]),
-  fc.constantFrom<SameStep>(
-    [
-      (model) => updateFromKey(model, { kind: "OverlayTogglePanel" }),
-      (model) => updateFromOverlay(model, { kind: "TogglePanel" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "OpenClipboard" }),
-      (model) => updateFromOverlay(model, { kind: "OpenClipboard" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "CloseOverlay" }),
-      (model) => updateFromOverlay(model, { kind: "Close" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "CloseOverlay" }),
-      (model) => {
-        const [next, cmds] = updateContent(model, {
-          kind: "Background",
-          msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1"),
-        });
-        return [next, cmds.filter((cmd) => cmd.kind !== "Reply")];
-      },
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "OpenOverlay" }),
-      (model) => updateFromClipboard(model, { kind: "StartOcr" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "CloseClipboard" }),
-      (model) => updateFromClipboard(model, { kind: "Close" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "ClipboardClearSearch" }),
-      (model) => updateFromClipboard(model, { kind: "ClearSearch" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "ClipboardClosePreview" }),
-      (model) => updateFromClipboard(model, { kind: "ClosePreview" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "ClipboardBatchCopy" }),
-      (model) => updateFromClipboard(model, { kind: "BatchCopy" }),
-    ],
-    [
-      (model) => updateFromKey(model, { kind: "ClipboardCloseZoom" }),
-      (model) => updateFromClipboard(model, { kind: "CloseZoom" }),
-    ],
+const arbKeyMsg: fc.Arbitrary<KeyMsg> = fc.oneof(
+  fc.constantFrom<KeyMsg>(
+    { kind: "BlurClipboardSearch" },
+    { kind: "FocusClipboardSearch" },
+    { kind: "ConfirmClipboardSearch" },
+    { kind: "CancelLatestActiveJob" },
   ),
+  fc.constantFrom<-1 | 1>(-1, 1).map((delta): KeyMsg => ({ kind: "MoveClipFocus", delta })),
+  fc
+    .constantFrom<"copy" | "preview" | "select">("copy", "preview", "select")
+    .map((mode): KeyMsg => ({ kind: "ActivateFocusedClip", mode })),
 );
 
-it("steps the same way for a key and for the view's message that means the same", async () => {
+it("steps for a key's message as the page does for the same message under the key's name", async () => {
   await fc.assert(
-    fc.property(arbModel, arbSameStep, (model, [byKey, byView]) => {
-      expect(byKey(model)).toEqual(byView(model));
+    fc.property(arbModel, arbKeyMsg, (model, msg) => {
+      expect(updateContent(model, { kind: "Key", msg })).toEqual(updateFromKey(model, msg));
+    }),
+    { numRuns: 200 },
+  );
+});
+
+it("opens and closes no panel for a key's message of its own", async () => {
+  await fc.assert(
+    fc.property(arbModel, arbKeyMsg, (model, msg) => {
+      expect(updateFromKey(model, msg)[0].panel.kind).toBe(model.panel.kind);
     }),
     { numRuns: 200 },
   );

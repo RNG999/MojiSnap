@@ -33,6 +33,6 @@ export type BackgroundMsg =
       readonly jobId: JobId;
       readonly error: string;
     }
-  | { readonly kind: "OcrToggleRequested"; readonly tab: Maybe<TabTarget> }
+  | { readonly kind: "OverlayToggleRequested"; readonly tab: Maybe<TabTarget> }
   | { readonly kind: "ClipboardToggleRequested"; readonly tab: Maybe<TabTarget> }
   | { readonly kind: "OverlayToggled"; readonly tabId: number; readonly open: boolean };

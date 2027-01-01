@@ -63,8 +63,8 @@ describe("TEA updateContent", () => {
     ]);
 
     const [explicitOpen, explicitCmds] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "Key",
-      msg: { kind: "OpenOverlay" },
+      kind: "Clipboard",
+      msg: { kind: "StartOcr" },
     });
     expect(explicitOpen.panel.kind).toBe("overlay");
     expect(explicitCmds).toEqual([{ kind: "ocr:warm" }]);
@@ -93,23 +93,23 @@ describe("TEA updateContent", () => {
     expect(clipToggledOff.panel.kind).toBe("closed");
 
     const [clipExplicit] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "Key",
+      kind: "Overlay",
       msg: { kind: "OpenClipboard" },
     });
     expect(clipExplicit.panel.kind).toBe("clipboard");
     const [clipClosed] = updateContent(clipExplicit, {
-      kind: "Key",
-      msg: { kind: "CloseClipboard" },
+      kind: "Clipboard",
+      msg: { kind: "Close" },
     });
     expect(clipClosed.panel.kind).toBe("closed");
     expect(
-      updateContent(INITIAL_CONTENT_MODEL, { kind: "Key", msg: { kind: "CloseClipboard" } })[0],
+      updateContent(INITIAL_CONTENT_MODEL, { kind: "Clipboard", msg: { kind: "Close" } })[0],
     ).toBe(INITIAL_CONTENT_MODEL);
   });
 
   it("persists settings and clears/deletes clips", () => {
     const [dirModel, dirCmds] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "Key",
+      kind: "Overlay",
       msg: { kind: "ChangeDir", dir: "v" },
     });
     expect(dirModel.dir).toBe("v");
@@ -128,7 +128,7 @@ describe("TEA updateContent", () => {
 
     const [clipOpen] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
-      { kind: "Key", msg: { kind: "OpenClipboard" } },
+      { kind: "Overlay", msg: { kind: "OpenClipboard" } },
     );
     const [sel] = updateContent(clipOpen, {
       kind: "Clipboard",
@@ -136,7 +136,7 @@ describe("TEA updateContent", () => {
     });
     const [cleared, clearCmds] = updateContent(sel, {
       kind: "Clipboard",
-      msg: { kind: "ClearAll" },
+      msg: { kind: "ClearClips" },
     });
     expect(cleared.clips).toEqual([]);
     expect(cleared.panel.kind === "clipboard" && cleared.panel.selectedIds).toEqual([]);
@@ -144,17 +144,17 @@ describe("TEA updateContent", () => {
 
     const [clearedClosed] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
-      { kind: "Clipboard", msg: { kind: "ClearAll" } },
+      { kind: "Clipboard", msg: { kind: "ClearClips" } },
     );
     expect(clearedClosed.panel.kind).toBe("closed");
   });
 
   it("routes overlay, clipboard, OCR, and toast messages to their sub-reducers", () => {
     const [ov] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "Key",
-      msg: { kind: "OpenOverlay" },
+      kind: "Clipboard",
+      msg: { kind: "StartOcr" },
     });
-    const [ov1] = updateContent(ov, { kind: "Key", msg: { kind: "OverlayTogglePanel" } });
+    const [ov1] = updateContent(ov, { kind: "Overlay", msg: { kind: "TogglePanel" } });
     expect(ov1.panel.kind === "overlay" && ov1.panel.panelOpen).toBe(true);
     const [ov2] = updateContent(ov1, {
       kind: "Overlay",
@@ -179,12 +179,12 @@ describe("TEA updateContent", () => {
 
     const [cb] = updateContent(
       { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
-      { kind: "Key", msg: { kind: "OpenClipboard" } },
+      { kind: "Overlay", msg: { kind: "OpenClipboard" } },
     );
     const [cb1] = updateContent(cb, { kind: "Clipboard", msg: { kind: "ToggleSelect", id: c1 } });
     expect(
-      updateContent(cb1, { kind: "Key", msg: { kind: "ClipboardBatchCopy" } })[1][0]?.kind,
-    ).toBe("CopyBatchClips");
+      updateContent(cb1, { kind: "Clipboard", msg: { kind: "CopySelectedClips" } })[1][0]?.kind,
+    ).toBe("CopySelectedClips");
     expect(
       updateContent(cb1, { kind: "Clipboard", msg: { kind: "ClearSelection" } })[0].panel.kind,
     ).toBe("clipboard");
@@ -193,32 +193,32 @@ describe("TEA updateContent", () => {
       msg: { kind: "TogglePreview", id: c1 },
     });
     expect(
-      updateContent(cbPrev, { kind: "Key", msg: { kind: "ClipboardClosePreview" } })[0].panel.kind,
+      updateContent(cbPrev, { kind: "Clipboard", msg: { kind: "ClosePreview" } })[0].panel.kind,
     ).toBe("clipboard");
     expect(
-      updateContent(cb, { kind: "Clipboard", msg: { kind: "CopyOne", item: sampleClip } })[1][0]
+      updateContent(cb, { kind: "Clipboard", msg: { kind: "CopyClip", item: sampleClip } })[1][0]
         ?.kind,
-    ).toBe("CopyClipItem");
-    const [cbCopied] = updateContent(cb, { kind: "ClipboardCopiedOne", id: c1 });
-    expect(updateContent(cbCopied, { kind: "ClipboardClearCopiedOne", id: c1 })[0].panel.kind).toBe(
+    ).toBe("CopyClip");
+    const [cbCopied] = updateContent(cb, { kind: "ClipCopied", id: c1 });
+    expect(updateContent(cbCopied, { kind: "ClipCopiedExpired", id: c1 })[0].panel.kind).toBe(
       "clipboard",
     );
-    const [cbBatch] = updateContent(cb, { kind: "ClipboardBatchCopied", charCount: 5 });
-    expect(updateContent(cbBatch, { kind: "ClipboardClearBatchCopied" })[0].panel.kind).toBe(
+    const [cbBatch] = updateContent(cb, { kind: "SelectedClipsCopied", charCount: 5 });
+    expect(updateContent(cbBatch, { kind: "SelectedClipsCopiedExpired" })[0].panel.kind).toBe(
       "clipboard",
     );
     const [cbZoom] = updateContent(cb, { kind: "Clipboard", msg: { kind: "Zoom", src: "x" } });
     expect(
-      updateContent(cbZoom, { kind: "Key", msg: { kind: "ClipboardCloseZoom" } })[0].panel.kind,
+      updateContent(cbZoom, { kind: "Clipboard", msg: { kind: "CloseZoom" } })[0].panel.kind,
     ).toBe("clipboard");
     expect(
-      updateContent(cb, { kind: "Clipboard", msg: { kind: "DeleteItem", id: c1 } })[1][0]?.kind,
+      updateContent(cb, { kind: "Clipboard", msg: { kind: "DeleteClip", id: c1 } })[1][0]?.kind,
     ).toBe("DispatchAfter");
     expect(updateContent(cb, { kind: "DeleteClipCommitted", id: c1 })[0].clips).toEqual([]);
 
     const [s0] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "Key",
-      msg: { kind: "OpenOverlay" },
+      kind: "Clipboard",
+      msg: { kind: "StartOcr" },
     });
     const [sDown] = updateContent(s0, {
       kind: "Overlay",

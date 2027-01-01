@@ -123,15 +123,15 @@ describe("backgroundCmdProgram", () => {
   const page = just({ id: 7, url: just("https://example.com") });
 
   it("puts the content script in the tab, closes the overlay of another tab, then toggles", async () => {
-    const first = await run({ kind: "ToggleOcrOverlay", tab: page, previous: nothing() });
+    const first = await run({ kind: "ToggleOverlay", tab: page, previous: nothing() });
     expect(first.trace).toEqual(["InjectContentScript", "ocr:toggle"]);
     expect(first.endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: true }));
 
-    const same = await run({ kind: "ToggleOcrOverlay", tab: page, previous: just(7) });
+    const same = await run({ kind: "ToggleOverlay", tab: page, previous: just(7) });
     expect(same.trace).toEqual(["InjectContentScript", "ocr:toggle"]);
 
     const other = await run(
-      { kind: "ToggleOcrOverlay", tab: page, previous: just(3) },
+      { kind: "ToggleOverlay", tab: page, previous: just(3) },
       { "ocr:toggle": ok(just({ ok: true, open: false })) },
     );
     expect(other.ops).toEqual([
@@ -144,23 +144,23 @@ describe("backgroundCmdProgram", () => {
 
   it("leaves a tab alone when its URL cannot take a script or the injection fails", async () => {
     const internal = just({ id: 7, url: just("chrome://extensions") });
-    const refused = await run({ kind: "ToggleOcrOverlay", tab: internal, previous: just(3) });
+    const refused = await run({ kind: "ToggleOverlay", tab: internal, previous: just(3) });
     expect(refused.trace).toEqual([]);
     expect(refused.endMsg).toEqual(nothing());
 
     const blocked = await run(
-      { kind: "ToggleClipboardPanel", tab: page },
+      { kind: "ToggleClipboard", tab: page },
       { InjectContentScript: false },
     );
     expect(blocked.trace).toEqual(["InjectContentScript"]);
   });
 
   it("asks for the active tab when the event names none", async () => {
-    const none = await run({ kind: "ToggleClipboardPanel", tab: nothing() });
+    const none = await run({ kind: "ToggleClipboard", tab: nothing() });
     expect(none.trace).toEqual(["ReadActiveTab"]);
 
     const active = await run(
-      { kind: "ToggleClipboardPanel", tab: nothing() },
+      { kind: "ToggleClipboard", tab: nothing() },
       { ReadActiveTab: just({ id: 9, url: nothing() }) },
     );
     expect(active.ops).toEqual([
@@ -171,8 +171,8 @@ describe("backgroundCmdProgram", () => {
   });
 
   it("warms OCR only once the offscreen document is there", async () => {
-    expect((await run({ kind: "WarmOcr" })).trace).toEqual(["EnsureOffscreen", "ocr:warm"]);
-    const failed = await run({ kind: "WarmOcr" }, { EnsureOffscreen: err("no document") });
+    expect((await run({ kind: "WarmOcrEngine" })).trace).toEqual(["EnsureOffscreen", "ocr:warm"]);
+    const failed = await run({ kind: "WarmOcrEngine" }, { EnsureOffscreen: err("no document") });
     expect(failed.trace).toEqual(["EnsureOffscreen"]);
   });
 

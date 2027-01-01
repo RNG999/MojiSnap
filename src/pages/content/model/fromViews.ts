@@ -4,13 +4,13 @@ import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
 import {
-  batchCopyClipboard,
+  startCopySelectedClips,
   clearClipboardSearch,
   clearClipboardSelection,
   closeClipboardPreview,
   closeClipboardZoom,
-  copyClipboardOne,
-  focusClipboardItem,
+  startCopyClip,
+  focusClip,
   setClipboardSearch,
   startDeleteClip,
   toggleClipboardPreview,
@@ -54,8 +54,8 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
         { kind: "WriteLocalStorage", items: { [COPY_SEP_STORAGE_KEY]: copySepId } },
       ]),
     CancelJob: ({ jobId }) => handleCancelJob(model, jobId),
-    DeleteItem: ({ id }) => startDeleteClip(model, id),
-    ClearAll: () =>
+    DeleteClip: ({ id }) => startDeleteClip(model, id),
+    ClearClips: () =>
       withCmds(
         {
           ...model,
@@ -70,11 +70,11 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
     ClearSearch: () => clearClipboardSearch(model),
     ToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
     ClearSelection: () => clearClipboardSelection(model),
-    FocusItem: ({ id }) => focusClipboardItem(model, id),
+    FocusClip: ({ id }) => focusClip(model, id),
     TogglePreview: ({ id }) => toggleClipboardPreview(model, id),
     ClosePreview: () => closeClipboardPreview(model),
-    CopyOne: ({ item }) => copyClipboardOne(model, item),
-    BatchCopy: () => batchCopyClipboard(model),
+    CopyClip: ({ item }) => startCopyClip(model, item),
+    CopySelectedClips: () => startCopySelectedClips(model),
     Zoom: ({ src }) => zoomClipboardThumbnail(model, src),
     CloseZoom: () => closeClipboardZoom(model),
   });
@@ -82,7 +82,7 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
 
 export function updateFromToast(model: ContentModel, own: ToastMsg): Step {
   return matchKind(own, {
-    Cancel: ({ id }) => handleCancelJob(model, asJobId(id)),
+    CancelJob: ({ id }) => handleCancelJob(model, asJobId(id)),
     ClickOk: ({ id }) => clickOkToast(model, id),
   });
 }

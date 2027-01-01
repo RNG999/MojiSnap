@@ -6,19 +6,19 @@ import { updateContent } from "./update";
 describe("content clock", () => {
   it("watches the clock from the moment the clipboard panel opens, and only while it is open", () => {
     const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "Key",
+      kind: "Overlay",
       msg: { kind: "OpenClipboard" },
     });
     expect(openCmds).toEqual([{ kind: "WatchClock", afterMs: 0 }]);
-    expect(
-      updateContent(opened, { kind: "Key", msg: { kind: "ClipboardClearSearch" } })[1],
-    ).toEqual([]);
+    expect(updateContent(opened, { kind: "Clipboard", msg: { kind: "ClearSearch" } })[1]).toEqual(
+      [],
+    );
 
     const [ticked, tickCmds] = updateContent(opened, { kind: "ClockTicked", now: 5000 });
     expect(ticked.now).toBe(5000);
     expect(tickCmds).toEqual([{ kind: "WatchClock", afterMs: 10_000 }]);
 
-    const [closed] = updateContent(ticked, { kind: "Key", msg: { kind: "CloseClipboard" } });
+    const [closed] = updateContent(ticked, { kind: "Clipboard", msg: { kind: "Close" } });
     const [late, lateCmds] = updateContent(closed, { kind: "ClockTicked", now: 9000 });
     expect(late.now).toBe(9000);
     expect(lateCmds).toEqual([]);

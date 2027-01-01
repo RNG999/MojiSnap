@@ -58,7 +58,7 @@ export function ClipboardFooter({
             <Button
               aria-label="まとめてコピー"
               disabled={!showBatchBar}
-              onClick={() => dispatch({ kind: "BatchCopy" })}
+              onClick={() => dispatch({ kind: "CopySelectedClips" })}
               className={styles.batchCopyBtn}
             >
               {maybe(

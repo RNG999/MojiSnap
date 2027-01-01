@@ -307,16 +307,16 @@ describe("updateBackground transitions", () => {
   it("remembers the tab whose overlay is open, and forgets it when that tab starts a capture", () => {
     const tab = just({ id: 10, url: just("https://example.com") });
     const [asked, toggle] = updateBackground(INITIAL_BACKGROUND_MODEL, {
-      kind: "OcrToggleRequested",
+      kind: "OverlayToggleRequested",
       tab,
     });
     expect(asked).toEqual(INITIAL_BACKGROUND_MODEL);
-    expect(toggle).toEqual([{ kind: "ToggleOcrOverlay", tab, previous: nothing() }]);
+    expect(toggle).toEqual([{ kind: "ToggleOverlay", tab, previous: nothing() }]);
 
     const [open] = updateBackground(asked, { kind: "OverlayToggled", tabId: 10, open: true });
     expect(open.overlayTabId).toEqual(just(10));
-    const [, again] = updateBackground(open, { kind: "OcrToggleRequested", tab });
-    expect(again).toEqual([{ kind: "ToggleOcrOverlay", tab, previous: just(10) }]);
+    const [, again] = updateBackground(open, { kind: "OverlayToggleRequested", tab });
+    expect(again).toEqual([{ kind: "ToggleOverlay", tab, previous: just(10) }]);
 
     const [elsewhere] = updateBackground(open, captureReq(asJobId("job-a"), just(11)));
     expect(elsewhere.overlayTabId).toEqual(just(10));

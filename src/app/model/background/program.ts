@@ -97,10 +97,10 @@ function injectedTab(tab: Maybe<TabTarget>): BackgroundEffect<Maybe<number>> {
   });
 }
 
-function toggleOcrOverlay({
+function toggleOverlay({
   tab,
   previous,
-}: Extract<BackgroundCmd, { readonly kind: "ToggleOcrOverlay" }>): CmdProgram {
+}: Extract<BackgroundCmd, { readonly kind: "ToggleOverlay" }>): CmdProgram {
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
     if (target.kind === "nothing") {
@@ -116,9 +116,9 @@ function toggleOcrOverlay({
   });
 }
 
-function toggleClipboardPanel({
+function toggleClipboard({
   tab,
-}: Extract<BackgroundCmd, { readonly kind: "ToggleClipboardPanel" }>): CmdProgram {
+}: Extract<BackgroundCmd, { readonly kind: "ToggleClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
     if (target.kind === "just") {
@@ -128,7 +128,7 @@ function toggleClipboardPanel({
   });
 }
 
-function warmOcr(): CmdProgram {
+function warmOcrEngine(): CmdProgram {
   return Effect.gen(function* () {
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     if (offscreen.ok) {
@@ -161,9 +161,9 @@ export const backgroundCmdProgram: (cmd: BackgroundCmd) => CmdProgram = createWi
 >({
   RunCaptureFlow: captureFlow,
   ReplyCapture: replyCapture,
-  ToggleOcrOverlay: toggleOcrOverlay,
-  ToggleClipboardPanel: toggleClipboardPanel,
-  WarmOcr: warmOcr,
+  ToggleOverlay: toggleOverlay,
+  ToggleClipboard: toggleClipboard,
+  WarmOcrEngine: warmOcrEngine,
   WriteClipboard: writeClipboard,
   "ocr:cancel": performed,
   ClearClips: performed,
