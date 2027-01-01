@@ -32,6 +32,7 @@ import { checkModuleCohesion } from "./module/cohesion.mjs";
 import { checkReachableModules } from "./module/deadcode.mjs";
 import { checkNoHomonymTypes } from "./module/homonym.mjs";
 import { checkNaming } from "./module/naming.mjs";
+import { checkFunctionVerbs } from "./module/verbs.mjs";
 import { checkViewCallbacks } from "./react/callbacks.mjs";
 import { checkNoReactHooks } from "./react/hooks.mjs";
 import { checkJsxProjection } from "./react/jsx.mjs";
@@ -69,6 +70,7 @@ const errors = [
   ...checkImportContainment(parsedFiles),
   ...checkAppSegments(),
   ...checkNaming(allFiles),
+  ...checkFunctionVerbs(parsedFiles, parsedTestFiles),
   ...checkNoHomonymTypes(parsedFiles),
   ...checkNoAliases(parsedFiles),
   ...checkModuleCohesion(parsedFiles),

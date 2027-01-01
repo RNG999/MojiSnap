@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getOpfsBytes, removeOpfsEntry } from "./opfs";
+import { loadOpfsBytes, removeOpfsEntry } from "./opfs";
 
 const FETCH_ENV = { timeoutMs: 1_000 };
 const ignoreRatio = (): void => {};
@@ -13,7 +13,7 @@ describe("model-cache (Handler security boundaries)", () => {
     await expect(removeOpfsEntry("../evil.onnx")).rejects.toThrow("不正なキャッシュファイル名");
     await expect(removeOpfsEntry("dir/file.onnx")).rejects.toThrow("不正なキャッシュファイル名");
     await expect(
-      getOpfsBytes(
+      loadOpfsBytes(
         {
           file: "../bad.onnx",
           urls: ["https://raw.githubusercontent.com/ndl-lab/ndlocr-lite/2.0.0/src/x"],
@@ -39,7 +39,7 @@ describe("model-cache (Handler security boundaries)", () => {
     vi.stubGlobal("navigator", { storage: mockStorage });
 
     await expect(
-      getOpfsBytes(
+      loadOpfsBytes(
         {
           file: "evil.onnx",
           urls: ["https://evil.example.com/model.onnx"],

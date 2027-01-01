@@ -6,7 +6,7 @@ import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCb } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS } from "../cache/opfs";
 import { ensureVocab } from "../cache/vocab";
-import { getSession } from "../ort/session";
+import { loadSession } from "../ort/session";
 import { ortOcrHandlers } from "./interpreter";
 
 const DEFAULT_JOB_TIMEOUT_MS = 90_000;
@@ -17,7 +17,7 @@ function ignoreProgress(): void {}
 export async function warmNdlOcr(): Promise<void> {
   const fetchEnv = { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
   await ensureVocab(fetchEnv);
-  await getSession("deim", "レイアウトモデル", ignoreProgress, fetchEnv);
+  await loadSession("deim", "レイアウトモデル", ignoreProgress, fetchEnv);
 }
 
 export async function recognizeNdlOcr(

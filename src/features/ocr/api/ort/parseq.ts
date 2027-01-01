@@ -6,7 +6,7 @@ import { buildParseqTensorData } from "../../lib/parseq/tensor";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction, ProgressCb } from "../../model/types";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { getCharset } from "../cache/vocab";
-import { createOrtTensor, extractInputHW, getSession } from "./session";
+import { createOrtTensor, extractInputHW, loadSession } from "./session";
 
 const PARSEQ_FALLBACK_WIDTH: Record<ParseqModelKey, number> = {
   parseq30: 256,
@@ -61,7 +61,7 @@ export async function runParseqInference(params: {
     fetchEnv,
   } = params;
   const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad);
-  const session = await getSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, fetchEnv);
+  const session = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, fetchEnv);
   const { h: inH, w: inW } = extractInputHW(session, 24, PARSEQ_FALLBACK_WIDTH[modelKey]);
 
   const ctx = getScratchCtx(inW, inH);

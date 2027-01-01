@@ -14,5 +14,9 @@ what = ["keyof"]
 reason = "TypeScript の型演算子。構文木では TSTypeOperator の operator の値で、JavaScript の構文にも型定義にも出てこない"
 
 [[allow]]
+what = ["make"]
+reason = "関数名の先頭に使わせない動詞（値を作る関数は create にそろえる）"
+
+[[allow]]
 what = ["tests"]
 reason = "作ってはいけないトップレベルのディレクトリ名（テストは実装の隣に置く）"

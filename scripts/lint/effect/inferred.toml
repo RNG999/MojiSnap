@@ -1,6 +1,6 @@
 [[allow]]
 what = ["Channel"]
-reason = "経路の値の型。値を作れるのは makeChannel<…Signature>(…) だけで（印の鍵がモジュールの外に出ないので、表を直接書いても Channel にならない）、その呼び出しは型引数の明示が要る。だから、この型の引数から推論される signature は、すでに検査されている"
+reason = "経路の値の型。値を作れるのは createChannel<…Signature>(…) だけで（印の鍵がモジュールの外に出ないので、表を直接書いても Channel にならない）、その呼び出しは型引数の明示が要る。だから、この型の引数から推論される signature は、すでに検査されている"
 
 [[allow]]
 what = ["Effect", "Wire"]

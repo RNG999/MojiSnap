@@ -69,7 +69,7 @@ function renderToastIcon(item: ToastItem): ReactNode {
   });
 }
 
-function resolveMetaText(item: ToastItem): Maybe<string> {
+function metaTextOf(item: ToastItem): Maybe<string> {
   return matchKind<ToastItem, Maybe<string>>(item, {
     progress: ({ progress, meta }) => {
       const pct = Math.round(progress * 100);
@@ -113,7 +113,7 @@ export function ToastStack({ shown, dispatch }: Wired) {
     <div className={hidden ? `${styles.stack} ${styles.stackHidden}` : styles.stack}>
       {items.map((item) => {
         const isClickable = item.kind === "ok";
-        const metaText = resolveMetaText(item);
+        const metaText = metaTextOf(item);
         const classes = [
           styles.toast,
           isClickable ? styles.toastClickable : "",

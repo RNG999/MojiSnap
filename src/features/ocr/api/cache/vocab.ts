@@ -2,7 +2,7 @@ import { fromMaybe, just, nothing, ok, type Maybe, type Result } from "../../../
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import { parseMojiYaml } from "../../lib/yaml/moji";
 import { parseNdlYaml } from "../../lib/yaml/ndl";
-import { getOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
+import { loadOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
 let classNames: Maybe<ReadonlyMap<number, string>> = nothing();
 let charset: Maybe<readonly string[]> = nothing();
@@ -23,12 +23,12 @@ async function loadAndParseWithSelfHeal<T>(
   parse: (text: string) => Result<T, string>,
   env: FetchResourceEnv,
 ): Promise<T> {
-  const first = parse(await getOpfsText(asset, ignoreRatio, env));
+  const first = parse(await loadOpfsText(asset, ignoreRatio, env));
   if (first.ok) {
     return first.value;
   }
   await removeOpfsEntry(asset.file);
-  const second = parse(await getOpfsText(asset, ignoreRatio, env));
+  const second = parse(await loadOpfsText(asset, ignoreRatio, env));
   if (second.ok) {
     return second.value;
   }

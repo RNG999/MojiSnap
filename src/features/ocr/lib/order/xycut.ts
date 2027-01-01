@@ -183,11 +183,7 @@ function splitXyCutBlocks(
   );
 }
 
-function resolveLineVertical(
-  box: DetectedBox,
-  dirMode: DirMode,
-  isVerticalBlock: boolean,
-): boolean {
+function decideLineVertical(box: DetectedBox, dirMode: DirMode, isVerticalBlock: boolean): boolean {
   if (dirMode === "v") {
     return true;
   }
@@ -197,7 +193,7 @@ function resolveLineVertical(
   return isVerticalBlock ? box.h >= box.w * 0.8 : box.h > box.w * 1.4;
 }
 
-function resolveBlockVertical(lines: readonly DetectedBox[], dirMode: DirMode): boolean {
+function decideBlockVertical(lines: readonly DetectedBox[], dirMode: DirMode): boolean {
   if (dirMode === "v") {
     return true;
   }
@@ -215,7 +211,7 @@ export function orderLinesXyCut(
     return { lines: [], isVerticalBlock: dirMode === "v" };
   }
 
-  const isVerticalBlock = resolveBlockVertical(lines, dirMode);
+  const isVerticalBlock = decideBlockVertical(lines, dirMode);
 
   const charSize = median(
     lines.map((l) => (isVerticalBlock ? l.w : l.h)),
@@ -227,7 +223,7 @@ export function orderLinesXyCut(
     block.map((box) => ({
       box,
       blockId,
-      isVertical: resolveLineVertical(box, dirMode, isVerticalBlock),
+      isVertical: decideLineVertical(box, dirMode, isVerticalBlock),
     })),
   );
   return { lines: ordered, isVerticalBlock };

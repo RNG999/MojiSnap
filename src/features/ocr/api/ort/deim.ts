@@ -20,14 +20,14 @@ import {
   createOrtTensor,
   extractInputHW,
   getInputMeta,
-  getSession,
+  loadSession,
   type OrtSession,
   type OrtTensor,
 } from "./session";
 
 const MAX_DETECTED_LINES = 200;
 
-interface ResolvedDeimOutputs {
+interface PickedDeimOutputs {
   readonly labelsTensor: OrtTensor;
   readonly boxesTensor: OrtTensor;
   readonly scoresTensor: OrtTensor;
@@ -74,10 +74,10 @@ function placeByShape(found: FoundDeimOutputs, t: OrtTensor): FoundDeimOutputs {
   return found;
 }
 
-function resolveDeimOutputs(
+function pickDeimOutputs(
   session: OrtSession,
   outputs: Record<string, OrtTensor>,
-): Maybe<ResolvedDeimOutputs> {
+): Maybe<PickedDeimOutputs> {
   const present = session.outputNames.flatMap((name) => {
     const t = outputs[name];
     return t ? [{ name, t }] : [];
@@ -139,7 +139,7 @@ function collectLineClassIds(classNames: ReadonlyMap<number, string>): Set<numbe
 }
 
 function extractDetectedBoxes(
-  resolved: ResolvedDeimOutputs,
+  resolved: PickedDeimOutputs,
   classNames: ReadonlyMap<number, string>,
   srcW: number,
   srcH: number,
@@ -193,7 +193,7 @@ export async function detectLines(
   onProgress: ProgressCb,
   fetchEnv: FetchResourceEnv,
 ): Promise<DetectedBox[]> {
-  const session = await getSession("deim", "レイアウトモデル", onProgress, fetchEnv);
+  const session = await loadSession("deim", "レイアウトモデル", onProgress, fetchEnv);
   const { h: inH, w: inW } = extractInputHW(session, 800, 800);
   const paddedSize = Math.max(sourceCanvas.width, sourceCanvas.height);
 
@@ -222,7 +222,7 @@ export async function detectLines(
   return fromMaybe(
     [],
     Maybe.gen(function* () {
-      const resolved = yield* Maybe.unwrap(resolveDeimOutputs(session, outputs));
+      const resolved = yield* Maybe.unwrap(pickDeimOutputs(session, outputs));
       const classNames = yield* Maybe.unwrap(getClassNames());
       const detected = extractDetectedBoxes(
         resolved,
