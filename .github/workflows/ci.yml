@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [baseline, sync, prelaunch]
+        variant: [baseline, warm, bundled]
         run: [1, 2, 3]
     steps:
       - name: Checkout repository
@@ -56,17 +56,20 @@ jobs:
           nproc
           free -m
 
-      - name: Wait for the writes to reach the disk
-        if: matrix.variant == 'sync'
+      - name: Show which Chromium the tests find
         run: |
-          time sync
-          grep -E '^(Dirty|Writeback):' /proc/meminfo
+          readlink -f /usr/bin/chromium
+          du -shL "$(dirname "$(readlink -f /usr/bin/chromium)")"
+          /usr/bin/chromium --version
+          ls ~/.cache/ms-playwright
 
-      - name: Launch Chromium once before the tests
-        if: matrix.variant == 'prelaunch'
-        env:
-          DEBUG: pw:browser
-        run: node e2e/probe-launch.mjs
+      - name: Read the preinstalled Chromium into memory
+        if: matrix.variant == 'warm'
+        run: time find "$(dirname "$(readlink -f /usr/bin/chromium)")" -type f -exec cat {} + > /dev/null
+
+      - name: Have the tests use the Chromium that Playwright installed
+        if: matrix.variant == 'bundled'
+        run: sed -i 's|^const CHROMIUM_PATH = .*$|const CHROMIUM_PATH = undefined;|' e2e/extension.e2e.ts e2e/conformance.e2e.ts e2e/ocr.e2e.ts && git diff --stat
 
       - name: Run Playwright E2E
         env:
