@@ -1,23 +1,18 @@
 import {
-  copyText,
+  copyOnPage,
   createId,
   safeStorageLocalGet,
   safeStorageLocalSet,
   safeStorageSessionGet,
   type ClipboardPage,
   type IdSource,
-  type RuntimeMessaging,
   type StorageAreas,
 } from "../../../shared/api";
-import { asJobId, maybe, type AsyncHandler, type NeedsOf } from "../../../shared/model";
+import { asJobId, type AsyncHandler, type NeedsOf } from "../../../shared/model";
 import type { ContentSignature } from "../../../pages/content";
-import {
-  contentToBackground,
-  type ContentToBackgroundMsg,
-  type ContentToBackgroundSignature,
-} from "../../../entities/messaging";
+import { contentToBackground } from "../../../entities/messaging";
 import { replyToCall, type NeedsCalls } from "../calls";
-import { askChannel, sendMsg, tellChannel } from "../channels";
+import { askChannel, tellChannel } from "../channels";
 
 interface Timers {
   readonly setTimeout: (handler: () => void, ms: number) => number;
@@ -36,16 +31,6 @@ interface Clock {
 
 interface MotionPreference {
   readonly matchMedia: (query: string) => { readonly matches: boolean };
-}
-
-function copyViaBackground(
-  chrome: RuntimeMessaging<ContentToBackgroundMsg>,
-  text: string,
-): Promise<boolean> {
-  return sendMsg<ContentToBackgroundSignature, "clipboard:write">(contentToBackground, chrome, {
-    kind: "clipboard:write",
-    text,
-  }).then((response) => maybe(false, ({ ok: copied }) => copied, response));
 }
 
 export interface ContentDomHandles {
@@ -131,14 +116,12 @@ export const contentHandlers = {
   }),
   ReadNow: (_op, { Date }: Clock) => Date.now(),
   "ocr:capture": askBackground,
+  "clipboard:write": askBackground,
   "ocr:warm": tellBackground,
   "ocr:cancel": tellBackground,
   "clips:delete": tellBackground,
   "clips:clear": tellBackground,
-  CopyText: (
-    { text },
-    page: ClipboardPage & NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,
-  ) => copyText(page, text, (fallbackText) => copyViaBackground(page.chrome, fallbackText)),
+  CopyOnPage: ({ text }, page: ClipboardPage) => copyOnPage(page, text),
   Sleep: ({ ms, scope }, { window, sleeps }: NeedsWindow<Timers> & NeedsSleeps) =>
     new Promise<"elapsed" | "cancelled">((resolve) => {
       const pending: PendingSleep = {

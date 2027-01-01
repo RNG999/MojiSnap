@@ -8,7 +8,7 @@ import { err, type Maybe, type OpOf, type OutcomeOf, type SignatureOf } from "..
 import { parseResponse, type Channel, type SendFailure } from "../../entities/messaging";
 
 /** Gives nothing() when the answer is not the response of the kind of the message. */
-export function sendMsg<S extends SignatureOf<S>, K extends keyof S & string>(
+function sendMsg<S extends SignatureOf<S>, K extends keyof S & string>(
   channel: Channel<S>,
   chrome: RuntimeMessaging<OpOf<S>>,
   msg: NoInfer<OpOf<S>> & { readonly kind: K },

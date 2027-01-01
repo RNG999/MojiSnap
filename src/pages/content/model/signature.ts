@@ -35,7 +35,7 @@ interface OwnSignature {
   readonly CreateJobId: { readonly in: Record<never, never>; readonly out: JobId };
   readonly ReadViewportSize: { readonly in: Record<never, never>; readonly out: Size };
   readonly ReadNow: { readonly in: Record<never, never>; readonly out: number };
-  readonly CopyText: { readonly in: { readonly text: string }; readonly out: boolean };
+  readonly CopyOnPage: { readonly in: { readonly text: string }; readonly out: boolean };
   readonly Sleep: {
     readonly in: { readonly ms: number; readonly scope: string };
     readonly out: "elapsed" | "cancelled";
@@ -52,7 +52,7 @@ interface OwnSignature {
 }
 
 export type ContentSignature = OwnSignature &
-  Asked<ContentToBackgroundSignature, "ocr:capture"> &
+  Asked<ContentToBackgroundSignature, "ocr:capture" | "clipboard:write"> &
   Told<ContentToBackgroundSignature, "ocr:warm" | "ocr:cancel" | "clips:delete" | "clips:clear">;
 
 export type ContentOp = OpOf<ContentSignature>;

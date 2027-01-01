@@ -13,6 +13,7 @@ import {
   just,
   nothing,
   createWire,
+  maybe,
   performedWith,
   type Maybe,
 } from "../../../shared/model";
@@ -93,23 +94,34 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
   });
 }
 
+/** On the page if it lets us; otherwise by asking background, which copies in its own document. */
+function copyText(text: string): ContentEffect<boolean> {
+  return Effect.gen(function* () {
+    if (yield* contentPerform({ kind: "CopyOnPage", text })) {
+      return true;
+    }
+    const asked = yield* contentPerform({ kind: "clipboard:write", text });
+    return asked.ok && maybe(false, (response) => response.ok, asked.value);
+  });
+}
+
 function copyTextFallback({ jobId, text }: CmdOf<"CopyTextFallback">): CmdProgram {
   return Effect.gen(function* () {
-    const ok = yield* contentPerform({ kind: "CopyText", text });
+    const ok = yield* copyText(text);
     return just({ kind: "CopyFallbackFinished", jobId, ok, charCount: text.length });
   });
 }
 
 function copyClipItem({ id, text }: CmdOf<"CopyClipItem">): CmdProgram {
   return Effect.gen(function* () {
-    const ok = yield* contentPerform({ kind: "CopyText", text });
+    const ok = yield* copyText(text);
     return ok ? just({ kind: "ClipboardCopiedOne", id }) : nothing();
   });
 }
 
 function copyBatchClips({ text }: CmdOf<"CopyBatchClips">): CmdProgram {
   return Effect.gen(function* () {
-    const ok = yield* contentPerform({ kind: "CopyText", text });
+    const ok = yield* copyText(text);
     return ok ? just({ kind: "ClipboardBatchCopied", charCount: text.length }) : nothing();
   });
 }

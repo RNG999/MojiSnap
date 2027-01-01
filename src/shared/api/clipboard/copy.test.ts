@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { copyText, type ClipboardPage } from "./copy";
+import { copyOnPage, type ClipboardPage } from "./copy";
 
-function pageWith(options: {
-  readonly writeText: () => Promise<void>;
-  readonly legacy: boolean;
-}): ClipboardPage {
+function pageWith(writeText: () => Promise<void>): ClipboardPage {
   return {
-    navigator: { clipboard: { writeText: options.writeText } },
+    navigator: { clipboard: { writeText } },
     window: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
-    document: { execCopy: vi.fn(() => options.legacy) },
+    document: { execCopy: vi.fn(() => true) },
   };
 }
 
@@ -16,28 +13,18 @@ const denied = async (): Promise<void> => {
   throw new Error("NotAllowedError");
 };
 
-const broken = async (): Promise<boolean> => {
-  throw new Error("Extension context invalidated");
-};
-
-describe("copyText", () => {
-  it("does not use the fallback when the page can copy", async () => {
-    const page = pageWith({ writeText: async () => {}, legacy: false });
-    const fallback = vi.fn(async () => false);
-    await expect(copyText(page, "t", fallback)).resolves.toBe(true);
-    expect(fallback).not.toHaveBeenCalled();
+describe("copyOnPage", () => {
+  it("copies through the clipboard of the page when it allows it", async () => {
+    const page = pageWith(async () => {});
+    await expect(copyOnPage(page, "t")).resolves.toBe(true);
+    expect(page.document.execCopy).not.toHaveBeenCalled();
   });
 
-  it("uses the fallback when the page cannot copy, and reports that answer", async () => {
-    const page = pageWith({ writeText: denied, legacy: false });
-    const fallback = vi.fn(async () => true);
-    await expect(copyText(page, "t", fallback)).resolves.toBe(true);
-    expect(fallback).toHaveBeenCalledWith("t");
-    await expect(copyText(page, "t", async () => false)).resolves.toBe(false);
-  });
-
-  it("reports failure when the fallback throws", async () => {
-    const page = pageWith({ writeText: denied, legacy: false });
-    await expect(copyText(page, "t", broken)).resolves.toBe(false);
+  it("tries execCopy next, and reports false when it put no text on the clipboard", async () => {
+    const page = pageWith(denied);
+    await expect(copyOnPage(page, "t")).resolves.toBe(false);
+    expect(page.document.execCopy).toHaveBeenCalledTimes(1);
+    expect(page.window.addEventListener).toHaveBeenCalledTimes(1);
+    expect(page.window.removeEventListener).toHaveBeenCalledTimes(1);
   });
 });

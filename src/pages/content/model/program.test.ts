@@ -44,7 +44,8 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
     ReadViewportSize: answer("ReadViewportSize", { width: 800, height: 600 }),
     ReadNow: answer("ReadNow", 5000),
     "ocr:capture": answer("ocr:capture", ok(nothing())),
-    CopyText: answer("CopyText", true),
+    CopyOnPage: answer("CopyOnPage", true),
+    "clipboard:write": answer("clipboard:write", ok(just({ ok: false }))),
     Sleep: answer("Sleep", "elapsed"),
     CancelSleeps: answer("CancelSleeps", undefined),
     FocusClipboardSearch: answer("FocusClipboardSearch", undefined),
@@ -155,11 +156,33 @@ describe("contentCmdProgram", () => {
 
     expect((await run(one)).endMsg).toEqual(just({ kind: "ClipboardCopiedOne", id }));
     expect((await run(batch)).endMsg).toEqual(just({ kind: "ClipboardBatchCopied", charCount: 4 }));
-    expect((await run(one, { CopyText: false })).endMsg).toEqual(nothing());
-    expect((await run(batch, { CopyText: false })).endMsg).toEqual(nothing());
-    expect((await run(fallback, { CopyText: false })).endMsg).toEqual(
+    expect((await run(one, { CopyOnPage: false })).endMsg).toEqual(nothing());
+    expect((await run(batch, { CopyOnPage: false })).endMsg).toEqual(nothing());
+    expect((await run(fallback, { CopyOnPage: false })).endMsg).toEqual(
       just({ kind: "CopyFallbackFinished", jobId, ok: false, charCount: 5 }),
     );
+  });
+
+  it("asks background to copy only when the page could not, and reports its answer", async () => {
+    const one: ContentCmd = { kind: "CopyClipItem", id: asClipId("c1"), text: "abc" };
+    const onPage = await run(one);
+    expect(onPage.trace).toEqual([{ kind: "CopyOnPage", text: "abc" }]);
+
+    const asked = await run(one, {
+      CopyOnPage: false,
+      "clipboard:write": ok(just({ ok: true })),
+    });
+    expect(asked.trace).toEqual([
+      { kind: "CopyOnPage", text: "abc" },
+      { kind: "clipboard:write", text: "abc" },
+    ]);
+    expect(asked.endMsg).toEqual(just({ kind: "ClipboardCopiedOne", id: asClipId("c1") }));
+
+    const unsent = { message: "boom", contextInvalidated: false };
+    for (const answer of [err(unsent), ok(nothing()), ok(just({ ok: false }))]) {
+      const failed = await run(one, { CopyOnPage: false, "clipboard:write": answer });
+      expect(failed.endMsg).toEqual(nothing());
+    }
   });
 
   it("delivers a delayed message only when the sleep was not cancelled", async () => {
