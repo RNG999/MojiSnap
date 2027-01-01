@@ -18,6 +18,13 @@ const LIBRARY_RE = /^(@\[default_target\]\n)?lean_lib (\S+)(?: where\n((?:[ \t]+
 const IMPORT_RE = /^import (\S+)$/gmu;
 const RULE_RE = /(?<![\w/.])([a-z]+)\/([a-z]+)(?![\w/.])/gu;
 const SWITCH_RE = /^\s*set_option\b/mu;
+const STATEMENT_RE = /^theorem\s+(\S+)([^]*?):=/gmu;
+const HYPOTHESIS_RE = /\((\w+) :/gu;
+const GROUNDED_RE =
+  /each assumption of `(?:\w+\.)*(\w+)` true of the code:\n((?:\n|\*.*\n|[ \t]+.*\n)*)/gu;
+const BULLET_RE = /^\* `(\w+)`/gmu;
+const PATH_RE = /(?<![\w/.-])((?:src|scripts)\/[\w/.-]*\w\.(?:tsx?|mjs|json|toml|lean))/gu;
+const FUNCTION_OF_RE = /`(\w+)` of\s+(src\/[\w/.-]*\w\.tsx?)/gu;
 
 const relTo = (dir, file) => path.relative(dir, file).split(path.sep).join("/");
 const moduleOf = (rel) => rel.slice(0, -".lean".length).replaceAll("/", ".");
@@ -107,6 +114,65 @@ function checkRulesExist(sources, rules) {
   );
 }
 
+/** The named hypotheses of each theorem: what its statement assumes. */
+function hypothesesOf(sources) {
+  return new Map(
+    sources.flatMap(({ code }) =>
+      [...code.matchAll(STATEMENT_RE)].map(([, theorem, statement]) => [
+        theorem,
+        [...statement.matchAll(HYPOTHESIS_RE)].map(([, name]) => name),
+      ]),
+    ),
+  );
+}
+
+/**
+ * Where a comment says what makes each assumption of a theorem true of the code, it must say
+ * so of every named hypothesis of that theorem, and of nothing that is not one.
+ */
+function checkAssumptionsGrounded(sources) {
+  const hypotheses = hypothesesOf(sources);
+  return sources.flatMap(({ rel, code }) =>
+    [...code.matchAll(GROUNDED_RE)].flatMap(([, theorem, list]) => {
+      const owed = hypotheses.get(theorem);
+      if (!owed) {
+        return [`${PROOFS_REL}${rel}: grounds the assumptions of ${theorem}, which is no theorem`];
+      }
+      const grounded = [...list.matchAll(BULLET_RE)].map(([, name]) => name);
+      return [
+        ...owed
+          .filter((name) => !grounded.includes(name))
+          .map(
+            (name) =>
+              `${PROOFS_REL}${rel}: says nothing of what makes ${name}, an assumption of ${theorem}, true of the code`,
+          ),
+        ...grounded
+          .filter((name) => !owed.includes(name))
+          .map((name) => `${PROOFS_REL}${rel}: ${name} is not an assumption of ${theorem}`),
+      ];
+    }),
+  );
+}
+
+function declaresFunction(code, name) {
+  return new RegExp(`^(?:export )?(?:async )?function ${name}\\b`, "mu").test(code);
+}
+
+/** The files a proof names must exist, and so must a function it names as being of a file. */
+function checkCodeNamed(sources, readSource) {
+  return sources.flatMap(({ rel, code }) => [
+    ...[...new Set([...code.matchAll(PATH_RE)].map(([, file]) => file))]
+      .filter((file) => readSource(file) === undefined)
+      .map((file) => `${PROOFS_REL}${rel}: names the file ${file}, which does not exist`),
+    ...[...code.matchAll(FUNCTION_OF_RE)]
+      .filter(([, name, file]) => !declaresFunction(readSource(file) ?? "", name))
+      .map(
+        ([, name, file]) =>
+          `${PROOFS_REL}${rel}: names the function ${name} of ${file}, which that file does not declare`,
+      ),
+  ]);
+}
+
 export function checkToolchain(toolchain, tools) {
   const errors = [];
   if (!TOOLCHAIN_RE.test(toolchain)) {
@@ -123,13 +189,15 @@ export function checkToolchain(toolchain, tools) {
   return errors;
 }
 
-export function checkProofSources(sources, packageCode, rules) {
+export function checkProofSources(sources, packageCode, rules, readSource) {
   const libraries = librariesOf(packageCode);
   return [
     ...checkTheoremsListed(sources),
     ...checkModulesBuilt(sources, libraries),
     ...checkOptions(sources, libraries),
     ...checkRulesExist(sources, rules),
+    ...checkAssumptionsGrounded(sources),
+    ...checkCodeNamed(sources, readSource),
   ];
 }
 
@@ -148,7 +216,10 @@ export function checkProofs() {
       .map((file) => relTo(LINT_DIR, file).slice(0, -".mjs".length)),
   );
   return [
-    ...checkProofSources(sources, packageCode, rules),
+    ...checkProofSources(sources, packageCode, rules, (rel) => {
+      const full = path.join(ROOT_DIR, rel);
+      return fs.existsSync(full) ? fs.readFileSync(full, "utf8") : undefined;
+    }),
     ...checkToolchain(
       fs.readFileSync(path.join(proofsDir, TOOLCHAIN_FILE), "utf8"),
       fs.readFileSync(path.join(ROOT_DIR, TOOLS_FILE), "utf8"),

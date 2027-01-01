@@ -15,7 +15,23 @@ const AXIOMS = {
 };
 const proof = (code) => ({ rel: "Authority/Safety.lean", code });
 const named = (text) => [ROOT, AXIOMS, proof(`/-! ${text} -/\ntheorem safe : True := trivial\n`)];
-const errorsOf = (sources, packageCode = PACKAGE) => checkProofSources(sources, packageCode, RULES);
+const CODE = { "src/shared/api/run.ts": "export async function run(): Promise<void> {}\n" };
+const errorsOf = (sources, packageCode = PACKAGE) =>
+  checkProofSources(sources, packageCode, RULES, (rel) => CODE[rel]);
+const ASSUMING = `theorem safe
+    {handler : Value → Value}
+    (outcomesAreData : ∀ operation, (handler operation).IsData)
+    (run : Evaluates handler term value) :
+    value.IsData := by
+  exact sorry
+`;
+const grounding = (bullets, theorem = "Authority.safe") => [
+  ROOT,
+  AXIOMS,
+  proof(
+    `/-!\nWhat makes each assumption of \`${theorem}\` true of the code:\n\n${bullets}\nMore.\n-/\n${ASSUMING}`,
+  ),
+];
 const READ = "{{ read_file(path=config_root ~ '/scripts/lint/proofs/lean-toolchain') | trim }}";
 const tools = (version) => `[tools]
 lean = "${version}"
@@ -89,10 +105,40 @@ describe("meta/proofs.mjs", () => {
 
   it("rejects a rule that does not exist, and leaves other paths alone", () => {
     expect(
-      errorsOf(named("effect/purity and algebra/casts, read/write, src/effect/gone.ts")),
+      errorsOf(named("effect/purity and algebra/casts, read/write, lib/effect/gone.ts")),
     ).toEqual([]);
     expect(errorsOf(named("effect/gone"))).toEqual([
       "scripts/lint/proofs/Authority/Safety.lean: names the rule effect/gone, which does not exist",
+    ]);
+  });
+
+  it("accepts a comment that says what makes each named hypothesis true of the code", () => {
+    const bullets =
+      "* `outcomesAreData`  the interpreter\n                     copies\n* `run`  trust\n";
+    expect(errorsOf(grounding(bullets))).toEqual([]);
+  });
+
+  it("rejects such a comment that leaves a hypothesis out, names none, or names no theorem", () => {
+    expect(errorsOf(grounding("* `outcomesAreData`  the interpreter\n"))).toEqual([
+      "scripts/lint/proofs/Authority/Safety.lean: says nothing of what makes run, an assumption of safe, true of the code",
+    ]);
+    expect(
+      errorsOf(grounding("* `outcomesAreData`  copies\n* `run`  trust\n* `gone`  nothing\n")),
+    ).toEqual(["scripts/lint/proofs/Authority/Safety.lean: gone is not an assumption of safe"]);
+    expect(errorsOf(grounding("* `run`  trust\n", "Authority.renamed"))).toEqual([
+      "scripts/lint/proofs/Authority/Safety.lean: grounds the assumptions of renamed, which is no theorem",
+    ]);
+  });
+
+  it("rejects a file that does not exist, and a function its file does not declare", () => {
+    expect(
+      errorsOf(named("`run` of src/shared/api/run.ts, held by src/shared/api/run.ts")),
+    ).toEqual([]);
+    expect(errorsOf(named("held by src/shared/api/run.test.ts"))).toEqual([
+      "scripts/lint/proofs/Authority/Safety.lean: names the file src/shared/api/run.test.ts, which does not exist",
+    ]);
+    expect(errorsOf(named("`walk` of\nsrc/shared/api/run.ts"))).toEqual([
+      "scripts/lint/proofs/Authority/Safety.lean: names the function walk of src/shared/api/run.ts, which that file does not declare",
     ]);
   });
 

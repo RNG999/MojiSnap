@@ -22,14 +22,20 @@ performs no action and returns no capability.
 What makes each assumption of `Authority.pure_layer_has_no_authority` true of the code:
 
 * `codeNamesNoCapability`         effect/purity, effect/boundary
-* `givenIsCapabilityFree`         the runtime: `startProgram` hands `update` a copy of each
-                                  message, made by `copyAsData`; a wire's `send` only wraps
-                                  what a view sent (react/wired), so that is copied too; the
-                                  first model is made by the pure layer
-                                  (`Authority.a_step_has_no_authority_over_copied_messages`)
-* `handlerOutcomesCapabilityFree`  the interpreter: `interpret` hands the program a copy
-                                  of each outcome, made by `copyAsData`, and the copy holds
-                                  data alone (`Authority.pure_layer_has_no_authority_over_copied_outcomes`)
+* `givenIsCapabilityFree`         the runtime: `startProgram` of src/shared/api/tea.ts hands
+                                  `update` a copy of each message, made by `copyAsData`; a
+                                  wire's `send` only wraps what a view sent (react/wired), so
+                                  that is copied too; the first model is made by the pure layer
+                                  (`Authority.a_step_has_no_authority_over_copied_messages`).
+                                  Held by src/shared/api/tea.test.ts
+* `handlerOutcomesCapabilityFree`  the interpreter: `interpret` of src/shared/api/interpret.ts
+                                  hands the program a copy of each outcome, made by
+                                  `copyAsData`, and the copy holds data alone
+                                  (`Authority.pure_layer_has_no_authority_over_copied_outcomes`).
+                                  Held by src/shared/api/interpret.test.ts
+* `run`                           the model: that `Term` and `Evaluates` say what the code
+                                  does is taken on trust, as far as the runs compared by
+                                  scripts/lint/shared/conformance.test.mjs do not reach (below)
 
 The copies are made where values cross into `update` and a program. A pure
 function that an entrypoint or a view calls directly is handed what they pass, uncopied
@@ -56,8 +62,9 @@ What is taken on trust:
 * that `Term` and `Evaluates` say what the TypeScript of a pure layer does: the model has
   ten kinds of term, the pure layers use some fifty kinds of syntax, and the test above
   covers the ten, as that test writes them;
-* that `Value.copyAsData` says what `copyAsData` of src/shared/model/data.ts does (its
-  own tests hold it to "data alone, or refused");
+* that `Value.copyAsData` says what `copyAsData` of src/shared/model/data.ts does
+  (src/shared/model/data.test.ts and src/shared/model/data.pbt.ts hold it to "data alone,
+  or refused");
 * the rules themselves, and oxc-parser, which reads the code for them;
 * the TypeScript type checker, for the ways of routes.json that only it stops;
 * the handlers and entrypoints, which hold the capabilities and are not modelled;
