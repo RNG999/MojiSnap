@@ -18,8 +18,13 @@ const idSource = {
   Math: { random: () => Math.random() },
 };
 
+declare const ort: OffscreenEnv["ocrHost"]["ort"];
+
 const offscreenDocument = {
-  createElement: <Tag extends "canvas" | "img">(tag: Tag) => document.createElement(tag),
+  createElement: <Tag extends "canvas" | "img" | "textarea">(tag: Tag) =>
+    document.createElement(tag),
+  body: { append: (node: Node) => document.body.append(node) },
+  execCommand: () => document.execCommand("copy"),
 };
 
 const offscreenEnv: OffscreenEnv = {
@@ -40,6 +45,12 @@ const offscreenEnv: OffscreenEnv = {
     Date: { now: () => Date.now() },
     setTimeout: (handler, ms) => setTimeout(handler, ms),
     document: offscreenDocument,
+    ort,
+    wasm: {
+      paths: chrome.runtime.getURL("vendor/ort/"),
+      canShareMemory: globalThis.crossOriginIsolated && typeof SharedArrayBuffer === "function",
+      hardwareConcurrency: navigator.hardwareConcurrency,
+    },
   },
   document: offscreenDocument,
   cancelledJobs: new Set(),

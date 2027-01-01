@@ -1,4 +1,12 @@
-export function copyInOffscreen(text: string): boolean {
+export interface NeedsCopyDocument {
+  readonly document: {
+    readonly createElement: (tag: "textarea") => HTMLTextAreaElement;
+    readonly body: { readonly append: (node: Node) => void };
+    readonly execCommand: (command: "copy") => boolean;
+  };
+}
+
+export function copyInOffscreen(text: string, { document }: NeedsCopyDocument): boolean {
   const textarea = document.createElement("textarea");
   textarea.value = text;
   textarea.setAttribute("readonly", "");

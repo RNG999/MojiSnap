@@ -7,11 +7,14 @@ import { ensureVocab } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { detectLines } from "../ort/deim";
 import { runParseqInference } from "../ort/parseq";
+import type { SessionEnv } from "../ort/session";
 
 export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
   readonly fetchEnv: FetchResourceEnv;
   readonly document: CanvasEnv["document"];
+  readonly ort: SessionEnv["ort"];
+  readonly wasm: SessionEnv["wasm"];
   readonly deadlineAt: number;
   readonly Date: { readonly now: () => number };
   readonly setTimeout: (handler: () => void, ms: number) => unknown;
@@ -20,6 +23,7 @@ export interface OcrRuntimeEnv {
 }
 
 type Needs<Key extends keyof OcrRuntimeEnv> = Pick<OcrRuntimeEnv, Key>;
+type SessionNeeds = "fetchEnv" | "ort" | "wasm" | "document";
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
@@ -48,22 +52,9 @@ export const ortOcrHandlers = {
     }),
   DetectLines: (
     { invertDark },
-    {
-      canvas,
-      onProgress,
-      fetchEnv,
-      document,
-    }: Needs<"canvas" | "onProgress" | "fetchEnv" | "document">,
-  ) => catchAsResult(() => detectLines(canvas, invertDark, onProgress, fetchEnv, { document })),
-  RunParseq: (
-    op,
-    {
-      canvas,
-      onProgress,
-      fetchEnv,
-      document,
-    }: Needs<"canvas" | "onProgress" | "fetchEnv" | "document">,
-  ) =>
+    { canvas, onProgress, ...env }: Needs<"canvas" | "onProgress" | SessionNeeds>,
+  ) => catchAsResult(() => detectLines(canvas, invertDark, onProgress, env)),
+  RunParseq: (op, { canvas, onProgress, ...env }: Needs<"canvas" | "onProgress" | SessionNeeds>) =>
     catchAsResult(() =>
       runParseqInference({
         sourceCanvas: canvas,
@@ -74,8 +65,7 @@ export const ortOcrHandlers = {
         invertDark: op.invertDark,
         normalizeContrast: op.normalizeContrast,
         onProgress,
-        fetchEnv,
-        canvasEnv: { document },
+        env,
       }),
     ),
   ReportProgress: ({ status, progress }, { onProgress }: Needs<"onProgress">) => {
