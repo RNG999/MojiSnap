@@ -3,9 +3,9 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { chromium, expect, test } from "@playwright/test";
+import { chromiumExecutable } from "./chromium";
 
 const DIST_DIR = path.resolve("dist");
-const CHROMIUM_PATH = fs.existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined;
 
 interface E2eGlobal {
   ort?: { readonly InferenceSession?: { readonly create?: unknown } };
@@ -48,7 +48,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
   fs.mkdirSync(xdgCache, { recursive: true });
 
   const context = await chromium.launchPersistentContext(userDataDir, {
-    ...(CHROMIUM_PATH ? { executablePath: CHROMIUM_PATH } : {}),
+    ...chromiumExecutable(),
     headless: false,
     args: [
       "--headless=new",
