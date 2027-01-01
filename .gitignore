@@ -8,6 +8,5 @@ test-results/
 playwright-report/
 .stryker-tmp/
 .lake/
-lake-manifest.json
 *.zip
 .DS_Store
