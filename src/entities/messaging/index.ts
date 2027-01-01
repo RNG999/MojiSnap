@@ -13,6 +13,7 @@ export {
   type BackgroundToOffscreenResponses,
   type ContentToBackgroundMsg,
   type ContentToBackgroundResponses,
+  type Replying,
   type OffscreenToBackgroundMsg,
   type OffscreenToBackgroundResponses,
 } from "./model/messages";

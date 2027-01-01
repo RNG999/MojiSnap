@@ -22,7 +22,7 @@ inductive Term where
   | second : Term → Term
   /-- Calling a capability directly. -/
   | callCapability : Term → Term → Term
-  /-- Handing an operation to the handler and going on with its answer. -/
+  /-- Handing an operation to the handler and going on with its outcome. -/
   | perform : Term → Term
 
 /-- The code names no capability. -/

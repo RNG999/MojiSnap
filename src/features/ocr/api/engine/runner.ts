@@ -1,4 +1,4 @@
-import { interpretAsync } from "../../../../shared/api";
+import { interpret } from "../../../../shared/api";
 
 import type { DirMode } from "../../../../entities/ocr";
 import { recognizeOcrProgram } from "../../model/pipeline";
@@ -26,7 +26,7 @@ export async function recognizeNdlOcr(
   isCancelled: () => boolean,
 ): Promise<string> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
-  const result = await interpretAsync(program, ortOcrHandlers, {
+  const result = await interpret(program, ortOcrHandlers, {
     canvas,
     fetchEnv: { timeoutMs: DEFAULT_FETCH_TIMEOUT_MS },
     deadlineAt: Date.now() + DEFAULT_JOB_TIMEOUT_MS,

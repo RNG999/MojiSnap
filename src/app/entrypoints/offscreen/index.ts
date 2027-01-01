@@ -1,5 +1,5 @@
 import { createId, isOwnExtensionSender, runCmdPrograms, startProgram } from "../../../shared/api";
-import { matchKind, matchKindWithReply } from "../../../shared/model";
+import { matchKind, matchKindTo } from "../../../shared/model";
 import {
   offscreenHandlers,
   registerCopyReply,
@@ -10,6 +10,7 @@ import {
   parseBackgroundToOffscreenMsg,
   type BackgroundToOffscreenMsg,
   type BackgroundToOffscreenResponses,
+  type Replying,
   type OffscreenToBackgroundMsg,
 } from "../../../entities/messaging";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
@@ -59,24 +60,25 @@ function handleMessage(
     reply({ ok: true });
     return false;
   };
-  return matchKindWithReply<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, boolean>(
+  return matchKindTo<BackgroundToOffscreenMsg, Replying<BackgroundToOffscreenResponses, boolean>>(
     msg,
-    sendResponse,
     {
-      "ocr:cancel": (_cancel, reply) => tellAndConfirm(reply),
-      "ocr:warm": (_warm, reply) => tellAndConfirm(reply),
-      "clipboard:write": (_write, reply) => {
+      "ocr:cancel": () => (reply) => tellAndConfirm(reply),
+      "ocr:warm": () => (reply) => tellAndConfirm(reply),
+      "clipboard:write": () => (reply) => {
         registerCopyReply(offscreenEnv, requestId, reply);
         tell();
         return true;
       },
-      "ocr:run": ({ jobId }, reply) => {
-        registerRunReply(offscreenEnv, jobId, reply);
-        tell();
-        return true;
-      },
+      "ocr:run":
+        ({ jobId }) =>
+        (reply) => {
+          registerRunReply(offscreenEnv, jobId, reply);
+          tell();
+          return true;
+        },
     },
-  );
+  )(sendResponse);
 }
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {

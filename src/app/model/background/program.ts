@@ -3,7 +3,7 @@ import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg } from "./msg";
 import {
   backgroundPerform,
-  type BackgroundAnswers,
+  type BackgroundOutcomes,
   type BackgroundEffect,
   type BackgroundOp,
   type TabTarget,
@@ -11,7 +11,7 @@ import {
 
 const NO_OCR_RESPONSE = "OCR処理から応答がありません";
 
-type Outcome = BackgroundEffect<Maybe<BackgroundMsg>>;
+type CmdProgram = BackgroundEffect<Maybe<BackgroundMsg>>;
 
 function captureFlow({
   jobId,
@@ -20,7 +20,7 @@ function captureFlow({
   rect,
   scale,
   dir,
-}: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>): Outcome {
+}: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>): CmdProgram {
   const failed = (error: string): Maybe<BackgroundMsg> =>
     just({ kind: "CaptureFailed", jobId, error });
   return Effect.gen(function* () {
@@ -65,7 +65,7 @@ function replyCapture({
   jobId,
   response,
   clip,
-}: Extract<BackgroundCmd, { readonly kind: "ReplyCapture" }>): Outcome {
+}: Extract<BackgroundCmd, { readonly kind: "ReplyCapture" }>): CmdProgram {
   return Effect.gen(function* () {
     if (clip.kind === "just") {
       yield* backgroundPerform({ kind: "AppendClip", ...clip.value });
@@ -98,7 +98,7 @@ function injectedTab(tab: Maybe<TabTarget>): BackgroundEffect<Maybe<number>> {
 function toggleOcrOverlay({
   tab,
   previous,
-}: Extract<BackgroundCmd, { readonly kind: "ToggleOcrOverlay" }>): Outcome {
+}: Extract<BackgroundCmd, { readonly kind: "ToggleOcrOverlay" }>): CmdProgram {
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
     if (target.kind === "nothing") {
@@ -119,7 +119,7 @@ function toggleOcrOverlay({
 
 function toggleClipboardPanel({
   tab,
-}: Extract<BackgroundCmd, { readonly kind: "ToggleClipboardPanel" }>): Outcome {
+}: Extract<BackgroundCmd, { readonly kind: "ToggleClipboardPanel" }>): CmdProgram {
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
     if (target.kind === "just") {
@@ -133,7 +133,7 @@ function toggleClipboardPanel({
   });
 }
 
-function warmOcr(): Outcome {
+function warmOcr(): CmdProgram {
   return Effect.gen(function* () {
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     if (offscreen.ok) {
@@ -146,7 +146,7 @@ function warmOcr(): Outcome {
 function writeClipboard({
   requestId,
   text,
-}: Extract<BackgroundCmd, { readonly kind: "WriteClipboard" }>): Outcome {
+}: Extract<BackgroundCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     const ok = offscreen.ok
@@ -160,7 +160,7 @@ function writeClipboard({
 export const backgroundCmdProgram = relayWire<
   BackgroundCmd,
   BackgroundOp,
-  BackgroundAnswers,
+  BackgroundOutcomes,
   Maybe<BackgroundMsg>
 >(
   {

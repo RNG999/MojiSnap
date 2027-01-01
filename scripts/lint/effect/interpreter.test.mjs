@@ -6,7 +6,7 @@ const model = (code) => checkInterpreterBoundary([parseModule("src/entities/x/mo
 
 describe("effect/interpreter.mjs", () => {
   it("catches unauthorized interpret and startProgram calls", () => {
-    const badInterp = parseModule("src/entities/x/model/b.ts", "interpretAsync(p, h);");
+    const badInterp = parseModule("src/entities/x/model/b.ts", "interpret(p, h);");
     const badProgram = parseModule("src/entities/x/model/p.ts", "startProgram(cfg);");
     const goodProgram = parseModule(
       "src/app/entrypoints/background/index.ts",
@@ -23,39 +23,30 @@ describe("effect/interpreter.mjs", () => {
 
   it("catches a reference that is not a call, and ignores names that are not reads", () => {
     for (const code of [
-      "const go = interpretAsync; go(p, h);",
+      "const go = interpret; go(p, h);",
       "run(startProgram);",
-      "const table = { run: interpretAsync };",
-      "const table = { interpretAsync };",
-      "export const go = (p) => interpretAsync(p, h);",
-      "obj[interpretAsync];",
+      "const table = { run: interpret };",
+      "const table = { interpret };",
+      "export const go = (p) => interpret(p, h);",
+      "obj[interpret];",
     ]) {
       expect(model(code), code).toHaveLength(1);
     }
     for (const code of [
-      'import { interpretAsync } from "../../../shared/model";',
-      'export { interpretAsync, startProgram } from "./effect";',
-      "export function interpretAsync() {}",
-      "runner.interpretAsync(p, h); const o = { interpretAsync: 1 };",
+      'import { interpret } from "../../../shared/model";',
+      'export { interpret, startProgram } from "./effect";',
+      "export function interpret() {}",
+      "runner.interpret(p, h); const o = { interpret: 1 };",
     ]) {
       expect(model(code), code).toEqual([]);
     }
-  });
-
-  it("reports interpretSync too", () => {
-    const code = "interpretSync(program, handlers);";
-    const errors = checkInterpreterBoundary([parseModule("src/entities/x/model/a.ts", code)]);
-    expect(
-      errors.some((error) => error.includes("using interpretSync is")),
-      `${code} -> ${errors}`,
-    ).toBe(true);
   });
 
   it("treats what uses an interpreter as one, through any number of steps", () => {
     const wrapper = parseModule(
       "src/shared/api/x.ts",
       [
-        "const go = (p) => interpretAsync(p, h);",
+        "const go = (p) => interpret(p, h);",
         "export function runAll(ps) { return ps.map(go); }",
         "export const table = { run: (p) => runAll([p]) };",
         "export const { first } = table;",
@@ -81,10 +72,10 @@ describe("effect/interpreter.mjs", () => {
     const errors = checkInterpreterBoundary([
       parseModule(
         "src/entities/x/model/a.ts",
-        "const go = (p) => interpretAsync(p, h);\nexport const run = (p) => go(p);\nrun(1);",
+        "const go = (p) => interpret(p, h);\nexport const run = (p) => go(p);\nrun(1);",
       ),
     ]);
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain("using interpretAsync is");
+    expect(errors[0]).toContain("using interpret is");
   });
 });

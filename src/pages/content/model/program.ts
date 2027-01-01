@@ -10,14 +10,14 @@ import { isArray, isRecord } from "../../../shared/lib/guard";
 import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
-import { contentPerform, type ContentAnswers, type ContentEffect, type ContentOp } from "./ops";
+import { contentPerform, type ContentOutcomes, type ContentEffect, type ContentOp } from "./ops";
 
-type Outcome = ContentEffect<Maybe<ContentMsg>>;
+type CmdProgram = ContentEffect<Maybe<ContentMsg>>;
 type CmdOf<K extends ContentCmd["kind"]> = Extract<ContentCmd, { readonly kind: K }>;
 
 const NO_ITEMS: Record<string, unknown> = {};
 
-function hydrateStorage(): Outcome {
+function hydrateStorage(): CmdProgram {
   return Effect.gen(function* () {
     const local = fromMaybe(
       NO_ITEMS,
@@ -50,7 +50,7 @@ const PAINT_SETTLE_MS = 16;
 const PAINT_SCOPE = "paint";
 
 /** Two frames and a short settle; a frame that does not come in time ends the wait at once. */
-function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): Outcome {
+function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdProgram {
   return Effect.gen(function* () {
     const first = yield* contentPerform({ kind: "WaitForFrame", withinMs: FRAME_WAIT_MS });
     const second =
@@ -65,7 +65,7 @@ function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): Outco
   });
 }
 
-function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): Outcome {
+function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdProgram {
   return Effect.gen(function* () {
     const size = yield* contentPerform({ kind: "ReadViewportSize" });
     const answered = yield* contentPerform({
@@ -82,28 +82,28 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): Outc
   });
 }
 
-function copyTextFallback({ jobId, text }: CmdOf<"CopyTextFallback">): Outcome {
+function copyTextFallback({ jobId, text }: CmdOf<"CopyTextFallback">): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* contentPerform({ kind: "CopyText", text });
     return just({ kind: "CopyFallbackFinished", jobId, ok, charCount: text.length });
   });
 }
 
-function copyClipItem({ id, text }: CmdOf<"CopyClipItem">): Outcome {
+function copyClipItem({ id, text }: CmdOf<"CopyClipItem">): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* contentPerform({ kind: "CopyText", text });
     return ok ? just({ kind: "ClipboardCopiedOne", id }) : nothing();
   });
 }
 
-function copyBatchClips({ text }: CmdOf<"CopyBatchClips">): Outcome {
+function copyBatchClips({ text }: CmdOf<"CopyBatchClips">): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* contentPerform({ kind: "CopyText", text });
     return ok ? just({ kind: "ClipboardBatchCopied", charCount: text.length }) : nothing();
   });
 }
 
-function dispatchAfter({ delayMs, scope, msg }: CmdOf<"DispatchAfter">): Outcome {
+function dispatchAfter({ delayMs, scope, msg }: CmdOf<"DispatchAfter">): CmdProgram {
   return Effect.gen(function* () {
     const woke = yield* contentPerform({ kind: "Sleep", ms: delayMs, scope });
     return woke === "elapsed" ? just(msg) : nothing();
@@ -113,7 +113,7 @@ function dispatchAfter({ delayMs, scope, msg }: CmdOf<"DispatchAfter">): Outcome
 const SCROLL_SCOPE = "scroll";
 
 /** A later request replaces a waiting one. Reduced motion scrolls at once, without animation. */
-function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView">): Outcome {
+function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView">): CmdProgram {
   return Effect.gen(function* () {
     yield* contentPerform({ kind: "CancelSleeps", scope: SCROLL_SCOPE });
     const reduced = yield* contentPerform({ kind: "ReadReducedMotion" });
@@ -131,7 +131,7 @@ function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView
 const CLOCK_SCOPE = "clock";
 
 /** One watch at a time: a new one replaces the one still waiting. */
-function watchClock({ afterMs }: CmdOf<"WatchClock">): Outcome {
+function watchClock({ afterMs }: CmdOf<"WatchClock">): CmdProgram {
   return Effect.gen(function* () {
     yield* contentPerform({ kind: "CancelSleeps", scope: CLOCK_SCOPE });
     if (afterMs > 0) {
@@ -147,7 +147,7 @@ function watchClock({ afterMs }: CmdOf<"WatchClock">): Outcome {
 export const contentCmdProgram = relayWire<
   ContentCmd,
   ContentOp,
-  ContentAnswers,
+  ContentOutcomes,
   Maybe<ContentMsg>
 >(
   {

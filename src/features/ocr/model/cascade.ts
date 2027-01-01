@@ -13,7 +13,7 @@ import {
 import { isBetterPrediction, isLowConfidence } from "../lib/parseq/decoder";
 import {
   parseqPerform,
-  type ParseqAnswers,
+  type ParseqOutcomes,
   type ParseqEffect,
   type ParseqOp,
   type RecognizeLineOp,
@@ -243,5 +243,5 @@ export const lineRecognitionWire: Wire<
   RecognizeLineOp,
   { readonly RecognizeLine: Result<string, string> },
   ParseqOp,
-  ParseqAnswers
+  ParseqOutcomes
 > = (op) => recognizeLineProgram(op.box, op.isVertical, op.invertDark);

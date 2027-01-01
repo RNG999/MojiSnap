@@ -1,12 +1,12 @@
 import Authority.PureLayer
 
-/-! A runtime that hands on copies of answers and of messages needs no assumption about
+/-! A runtime that hands on copies of outcomes and of messages needs no assumption about
 the handler or about the message. -/
 
 namespace Authority
 
-/-- The copy of an answer that the interpreter hands on: numbers and pairs of them, built
-anew. An answer that holds anything else is refused. -/
+/-- The copy of an outcome that the interpreter hands on: numbers and pairs of them, built
+anew. An outcome that holds anything else is refused. -/
 def Value.copyAsData : Value → Option Value
   | .number n => some (.number n)
   | .pair left right =>
@@ -33,7 +33,7 @@ theorem Value.copyAsData_capabilityFree :
   | .capability _, _, copied => by simp [Value.copyAsData] at copied
   | .closure _ _, _, copied => by simp [Value.copyAsData] at copied
 
-/-- A copy is equal to what it is a copy of: copying changes no answer that it accepts. -/
+/-- A copy is equal to what it is a copy of: copying changes no outcome that it accepts. -/
 theorem Value.copyAsData_same :
     ∀ {value copy : Value}, value.copyAsData = some copy → copy = value
   | .number _, _, copied => by
@@ -49,32 +49,32 @@ theorem Value.copyAsData_same :
   | .capability _, _, copied => by simp [Value.copyAsData] at copied
   | .closure _ _, _, copied => by simp [Value.copyAsData] at copied
 
-/-- The handler as the pure layer meets it: each answer is copied on the way. The real
-interpreter stops the run at an answer it refuses; here a number stands in for it, so the
+/-- The handler as the pure layer meets it: each outcome is copied on the way. The real
+interpreter stops the run at an outcome it refuses; here a number stands in for it, so the
 model runs on where the real run has stopped, and what holds of the model's run holds of
 the shorter real one. -/
-def answersCopied (handler : Value → Value) (operation : Value) : Value :=
+def outcomesCopied (handler : Value → Value) (operation : Value) : Value :=
   ((handler operation).copyAsData).getD (.number 0)
 
-/-- The pure layer has no authority of its own, whatever the handler answers, once the
-interpreter copies the answers: `handlerAnswersCapabilityFree` of
+/-- The pure layer has no authority of its own, whatever the handler outcomes, once the
+interpreter copies the outcomes: `handlerOutcomesCapabilityFree` of
 `Authority.pure_layer_has_no_authority` is then true by construction. -/
-theorem pure_layer_has_no_authority_over_copied_answers
+theorem pure_layer_has_no_authority_over_copied_outcomes
     {handler : Value → Value} {capabilityResult : Nat → Value → Value}
     (givenIsCapabilityFree : environment.CapabilityFree)
     (codeNamesNoCapability : term.NamesNoCapability)
-    (run : Evaluates (answersCopied handler) capabilityResult environment term value events) :
+    (run : Evaluates (outcomesCopied handler) capabilityResult environment term value events) :
     value.CapabilityFree ∧ AllThroughHandler events := by
   refine pure_layer_has_no_authority ?_ givenIsCapabilityFree codeNamesNoCapability run
   intro operation _
-  unfold answersCopied
+  unfold outcomesCopied
   cases copied : (handler operation).copyAsData with
   | none => exact .number
   | some copy => exact Value.copyAsData_capabilityFree copied
 
 /-- One step of a program: `update` runs on the model and on a copy of the message. If the
 model is capability-free, so are the next model and the commands (the value), whatever was
-sent as the message and whatever the handler answers. The first model is made by the pure
+sent as the message and whatever the handler outcomes. The first model is made by the pure
 layer, so every model is capability-free: `givenIsCapabilityFree` of
 `Authority.pure_layer_has_no_authority` is then true by construction. -/
 theorem a_step_has_no_authority_over_copied_messages
@@ -83,10 +83,10 @@ theorem a_step_has_no_authority_over_copied_messages
     (modelIsCapabilityFree : model.CapabilityFree)
     (copied : message.copyAsData = some copy)
     (updateNamesNoCapability : update.NamesNoCapability)
-    (run : Evaluates (answersCopied handler) capabilityResult
+    (run : Evaluates (outcomesCopied handler) capabilityResult
       (.bind copy (.bind model .empty)) update value events) :
     value.CapabilityFree ∧ AllThroughHandler events :=
-  pure_layer_has_no_authority_over_copied_answers
+  pure_layer_has_no_authority_over_copied_outcomes
     (.bind (Value.copyAsData_capabilityFree copied) (.bind modelIsCapabilityFree .empty))
     updateNamesNoCapability run
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../shared/api";
+import { interpret } from "../../../shared/api";
 import { clampRatio, err, ok, nothing } from "../../../shared/model";
 import { recognizeLineProgram } from "./cascade";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
@@ -32,7 +32,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
   it("routes by aspect ratio (<=13 -> parseq30, >13 -> parseq50, >36 -> parseq100) including vertical lines", async () => {
     // Short horizontal (aspect 6 <= 13) -> parseq30
     const cShort: ParseqModelKey[] = [];
-    const rShort = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const rShort = await interpret(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ modelKey }) => {
         cShort.push(modelKey);
         return ok(pred("短い行"));
@@ -45,7 +45,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
     // Medium vertical (aspect 300/20 = 15 > 13) -> parseq50 -> escalates to parseq100 when >= 45 chars
     const long46 = "あ".repeat(46);
     const cMed: ParseqModelKey[] = [];
-    const rMed = await interpretAsync(recognizeLineProgram(makeBox(20, 300), true, false), {
+    const rMed = await interpret(recognizeLineProgram(makeBox(20, 300), true, false), {
       RunParseq: async ({ modelKey }) => {
         cMed.push(modelKey);
         return modelKey === "parseq50" ? ok(pred(long46)) : ok(pred("確定長文"));
@@ -57,7 +57,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
 
     // Very wide (aspect 740/20 = 37 > 36) -> parseq100 directly
     const cWide: ParseqModelKey[] = [];
-    const rWide = await interpretAsync(recognizeLineProgram(makeBox(740, 20), false, false), {
+    const rWide = await interpret(recognizeLineProgram(makeBox(740, 20), false, false), {
       RunParseq: async ({ modelKey }) => {
         cWide.push(modelKey);
         return ok(pred("超長文"));
@@ -68,7 +68,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
     expect(cWide).toEqual(["parseq100"]);
 
     // Primary error propagates cleanly
-    const rErr = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const rErr = await interpret(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async () => err("model load failed"),
       CheckAbort: async () => undefined,
     });
@@ -78,7 +78,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
   it("escalates parseq30 -> parseq50 -> parseq100 and degrades gracefully on offline error", async () => {
     const long25 = "あ".repeat(25);
     const callsOffline: ParseqModelKey[] = [];
-    const resOffline = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const resOffline = await interpret(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ modelKey }) => {
         callsOffline.push(modelKey);
         return modelKey === "parseq30" ? ok(pred(long25)) : err("offline");
@@ -90,7 +90,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
 
     const long46 = "い".repeat(46);
     const calls3Stage: ParseqModelKey[] = [];
-    const res3Stage = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const res3Stage = await interpret(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ modelKey }) => {
         calls3Stage.push(modelKey);
         if (modelKey === "parseq30") {
@@ -110,7 +110,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
   it("runs selective TTA stages (contrast -> wide pad -> wider model fallback) and keeps best candidate", async () => {
     // Stage 1 recovers immediately
     const modes: boolean[] = [];
-    const r1 = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const r1 = await interpret(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ normalizeContrast }) => {
         modes.push(normalizeContrast);
         return normalizeContrast ? ok(pred("改善済み", 0.97, 0.92)) : ok(pred("曖昧", 0.7, 0.4));
@@ -122,7 +122,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
 
     // Stage 1 & 2 stay low confidence -> Stage 3 falls back from parseq30 to parseq50 (aspect 6 >= 5)
     const trace: string[] = [];
-    const r3 = await interpretAsync(recognizeLineProgram(makeBox(120, 20), false, false), {
+    const r3 = await interpret(recognizeLineProgram(makeBox(120, 20), false, false), {
       RunParseq: async ({ modelKey, pad, normalizeContrast }) => {
         trace.push(`${modelKey}:p${pad}:n${normalizeContrast ? 1 : 0}`);
         if (modelKey === "parseq50") {
@@ -137,7 +137,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
 
     // Stage 3 fallback from parseq50 to parseq100 when aspect >= 18
     const trace50: ParseqModelKey[] = [];
-    const r50 = await interpretAsync(recognizeLineProgram(makeBox(400, 20), false, false), {
+    const r50 = await interpret(recognizeLineProgram(makeBox(400, 20), false, false), {
       RunParseq: async ({ modelKey }) => {
         trace50.push(modelKey);
         return modelKey === "parseq100"

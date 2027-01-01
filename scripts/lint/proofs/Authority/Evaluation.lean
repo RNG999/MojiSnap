@@ -12,7 +12,7 @@ inductive Event where
   | handedToHandler : Value → Event
 
 /-- `Evaluates handler capabilityResult environment term value events`: the term runs to
-the value, and the events happen in that order. `handler` answers an operation, and
+the value, and the events happen in that order. `handler` outcomes an operation, and
 `capabilityResult` is what calling a capability returns. -/
 inductive Evaluates (handler : Value → Value) (capabilityResult : Nat → Value → Value) :
     Environment → Term → Value → List Event → Prop where
@@ -61,7 +61,7 @@ inductive Evaluates (handler : Value → Value) (capabilityResult : Nat → Valu
       Evaluates handler capabilityResult environment (.callCapability target argument)
         (capabilityResult name argumentValue)
         (targetEvents ++ argumentEvents ++ [.calledDirectly name argumentValue])
-  /-- An operation is handed to the handler, and its answer is the value. -/
+  /-- An operation is handed to the handler, and its outcome is the value. -/
   | perform :
       Evaluates handler capabilityResult environment operation operationValue events →
       Evaluates handler capabilityResult environment (.perform operation)

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../src/shared/api/interpret";
+import { interpret } from "../../../src/shared/api/interpret";
 import { flatMap, perform, pure } from "../../../src/shared/model/effect";
 import { modelRuns } from "./conformance.mjs";
 
 /**
  * Each term the model ran is written here with the real `flatMap`, `perform` and `pure`, run by
- * the real `interpretAsync`, and must give the events and the value the model gave.
+ * the real `interpret`, and must give the events and the value the model gave.
  */
 const RUNS = modelRuns();
 const REFUSED = JSON.parse("null");
@@ -64,7 +64,7 @@ function compile(world, [kind, first, second], bound) {
 }
 
 /** The handler of the model's runs (Authority.conformanceHandler). */
-function answerOf(payload) {
+function outcomeOf(payload) {
   if (typeof payload === "number") {
     return [payload, payload + 1];
   }
@@ -72,7 +72,7 @@ function answerOf(payload) {
 }
 
 describe("the interpreter runs as the Lean model of the pure layer says", () => {
-  it("has runs that end in a value and runs that end at a refused answer", () => {
+  it("has runs that end in a value and runs that end at a refused outcome", () => {
     expect(RUNS.length).toBeGreaterThan(300);
     expect(RUNS.some(({ value }) => value === REFUSED)).toBe(true);
   });
@@ -82,12 +82,12 @@ describe("the interpreter runs as the Lean model of the pure layer says", () => 
     const handler = {
       Ask: ({ payload }) => {
         world.events.push(["handed", show(world, payload)]);
-        return answerOf(payload);
+        return outcomeOf(payload);
       },
     };
-    const running = interpretAsync(compile(world, term, []), handler);
+    const running = interpret(compile(world, term, []), handler);
     if (value === REFUSED) {
-      await expect(running).rejects.toThrow("answered with something that is not data");
+      await expect(running).rejects.toThrow("is not data");
     } else {
       expect(show(world, await running)).toEqual(value);
     }

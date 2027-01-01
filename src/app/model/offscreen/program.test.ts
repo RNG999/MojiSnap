@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../shared/api";
+import { interpret } from "../../../shared/api";
 import {
   asJobId,
   err,
@@ -13,10 +13,10 @@ import {
   type SafeImageDataUrl,
 } from "../../../shared/model";
 import type { OffscreenCmd } from "./cmd";
-import type { OffscreenAnswers, OffscreenOp } from "./ops";
+import type { OffscreenOutcomes, OffscreenOp } from "./ops";
 import { offscreenCmdProgram } from "./program";
 
-type Scripted = Partial<Omit<OffscreenAnswers, "ReadJobCancelled">> & {
+type Scripted = Partial<Omit<OffscreenOutcomes, "ReadJobCancelled">> & {
   /** One answer per ReadJobCancelled, in order; false once they run out. */
   readonly cancelled?: readonly boolean[];
 };
@@ -25,11 +25,11 @@ type Scripted = Partial<Omit<OffscreenAnswers, "ReadJobCancelled">> & {
 function recording(
   script: Scripted,
   ops: OffscreenOp[],
-): AsyncHandler<OffscreenOp, OffscreenAnswers> {
+): AsyncHandler<OffscreenOp, OffscreenOutcomes> {
   const answer =
     <K extends Exclude<OffscreenOp["kind"], "ReadJobCancelled">>(
       kind: K,
-      fallback: OffscreenAnswers[K],
+      fallback: OffscreenOutcomes[K],
     ) =>
     (op: OffscreenOp) => {
       ops.push(op);
@@ -77,22 +77,22 @@ function sampleThumb(): Maybe<SafeImageDataUrl> {
 
 async function run(cmd: OffscreenCmd, script: Scripted = {}) {
   const ops: OffscreenOp[] = [];
-  const outcome = await interpretAsync(offscreenCmdProgram(cmd), recording(script, ops));
-  return { trace: ops.map((op) => op.kind), ops, outcome };
+  const final = await interpret(offscreenCmdProgram(cmd), recording(script, ops));
+  return { trace: ops.map((op) => op.kind), ops, final };
 }
 
 const finished = just({ kind: "JobFinished", jobId });
 
 describe("offscreenCmdProgram", () => {
   it("crops, recognizes, copies, releases the job and replies, in that order", async () => {
-    const { trace, ops, outcome } = await run(runCmd());
+    const { trace, ops, final } = await run(runCmd());
     expect(trace).toEqual(["CropImage", "RecognizeText", "CopyText", "ReleaseJob", "SendRunReply"]);
     expect(ops.at(-1)).toEqual({
       kind: "SendRunReply",
       jobId,
       response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
     });
-    expect(outcome).toEqual(finished);
+    expect(final).toEqual(finished);
   });
 
   it("reports the thumbnail before recognizing, and returns it with the text", async () => {
@@ -128,7 +128,7 @@ describe("offscreenCmdProgram", () => {
     const crop = await run(runCmd(), { CropImage: err("範囲外") });
     expect(crop.trace).toEqual(["CropImage", "ReleaseJob", "SendRunReply"]);
     expect(crop.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "範囲外" } });
-    expect(crop.outcome).toEqual(finished);
+    expect(crop.final).toEqual(finished);
 
     const recognize = await run(runCmd(), { RecognizeText: err("timeout") });
     expect(recognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "SendRunReply"]);
@@ -157,11 +157,11 @@ describe("offscreenCmdProgram", () => {
       "SendRunReply",
     ]);
     expect(afterRecognize.ops.at(-1)).toMatchObject(cancelled);
-    expect(afterRecognize.outcome).toEqual(finished);
+    expect(afterRecognize.final).toEqual(finished);
   });
 
   it("copies the text and replies with whether it worked", async () => {
-    const { ops, outcome } = await run(
+    const { ops, final } = await run(
       { kind: "WriteClipboard", requestId: "r1", text: "コピー" },
       { CopyText: false },
     );
@@ -169,12 +169,12 @@ describe("offscreenCmdProgram", () => {
       { kind: "CopyText", text: "コピー" },
       { kind: "SendCopyReply", requestId: "r1", ok: false },
     ]);
-    expect(outcome).toEqual(nothing());
+    expect(final).toEqual(nothing());
   });
 
   it("runs a command that is an operation as that operation, without a message", async () => {
-    const { trace, outcome } = await run({ kind: "CancelJob", jobId });
+    const { trace, final } = await run({ kind: "CancelJob", jobId });
     expect(trace).toEqual(["CancelJob"]);
-    expect(outcome).toEqual(nothing());
+    expect(final).toEqual(nothing());
   });
 });

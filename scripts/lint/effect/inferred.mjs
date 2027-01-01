@@ -66,7 +66,7 @@ export function checkInferredOperations(parsedFiles) {
       calledOrDeclared.add(node.callee);
       if (!node.typeArguments) {
         errors.push(
-          `${rel}: ${calleeName(node)}(…) takes its operation types by inference; write them out (${calleeName(node)}<Op, Answers, …>) so that effect/signature judges them`,
+          `${rel}: ${calleeName(node)}(…) takes its operation types by inference; write them out (${calleeName(node)}<Op, Outcomes, …>) so that effect/signature judges them`,
         );
       }
     });

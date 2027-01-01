@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findMissingPaths, findUnknownNames } from "./names.mjs";
 
-const KNOWN = new Set(["interpretAsync", "innerHTML"]);
+const KNOWN = new Set(["interpret", "innerHTML"]);
 const isKnown = (name) => KNOWN.has(name);
 const REL = "scripts/lint/effect/sample.mjs";
 const exists = (target) => target === "src/app/entrypoints/";
@@ -10,7 +10,7 @@ describe("meta/names.mjs", () => {
   it("reports names that nothing defines, wherever the rule writes them", () => {
     const code = `
 import { walkAst } from "../shared/ast.mjs";
-const BANNED = new Set(["interpretAsync", "interpretSynk"]);
+const BANNED = new Set(["interpret", "interpretSynk"]);
 const isBad = (name) => name === "startProgramme" || name === "innerHTML";
 `;
     expect(findUnknownNames(REL, code, isKnown)).toEqual([

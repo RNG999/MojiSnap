@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../shared/api";
+import { interpret } from "../../../shared/api";
 import {
   clampRatio,
   err,
@@ -11,7 +11,7 @@ import {
   nothing,
 } from "../../../shared/model";
 import type { DirMode } from "../../../entities/ocr";
-import type { OcrAnswers, OcrOp, PipelineAnswers, PipelineOp } from "./ops";
+import type { OcrOutcomes, OcrOp, PipelineOutcomes, PipelineOp } from "./ops";
 import { buildOcrPipelineProgram } from "./pipeline";
 import type { DetectedBox, ParseqPrediction } from "./types";
 import { pipelineWire } from "./wiring";
@@ -82,7 +82,7 @@ const arbScenario: fc.Arbitrary<Scenario> = fc.record({
 });
 
 function createTracedOcrHandler(scenario: Scenario): {
-  readonly handler: AsyncHandler<OcrOp, OcrAnswers>;
+  readonly handler: AsyncHandler<OcrOp, OcrOutcomes>;
   readonly trace: string[];
   readonly contractViolations: string[];
 } {
@@ -108,7 +108,7 @@ function createTracedOcrHandler(scenario: Scenario): {
     state.lastProgress = progress;
   };
 
-  const handler: AsyncHandler<OcrOp, OcrAnswers> = {
+  const handler: AsyncHandler<OcrOp, OcrOutcomes> = {
     DetectDarkBackground: async () => {
       trace.push("DetectDarkBackground");
       return scenario.isDark;
@@ -167,14 +167,14 @@ function createTracedOcrHandler(scenario: Scenario): {
 }
 
 function composePipelineHandler(
-  ocrHandler: AsyncHandler<OcrOp, OcrAnswers>,
-): AsyncHandler<PipelineOp, PipelineAnswers> {
+  ocrHandler: AsyncHandler<OcrOp, OcrOutcomes>,
+): AsyncHandler<PipelineOp, PipelineOutcomes> {
   return {
     DetectDarkBackground: ocrHandler.DetectDarkBackground,
     HasVisibleContent: ocrHandler.HasVisibleContent,
     EnsureVocab: ocrHandler.EnsureVocab,
     DetectLines: ocrHandler.DetectLines,
-    RecognizeLine: (op) => interpretAsync(pipelineWire(op), ocrHandler),
+    RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler),
     ReportProgress: ocrHandler.ReportProgress,
     YieldFrame: ocrHandler.YieldFrame,
     CheckAbort: ocrHandler.CheckAbort,
@@ -190,8 +190,8 @@ describe("pipelineWire fusion law & EffSpec contract PBT", () => {
         const left = createTracedOcrHandler(scenario);
         const right = createTracedOcrHandler(scenario);
 
-        const lhs = await interpretAsync(subst(pipelineWire, prog), left.handler);
-        const rhs = await interpretAsync(prog, composePipelineHandler(right.handler));
+        const lhs = await interpret(subst(pipelineWire, prog), left.handler);
+        const rhs = await interpret(prog, composePipelineHandler(right.handler));
 
         expect(lhs).toEqual(rhs);
         expect(left.trace).toEqual(right.trace);

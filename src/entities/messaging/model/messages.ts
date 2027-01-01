@@ -40,6 +40,11 @@ export type ContentToBackgroundMsg =
   | { readonly kind: "clips:delete"; readonly id: ClipId }
   | { readonly kind: "clips:clear" };
 
+/** For each kind of message, what is to be done with the function that sends its response. */
+export type Replying<Responses, R> = {
+  readonly [K in keyof Responses]: (reply: (response: Responses[K]) => void) => R;
+};
+
 export interface ContentToBackgroundResponses {
   readonly "ocr:warm": { readonly ok: boolean };
   readonly "ocr:cancel": { readonly ok: boolean; readonly cancelledCount: number };

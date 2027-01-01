@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../shared/api";
+import { interpret } from "../../../shared/api";
 import { clampRatio, ok, subst, type AsyncHandler, nothing } from "../../../shared/model";
-import type { OcrAnswers, OcrOp } from "./ops";
+import type { OcrOutcomes, OcrOp } from "./ops";
 import { buildOcrPipelineProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
 
 describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
-    const ocrHandler: AsyncHandler<OcrOp, OcrAnswers> = {
+    const ocrHandler: AsyncHandler<OcrOp, OcrOutcomes> = {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),
@@ -39,13 +39,13 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpretAsync(subst(pipelineWire, abstractProg), ocrHandler);
-    const rhs = await interpretAsync(abstractProg, {
+    const lhs = await interpret(subst(pipelineWire, abstractProg), ocrHandler);
+    const rhs = await interpret(abstractProg, {
       DetectDarkBackground: ocrHandler.DetectDarkBackground,
       HasVisibleContent: ocrHandler.HasVisibleContent,
       EnsureVocab: ocrHandler.EnsureVocab,
       DetectLines: ocrHandler.DetectLines,
-      RecognizeLine: (op) => interpretAsync(pipelineWire(op), ocrHandler),
+      RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler),
       ReportProgress: ocrHandler.ReportProgress,
       YieldFrame: ocrHandler.YieldFrame,
       CheckAbort: ocrHandler.CheckAbort,

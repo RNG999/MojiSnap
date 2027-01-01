@@ -24,11 +24,11 @@ describe("algebra/sumstate.mjs", () => {
     }
   });
 
-  it("accepts sums, a single boolean, the listed types and an Effect's answer table", () => {
+  it("accepts sums, a single boolean, the listed types and an Effect's outcome table", () => {
     for (const code of [
       'type State = { readonly kind: "closed" } | { readonly kind: "overlay"; readonly open: boolean };',
       "interface ClipCardProps { readonly isFocused: boolean; readonly isCopied: boolean; }",
-      "interface XAnswers { readonly Ask: boolean; readonly Tell: boolean; } type XEffect<A> = Effect<XOp, XAnswers, A>;",
+      "interface XOutcomes { readonly Ask: boolean; readonly Tell: boolean; } type XEffect<A> = Effect<XOp, XOutcomes, A>;",
     ]) {
       expect(errorsIn(code), code).toEqual([]);
     }

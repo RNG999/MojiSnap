@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../shared/api";
+import { interpret } from "../../../shared/api";
 import {
   asClipId,
   asJobId,
@@ -16,15 +16,15 @@ import {
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
 import type { ContentCmd } from "./cmd";
-import type { ContentAnswers, ContentOp } from "./ops";
+import type { ContentOutcomes, ContentOp } from "./ops";
 import { contentCmdProgram } from "./program";
 
-type Scripted = Partial<ContentAnswers>;
+type Scripted = Partial<ContentOutcomes>;
 
 /** Handlers that touch nothing: they record each op and answer from the script. */
-function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentOp, ContentAnswers> {
+function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentOp, ContentOutcomes> {
   const answer =
-    <K extends ContentOp["kind"]>(kind: K, fallback: ContentAnswers[K]) =>
+    <K extends ContentOp["kind"]>(kind: K, fallback: ContentOutcomes[K]) =>
     (op: ContentOp) => {
       trace.push(op);
       return Promise.resolve(script[kind] ?? fallback);
@@ -51,8 +51,8 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentOp
 
 async function run(cmd: ContentCmd, script: Scripted = {}) {
   const trace: ContentOp[] = [];
-  const outcome = await interpretAsync(contentCmdProgram(cmd), recording(script, trace));
-  return { kinds: trace.map((op) => op.kind), trace, outcome };
+  const final = await interpret(contentCmdProgram(cmd), recording(script, trace));
+  return { kinds: trace.map((op) => op.kind), trace, final };
 }
 
 const jobId = asJobId("job-1");
@@ -62,7 +62,7 @@ describe("contentCmdProgram", () => {
   it("reads both stores and keeps only the stored values that have the right shape", async () => {
     const empty = await run({ kind: "HydrateStorage" });
     expect(empty.kinds).toEqual(["ReadLocalStorage", "ReadSessionStorage"]);
-    expect(empty.outcome).toEqual(
+    expect(empty.final).toEqual(
       just({
         kind: "StorageHydrated",
         dir: nothing(),
@@ -83,7 +83,7 @@ describe("contentCmdProgram", () => {
         ReadSessionStorage: just({ [RUNNING_JOBS_STORAGE_KEY]: "not a list" }),
       },
     );
-    expect(stored.outcome).toEqual(
+    expect(stored.final).toEqual(
       just({
         kind: "StorageHydrated",
         dir: just("v"),
@@ -95,20 +95,20 @@ describe("contentCmdProgram", () => {
   });
 
   it("waits two frames and a settle before naming the job", async () => {
-    const { kinds, outcome } = await run({ kind: "WaitCleanPaint", rect, overlapsToast: true });
+    const { kinds, final } = await run({ kind: "WaitCleanPaint", rect, overlapsToast: true });
     expect(kinds).toEqual(["WaitForFrame", "WaitForFrame", "Sleep", "CreateJobId"]);
-    expect(outcome).toEqual(
+    expect(final).toEqual(
       just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: true }),
     );
   });
 
   it("stops waiting for a paint as soon as a frame does not come", async () => {
-    const { kinds, outcome } = await run(
+    const { kinds, final } = await run(
       { kind: "WaitCleanPaint", rect, overlapsToast: false },
       { WaitForFrame: "timedOut" },
     );
     expect(kinds).toEqual(["WaitForFrame", "CreateJobId"]);
-    expect(outcome).toEqual(
+    expect(final).toEqual(
       just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: false }),
     );
   });
@@ -126,16 +126,16 @@ describe("contentCmdProgram", () => {
         dir: "auto",
       },
     });
-    expect(answered.outcome).toEqual(
+    expect(answered.final).toEqual(
       just({ kind: "OcrResponseReceived", jobId, response: just({ kind: "cancelled" }) }),
     );
 
     const failure = (contextInvalidated: boolean) =>
       run(cmd, { RequestCapture: err({ message: "boom", contextInvalidated }) });
-    expect((await failure(false)).outcome).toEqual(
+    expect((await failure(false)).final).toEqual(
       just({ kind: "OcrRequestFailed", jobId, message: "OCR失敗: boom" }),
     );
-    expect((await failure(true)).outcome).toEqual(
+    expect((await failure(true)).final).toEqual(
       just({
         kind: "OcrRequestFailed",
         jobId,
@@ -150,13 +150,11 @@ describe("contentCmdProgram", () => {
     const batch: ContentCmd = { kind: "CopyBatchClips", text: "abcd" };
     const fallback: ContentCmd = { kind: "CopyTextFallback", jobId, text: "abcde" };
 
-    expect((await run(one)).outcome).toEqual(just({ kind: "ClipboardCopiedOne", id }));
-    expect((await run(batch)).outcome).toEqual(
-      just({ kind: "ClipboardBatchCopied", charCount: 4 }),
-    );
-    expect((await run(one, { CopyText: false })).outcome).toEqual(nothing());
-    expect((await run(batch, { CopyText: false })).outcome).toEqual(nothing());
-    expect((await run(fallback, { CopyText: false })).outcome).toEqual(
+    expect((await run(one)).final).toEqual(just({ kind: "ClipboardCopiedOne", id }));
+    expect((await run(batch)).final).toEqual(just({ kind: "ClipboardBatchCopied", charCount: 4 }));
+    expect((await run(one, { CopyText: false })).final).toEqual(nothing());
+    expect((await run(batch, { CopyText: false })).final).toEqual(nothing());
+    expect((await run(fallback, { CopyText: false })).final).toEqual(
       just({ kind: "CopyFallbackFinished", jobId, ok: false, charCount: 5 }),
     );
   });
@@ -166,14 +164,14 @@ describe("contentCmdProgram", () => {
     const cmd: ContentCmd = { kind: "DispatchAfter", delayMs: 170, scope: "toast:t", msg };
     const elapsed = await run(cmd);
     expect(elapsed.trace).toEqual([{ kind: "Sleep", ms: 170, scope: "toast:t" }]);
-    expect(elapsed.outcome).toEqual(just(msg));
-    expect((await run(cmd, { Sleep: "cancelled" })).outcome).toEqual(nothing());
+    expect(elapsed.final).toEqual(just(msg));
+    expect((await run(cmd, { Sleep: "cancelled" })).final).toEqual(nothing());
   });
 
   it("reads the clock at once or after a wait, replacing a waiting watch, and gives way to a later one", async () => {
     const atOnce = await run({ kind: "WatchClock", afterMs: 0 });
     expect(atOnce.kinds).toEqual(["CancelSleeps", "ReadNow"]);
-    expect(atOnce.outcome).toEqual(just({ kind: "ClockTicked", now: 5000 }));
+    expect(atOnce.final).toEqual(just({ kind: "ClockTicked", now: 5000 }));
 
     const later = await run({ kind: "WatchClock", afterMs: 10_000 });
     expect(later.trace).toEqual([
@@ -184,7 +182,7 @@ describe("contentCmdProgram", () => {
 
     const replaced = await run({ kind: "WatchClock", afterMs: 10_000 }, { Sleep: "cancelled" });
     expect(replaced.kinds).toEqual(["CancelSleeps", "Sleep"]);
-    expect(replaced.outcome).toEqual(nothing());
+    expect(replaced.final).toEqual(nothing());
   });
 
   it("scrolls after the delay, replacing a waiting scroll, and gives way to a later one", async () => {

@@ -1,4 +1,4 @@
-import { interpretAsync } from "./interpret";
+import { interpret } from "./interpret";
 import {
   copyAsData,
   maybe,
@@ -7,7 +7,7 @@ import {
   type Dispatch,
   type Effect,
   type Kinded,
-  type LawfulAnswers,
+  type LawfulOutcomes,
   type Maybe,
   type NeedsOf,
   type Transition,
@@ -24,18 +24,18 @@ export function runCmdPrograms<
   Cmd extends Kinded,
   Msg extends Kinded,
   Op extends Kinded,
-  Answers extends LawfulAnswers<Op, Answers>,
-  Handlers extends AsyncHandler<Op, Answers, never>,
+  Outcomes extends LawfulOutcomes<Op, Outcomes>,
+  Handlers extends AsyncHandler<Op, Outcomes, never>,
 >(
-  toProgram: (cmd: Cmd) => Effect<Op, Answers, Maybe<Msg>>,
+  toProgram: (cmd: Cmd) => Effect<Op, Outcomes, Maybe<Msg>>,
   handlers: Handlers,
   ...env: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
     ? readonly []
     : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
 ): CmdRunner<Cmd, Msg> {
   return (cmd, dispatch) => {
-    void interpretAsync<Op, Answers, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
-      (outcome) => maybe(undefined, dispatch, outcome),
+    void interpret<Op, Outcomes, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
+      (final) => maybe(undefined, dispatch, final),
     );
   };
 }

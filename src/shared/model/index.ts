@@ -23,15 +23,15 @@ export {
   pure,
   relayWire,
   subst,
-  type AnswersOf,
+  type OutcomesOf,
   type AsyncHandler,
   type Kinded,
-  type LawfulAnswers,
+  type LawfulOutcomes,
   type NonPromise,
   type Wire,
   type WireMap,
 } from "./effect";
-export { matchKind, matchKindWithReply } from "./match";
+export { matchKind, matchKindTo } from "./match";
 export { isKindOf, isRecordOf, parseKind, type KindGuards } from "./parse";
 export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 export {

@@ -4,7 +4,7 @@ import Authority.Evaluation
 import Authority.CapabilityFree
 import Authority.PureLayer
 import Authority.Conformance
-import Authority.CopiedAnswers
+import Authority.CopiedOutcomes
 import Authority.EachAssumptionIsNeeded
 import Authority.Interpreter
 import Authority.AxiomsUsed
@@ -27,9 +27,9 @@ What makes each assumption of `Authority.pure_layer_has_no_authority` true of th
                                   what a view sent (react/wired), so that is copied too; the
                                   first model is made by the pure layer
                                   (`Authority.a_step_has_no_authority_over_copied_messages`)
-* `handlerAnswersCapabilityFree`  the interpreter: `interpretAsync` hands the program a copy
-                                  of each answer, made by `copyAsData`, and the copy holds
-                                  data alone (`Authority.pure_layer_has_no_authority_over_copied_answers`)
+* `handlerOutcomesCapabilityFree`  the interpreter: `interpret` hands the program a copy
+                                  of each outcome, made by `copyAsData`, and the copy holds
+                                  data alone (`Authority.pure_layer_has_no_authority_over_copied_outcomes`)
 
 The copies are made where values cross into `update` and a program. A pure
 function that an entrypoint or a view calls directly is handed what they pass, uncopied
@@ -49,7 +49,7 @@ Nothing here proves that the model and the code agree. They are run against each
 `Authority.evaluate` is the relation as a function (`Authority.evaluate_sound`), and the
 `conformance` program prints its runs on every term up to depth 3 and a few deeper ones.
 A test of the lint (shared/conformance) writes each term with the real `flatMap`,
-`perform` and `pure`, runs it with the real `interpretAsync`, and compares events and value.
+`perform` and `pure`, runs it with the real `interpret`, and compares events and value.
 
 What is taken on trust:
 

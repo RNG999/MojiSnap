@@ -3,7 +3,7 @@
 [[exceptions]]
 files = ["src/shared/api/interpret.ts"]
 what = [".cont"]
-reason = "Effect の続き（cont）を実行する interpretAsync の定義元"
+reason = "Effect の続き（cont）を実行する interpret の定義元"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]

@@ -2,7 +2,7 @@ import { collectReferences, walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter } from "../shared/config.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
-const INTERPRETER_NAMES = ["interpretAsync", "interpretSync", "startProgram"];
+const INTERPRETER_NAMES = ["interpret", "startProgram"];
 
 function boundNames(pattern) {
   const names = [];

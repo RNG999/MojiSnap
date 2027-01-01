@@ -5,16 +5,16 @@ import { checkInferredOperations } from "./inferred.mjs";
 const CORE = parseModule(
   "src/shared/model/effect.ts",
   `export interface Kinded { readonly kind: string }
-   export type AnswersOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
-   export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> = { readonly op: Op; readonly answers: Answers; readonly a: A };
-   export type Wire<E extends Kinded, AE extends AnswersOf<E>> = { readonly e: E; readonly ae: AE };
-   export type WireMap<E extends Kinded, AE extends AnswersOf<E>> = { readonly [K in E["kind"]]: AE[K] };
-   export declare function perform<Op extends Kinded, Answers extends AnswersOf<Op>, O extends Op>(op: O): Effect<Op, Answers, 1>;
-   export declare function createWire<E extends Kinded, AE extends AnswersOf<E>>(handlers: WireMap<E, AE>): Wire<E, AE>;
-   export declare function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(fa: Effect<Op, Answers, A>, f: (a: A) => Effect<Op, Answers, B>): Effect<Op, Answers, B>;
-   export declare function pure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(value: A): Effect<Op, Answers, A>;
-   export declare function subst<E extends Kinded, AE extends AnswersOf<E>, A>(wire: Wire<E, AE>, program: Effect<E, AE, A>): A;
-   export const relay = <Cmd extends Kinded, Op extends Cmd, Answers extends AnswersOf<Op>>(programs: { readonly [K in Cmd["kind"]]: Effect<Op, Answers, 1> }) => programs;
+   export type OutcomesOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
+   export type Effect<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A> = { readonly op: Op; readonly outcomes: Outcomes; readonly a: A };
+   export type Wire<E extends Kinded, AE extends OutcomesOf<E>> = { readonly e: E; readonly ae: AE };
+   export type WireMap<E extends Kinded, AE extends OutcomesOf<E>> = { readonly [K in E["kind"]]: AE[K] };
+   export declare function perform<Op extends Kinded, Outcomes extends OutcomesOf<Op>, O extends Op>(op: O): Effect<Op, Outcomes, 1>;
+   export declare function createWire<E extends Kinded, AE extends OutcomesOf<E>>(handlers: WireMap<E, AE>): Wire<E, AE>;
+   export declare function flatMap<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A, B>(fa: Effect<Op, Outcomes, A>, f: (a: A) => Effect<Op, Outcomes, B>): Effect<Op, Outcomes, B>;
+   export declare function pure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(value: A): Effect<Op, Outcomes, A>;
+   export declare function subst<E extends Kinded, AE extends OutcomesOf<E>, A>(wire: Wire<E, AE>, program: Effect<E, AE, A>): A;
+   export const relay = <Cmd extends Kinded, Op extends Cmd, Outcomes extends OutcomesOf<Op>>(programs: { readonly [K in Cmd["kind"]]: Effect<Op, Outcomes, 1> }) => programs;
    export declare function gen<A>(body: () => A): A;`,
 );
 const inferred = (code) =>

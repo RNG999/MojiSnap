@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync } from "../../../shared/api";
+import { interpret } from "../../../shared/api";
 import { clampRatio, ok, subst, type AsyncHandler, nothing } from "../../../shared/model";
-import type { OcrAnswers, OcrOp } from "./ops";
+import type { OcrOutcomes, OcrOp } from "./ops";
 import { buildOcrPipelineProgram, recognizeOcrProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
 
 describe("OCR pipeline (2-layer Wire architecture)", () => {
   it("tests abstract PipelineOp without any PARSeq dependency", async () => {
-    const res = await interpretAsync(buildOcrPipelineProgram("auto", 200, 100), {
+    const res = await interpret(buildOcrPipelineProgram("auto", 200, 100), {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),
@@ -35,7 +35,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
   });
 
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
-    const ocrHandler: AsyncHandler<OcrOp, OcrAnswers> = {
+    const ocrHandler: AsyncHandler<OcrOp, OcrOutcomes> = {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),
@@ -67,13 +67,13 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpretAsync(subst(pipelineWire, abstractProg), ocrHandler);
-    const rhs = await interpretAsync(abstractProg, {
+    const lhs = await interpret(subst(pipelineWire, abstractProg), ocrHandler);
+    const rhs = await interpret(abstractProg, {
       DetectDarkBackground: ocrHandler.DetectDarkBackground,
       HasVisibleContent: ocrHandler.HasVisibleContent,
       EnsureVocab: ocrHandler.EnsureVocab,
       DetectLines: ocrHandler.DetectLines,
-      RecognizeLine: (op) => interpretAsync(pipelineWire(op), ocrHandler),
+      RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler),
       ReportProgress: ocrHandler.ReportProgress,
       YieldFrame: ocrHandler.YieldFrame,
       CheckAbort: ocrHandler.CheckAbort,
@@ -84,7 +84,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
 
   it("returns empty string without running PARSeq when wired via subst(pipelineWire, ...)", async () => {
     let parseqCalls = 0;
-    const res = await interpretAsync(recognizeOcrProgram("auto", 200, 100), {
+    const res = await interpret(recognizeOcrProgram("auto", 200, 100), {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => false,
       EnsureVocab: async () => ok(undefined),

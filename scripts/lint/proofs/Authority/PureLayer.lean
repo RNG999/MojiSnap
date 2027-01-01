@@ -8,14 +8,14 @@ namespace Authority
 The pure layer has no authority of its own.
 
 Assumptions, each of which `Authority.EachAssumptionIsNeeded` shows to be needed:
-* `handlerAnswersCapabilityFree`  the handler answers a capability-free operation with a
+* `handlerOutcomesCapabilityFree`  the handler outcomes a capability-free operation with a
   capability-free value;
 * `givenIsCapabilityFree`         what the code is given (model, message) is capability-free;
 * `codeNamesNoCapability`         the code names no capability.
 -/
 theorem pure_layer_has_no_authority
     {handler : Value → Value} {capabilityResult : Nat → Value → Value}
-    (handlerAnswersCapabilityFree :
+    (handlerOutcomesCapabilityFree :
       ∀ operation, operation.CapabilityFree → (handler operation).CapabilityFree)
     (givenIsCapabilityFree : environment.CapabilityFree)
     (codeNamesNoCapability : term.NamesNoCapability)
@@ -54,7 +54,7 @@ theorem pure_layer_has_no_authority
   | perform _ ofOperation =>
     obtain ⟨operationFree, operationEvents⟩ :=
       ofOperation givenIsCapabilityFree codeNamesNoCapability
-    refine ⟨handlerAnswersCapabilityFree _ operationFree, operationEvents.append ?_⟩
+    refine ⟨handlerOutcomesCapabilityFree _ operationFree, operationEvents.append ?_⟩
     intro event found
     simp at found
     exact ⟨_, found, operationFree⟩
@@ -63,7 +63,7 @@ theorem pure_layer_has_no_authority
 capability-free: it gives the handler no authority the handler did not have. -/
 theorem operations_made_by_pure_code_are_capability_free
     {handler : Value → Value} {capabilityResult : Nat → Value → Value}
-    (handlerAnswersCapabilityFree :
+    (handlerOutcomesCapabilityFree :
       ∀ operation, operation.CapabilityFree → (handler operation).CapabilityFree)
     (givenIsCapabilityFree : environment.CapabilityFree)
     (codeNamesNoCapability : term.NamesNoCapability)
@@ -71,7 +71,7 @@ theorem operations_made_by_pure_code_are_capability_free
     ∀ operation, Event.handedToHandler operation ∈ events → operation.CapabilityFree := by
   intro operation found
   obtain ⟨_, same, operationFree⟩ :=
-    (pure_layer_has_no_authority handlerAnswersCapabilityFree givenIsCapabilityFree
+    (pure_layer_has_no_authority handlerOutcomesCapabilityFree givenIsCapabilityFree
       codeNamesNoCapability run).2 _ found
   cases same
   exact operationFree

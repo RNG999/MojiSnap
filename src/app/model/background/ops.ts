@@ -49,7 +49,7 @@ export type BackgroundOp =
     }
   | { readonly kind: "SendCopyReply"; readonly requestId: string; readonly ok: boolean };
 
-export interface BackgroundAnswers {
+export interface BackgroundOutcomes {
   readonly SaveRunningJobs: undefined;
   readonly ReadActiveTab: Maybe<TabTarget>;
   readonly InjectContentScript: boolean;
@@ -68,10 +68,10 @@ export interface BackgroundAnswers {
   readonly SendCopyReply: undefined;
 }
 
-export type BackgroundEffect<A> = Effect<BackgroundOp, BackgroundAnswers, A>;
+export type BackgroundEffect<A> = Effect<BackgroundOp, BackgroundOutcomes, A>;
 
 export function backgroundPerform<O extends BackgroundOp>(
   op: O,
-): BackgroundEffect<BackgroundAnswers[O["kind"]]> {
-  return perform<BackgroundOp, BackgroundAnswers, O>(op);
+): BackgroundEffect<BackgroundOutcomes[O["kind"]]> {
+  return perform<BackgroundOp, BackgroundOutcomes, O>(op);
 }

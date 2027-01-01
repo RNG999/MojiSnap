@@ -38,7 +38,7 @@ export type OffscreenOp =
   | { readonly kind: "WarmOcrEngine" }
   | { readonly kind: "SendCopyReply"; readonly requestId: string; readonly ok: boolean };
 
-export interface OffscreenAnswers {
+export interface OffscreenOutcomes {
   readonly SendProgressToBackground: undefined;
   readonly ReadJobCancelled: boolean;
   readonly CancelJob: undefined;
@@ -52,10 +52,10 @@ export interface OffscreenAnswers {
   readonly SendCopyReply: undefined;
 }
 
-export type OffscreenEffect<A> = Effect<OffscreenOp, OffscreenAnswers, A>;
+export type OffscreenEffect<A> = Effect<OffscreenOp, OffscreenOutcomes, A>;
 
 export function offscreenPerform<O extends OffscreenOp>(
   op: O,
-): OffscreenEffect<OffscreenAnswers[O["kind"]]> {
-  return perform<OffscreenOp, OffscreenAnswers, O>(op);
+): OffscreenEffect<OffscreenOutcomes[O["kind"]]> {
+  return perform<OffscreenOp, OffscreenOutcomes, O>(op);
 }

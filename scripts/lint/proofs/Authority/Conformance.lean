@@ -1,4 +1,4 @@
-import Authority.CopiedAnswers
+import Authority.CopiedOutcomes
 import Authority.Interpreter
 
 /-! Runs of the model, printed so that the real interpreter can be run on the same terms
@@ -6,7 +6,7 @@ and compared. -/
 
 namespace Authority
 
-/-- The handler of the printed runs: its answers are data, a function, or a capability,
+/-- The handler of the printed runs: its outcomes are data, a function, or a capability,
 depending on what it is handed. -/
 def conformanceHandler : Value → Value
   | .number n => .pair (.number n) (.number (n + 1))
@@ -64,20 +64,20 @@ def Event.toJson : Event → String
   | .calledDirectly name argument => s!"[\"called\",{name},{argument.toJson}]"
   | .handedToHandler operation => s!"[\"handed\",{operation.toJson}]"
 
-/-- Whether the interpreter refuses the answer to this event, which ends the real run. -/
+/-- Whether the interpreter refuses the outcome to this event, which ends the real run. -/
 def Event.isRefused : Event → Bool
   | .handedToHandler operation => ((conformanceHandler operation).copyAsData).isNone
   | .calledDirectly _ _ => false
 
-/-- The events up to and including the first whose answer is refused. -/
+/-- The events up to and including the first whose outcome is refused. -/
 def untilRefused : List Event → List Event
   | [] => []
   | event :: later => if event.isRefused then [event] else event :: untilRefused later
 
 /-- One run as JSON: the term, the events of the real run, and its value, or `null` for
-the value when the real run ends at a refused answer. `none` if the term does not run. -/
+the value when the real run ends at a refused outcome. `none` if the term does not run. -/
 def caseJson (term : Term) : Option String :=
-  match evaluate (answersCopied conformanceHandler) conformanceWorld 64 .empty term with
+  match evaluate (outcomesCopied conformanceHandler) conformanceWorld 64 .empty term with
   | none => none
   | some (value, events) =>
     let value := if events.any Event.isRefused then "null" else value.toJson

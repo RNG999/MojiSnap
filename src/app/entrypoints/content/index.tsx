@@ -13,7 +13,7 @@ import {
   CLIP_STORAGE_KEY,
   RUNNING_JOBS_STORAGE_KEY,
 } from "../../../shared/config";
-import { matchKind, matchKindWithReply, maybe } from "../../../shared/model";
+import { matchKind, matchKindTo, maybe } from "../../../shared/model";
 import { contentHandlers, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../../pages/content";
 import { contentCmdProgram } from "../../../pages/content";
@@ -24,6 +24,7 @@ import {
   parseBackgroundToContentMsg,
   type BackgroundToContentMsg,
   type BackgroundToContentResponses,
+  type Replying,
   type ContentToBackgroundMsg,
 } from "../../../entities/messaging";
 import { ContentApp } from "../../../pages/content";
@@ -83,27 +84,23 @@ function handleRuntimeMessage(
   sendResponse: (response: unknown) => void,
 ): void {
   program.dispatch({ kind: "Background", msg });
-  matchKindWithReply<BackgroundToContentMsg, BackgroundToContentResponses, void>(
-    msg,
-    sendResponse,
-    {
-      "ocr:toggle": (_toggle, reply) => {
-        reply({ ok: true, open: program.getState().panel.kind === "overlay" });
-      },
-      "ocr:close": (_close, reply) => {
-        reply({ ok: true });
-      },
-      "clipboard:toggle": (_toggle, reply) => {
-        reply({ ok: true });
-      },
-      "ocr:captured": (_captured, reply) => {
-        reply({ ok: true });
-      },
-      "ocr:progress": (_progress, reply) => {
-        reply({ ok: true });
-      },
+  matchKindTo<BackgroundToContentMsg, Replying<BackgroundToContentResponses, void>>(msg, {
+    "ocr:toggle": () => (reply) => {
+      reply({ ok: true, open: program.getState().panel.kind === "overlay" });
     },
-  );
+    "ocr:close": () => (reply) => {
+      reply({ ok: true });
+    },
+    "clipboard:toggle": () => (reply) => {
+      reply({ ok: true });
+    },
+    "ocr:captured": () => (reply) => {
+      reply({ ok: true });
+    },
+    "ocr:progress": () => (reply) => {
+      reply({ ok: true });
+    },
+  })(sendResponse);
 }
 
 function bindSubscriptions(

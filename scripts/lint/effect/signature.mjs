@@ -9,8 +9,8 @@ import {
 } from "../shared/typegraph.mjs";
 
 const FUNCTION_TYPES = new Set(["TSFunctionType", "TSMethodSignature", "TSConstructorType"]);
-const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Msg|Answers)$/u;
-const ANSWERS_CONSTRAINT = "AnswersOf";
+const EFFECT_DEF_NAME_RE = /(?:Op|Cmd|Msg|Outcomes)$/u;
+const OUTCOMES_CONSTRAINT = "OutcomesOf";
 const GENERIC_DECLARATIONS = new Set([
   "TSTypeAliasDeclaration",
   "TSInterfaceDeclaration",
@@ -94,15 +94,15 @@ function referencedName(typeNode) {
 }
 
 /**
- * Which type parameters of a generic stand for operations or their answers: a parameter
- * constrained by AnswersOf<P>, that P, and whatever constrains those or is constrained by them.
+ * Which type parameters of a generic stand for operations or their outcomes: a parameter
+ * constrained by OutcomesOf<P>, that P, and whatever constrains those or is constrained by them.
  */
 export function effectParams(generic) {
   const params = generic?.typeParameters?.params ?? [];
   const named = (typeNode) => params.filter((p) => p.name?.name === referencedName(typeNode));
   const marked = new Set(
     params
-      .filter((p) => referencedName(p.constraint) === ANSWERS_CONSTRAINT)
+      .filter((p) => referencedName(p.constraint) === OUTCOMES_CONSTRAINT)
       .flatMap((p) => [p, ...named(p.constraint.typeArguments?.params[0])]),
   );
   for (const param of marked) {
@@ -142,7 +142,7 @@ function instantiated(node) {
     : undefined;
 }
 
-/** A type given where a generic expects operations or answers is a signature whatever its name. */
+/** A type given where a generic expects operations or outcomes is a signature whatever its name. */
 function checkInstantiations(graph, positions, { rel, program }, errors) {
   walkScoped(program, new Set(), (node, scope) => {
     const name = instantiated(node);

@@ -135,17 +135,17 @@ function validateEntries(rel, section, entries, options, errors) {
   });
 }
 
-const RUNTIME_ONLY = ["async", "throw"];
+const HANDLER_ONLY = ["async", "throw"];
 
 /**
  * A pure file that needs to throw or to await is doing a handler's work: the interpreter once
  * sat beside Effect this way. So these two are never excepted outside the handler layers.
  */
-function checkRuntimeWorkStaysInHandlers(rel, entries, errors) {
+function validateHandlerOnlyExceptions(rel, entries, errors) {
   for (const entry of Array.isArray(entries) ? entries : []) {
     const what = isNonEmptyStrings(entry.what) ? entry.what : [];
     const files = isNonEmptyStrings(entry.files) ? entry.files : [];
-    const granted = what.filter((value) => RUNTIME_ONLY.includes(value));
+    const granted = what.filter((value) => HANDLER_ONLY.includes(value));
     const pureFiles = files.filter(
       (file) => !file.split("/").some((segment) => HANDLER_SEGMENTS.has(segment)),
     );
@@ -206,7 +206,7 @@ export function checkConfigSource(
       continue;
     }
     validateEntries(rel, sectionName, value, { exists, today }, errors);
-    checkRuntimeWorkStaysInHandlers(rel, value, errors);
+    validateHandlerOnlyExceptions(rel, value, errors);
   }
   if (scriptCode !== undefined) {
     checkSectionsAreRead(rel, Object.keys(parsed), scriptCode, errors);

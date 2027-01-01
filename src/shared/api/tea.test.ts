@@ -66,13 +66,13 @@ describe("TEA runtime startProgram", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("runs a command as a program on handlers that read the environment, and dispatches its outcome", async () => {
+  it("runs a command as a program on handlers that read the environment, and dispatches its final", async () => {
     type Op = { readonly kind: "Read" } | { readonly kind: "Log"; readonly line: string };
-    type Answers = { readonly Read: number; readonly Log: undefined };
-    const toProgram = (cmd: Cmd): Effect<Op, Answers, Maybe<Msg>> =>
-      flatMap(perform<Op, Answers, { readonly kind: "Read" }>({ kind: "Read" }), (n) =>
+    type Outcomes = { readonly Read: number; readonly Log: undefined };
+    const toProgram = (cmd: Cmd): Effect<Op, Outcomes, Maybe<Msg>> =>
+      flatMap(perform<Op, Outcomes, { readonly kind: "Read" }>({ kind: "Read" }), (n) =>
         flatMap(
-          perform<Op, Answers, Extract<Op, { readonly kind: "Log" }>>({
+          perform<Op, Outcomes, Extract<Op, { readonly kind: "Log" }>>({
             kind: "Log",
             line: `${cmd.kind} read ${n}`,
           }),
