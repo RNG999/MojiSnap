@@ -12,6 +12,7 @@ export {
   type ModelPx,
 } from "./brand";
 export type { NeedsOf } from "./coeffect";
+export { copyAsData } from "./data";
 export {
   composeWire,
   createWire,

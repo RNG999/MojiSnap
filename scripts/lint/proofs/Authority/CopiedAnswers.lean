@@ -1,6 +1,7 @@
 import Authority.PureLayer
 
-/-! An interpreter that hands on a copy of each answer needs no assumption about the handler. -/
+/-! A runtime that hands on copies of answers and of messages needs no assumption about
+the handler or about the message. -/
 
 namespace Authority
 
@@ -70,5 +71,23 @@ theorem pure_layer_has_no_authority_over_copied_answers
   cases copied : (handler operation).copyAsData with
   | none => exact .number
   | some copy => exact Value.copyAsData_capabilityFree copied
+
+/-- One step of a program: `update` runs on the model and on a copy of the message. If the
+model is capability-free, so are the next model and the commands (the value), whatever was
+sent as the message and whatever the handler answers. The first model is made by the pure
+layer, so every model is capability-free: `givenIsCapabilityFree` of
+`Authority.pure_layer_has_no_authority` is then true by construction. -/
+theorem a_step_has_no_authority_over_copied_messages
+    {handler : Value → Value} {capabilityResult : Nat → Value → Value}
+    {model message copy : Value}
+    (modelIsCapabilityFree : model.CapabilityFree)
+    (copied : message.copyAsData = some copy)
+    (updateNamesNoCapability : update.NamesNoCapability)
+    (run : Evaluates (answersCopied handler) capabilityResult
+      (.bind copy (.bind model .empty)) update value events) :
+    value.CapabilityFree ∧ AllThroughHandler events :=
+  pure_layer_has_no_authority_over_copied_answers
+    (.bind (Value.copyAsData_capabilityFree copied) (.bind modelIsCapabilityFree .empty))
+    updateNamesNoCapability run
 
 end Authority

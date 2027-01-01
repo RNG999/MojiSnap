@@ -1,3 +1,4 @@
+import { copyAsData } from "./data";
 import type { Dispatch } from "./tea";
 
 /**
@@ -10,13 +11,20 @@ export interface ViewWire<State, Msg, Props, Own> {
   readonly send: (state: State, own: Own) => Msg;
 }
 
-/** The dispatch a view is handed: its own messages, sent on as the holder's. */
+/**
+ * The dispatch a view is handed: its own messages, sent on as the holder's. `send` is handed a
+ * copy that holds data alone, as `update` is by startProgram.
+ */
 export function relayDispatch<Msg, Own>(
   dispatch: Dispatch<Msg>,
   send: (own: Own) => Msg,
 ): Dispatch<Own> {
   const relayed = (own: Own): void => {
-    dispatch(send(own));
+    const copy = copyAsData(own);
+    if (copy.kind === "nothing") {
+      throw new Error("a message that holds something other than data was dispatched");
+    }
+    dispatch(send(copy.value));
   };
   return relayed as Dispatch<Own>;
 }

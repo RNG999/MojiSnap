@@ -11,6 +11,7 @@ import {
   type Maybe,
   type Transition,
 } from "../model";
+import { relayDispatch } from "../model";
 import { runCmdPrograms, startProgram } from "./tea";
 
 type Msg = { readonly kind: "Inc" } | { readonly kind: "Noop" } | { readonly kind: "Done" };
@@ -96,5 +97,57 @@ describe("TEA runtime startProgram", () => {
 
     await vi.waitFor(() => expect(program.getState()).toBe(10));
     expect(env.lines).toEqual(["FollowUp read 7"]);
+  });
+});
+
+describe("what a program is handed as a message", () => {
+  type Note = { readonly kind: "Note"; readonly text: string };
+  const REFUSAL = "a message that holds something other than data was dispatched";
+  const keepLast = () =>
+    startProgram<readonly Note[], Note, never>({
+      init: noCmd([]),
+      update: (_notes, note) => noCmd([note]),
+      run: () => undefined,
+    });
+
+  it("is a copy that holds data alone", () => {
+    const reads: string[] = [];
+    const sent = {
+      kind: "Note" as const,
+      get text() {
+        reads.push("text");
+        return "a";
+      },
+    };
+    const program = keepLast();
+    program.dispatch(sent);
+
+    const [kept] = program.getState();
+    expect(`${kept?.text}${kept?.text}`).toBe("aa");
+    expect(reads).toEqual(["text"]);
+    expect(kept).toEqual({ kind: "Note", text: "a" });
+    expect(kept === sent).toBe(false);
+  });
+
+  it("is refused when it holds a function, before update or send sees it", () => {
+    const withFunction = { kind: "Note" as const, text: "a", go: () => 1 };
+    const program = keepLast();
+    const send = vi.fn((own: Note): Note => own);
+
+    expect(() => program.dispatch(withFunction)).toThrow(REFUSAL);
+    expect(() => relayDispatch(program.dispatch, send)(withFunction)).toThrow(REFUSAL);
+    expect(send).not.toHaveBeenCalled();
+    expect(program.getState()).toEqual([]);
+  });
+
+  it("reaches send as a copy too", () => {
+    const sent = { kind: "Note" as const, text: "a" };
+    const program = keepLast();
+    const send = vi.fn((own: Note): Note => ({ kind: "Note", text: `${own.text}!` }));
+    relayDispatch(program.dispatch, send)(sent);
+
+    expect(send.mock.calls[0]?.[0]).toEqual(sent);
+    expect(send.mock.calls[0]?.[0]).not.toBe(sent);
+    expect(program.getState()).toEqual([{ kind: "Note", text: "a!" }]);
   });
 });

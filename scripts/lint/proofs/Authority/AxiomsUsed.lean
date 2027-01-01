@@ -57,3 +57,7 @@ on an unfinished proof, fails here. -/
 /-- info: 'Authority.evaluate_sound' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Authority.evaluate_sound
+
+/-- info: 'Authority.a_step_has_no_authority_over_copied_messages' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.a_step_has_no_authority_over_copied_messages

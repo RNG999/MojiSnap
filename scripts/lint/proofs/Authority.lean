@@ -22,15 +22,20 @@ performs no action and returns no capability.
 What makes each assumption of `Authority.pure_layer_has_no_authority` true of the code:
 
 * `codeNamesNoCapability`         effect/purity, effect/boundary
-* `givenIsCapabilityFree`         effect/signature, on the declared types
+* `givenIsCapabilityFree`         the runtime: `startProgram` hands `update` a copy of each
+                                  message, and `relayDispatch` hands `send` one, made by
+                                  `copyAsData`; the first model is made by the pure layer
+                                  (`Authority.a_step_has_no_authority_over_copied_messages`)
 * `handlerAnswersCapabilityFree`  the interpreter: `interpretAsync` hands the program a copy
                                   of each answer, made by `copyAsData`, and the copy holds
                                   data alone (`Authority.pure_layer_has_no_authority_over_copied_answers`)
 
-For what the code is given (a model, a message) the rules read declared types, while the
-assumption is about values. A value can hold more than its type declares
-(`Authority.capability_in_an_extra_field_acts`), so the pure layer must also have no way
-to call what it was handed as data: algebra/casts and effect/callable.
+The copies are made where values cross into `update`, `send` and a program. A pure
+function that an entrypoint or a view calls directly is handed what they pass, uncopied
+(effect/signature reads the declared types of what they pass), and a value can hold more
+than its type declares (`Authority.capability_in_an_extra_field_acts`). There the pure
+layer must have no way to call what it was handed as data: algebra/casts and
+effect/callable.
 
 That claim is not proved. It is held to a table, routes.json: each way found so far of
 running a function that sits in data, with what stops it (the type checker, a rule,
