@@ -1,6 +1,6 @@
 # 純粋な層（api・entrypoints 以外）は、渡された値を「呼べるもの」に変える書き方をしない。
 # 型の宣言にないフィールドに関数が入っていても、型の言い換え（algebra/casts）とこの検査の両方を通らないと呼べない。
-# 何を仮定すれば「純粋な層は権限を持たない」と言えるかは、Authority.lean に証明がある。
+# 何を仮定すれば「純粋な層は権限を持たない」と言えるかは、scripts/lint/proofs/Authority.lean に証明がある。
 
 [[exceptions]]
 files = ["src/shared/lib/guard/array.ts"]

@@ -23,6 +23,7 @@ import { checkWiringBoundary } from "./effect/wiring.mjs";
 import { checkDirectoryDirection } from "./fsd/direction.mjs";
 import { checkAppSegments } from "./fsd/segments.mjs";
 import { checkRuleNames } from "./meta/names.mjs";
+import { checkProofs } from "./meta/proofs.mjs";
 import { checkRuleRegistration } from "./meta/registration.mjs";
 import { checkMetaLint } from "./meta/rules.mjs";
 import { checkRuleValues } from "./meta/values.mjs";
@@ -59,6 +60,7 @@ const parsedTestFiles = parseTestFiles(allFiles);
 const errors = [
   ...checkMetaLint(allFiles),
   ...checkRuleRegistration(),
+  ...checkProofs(),
   ...(await checkRuleValues()),
   ...checkRuleNames(parsedFiles, parsedTestFiles, allFiles),
   ...checkSourceFileTypes(allFiles),
