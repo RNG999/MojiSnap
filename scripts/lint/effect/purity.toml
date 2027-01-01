@@ -73,11 +73,6 @@ what = ["Date.now"]
 reason = "現在時刻を読み、値としてモデルや表示に渡すか、時計として handler の環境に入れる"
 
 [[exceptions]]
-files = ["src/features/ocr/api/engine/runner.ts"]
-what = ["Date.now"]
-reason = "OCR ジョブの期限を決め、時計として環境に渡す（handler は環境の時計だけを読む）"
-
-[[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["HTMLElement", "HTMLInputElement", "HTMLTextAreaElement"]
 reason = "キー入力時に、入力欄にフォーカスがあるかを判定する"
@@ -213,9 +208,9 @@ what = ["crossOriginIsolated", "typeof SharedArrayBuffer"]
 reason = "スレッド数を決めるために、実行環境がメモリを共有できるかを読む"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
-what = ["crypto.subtle"]
-reason = "ダウンロードしたアセットの SHA-256 を計算する"
+files = ["src/app/entrypoints/offscreen/index.ts"]
+what = ["crypto.subtle", "navigator.storage", "setTimeout"]
+reason = "handler に渡す環境に、OCR が使う SHA-256 の計算・キャッシュ置き場（OPFS）・タイマーを入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
@@ -284,11 +279,6 @@ what = ["navigator.hardwareConcurrency", "typeof navigator"]
 reason = "スレッド数を決めるために CPU のコア数を読む"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
-what = ["navigator.storage"]
-reason = "アセットのキャッシュ置き場（OPFS）を開く。読み書きと削除に使う"
-
-[[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
 what = ["ort.InferenceSession", "ort.Tensor", "ort.env"]
 reason = "ONNX Runtime の設定と、推論セッションと入力テンソルの生成"
@@ -297,8 +287,3 @@ reason = "ONNX Runtime の設定と、推論セッションと入力テンソル
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["requestAnimationFrame", "setTimeout"]
 reason = "handler に渡す環境に、ページのタイマーと描画待ちを入れる"
-
-[[exceptions]]
-files = ["src/features/ocr/api/engine/runner.ts"]
-what = ["setTimeout"]
-reason = "handler に渡す環境に、処理の合間に制御を返すためのタイマーを入れる"

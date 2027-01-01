@@ -1,4 +1,4 @@
-import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
+import { just, nothing, type Maybe } from "../../../../shared/model";
 
 interface LuminanceStretch {
   readonly low: number;
@@ -48,11 +48,11 @@ function computeLuminanceStretch(
 }
 
 function fillRawBgrTensor(
-  tensorData: Float32Array,
   rgba: Uint8ClampedArray,
   planeSize: number,
   invertDark: boolean,
 ): Float32Array {
+  const tensorData = new Float32Array(3 * planeSize);
   for (let i = 0; i < planeSize; i++) {
     const p = i * 4;
     const rawB = rgba[p + 2] ?? 0;
@@ -68,26 +68,33 @@ function fillRawBgrTensor(
   return tensorData;
 }
 
+function fillStretchedTensor(
+  rgba: Uint8ClampedArray,
+  planeSize: number,
+  stretch: LuminanceStretch,
+): Float32Array {
+  const tensorData = new Float32Array(3 * planeSize);
+  for (let i = 0; i < planeSize; i++) {
+    const p = i * 4;
+    const lum = 0.299 * (rgba[p] ?? 0) + 0.587 * (rgba[p + 1] ?? 0) + 0.114 * (rgba[p + 2] ?? 0);
+    const stretched = Math.max(0, Math.min(255, (lum - stretch.low) * stretch.scale));
+    const val = stretch.invertLocal ? 255 - stretched : stretched;
+    const norm = val / 127.5 - 1.0;
+    tensorData[i] = norm;
+    tensorData[planeSize + i] = norm;
+    tensorData[2 * planeSize + i] = norm;
+  }
+  return tensorData;
+}
+
 export function buildParseqTensorData(
   rgba: Uint8ClampedArray,
   planeSize: number,
   invertDark: boolean,
   normalizeContrast: boolean,
 ): Float32Array {
-  const tensorData = new Float32Array(3 * planeSize);
   const stretch = normalizeContrast ? computeLuminanceStretch(rgba, planeSize) : nothing();
-
-  return maybe(stretch, fillRawBgrTensor(tensorData, rgba, planeSize, invertDark), (s) => {
-    for (let i = 0; i < planeSize; i++) {
-      const p = i * 4;
-      const lum = 0.299 * (rgba[p] ?? 0) + 0.587 * (rgba[p + 1] ?? 0) + 0.114 * (rgba[p + 2] ?? 0);
-      const stretched = Math.max(0, Math.min(255, (lum - s.low) * s.scale));
-      const val = s.invertLocal ? 255 - stretched : stretched;
-      const norm = val / 127.5 - 1.0;
-      tensorData[i] = norm;
-      tensorData[planeSize + i] = norm;
-      tensorData[2 * planeSize + i] = norm;
-    }
-    return tensorData;
-  });
+  return stretch.kind === "nothing"
+    ? fillRawBgrTensor(rgba, planeSize, invertDark)
+    : fillStretchedTensor(rgba, planeSize, stretch.value);
 }

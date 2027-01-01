@@ -11,6 +11,14 @@ function emptyEnv(): OffscreenEnv {
   return {
     chrome: { runtime: { id: "ext", sendMessage: async () => undefined } },
     reportProgress: () => {},
+    ocrHost: {
+      crypto: { subtle: { digest: () => Promise.reject(new Error("no digest is expected")) } },
+      navigator: {
+        storage: { getDirectory: () => Promise.reject(new Error("no storage is expected")) },
+      },
+      Date: { now: () => 0 },
+      setTimeout: () => undefined,
+    },
     cancelledJobs: new Set(),
     croppedImages: new Map(),
     pendingCalls: new Map(),

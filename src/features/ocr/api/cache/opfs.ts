@@ -10,6 +10,14 @@ const inFlight = new Map<string, Promise<ArrayBuffer>>();
 
 export interface FetchResourceEnv {
   readonly timeoutMs: number;
+  readonly crypto: {
+    readonly subtle: {
+      readonly digest: (algorithm: "SHA-256", data: ArrayBuffer) => Promise<ArrayBuffer>;
+    };
+  };
+  readonly navigator: {
+    readonly storage: { readonly getDirectory: () => Promise<FileSystemDirectoryHandle> };
+  };
 }
 
 type MovableFileHandle = FileSystemFileHandle & {
@@ -29,8 +37,8 @@ function assertAllowedUrl(rawUrl: string): void {
   }
 }
 
-async function computeSha256Hex(buffer: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", buffer);
+async function computeSha256Hex(buffer: ArrayBuffer, env: FetchResourceEnv): Promise<string> {
+  const digest = await env.crypto.subtle.digest("SHA-256", buffer);
   const bytes = new Uint8Array(digest);
   let hex = "";
   for (const byte of bytes) {
@@ -39,19 +47,24 @@ async function computeSha256Hex(buffer: ArrayBuffer): Promise<string> {
   return hex;
 }
 
-async function verifyIntegrity(buffer: ArrayBuffer, expectedSha256: string): Promise<boolean> {
-  const actual = await computeSha256Hex(buffer);
+async function verifyIntegrity(
+  buffer: ArrayBuffer,
+  expectedSha256: string,
+  env: FetchResourceEnv,
+): Promise<boolean> {
+  const actual = await computeSha256Hex(buffer, env);
   return actual === expectedSha256;
 }
 
-async function openCacheDir(): Promise<FileSystemDirectoryHandle> {
-  const root = await navigator.storage.getDirectory();
+async function openCacheDir(env: FetchResourceEnv): Promise<FileSystemDirectoryHandle> {
+  const root = await env.navigator.storage.getDirectory();
   return await root.getDirectoryHandle(CACHE_DIR_NAME, { create: true });
 }
 
 async function readVerifiedCache(
   dir: FileSystemDirectoryHandle,
   asset: OcrAssetSpec,
+  env: FetchResourceEnv,
 ): Promise<Maybe<ArrayBuffer>> {
   try {
     const handle = await dir.getFileHandle(asset.file);
@@ -61,7 +74,7 @@ async function readVerifiedCache(
       return nothing();
     }
     const buf = await file.arrayBuffer();
-    if (await verifyIntegrity(buf, asset.sha256)) {
+    if (await verifyIntegrity(buf, asset.sha256, env)) {
       return just(buf);
     }
     // 改ざん・破損キャッシュは即座に破棄して再取得へフォールバック
@@ -165,7 +178,7 @@ async function downloadAndVerify(
 
       const partFile = await partHandle.getFile();
       const buf = await partFile.arrayBuffer();
-      if (!(await verifyIntegrity(buf, asset.sha256))) {
+      if (!(await verifyIntegrity(buf, asset.sha256, env))) {
         await dir.removeEntry(partName).catch(() => {});
         throw new Error(`アセット（${asset.file}）の SHA-256 整合性検証に失敗しました`);
       }
@@ -184,10 +197,10 @@ async function downloadAndVerify(
   throw formatFetchError(asset.file, lastError);
 }
 
-export async function removeOpfsEntry(fileName: string): Promise<void> {
+export async function removeOpfsEntry(fileName: string, env: FetchResourceEnv): Promise<void> {
   assertSafeFileName(fileName);
   try {
-    const dir = await openCacheDir();
+    const dir = await openCacheDir(env);
     await dir.removeEntry(fileName);
   } catch {
     // すでに存在しない場合は無視
@@ -200,8 +213,8 @@ export async function loadOpfsBytes(
   env: FetchResourceEnv,
 ): Promise<ArrayBuffer> {
   assertSafeFileName(asset.file);
-  const dir = await openCacheDir();
-  const cached = await readVerifiedCache(dir, asset);
+  const dir = await openCacheDir(env);
+  const cached = await readVerifiedCache(dir, asset, env);
   if (cached.kind === "just") {
     return cached.value;
   }

@@ -141,7 +141,7 @@ async function createSessionWithSelfHeal(
       graphOptimizationLevel: "all",
     });
   } catch {
-    await removeOpfsEntry(asset.file);
+    await removeOpfsEntry(asset.file, env);
     const freshBytes = await loadBytes();
     onProgress(`${label}を再初期化中...`, 0);
     return await ort.InferenceSession.create(new Uint8Array(freshBytes), {
