@@ -48,7 +48,10 @@ export type ContentCmdSignature = OwnCmdSignature &
     | "BlurClipboardSearch"
     | "CancelSleeps"
     | "FocusClipboardSearch"
-    | "SendRuntimeMessage"
+    | "ocr:warm"
+    | "ocr:cancel"
+    | "clips:delete"
+    | "clips:clear"
     | "WriteLocalStorage",
     Maybe<ContentMsg>
   >;

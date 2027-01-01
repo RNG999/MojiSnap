@@ -35,12 +35,15 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
     ReadLocalStorage: answer("ReadLocalStorage", nothing()),
     ReadSessionStorage: answer("ReadSessionStorage", nothing()),
     WriteLocalStorage: answer("WriteLocalStorage", undefined),
-    SendRuntimeMessage: answer("SendRuntimeMessage", undefined),
+    "ocr:warm": answer("ocr:warm", undefined),
+    "ocr:cancel": answer("ocr:cancel", undefined),
+    "clips:delete": answer("clips:delete", undefined),
+    "clips:clear": answer("clips:clear", undefined),
     WaitForFrame: answer("WaitForFrame", "arrived"),
     CreateJobId: answer("CreateJobId", asJobId("made")),
     ReadViewportSize: answer("ReadViewportSize", { width: 800, height: 600 }),
     ReadNow: answer("ReadNow", 5000),
-    RequestCapture: answer("RequestCapture", ok(nothing())),
+    "ocr:capture": answer("ocr:capture", ok(nothing())),
     CopyText: answer("CopyText", true),
     Sleep: answer("Sleep", "elapsed"),
     CancelSleeps: answer("CancelSleeps", undefined),
@@ -118,23 +121,20 @@ describe("contentCmdProgram", () => {
 
   it("asks for a capture at the viewport's size and words a failure by its cause", async () => {
     const cmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, dir: "auto" };
-    const answered = await run(cmd, { RequestCapture: ok(just({ kind: "cancelled" })) });
+    const answered = await run(cmd, { "ocr:capture": ok(just({ kind: "cancelled" })) });
     expect(answered.trace[1]).toEqual({
-      kind: "RequestCapture",
-      request: {
-        kind: "ocr:capture",
-        jobId,
-        rect,
-        scale: { kind: "viewport", size: { width: 800, height: 600 } },
-        dir: "auto",
-      },
+      kind: "ocr:capture",
+      jobId,
+      rect,
+      scale: { kind: "viewport", size: { width: 800, height: 600 } },
+      dir: "auto",
     });
     expect(answered.endMsg).toEqual(
       just({ kind: "OcrResponseReceived", jobId, response: just({ kind: "cancelled" }) }),
     );
 
     const failure = (contextInvalidated: boolean) =>
-      run(cmd, { RequestCapture: err({ message: "boom", contextInvalidated }) });
+      run(cmd, { "ocr:capture": err({ message: "boom", contextInvalidated }) });
     expect((await failure(false)).endMsg).toEqual(
       just({ kind: "OcrRequestFailed", jobId, message: "OCR失敗: boom" }),
     );

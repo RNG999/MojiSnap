@@ -208,8 +208,8 @@ describe("background commands on the real handlers", () => {
       env,
     );
     expect(sent).toEqual([
-      [1, { kind: "ocr:close" }],
-      [2, { kind: "ocr:toggle" }],
+      [1, { kind: "ocr:close", tabId: 1 }],
+      [2, { kind: "ocr:toggle", tabId: 2 }],
     ]);
     expect(endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
   });

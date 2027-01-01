@@ -77,8 +77,11 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
   return Effect.gen(function* () {
     const size = yield* contentPerform({ kind: "ReadViewportSize" });
     const answered = yield* contentPerform({
-      kind: "RequestCapture",
-      request: { kind: "ocr:capture", jobId, rect, scale: { kind: "viewport", size }, dir },
+      kind: "ocr:capture",
+      jobId,
+      rect,
+      scale: { kind: "viewport", size },
+      dir,
     });
     if (answered.ok) {
       return just({ kind: "OcrResponseReceived", jobId, response: answered.value });
@@ -170,7 +173,10 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   BlurClipboardSearch: performed,
   CancelSleeps: performed,
   FocusClipboardSearch: performed,
-  SendRuntimeMessage: performed,
+  "ocr:warm": performed,
+  "ocr:cancel": performed,
+  "clips:delete": performed,
+  "clips:clear": performed,
   WriteLocalStorage: performed,
   Reply: performed,
 });

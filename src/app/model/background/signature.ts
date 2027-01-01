@@ -1,19 +1,20 @@
-import type { OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { RunningJob } from "../../../entities/ocr";
 import {
   perform,
   type OpOf,
   type OutcomeOf,
   type ClipId,
   type Effect,
-  type JobId,
   type Maybe,
   type NonEmptyText,
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
 import type {
-  BackgroundToContentMsg,
-  BackgroundToOffscreenMsg,
+  BackgroundToContentSignature,
+  Asked,
+  BackgroundToOffscreenSignature,
+  Told,
   ContentToBackgroundSignature,
   OffscreenToBackgroundSignature,
   Reply,
@@ -24,40 +25,20 @@ export interface TabTarget {
   readonly url: Maybe<string>;
 }
 
-export interface BackgroundSignature {
+interface OwnSignature {
   readonly SaveRunningJobs: {
     readonly in: { readonly jobs: readonly RunningJob[] };
     readonly out: undefined;
   };
   readonly ReadActiveTab: { readonly in: Record<never, never>; readonly out: Maybe<TabTarget> };
   readonly InjectContentScript: { readonly in: { readonly tabId: number }; readonly out: boolean };
-  readonly ToggleOverlay: { readonly in: { readonly tabId: number }; readonly out: boolean };
   readonly CaptureVisibleTab: {
     readonly in: { readonly windowId: number };
     readonly out: Result<string, string>;
   };
-  readonly NotifyTab: {
-    readonly in: {
-      readonly tabId: number;
-      readonly message: Exclude<BackgroundToContentMsg, { readonly kind: "ocr:toggle" }>;
-    };
-    readonly out: undefined;
-  };
   readonly EnsureOffscreen: {
     readonly in: Record<never, never>;
     readonly out: Result<undefined, string>;
-  };
-  readonly RunOcrOffscreen: {
-    readonly in: {
-      readonly request: Extract<BackgroundToOffscreenMsg, { readonly kind: "ocr:run" }>;
-    };
-    readonly out: Result<Maybe<OcrResultResponse>, string>;
-  };
-  readonly CancelOcrOffscreen: { readonly in: { readonly jobId: JobId }; readonly out: undefined };
-  readonly WarmOcrOffscreen: { readonly in: Record<never, never>; readonly out: undefined };
-  readonly WriteClipboardOffscreen: {
-    readonly in: { readonly text: string };
-    readonly out: boolean;
   };
   readonly AppendClip: {
     readonly in: { readonly text: NonEmptyText; readonly thumb: Maybe<SafeImageDataUrl> };
@@ -70,6 +51,20 @@ export interface BackgroundSignature {
     readonly out: undefined;
   };
 }
+
+interface ToTab {
+  readonly tabId: number;
+}
+
+export type BackgroundSignature = OwnSignature &
+  Asked<BackgroundToOffscreenSignature, "ocr:run" | "clipboard:write"> &
+  Told<BackgroundToOffscreenSignature, "ocr:cancel" | "ocr:warm"> &
+  Asked<BackgroundToContentSignature, "ocr:toggle", ToTab> &
+  Told<
+    BackgroundToContentSignature,
+    "ocr:close" | "clipboard:toggle" | "ocr:captured" | "ocr:progress",
+    ToTab
+  >;
 
 export type BackgroundOp = OpOf<BackgroundSignature>;
 

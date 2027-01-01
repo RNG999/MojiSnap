@@ -36,7 +36,7 @@ function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<Offscreen
       return script[kind] ?? fallback;
     };
   return {
-    SendProgressToBackground: answer("SendProgressToBackground", undefined),
+    "ocr:progress": answer("ocr:progress", undefined),
     ReadJobCancelled: () =>
       script.cancelled?.[ops.filter((op) => op.kind !== "ReadJobCancelled").length] ?? false,
     CancelJob: answer("CancelJob", undefined),
@@ -104,16 +104,13 @@ describe("offscreenCmdProgram", () => {
     expect(thumb.kind).toBe("just");
     const { ops } = await run(runCmd(), { CropImage: ok(thumb), CopyText: false });
     expect(ops[1]).toEqual({
-      kind: "SendProgressToBackground",
-      message: {
-        target: "background",
-        kind: "ocr:progress",
-        jobId,
-        tabId: 4,
-        status: "レイアウト解析中...",
-        progress: 0,
-        thumb,
-      },
+      target: "background",
+      kind: "ocr:progress",
+      jobId,
+      tabId: 4,
+      status: "レイアウト解析中...",
+      progress: 0,
+      thumb,
     });
     expect(ops.at(-1)).toMatchObject({
       response: { kind: "ok", text: "認識テキスト", copied: false, thumb },

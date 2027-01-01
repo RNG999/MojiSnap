@@ -26,6 +26,7 @@ import {
   type OpOf,
   type OutcomeOf,
   type SignatureOf,
+  type Result,
 } from "../../../shared/model";
 
 interface Ack {
@@ -139,6 +140,28 @@ interface ChannelTables<S extends SignatureOf<S>> {
   /** The kinds that come with the number of their job, which then numbers the call. */
   readonly jobKinds: readonly JobKind<S>[];
 }
+
+/** Why a message did not go out; `contextInvalidated` when the extension was reloaded under the page. */
+export interface SendFailure {
+  readonly message: string;
+  readonly contextInvalidated: boolean;
+}
+
+/**
+ * The messages of kinds `K` as operations of their sender, which waits for the response:
+ * `nothing()` when what came back is not the response. `To` is what else says where it goes.
+ */
+export type Asked<S extends SignatureOf<S>, K extends keyof S & string, To = unknown> = {
+  readonly [P in K]: {
+    readonly in: S[P]["in"] & To;
+    readonly out: Result<Maybe<OutcomeOf<S, P>>, SendFailure>;
+  };
+};
+
+/** The messages of kinds `K` as operations of their sender, which does not wait for a response. */
+export type Told<S extends SignatureOf<S>, K extends keyof S & string, To = unknown> = {
+  readonly [P in K]: { readonly in: S[P]["in"] & To; readonly out: undefined };
+};
 
 /**
  * A channel as a value: what tells its messages and their responses from anything else. It stands

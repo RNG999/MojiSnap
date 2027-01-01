@@ -46,16 +46,13 @@ function recognizeRegion({
     const thumb = cropped.value;
     if (thumb.kind === "just") {
       yield* offscreenPerform({
-        kind: "SendProgressToBackground",
-        message: {
-          target: "background",
-          kind: "ocr:progress",
-          jobId,
-          tabId,
-          status: THUMBNAIL_STATUS,
-          progress: 0,
-          thumb,
-        },
+        target: "background",
+        kind: "ocr:progress",
+        jobId,
+        tabId,
+        status: THUMBNAIL_STATUS,
+        progress: 0,
+        thumb,
       });
     }
     const recognized = yield* offscreenPerform({ kind: "RecognizeText", jobId, dir });
@@ -105,6 +102,6 @@ export const offscreenCmdProgram: (cmd: OffscreenCmd) => CmdProgram = createWire
   WriteClipboard: writeClipboard,
   CancelJob: performed,
   Reply: performed,
-  SendProgressToBackground: performed,
+  "ocr:progress": performed,
   WarmOcrEngine: performed,
 });

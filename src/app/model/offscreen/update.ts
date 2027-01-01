@@ -63,16 +63,13 @@ function handleProgressEmitted(
     },
     [
       {
-        kind: "SendProgressToBackground",
-        message: {
-          target: "background",
-          kind: "ocr:progress",
-          jobId,
-          tabId,
-          status: nextStatus,
-          progress: clamped,
-          thumb: nothing(),
-        },
+        target: "background",
+        kind: "ocr:progress",
+        jobId,
+        tabId,
+        status: nextStatus,
+        progress: clamped,
+        thumb: nothing(),
       },
     ],
   );

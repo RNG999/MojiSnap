@@ -315,7 +315,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
       clips: nextItems,
       panel: nextPanel,
     },
-    [{ kind: "SendRuntimeMessage", message: { kind: "clips:delete", id } }],
+    [{ kind: "clips:delete", id }],
   );
 }
 

@@ -190,10 +190,7 @@ export function handleCancelJob(
   if (job?.cancelled) {
     return noCmd(model);
   }
-  const cancelCmd: ContentCmd = {
-    kind: "SendRuntimeMessage",
-    message: { kind: "ocr:cancel", jobId },
-  };
+  const cancelCmd: ContentCmd = { kind: "ocr:cancel", jobId };
   if (!job) {
     return withCmds(model, [cancelCmd]);
   }

@@ -1,20 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
 import { asJobId, just, nothing } from "../../shared/model";
-import { sendOffscreenToBackground, sendToBackground, sendToOffscreen } from "./channels";
+import {
+  backgroundToOffscreen,
+  contentToBackground,
+  offscreenToBackground,
+} from "../../entities/messaging";
+import { sendMsg } from "./channels";
 
 describe("typed session channels", () => {
   it("forwards ContentToBackground, BackgroundToOffscreen, and OffscreenToBackground messages through chrome.runtime.sendMessage", async () => {
     const sendMessage = vi.fn().mockResolvedValue({ ok: true });
     const chrome = { runtime: { id: "ext", sendMessage } };
 
-    await expect(sendToBackground(chrome, { kind: "ocr:warm" })).resolves.toEqual(
+    await expect(sendMsg(contentToBackground, chrome, { kind: "ocr:warm" })).resolves.toEqual(
       just({ ok: true }),
     );
     await expect(
-      sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:warm" }),
+      sendMsg(backgroundToOffscreen, chrome, { target: "offscreen", kind: "ocr:warm" }),
     ).resolves.toEqual(just({ ok: true }));
     await expect(
-      sendOffscreenToBackground(chrome, {
+      sendMsg(offscreenToBackground, chrome, {
         target: "background",
         kind: "ocr:progress",
         jobId: asJobId("j1"),
@@ -34,22 +39,24 @@ describe("typed session channels", () => {
 
     for (const answer of [undefined, {}, { ok: "yes" }, "ok", { kind: "ok", text: "t" }]) {
       sendMessage.mockResolvedValue(answer);
-      await expect(sendToBackground(chrome, { kind: "ocr:warm" })).resolves.toEqual(nothing());
+      await expect(sendMsg(contentToBackground, chrome, { kind: "ocr:warm" })).resolves.toEqual(
+        nothing(),
+      );
       await expect(
-        sendToBackground(chrome, { kind: "ocr:cancel", jobId: asJobId("j1") }),
+        sendMsg(contentToBackground, chrome, { kind: "ocr:cancel", jobId: asJobId("j1") }),
       ).resolves.toEqual(nothing());
       await expect(
-        sendToOffscreen(chrome, { target: "offscreen", kind: "ocr:warm" }),
+        sendMsg(backgroundToOffscreen, chrome, { target: "offscreen", kind: "ocr:warm" }),
       ).resolves.toEqual(nothing());
     }
 
     sendMessage.mockResolvedValue({ ok: true });
     await expect(
-      sendToBackground(chrome, { kind: "ocr:cancel", jobId: asJobId("j1") }),
+      sendMsg(contentToBackground, chrome, { kind: "ocr:cancel", jobId: asJobId("j1") }),
     ).resolves.toEqual(nothing());
     sendMessage.mockResolvedValue({ ok: true, cancelledCount: 2 });
     await expect(
-      sendToBackground(chrome, { kind: "ocr:cancel", jobId: asJobId("j1") }),
+      sendMsg(contentToBackground, chrome, { kind: "ocr:cancel", jobId: asJobId("j1") }),
     ).resolves.toEqual(just({ ok: true, cancelledCount: 2 }));
   });
 });

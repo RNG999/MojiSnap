@@ -1,8 +1,6 @@
 import {
   copyText,
   createId,
-  isContextInvalidatedError,
-  safeSendRuntimeMessage,
   safeStorageLocalGet,
   safeStorageLocalSet,
   safeStorageSessionGet,
@@ -11,11 +9,15 @@ import {
   type RuntimeMessaging,
   type StorageAreas,
 } from "../../../shared/api";
-import { asJobId, err, maybe, ok, type AsyncHandler, type NeedsOf } from "../../../shared/model";
+import { asJobId, maybe, type AsyncHandler, type NeedsOf } from "../../../shared/model";
 import type { ContentSignature } from "../../../pages/content";
-import type { ContentToBackgroundMsg } from "../../../entities/messaging";
+import {
+  contentToBackground,
+  type ContentToBackgroundMsg,
+  type ContentToBackgroundSignature,
+} from "../../../entities/messaging";
 import { replyToCall, type NeedsCalls } from "../calls";
-import { sendToBackground } from "../channels";
+import { askChannel, sendMsg, tellChannel } from "../channels";
 
 interface Timers {
   readonly setTimeout: (handler: () => void, ms: number) => number;
@@ -40,9 +42,10 @@ function copyViaBackground(
   chrome: RuntimeMessaging<ContentToBackgroundMsg>,
   text: string,
 ): Promise<boolean> {
-  return sendToBackground(chrome, { kind: "clipboard:write", text }).then((response) =>
-    maybe(false, ({ ok: copied }) => copied, response),
-  );
+  return sendMsg<ContentToBackgroundSignature, "clipboard:write">(contentToBackground, chrome, {
+    kind: "clipboard:write",
+    text,
+  }).then((response) => maybe(false, ({ ok: copied }) => copied, response));
 }
 
 export interface ContentDomHandles {
@@ -102,6 +105,9 @@ function forget(sleeps: Sleeps, scope: string, pending: PendingSleep): void {
   }
 }
 
+const askBackground = askChannel(contentToBackground);
+const tellBackground = tellChannel(contentToBackground);
+
 export const contentHandlers = {
   ReadLocalStorage: ({ keys }, { chrome }: NeedsChrome<StorageAreas>) =>
     safeStorageLocalGet(chrome, [...keys]),
@@ -109,12 +115,6 @@ export const contentHandlers = {
     safeStorageSessionGet(chrome, key),
   WriteLocalStorage: ({ items }, { chrome }: NeedsChrome<StorageAreas>) => {
     safeStorageLocalSet(chrome, items);
-  },
-  SendRuntimeMessage: (
-    { message },
-    { chrome }: NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,
-  ) => {
-    safeSendRuntimeMessage(chrome, message);
   },
   WaitForFrame: ({ withinMs }, { window }: NeedsWindow<Timers>) =>
     new Promise<"arrived" | "timedOut">((resolve) => {
@@ -130,18 +130,11 @@ export const contentHandlers = {
     height: window.innerHeight,
   }),
   ReadNow: (_op, { Date }: Clock) => Date.now(),
-  RequestCapture: (
-    { request },
-    { chrome }: NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,
-  ) =>
-    sendToBackground(chrome, request).then(
-      (response) => ok(response),
-      (error: unknown) =>
-        err({
-          message: error instanceof Error ? error.message : String(error),
-          contextInvalidated: isContextInvalidatedError(error),
-        }),
-    ),
+  "ocr:capture": askBackground,
+  "ocr:warm": tellBackground,
+  "ocr:cancel": tellBackground,
+  "clips:delete": tellBackground,
+  "clips:clear": tellBackground,
   CopyText: (
     { text },
     page: ClipboardPage & NeedsChrome<RuntimeMessaging<ContentToBackgroundMsg>>,

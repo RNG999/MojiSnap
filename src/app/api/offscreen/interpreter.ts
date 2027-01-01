@@ -1,16 +1,12 @@
 import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
-import { settle, type RuntimeMessaging } from "../../../shared/api";
+import { settle } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
-import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
+import { offscreenToBackground } from "../../../entities/messaging";
 import type { OffscreenSignature } from "../../model/offscreen/signature";
 import { replyToCall, type NeedsCalls } from "../calls";
-import { sendOffscreenToBackground } from "../channels";
+import { tellChannel } from "../channels";
 import { createThumbnailDataUrl, cropImage } from "./canvas";
 import { copyInOffscreen } from "./clipboard";
-
-interface NeedsChannel {
-  readonly chrome: RuntimeMessaging<OffscreenToBackgroundMsg>;
-}
 
 interface NeedsCancels {
   readonly cancelledJobs: Set<JobId>;
@@ -25,9 +21,7 @@ interface NeedsProgress {
 }
 
 export const offscreenHandlers = {
-  SendProgressToBackground: ({ message }, { chrome }: NeedsChannel) => {
-    void sendOffscreenToBackground(chrome, message).catch(() => {});
-  },
+  "ocr:progress": tellChannel(offscreenToBackground),
   ReadJobCancelled: ({ jobId }, { cancelledJobs }: NeedsCancels) => cancelledJobs.has(jobId),
   CancelJob: ({ jobId }, { cancelledJobs }: NeedsCancels) => {
     cancelledJobs.add(jobId);

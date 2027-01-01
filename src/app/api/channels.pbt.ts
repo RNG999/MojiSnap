@@ -49,7 +49,7 @@ import type { OffscreenSignature } from "../model/offscreen/signature";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../model/offscreen/state";
 import { updateOffscreen } from "../model/offscreen/update";
 import { backgroundHandlers } from "./background/interpreter";
-import type { TabMessaging } from "./background/tab";
+import type { TabMessaging } from "./background/tabChannel";
 import { contentHandlers } from "./content/interpreter";
 import { acceptCall, type NeedsCalls } from "./calls";
 import { offscreenHandlers } from "./offscreen/interpreter";
@@ -144,13 +144,13 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     initialContent,
     updateContent,
     (cmd) =>
-      ["CaptureAndRunOcr", "SendRuntimeMessage", "Reply"].includes(cmd.kind)
+      ["CaptureAndRunOcr", "ocr:cancel", "Reply"].includes(cmd.kind)
         ? contentCmdProgram(cmd)
         : undefined,
     {
       ReadViewportSize: () => ({ width: 800, height: 600 }),
-      RequestCapture: (op) => contentHandlers.RequestCapture(op, { chrome: contentChrome }),
-      SendRuntimeMessage: (op) => contentHandlers.SendRuntimeMessage(op, { chrome: contentChrome }),
+      "ocr:capture": (op) => contentHandlers["ocr:capture"](op, { chrome: contentChrome }),
+      "ocr:cancel": (op) => contentHandlers["ocr:cancel"](op, { chrome: contentChrome }),
       Reply: (op) => contentHandlers.Reply(op, contentCalls),
     },
   );
@@ -159,18 +159,16 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     INITIAL_BACKGROUND_MODEL,
     updateBackground,
     (cmd) =>
-      ["RunCaptureFlow", "ReplyCapture", "CancelOcrOffscreen", "NotifyTab", "Reply"].includes(
-        cmd.kind,
-      )
+      ["RunCaptureFlow", "ReplyCapture", "ocr:cancel", "ocr:progress", "Reply"].includes(cmd.kind)
         ? backgroundCmdProgram(cmd)
         : undefined,
     {
       CaptureVisibleTab: () => ok("data:image/png;base64,AA=="),
       EnsureOffscreen: () => ok(undefined),
-      NotifyTab: (op) => backgroundHandlers.NotifyTab(op, tabs),
-      RunOcrOffscreen: (op) => backgroundHandlers.RunOcrOffscreen(op, { chrome: backgroundChrome }),
-      CancelOcrOffscreen: (op) =>
-        backgroundHandlers.CancelOcrOffscreen(op, { chrome: backgroundChrome }),
+      "ocr:captured": (op) => backgroundHandlers["ocr:captured"](op, tabs),
+      "ocr:progress": (op) => backgroundHandlers["ocr:progress"](op, tabs),
+      "ocr:run": (op) => backgroundHandlers["ocr:run"](op, { chrome: backgroundChrome }),
+      "ocr:cancel": (op) => backgroundHandlers["ocr:cancel"](op, { chrome: backgroundChrome }),
       AppendClip: (op) => void savedClips.push(op.text),
       Reply: (op) => backgroundHandlers.Reply(op, backgroundCalls),
     },
@@ -180,13 +178,10 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     INITIAL_OFFSCREEN_MODEL,
     updateOffscreen,
     (cmd) =>
-      cmd.kind === "Reply" || cmd.kind === "SendProgressToBackground"
-        ? offscreenCmdProgram(cmd)
-        : undefined,
+      cmd.kind === "Reply" || cmd.kind === "ocr:progress" ? offscreenCmdProgram(cmd) : undefined,
     {
       Reply: (op) => offscreenHandlers.Reply(op, offscreenCalls),
-      SendProgressToBackground: (op) =>
-        offscreenHandlers.SendProgressToBackground(op, { chrome: offscreenChrome }),
+      "ocr:progress": (op) => offscreenHandlers["ocr:progress"](op, { chrome: offscreenChrome }),
     },
   );
 

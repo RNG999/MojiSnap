@@ -13,7 +13,8 @@ import {
 } from "../../../shared/model";
 import type {
   BackgroundToOffscreenSignature,
-  OffscreenToBackgroundMsg,
+  OffscreenToBackgroundSignature,
+  Told,
   Reply,
 } from "../../../entities/messaging";
 
@@ -26,11 +27,7 @@ export interface OcrRunRequest {
   readonly tabId: number;
 }
 
-export interface OffscreenSignature {
-  readonly SendProgressToBackground: {
-    readonly in: { readonly message: OffscreenToBackgroundMsg };
-    readonly out: undefined;
-  };
+interface OwnSignature {
   readonly ReadJobCancelled: { readonly in: { readonly jobId: JobId }; readonly out: boolean };
   readonly CancelJob: { readonly in: { readonly jobId: JobId }; readonly out: undefined };
   /** The cropped image stays with the handler; the outcome is its thumbnail. */
@@ -55,6 +52,9 @@ export interface OffscreenSignature {
     readonly out: undefined;
   };
 }
+
+export type OffscreenSignature = OwnSignature &
+  Told<OffscreenToBackgroundSignature, "ocr:progress">;
 
 export type OffscreenOp = OpOf<OffscreenSignature>;
 

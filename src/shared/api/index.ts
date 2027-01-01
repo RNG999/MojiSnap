@@ -15,5 +15,5 @@ export { subscribeStorageChanges } from "./chrome/subscription";
 export { copyText, type ClipboardPage } from "./clipboard/copy";
 export { createId, type IdSource } from "./id/create";
 export { interpret } from "./interpret";
-export { settle } from "./promise/settle";
+export { settle, settleWith } from "./promise/settle";
 export { runCmdPrograms, startProgram, type RunningProgram } from "./tea";

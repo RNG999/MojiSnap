@@ -168,14 +168,11 @@ describe("updateBackground transitions", () => {
     expect(m2.jobs[j1]?.progress).toBe(clampRatio(0.6));
     expect(m2.jobs[j1]?.thumb).toEqual(just(validThumb));
     expect(c2).toContainEqual({
-      kind: "NotifyTab",
+      kind: "ocr:progress",
       tabId: 10,
-      message: {
-        kind: "ocr:progress",
-        jobId: j1,
-        status: "OCR認識中...",
-        progress: clampRatio(0.6),
-      },
+      jobId: j1,
+      status: "OCR認識中...",
+      progress: clampRatio(0.6),
     });
 
     const [m3] = updateBackground(m2, progressed(j1, "解析中", 0.8, nothing(), 10));
@@ -214,7 +211,7 @@ describe("updateBackground transitions", () => {
           { id: j3, status: "待機中...", progress: ZERO_RATIO, thumb: nothing() },
         ],
       },
-      { kind: "CancelOcrOffscreen", jobId: j1 },
+      { kind: "ocr:cancel", target: "offscreen", jobId: j1 },
       cancelledReply(1),
     ]);
 
