@@ -1,11 +1,18 @@
 import { jobCallNo } from "../../../entities/messaging";
-import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
-import type { BackgroundCmd } from "./cmd";
+import {
+  Effect,
+  fromMaybe,
+  just,
+  nothing,
+  createWire,
+  performedWith,
+  type Maybe,
+} from "../../../shared/model";
+import type { BackgroundCmd, BackgroundCmdSignature } from "./cmd";
 import type { BackgroundMsg } from "./msg";
 import {
   backgroundPerform,
   type BackgroundEffect,
-  type BackgroundOp,
   type BackgroundSignature,
   type TabTarget,
 } from "./signature";
@@ -158,18 +165,22 @@ function writeClipboard({
   });
 }
 
-export const backgroundCmdProgram = relayWire<
-  Exclude<BackgroundCmd, BackgroundOp>,
-  BackgroundSignature,
-  Maybe<BackgroundMsg>
->(
-  {
-    RunCaptureFlow: captureFlow,
-    ReplyCapture: replyCapture,
-    ToggleOcrOverlay: toggleOcrOverlay,
-    ToggleClipboardPanel: toggleClipboardPanel,
-    WarmOcr: warmOcr,
-    WriteClipboard: writeClipboard,
-  },
-  nothing(),
-);
+const performed = performedWith<BackgroundSignature, Maybe<BackgroundMsg>>(nothing());
+
+export const backgroundCmdProgram: (cmd: BackgroundCmd) => CmdProgram = createWire<
+  BackgroundCmdSignature,
+  BackgroundSignature
+>({
+  RunCaptureFlow: captureFlow,
+  ReplyCapture: replyCapture,
+  ToggleOcrOverlay: toggleOcrOverlay,
+  ToggleClipboardPanel: toggleClipboardPanel,
+  WarmOcr: warmOcr,
+  WriteClipboard: writeClipboard,
+  CancelOcrOffscreen: performed,
+  ClearClips: performed,
+  DeleteClip: performed,
+  NotifyTab: performed,
+  SaveRunningJobs: performed,
+  Reply: performed,
+});

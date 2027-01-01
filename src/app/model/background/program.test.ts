@@ -68,7 +68,7 @@ function captureCmd(): BackgroundCmd {
 
 async function run(cmd: BackgroundCmd, script: Scripted = {}) {
   const ops: BackgroundOp[] = [];
-  const endMsg = await interpret(backgroundCmdProgram(cmd), recording(script, ops));
+  const endMsg = await interpret(backgroundCmdProgram(cmd), recording(script, ops), undefined);
   return { trace: ops.map((op) => op.kind), ops, endMsg };
 }
 

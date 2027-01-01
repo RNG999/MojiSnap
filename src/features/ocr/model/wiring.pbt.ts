@@ -174,7 +174,7 @@ function composePipelineHandler(
     HasVisibleContent: ocrHandler.HasVisibleContent,
     EnsureVocab: ocrHandler.EnsureVocab,
     DetectLines: ocrHandler.DetectLines,
-    RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler),
+    RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler, undefined),
     ReportProgress: ocrHandler.ReportProgress,
     YieldFrame: ocrHandler.YieldFrame,
     CheckAbort: ocrHandler.CheckAbort,
@@ -190,8 +190,8 @@ describe("pipelineWire fusion law & EffSpec contract PBT", () => {
         const left = createTracedOcrHandler(scenario);
         const right = createTracedOcrHandler(scenario);
 
-        const lhs = await interpret(subst(pipelineWire, prog), left.handler);
-        const rhs = await interpret(prog, composePipelineHandler(right.handler));
+        const lhs = await interpret(subst(pipelineWire, prog), left.handler, undefined);
+        const rhs = await interpret(prog, composePipelineHandler(right.handler), undefined);
 
         expect(lhs).toEqual(rhs);
         expect(left.trace).toEqual(right.trace);

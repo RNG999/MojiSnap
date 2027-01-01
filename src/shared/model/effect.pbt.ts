@@ -147,7 +147,7 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
       Inc: (op: OpA) => interpretSync(composeWire(wireAB, wireBC)(op), handlerC),
     };
     const composedAsyncHandler = {
-      Inc: (op: OpA) => interpret(composeWire(wireAB, wireBC)(op), asyncHandlerC),
+      Inc: (op: OpA) => interpret(composeWire(wireAB, wireBC)(op), asyncHandlerC, undefined),
     };
 
     await fc.assert(
@@ -161,8 +161,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         expect(interpretSync(wired, handlerC)).toBe(interpretSync(prog, composedSyncHandler));
 
         // Async fusion (valid because AnsA / AnsB / AnsC satisfy NonPromise)
-        const lhs = await interpret(wired, asyncHandlerC);
-        const rhs = await interpret(prog, composedAsyncHandler);
+        const lhs = await interpret(wired, asyncHandlerC, undefined);
+        const rhs = await interpret(prog, composedAsyncHandler, undefined);
         expect(lhs).toBe(rhs);
       }),
       { numRuns: 50 },

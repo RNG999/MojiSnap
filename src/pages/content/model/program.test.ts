@@ -54,7 +54,7 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
 
 async function run(cmd: ContentCmd, script: Scripted = {}) {
   const trace: ContentOp[] = [];
-  const endMsg = await interpret(contentCmdProgram(cmd), recording(script, trace));
+  const endMsg = await interpret(contentCmdProgram(cmd), recording(script, trace), undefined);
   return { kinds: trace.map((op) => op.kind), trace, endMsg };
 }
 

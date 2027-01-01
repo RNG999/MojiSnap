@@ -39,17 +39,21 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpret(subst(pipelineWire, abstractProg), ocrHandler);
-    const rhs = await interpret(abstractProg, {
-      DetectDarkBackground: ocrHandler.DetectDarkBackground,
-      HasVisibleContent: ocrHandler.HasVisibleContent,
-      EnsureVocab: ocrHandler.EnsureVocab,
-      DetectLines: ocrHandler.DetectLines,
-      RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler),
-      ReportProgress: ocrHandler.ReportProgress,
-      YieldFrame: ocrHandler.YieldFrame,
-      CheckAbort: ocrHandler.CheckAbort,
-    });
+    const lhs = await interpret(subst(pipelineWire, abstractProg), ocrHandler, undefined);
+    const rhs = await interpret(
+      abstractProg,
+      {
+        DetectDarkBackground: ocrHandler.DetectDarkBackground,
+        HasVisibleContent: ocrHandler.HasVisibleContent,
+        EnsureVocab: ocrHandler.EnsureVocab,
+        DetectLines: ocrHandler.DetectLines,
+        RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler, undefined),
+        ReportProgress: ocrHandler.ReportProgress,
+        YieldFrame: ocrHandler.YieldFrame,
+        CheckAbort: ocrHandler.CheckAbort,
+      },
+      undefined,
+    );
     expect(lhs).toEqual(ok("融合則テスト"));
     expect(lhs).toEqual(rhs);
   });
