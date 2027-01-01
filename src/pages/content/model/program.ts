@@ -77,19 +77,19 @@ function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdPr
 function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdProgram {
   return Effect.gen(function* () {
     const size = yield* contentPerform({ kind: "ReadViewportSize" });
-    const answered = yield* contentPerform({
+    const asked = yield* contentPerform({
       kind: "ocr:capture",
       jobId,
       rect,
       scale: { kind: "viewport", size },
       dir,
     });
-    if (answered.ok) {
-      return just({ kind: "OcrResponseReceived", jobId, response: answered.value });
+    if (asked.ok) {
+      return just({ kind: "OcrResponseReceived", jobId, response: asked.value });
     }
-    const message = answered.error.contextInvalidated
+    const message = asked.error.contextInvalidated
       ? "拡張機能が更新されました。ページを再読み込みしてください"
-      : `OCR失敗: ${answered.error.message}`;
+      : `OCR失敗: ${asked.error.message}`;
     return just({ kind: "OcrRequestFailed", jobId, message });
   });
 }

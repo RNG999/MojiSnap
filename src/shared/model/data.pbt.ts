@@ -68,7 +68,7 @@ describe("copyAsData (PBT)", () => {
     );
   });
 
-  it("answers with data alone, whatever it was given", async () => {
+  it("gives data alone, whatever it was given", async () => {
     await fc.assert(
       fc.property(mixed, (value) => {
         const copy = copyAsData(value);

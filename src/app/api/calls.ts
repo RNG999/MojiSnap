@@ -5,7 +5,7 @@ export interface NeedsCalls {
 }
 
 /**
- * Holds `sendResponse` until the call is answered, and hands its message on. A number that is
+ * Holds `sendResponse` until the call is replied to, and hands its message on. A number that is
  * already waiting is refused (false) and nothing is handed on, so a second message under it
  * cannot take the place of the first.
  */

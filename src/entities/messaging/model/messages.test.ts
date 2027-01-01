@@ -142,7 +142,7 @@ describe("runtime response parsing", () => {
     expect(parseResponse(offscreenToBackground, "ocr:progress", ACK)).toEqual(just(ACK));
   });
 
-  it("rejects a missing answer and the response of another kind", () => {
+  it("rejects a missing response and the response of another kind", () => {
     for (const raw of [undefined, "ok", [], {}, { ok: 1 }, { ok: "true" }]) {
       expect(parseResponse(contentToBackground, "ocr:warm", raw), JSON.stringify(raw)).toEqual(
         nothing(),

@@ -23,36 +23,36 @@ type ContentOutcomes = { readonly [K in keyof ContentSignature]: ContentSignatur
 
 type Scripted = Partial<ContentOutcomes>;
 
-/** Handlers that touch nothing: they record each op and answer from the script. */
+/** Handlers that touch nothing: they record each op and give its outcome from the script. */
 function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSignature> {
-  const answer =
+  const scriptedOr =
     <K extends ContentOp["kind"]>(kind: K, fallback: ContentOutcomes[K]) =>
     (op: ContentOp) => {
       trace.push(op);
       return Promise.resolve(script[kind] ?? fallback);
     };
   return {
-    ReadLocalStorage: answer("ReadLocalStorage", nothing()),
-    ReadSessionStorage: answer("ReadSessionStorage", nothing()),
-    WriteLocalStorage: answer("WriteLocalStorage", undefined),
-    "ocr:warm": answer("ocr:warm", undefined),
-    "ocr:cancel": answer("ocr:cancel", undefined),
-    "clips:delete": answer("clips:delete", undefined),
-    "clips:clear": answer("clips:clear", undefined),
-    WaitForFrame: answer("WaitForFrame", "arrived"),
-    CreateJobId: answer("CreateJobId", asJobId("made")),
-    ReadViewportSize: answer("ReadViewportSize", { width: 800, height: 600 }),
-    ReadNow: answer("ReadNow", 5000),
-    "ocr:capture": answer("ocr:capture", ok(nothing())),
-    CopyText: answer("CopyText", true),
-    "clipboard:write": answer("clipboard:write", ok(just({ ok: false }))),
-    Sleep: answer("Sleep", "elapsed"),
-    CancelSleeps: answer("CancelSleeps", undefined),
-    FocusClipboardSearch: answer("FocusClipboardSearch", undefined),
-    BlurClipboardSearch: answer("BlurClipboardSearch", undefined),
-    ReadReducedMotion: answer("ReadReducedMotion", false),
-    ScrollFocusedClip: answer("ScrollFocusedClip", undefined),
-    Reply: answer("Reply", undefined),
+    ReadLocalStorage: scriptedOr("ReadLocalStorage", nothing()),
+    ReadSessionStorage: scriptedOr("ReadSessionStorage", nothing()),
+    WriteLocalStorage: scriptedOr("WriteLocalStorage", undefined),
+    "ocr:warm": scriptedOr("ocr:warm", undefined),
+    "ocr:cancel": scriptedOr("ocr:cancel", undefined),
+    "clips:delete": scriptedOr("clips:delete", undefined),
+    "clips:clear": scriptedOr("clips:clear", undefined),
+    WaitForFrame: scriptedOr("WaitForFrame", "arrived"),
+    CreateJobId: scriptedOr("CreateJobId", asJobId("made")),
+    ReadViewportSize: scriptedOr("ReadViewportSize", { width: 800, height: 600 }),
+    ReadNow: scriptedOr("ReadNow", 5000),
+    "ocr:capture": scriptedOr("ocr:capture", ok(nothing())),
+    CopyText: scriptedOr("CopyText", true),
+    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: false }))),
+    Sleep: scriptedOr("Sleep", "elapsed"),
+    CancelSleeps: scriptedOr("CancelSleeps", undefined),
+    FocusClipboardSearch: scriptedOr("FocusClipboardSearch", undefined),
+    BlurClipboardSearch: scriptedOr("BlurClipboardSearch", undefined),
+    ReadReducedMotion: scriptedOr("ReadReducedMotion", false),
+    ScrollFocusedClip: scriptedOr("ScrollFocusedClip", undefined),
+    Reply: scriptedOr("Reply", undefined),
   };
 }
 
@@ -122,15 +122,15 @@ describe("contentCmdProgram", () => {
 
   it("asks for a capture at the viewport's size and words a failure by its cause", async () => {
     const cmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, dir: "auto" };
-    const answered = await run(cmd, { "ocr:capture": ok(just({ kind: "cancelled" })) });
-    expect(answered.trace[1]).toEqual({
+    const ran = await run(cmd, { "ocr:capture": ok(just({ kind: "cancelled" })) });
+    expect(ran.trace[1]).toEqual({
       kind: "ocr:capture",
       jobId,
       rect,
       scale: { kind: "viewport", size: { width: 800, height: 600 } },
       dir: "auto",
     });
-    expect(answered.endMsg).toEqual(
+    expect(ran.endMsg).toEqual(
       just({ kind: "OcrResponseReceived", jobId, response: just({ kind: "cancelled" }) }),
     );
 
@@ -163,7 +163,7 @@ describe("contentCmdProgram", () => {
     );
   });
 
-  it("asks background to copy only when the page could not, and reports its answer", async () => {
+  it("asks background to copy only when the page could not, and reports its response", async () => {
     const one: ContentCmd = { kind: "CopyClipItem", id: asClipId("c1"), text: "abc" };
     const onPage = await run(one);
     expect(onPage.trace).toEqual([{ kind: "CopyText", text: "abc" }]);
@@ -179,8 +179,8 @@ describe("contentCmdProgram", () => {
     expect(asked.endMsg).toEqual(just({ kind: "ClipboardCopiedOne", id: asClipId("c1") }));
 
     const unsent = { message: "boom", contextInvalidated: false };
-    for (const answer of [err(unsent), ok(nothing()), ok(just({ ok: false }))]) {
-      const failed = await run(one, { CopyText: false, "clipboard:write": answer });
+    for (const outcome of [err(unsent), ok(nothing()), ok(just({ ok: false }))]) {
+      const failed = await run(one, { CopyText: false, "clipboard:write": outcome });
       expect(failed.endMsg).toEqual(nothing());
     }
   });

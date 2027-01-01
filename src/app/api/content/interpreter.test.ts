@@ -81,7 +81,7 @@ describe("content commands on the real handlers", () => {
     expect(await deleted).toEqual(just({ kind: "DeleteClipCommitted", id }));
   });
 
-  it("answers a frame that came, and gives up on one that does not come in time", async () => {
+  it("reports a frame that came, and gives up on one that does not come in time", async () => {
     vi.useFakeTimers();
     const env = envWith();
     const came = interpret(perform({ kind: "WaitForFrame", withinMs: 32 }), contentHandlers, env);
@@ -136,7 +136,7 @@ describe("content commands on the real handlers", () => {
     expect(await interpret(perform({ kind: "CreateJobId" }), contentHandlers, env)).toBe("job-1");
   });
 
-  it("answers nothing from storage once the extension context is gone", async () => {
+  it("gives nothing from storage once the extension context is gone", async () => {
     const area = { get: vi.fn(async () => ({})), set: vi.fn(async () => {}) };
     const gone = { runtime: { id: "", sendMessage: async () => undefined } };
     const env = envWith({ chrome: { ...gone, storage: { local: area, session: area } } });

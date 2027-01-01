@@ -21,33 +21,33 @@ type BackgroundOutcomes = {
 
 type Scripted = Partial<BackgroundOutcomes>;
 
-/** Handlers that touch nothing: they record each op and answer from the script. */
+/** Handlers that touch nothing: they record each op and give its outcome from the script. */
 function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<BackgroundSignature> {
-  const answer =
+  const scriptedOr =
     <K extends BackgroundOp["kind"]>(kind: K, fallback: BackgroundOutcomes[K]) =>
     (op: BackgroundOp) => {
       ops.push(op);
       return script[kind] ?? fallback;
     };
   return {
-    SaveRunningJobs: answer("SaveRunningJobs", undefined),
-    ReadActiveTab: answer("ReadActiveTab", nothing()),
-    InjectContentScript: answer("InjectContentScript", true),
-    "ocr:toggle": answer("ocr:toggle", ok(just({ ok: true, open: true }))),
-    CaptureVisibleTab: answer("CaptureVisibleTab", ok("data:image/png;base64,AA==")),
-    "ocr:close": answer("ocr:close", undefined),
-    "clipboard:toggle": answer("clipboard:toggle", undefined),
-    "ocr:captured": answer("ocr:captured", undefined),
-    "ocr:progress": answer("ocr:progress", undefined),
-    EnsureOffscreen: answer("EnsureOffscreen", ok(undefined)),
-    "ocr:run": answer("ocr:run", ok(nothing())),
-    "ocr:cancel": answer("ocr:cancel", undefined),
-    "ocr:warm": answer("ocr:warm", undefined),
-    "clipboard:write": answer("clipboard:write", ok(just({ ok: true }))),
-    AppendClip: answer("AppendClip", undefined),
-    DeleteClip: answer("DeleteClip", undefined),
-    ClearClips: answer("ClearClips", undefined),
-    Reply: answer("Reply", undefined),
+    SaveRunningJobs: scriptedOr("SaveRunningJobs", undefined),
+    ReadActiveTab: scriptedOr("ReadActiveTab", nothing()),
+    InjectContentScript: scriptedOr("InjectContentScript", true),
+    "ocr:toggle": scriptedOr("ocr:toggle", ok(just({ ok: true, open: true }))),
+    CaptureVisibleTab: scriptedOr("CaptureVisibleTab", ok("data:image/png;base64,AA==")),
+    "ocr:close": scriptedOr("ocr:close", undefined),
+    "clipboard:toggle": scriptedOr("clipboard:toggle", undefined),
+    "ocr:captured": scriptedOr("ocr:captured", undefined),
+    "ocr:progress": scriptedOr("ocr:progress", undefined),
+    EnsureOffscreen: scriptedOr("EnsureOffscreen", ok(undefined)),
+    "ocr:run": scriptedOr("ocr:run", ok(nothing())),
+    "ocr:cancel": scriptedOr("ocr:cancel", undefined),
+    "ocr:warm": scriptedOr("ocr:warm", undefined),
+    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: true }))),
+    AppendClip: scriptedOr("AppendClip", undefined),
+    DeleteClip: scriptedOr("DeleteClip", undefined),
+    ClearClips: scriptedOr("ClearClips", undefined),
+    Reply: scriptedOr("Reply", undefined),
   };
 }
 
@@ -176,7 +176,7 @@ describe("backgroundCmdProgram", () => {
     expect(failed.trace).toEqual(["EnsureOffscreen"]);
   });
 
-  it("always answers a clipboard request, with false when the document cannot be made", async () => {
+  it("always replies to a clipboard request, with false when the document cannot be made", async () => {
     const cmd: BackgroundCmd = { kind: "WriteClipboard", callNo: writeCallNo, text: "写し" };
     const copied = await run(cmd);
     expect(copied.ops).toEqual([

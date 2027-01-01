@@ -38,7 +38,7 @@ export function runCmdPrograms<
 
 /**
  * `update` is handed a copy of each message that holds data alone, as a program is of each
- * answer: what comes in from a view or from outside is then data by its value, not by its type.
+ * outcome: what comes in from a view or from outside is then data by its value, not by its type.
  */
 export function startProgram<Model, Msg, Cmd extends Kinded>(config: {
   readonly init: Transition<Model, Cmd>;

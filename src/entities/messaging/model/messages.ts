@@ -35,7 +35,7 @@ interface Ack {
 
 /*
  * A channel's signature: for each kind of message, what it carries (`in`) and what its receiver
- * answers (`out`).
+ * responds with (`out`).
  */
 
 export interface ContentToBackgroundSignature {

@@ -68,7 +68,7 @@ function runtimeOf<Msg>(sendMessage: (msg: Msg) => Promise<unknown>): RuntimeMes
   return { runtime: { id: "test", sendMessage } };
 }
 
-/** What a browser carries: the receiver holds the call, and what it replies is the answer. */
+/** What a browser carries: the receiver holds the call, and what it replies is the response. */
 function carry(calls: NeedsCalls, callNo: string, tell: () => void): Promise<unknown> {
   return new Promise<unknown>((reply) => {
     const held = acceptCall(calls, callNo, reply, tell);
@@ -76,16 +76,16 @@ function carry(calls: NeedsCalls, callNo: string, tell: () => void): Promise<unk
   });
 }
 
-type Answers<S extends SignatureOf<S>> = {
+type Outcomes<S extends SignatureOf<S>> = {
   readonly [K in keyof S & string]?: (op: OpOf<S, K>) => OutcomeOf<S, K> | Promise<OutcomeOf<S, K>>;
 };
 
-function unanswered(op: { readonly kind: string }): never {
-  throw new Error(`this test does not answer the operation ${op.kind}`);
+function unhandled(op: { readonly kind: string }): never {
+  throw new Error(`this test does not handle the operation ${op.kind}`);
 }
 
-function answered<S extends SignatureOf<S>, A>(node: OpCall<S, A>, answers: Answers<S>) {
-  return node.unpack(async (op, cont) => cont(await (answers[op.kind] ?? unanswered)(op)));
+function afterOp<S extends SignatureOf<S>, A>(node: OpCall<S, A>, outcomes: Outcomes<S>) {
+  return node.unpack(async (op, cont) => cont(await (outcomes[op.kind] ?? unhandled)(op)));
 }
 
 /**
@@ -99,17 +99,17 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
   const backgroundCalls: NeedsCalls = { pendingCalls: new Map() };
   const offscreenCalls: NeedsCalls = { pendingCalls: new Map() };
 
-  /** One program: its model, and its commands run to where each rests or waits for an answer. */
+  /** One program: its model, and its commands run to where each rests or waits for a response. */
   function part<Model, Msg, Cmd, S extends SignatureOf<S>>(
     initial: Model,
     update: (model: Model, msg: Msg) => readonly [Model, readonly Cmd[]],
     programOf: (cmd: Cmd) => Effect<S, Maybe<Msg>> | undefined,
-    answers: Answers<S>,
+    outcomes: Outcomes<S>,
   ) {
     const own = { model: initial, tell };
     const run = async (program: Effect<S, Maybe<Msg>>): Promise<void> =>
       program.tag === "impure"
-        ? run(await answered(program, answers))
+        ? run(await afterOp(program, outcomes))
         : maybe(undefined, tell, program.value);
     function tell(msg: Msg): void {
       const [next, cmds] = update(own.model, msg);
@@ -185,7 +185,7 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     },
   );
 
-  /** The OCR engine finishing the job offscreen is running: its answer, then the next job. */
+  /** The OCR engine finishing the job offscreen is running: its response, then the next job. */
   function completeOffscreenJob(jobId: JobId, text: string): void {
     const { active, cancelledJobIds } = offscreen.model;
     if (active.kind !== "running" || active.jobId !== jobId) {
