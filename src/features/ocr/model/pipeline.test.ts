@@ -7,7 +7,7 @@ import { pipelineWire } from "./wiring";
 
 describe("OCR pipeline (2-layer Wire architecture)", () => {
   it("tests abstract PipelineOp without any PARSeq dependency", async () => {
-    const res = await interpret(
+    const result = await interpret(
       buildOcrPipelineProgram("auto", 200, 100),
       {
         DetectDarkBackground: async () => false,
@@ -35,7 +35,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       },
       undefined,
     );
-    expect(res).toEqual(ok("抽象エフェクト経由の行"));
+    expect(result).toEqual(ok("抽象エフェクト経由の行"));
   });
 
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
@@ -92,7 +92,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
 
   it("returns empty string without running PARSeq when wired via subst(pipelineWire, ...)", async () => {
     let parseqCalls = 0;
-    const res = await interpret(
+    const result = await interpret(
       recognizeOcrProgram("auto", 200, 100),
       {
         DetectDarkBackground: async () => false,
@@ -114,7 +114,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       },
       undefined,
     );
-    expect(res).toEqual(ok(""));
+    expect(result).toEqual(ok(""));
     expect(parseqCalls).toBe(0);
   });
 });

@@ -94,7 +94,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
   it("escalates parseq30 -> parseq50 -> parseq100 and degrades gracefully on offline error", async () => {
     const long25 = "あ".repeat(25);
     const callsOffline: ParseqModelKey[] = [];
-    const resOffline = await interpret(
+    const offlineResult = await interpret(
       recognizeLineProgram(createBox(120, 20), false, false),
       {
         RunParseq: async ({ modelKey }) => {
@@ -105,7 +105,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
       },
       undefined,
     );
-    expect(resOffline).toEqual(ok(long25));
+    expect(offlineResult).toEqual(ok(long25));
     expect(callsOffline).toEqual(["parseq30", "parseq50"]);
 
     const long46 = "い".repeat(46);

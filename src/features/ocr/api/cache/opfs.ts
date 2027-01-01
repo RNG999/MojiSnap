@@ -73,7 +73,7 @@ async function readVerifiedCache(
 }
 
 async function writeStream(
-  res: Response,
+  response: Response,
   writable: FileSystemWritableFileStream,
   total: number,
   onProgress: (ratio: number) => void,
@@ -81,8 +81,8 @@ async function writeStream(
   if (total > MAX_ASSET_BYTES) {
     throw new Error("アセットサイズが許容上限を超えています");
   }
-  if (res.body && typeof res.body.getReader === "function") {
-    const reader = res.body.getReader();
+  if (response.body && typeof response.body.getReader === "function") {
+    const reader = response.body.getReader();
     let loaded = 0;
     while (true) {
       const { done, value } = await reader.read();
@@ -101,7 +101,7 @@ async function writeStream(
     }
     return;
   }
-  const buf = await res.arrayBuffer();
+  const buf = await response.arrayBuffer();
   if (buf.byteLength > MAX_ASSET_BYTES) {
     throw new Error("アセットサイズが許容上限を超えています");
   }
@@ -139,23 +139,23 @@ async function downloadAndVerify(
     const partName = `${asset.file}.part`;
     try {
       assertAllowedUrl(url);
-      const res = await fetch(url, {
+      const response = await fetch(url, {
         mode: "cors",
         credentials: "omit",
         signal: AbortSignal.timeout(env.timeoutMs),
       });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} (${url})`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} (${url})`);
       }
 
-      const total = Number(res.headers.get("content-length")) || 0;
+      const total = Number(response.headers.get("content-length")) || 0;
       const partHandle = await dir.getFileHandle(partName, {
         create: true,
       });
       const writable = await partHandle.createWritable();
 
       try {
-        await writeStream(res, writable, total, onProgress);
+        await writeStream(response, writable, total, onProgress);
         await writable.close();
       } catch (err) {
         await writable.abort().catch(() => {});

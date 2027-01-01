@@ -20,13 +20,13 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
         fc.integer({ min: 1, max: 4000 }),
         fc.integer({ min: 1, max: 4000 }),
         (rect, vw, vh, maxW, maxH) => {
-          const res = scaleCssRectToDevice(
+          const result = scaleCssRectToDevice(
             rect,
             { kind: "viewport", size: { width: vw, height: vh } },
             { width: maxW, height: maxH },
           );
-          if (res.kind === "just") {
-            const r = res.value;
+          if (result.kind === "just") {
+            const r = result.value;
             expect(r.x).toBeGreaterThanOrEqual(0);
             expect(r.y).toBeGreaterThanOrEqual(0);
             expect(r.width).toBeGreaterThan(0);
@@ -52,7 +52,7 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
         fc.integer({ min: 1, max: 300 }),
         fc.constantFrom(1, 2, 3),
         (x, y, width, height, k) => {
-          const res = scaleCssRectToDevice(
+          const result = scaleCssRectToDevice(
             { x, y, width, height },
             { kind: "viewport", size: { width: 1000, height: 1000 } },
             {
@@ -60,12 +60,12 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
               height: 1000 * k,
             },
           );
-          expect(res.kind).toBe("just");
-          if (res.kind === "just") {
-            expect(res.value.x).toBe(x * k);
-            expect(res.value.y).toBe(y * k);
-            expect(res.value.width).toBe(width * k);
-            expect(res.value.height).toBe(height * k);
+          expect(result.kind).toBe("just");
+          if (result.kind === "just") {
+            expect(result.value.x).toBe(x * k);
+            expect(result.value.y).toBe(y * k);
+            expect(result.value.width).toBe(width * k);
+            expect(result.value.height).toBe(height * k);
           }
         },
       ),
@@ -93,17 +93,17 @@ describe("scaleCssRectToDevice (Units of Measure: CssPx -> DevicePx PBT)", () =>
             width: Math.max(10, Math.floor((vw - x) * 0.5)),
             height: Math.max(10, Math.floor((vh - y) * 0.5)),
           };
-          const res = scaleCssRectToDevice(
+          const result = scaleCssRectToDevice(
             rect,
             { kind: "viewport", size: { width: vw, height: vh } },
             { width: imgW, height: imgH },
           );
-          expect(res.kind).toBe("just");
-          if (res.kind === "just") {
-            expect(res.value.x).toBeGreaterThanOrEqual(0);
-            expect(res.value.y).toBeGreaterThanOrEqual(0);
-            expect(res.value.x + res.value.width).toBeLessThanOrEqual(imgW);
-            expect(res.value.y + res.value.height).toBeLessThanOrEqual(imgH);
+          expect(result.kind).toBe("just");
+          if (result.kind === "just") {
+            expect(result.value.x).toBeGreaterThanOrEqual(0);
+            expect(result.value.y).toBeGreaterThanOrEqual(0);
+            expect(result.value.x + result.value.width).toBeLessThanOrEqual(imgW);
+            expect(result.value.y + result.value.height).toBeLessThanOrEqual(imgH);
           }
         },
       ),

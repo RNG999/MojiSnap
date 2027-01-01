@@ -3,7 +3,12 @@ import { PARSEQ_LABELS } from "../../config/assets";
 import { cropLineCanvas, getCtx2d } from "../image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { buildParseqTensorData } from "../../lib/parseq/tensor";
-import type { DetectedBox, ParseqModelKey, ParseqPrediction, ProgressCb } from "../../model/types";
+import type {
+  DetectedBox,
+  ParseqModelKey,
+  ParseqPrediction,
+  ProgressCallback,
+} from "../../model/types";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { getCharset } from "../cache/vocab";
 import { createOrtTensor, extractInputHW, loadSession } from "./session";
@@ -46,7 +51,7 @@ export async function runParseqInference(params: {
   readonly pad: number;
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
-  readonly onProgress: ProgressCb;
+  readonly onProgress: ProgressCallback;
   readonly fetchEnv: FetchResourceEnv;
 }): Promise<ParseqPrediction> {
   const {

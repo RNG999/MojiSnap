@@ -3,7 +3,7 @@ import { interpret } from "../../../../shared/api";
 import type { DirMode } from "../../../../entities/ocr";
 import type { NeedsOf } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
-import type { ProgressCb } from "../../model/types";
+import type { ProgressCallback } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS } from "../cache/opfs";
 import { ensureVocab } from "../cache/vocab";
 import { loadSession } from "../ort/session";
@@ -23,7 +23,7 @@ export async function warmNdlOcr(): Promise<void> {
 export async function recognizeNdlOcr(
   canvas: HTMLCanvasElement,
   dirMode: DirMode,
-  onProgress: ProgressCb,
+  onProgress: ProgressCallback,
   isCancelled: () => boolean,
 ): Promise<string> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);

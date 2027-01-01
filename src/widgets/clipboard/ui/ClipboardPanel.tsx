@@ -72,7 +72,7 @@ function deriveClipboardView(
   const visibleItems = hasSearchTokens ? filterClips(orderedItems, searchQuery) : orderedItems;
   const validIds = new Set(orderedItems.map((it) => it.id));
   const activeSelectedIds = selectedIds.filter((id) => validIds.has(id));
-  const orderMap = new Map<ClipId, number>(activeSelectedIds.map((id, idx) => [id, idx + 1]));
+  const orderMap = new Map<ClipId, number>(activeSelectedIds.map((id, index) => [id, index + 1]));
   const previewItem: Maybe<ClipItem> = maybe(
     nothing(),
     (id) => fromUndefined(orderedItems.find((it) => it.id === id)),

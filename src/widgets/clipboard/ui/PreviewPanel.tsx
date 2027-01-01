@@ -70,13 +70,13 @@ export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: Pre
           {maybe<readonly HighlightSegment[], ReactNode>(
             item.text,
             (segs) =>
-              segs.map((seg, idx) =>
+              segs.map((seg, index) =>
                 seg.matched ? (
-                  <mark key={idx} className={styles.highlight}>
+                  <mark key={index} className={styles.highlight}>
                     {seg.text}
                   </mark>
                 ) : (
-                  <span key={idx}>{seg.text}</span>
+                  <span key={index}>{seg.text}</span>
                 ),
               ),
             segments,

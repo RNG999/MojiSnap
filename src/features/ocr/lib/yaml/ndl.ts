@@ -7,9 +7,9 @@ interface YamlParseState {
 }
 
 function parseInlineNames(rawList: string): readonly NameEntry[] {
-  return rawList.split(",").flatMap((item, idx): readonly NameEntry[] => {
+  return rawList.split(",").flatMap((item, index): readonly NameEntry[] => {
     const cleaned = item.trim().replace(/^['"]|['"]$/gu, "");
-    return cleaned ? [[idx, cleaned]] : [];
+    return cleaned ? [[index, cleaned]] : [];
   });
 }
 

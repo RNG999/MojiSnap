@@ -135,11 +135,11 @@ function SelectionBox({
 
 export function SelectionOverlay({ shown, dispatch }: Wired) {
   const { dir, clipCount, panelOpen, dragging, guide, rect, viewportHeight } = shown;
-  const activeIdx = Math.max(
+  const activeIndex = Math.max(
     0,
     DIR_MODES.findIndex((m) => m.id === dir),
   );
-  const dirLabel = DIR_MODES[activeIdx]?.label ?? "自動";
+  const dirLabel = DIR_MODES[activeIndex]?.label ?? "自動";
   const isBackdropClear = dragging || rect.kind === "just";
   const badgeText = formatClipBadge(clipCount);
   const showGuide = guide.visible && !dragging;

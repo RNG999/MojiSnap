@@ -29,12 +29,12 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
 
   it("supports heterogeneous direct-style Maybe.unwrap inside Maybe.gen and short-circuits on nothing", () => {
     let reachedAfterNothing = false;
-    const okRes = Maybe.gen(function* () {
+    const okResult = Maybe.gen(function* () {
       const n = yield* Maybe.unwrap(just(7));
       const s = yield* Maybe.unwrap(just("px"));
       return `${n}${s}`;
     });
-    expect(okRes).toEqual(just("7px"));
+    expect(okResult).toEqual(just("7px"));
 
     const aborted = Maybe.gen(function* () {
       const n = yield* Maybe.unwrap(just(7));

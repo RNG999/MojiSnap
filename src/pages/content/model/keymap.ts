@@ -21,8 +21,8 @@ function overlayKeyToMsg(
   }
   const lower = key.toLowerCase();
   if (lower === "v") {
-    const idx = DIR_MODES.findIndex((m) => m.id === dir);
-    const nextDir = DIR_MODES[(idx + 1) % DIR_MODES.length]?.id ?? "auto";
+    const index = DIR_MODES.findIndex((m) => m.id === dir);
+    const nextDir = DIR_MODES[(index + 1) % DIR_MODES.length]?.id ?? "auto";
     return just({ kind: "Overlay", msg: { kind: "ChangeDir", dir: nextDir } });
   }
   if (lower === "c") {

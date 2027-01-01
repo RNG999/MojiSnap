@@ -29,104 +29,108 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
     just({ kind: "Overlay", msg: { kind: "TogglePanel" } }),
   );
 
-  const [cb] = updateContent(
+  const [clipboardOpen] = updateContent(
     { ...INITIAL_CONTENT_MODEL, clips: [sampleClip] },
     { kind: "Overlay", msg: { kind: "OpenClipboard" } },
   );
-  expect(keydownToMsg(cb, "ArrowDown", false)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "ArrowDown", false)).toEqual(
     just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } }),
   );
-  expect(keydownToMsg(cb, "ArrowUp", false, true)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "ArrowUp", false, true)).toEqual(
     just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: -1 } }),
   );
-  expect(keydownToMsg(cb, "Enter", false)).toEqual(nothing());
-  expect(keydownToMsg(cb, "Enter", false, true)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "Enter", false)).toEqual(nothing());
+  expect(keydownToMsg(clipboardOpen, "Enter", false, true)).toEqual(
     just({ kind: "Key", msg: { kind: "ConfirmClipboardSearch" } }),
   );
-  const [cbConfirmed, confirmCmds] = updateContent(cb, {
+  const [clipboardConfirmed, confirmCmds] = updateContent(clipboardOpen, {
     kind: "Key",
     msg: { kind: "ConfirmClipboardSearch" },
   });
-  expect(cbConfirmed.panel.kind === "clipboard" && cbConfirmed.panel.focusedId).toEqual(just(c1));
+  expect(
+    clipboardConfirmed.panel.kind === "clipboard" && clipboardConfirmed.panel.focusedId,
+  ).toEqual(just(c1));
   expect(confirmCmds).toEqual([
     { kind: "BlurClipboardSearch" },
     { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
   ]);
-  const [cbFocused] = updateContent(cb, {
+  const [clipboardFocused] = updateContent(clipboardOpen, {
     kind: "Key",
     msg: { kind: "MoveClipFocus", delta: 1 },
   });
-  expect(keydownToMsg(cbFocused, "Enter", false)).toEqual(
+  expect(keydownToMsg(clipboardFocused, "Enter", false)).toEqual(
     just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "copy" } }),
   );
-  expect(keydownToMsg(cbFocused, " ", false)).toEqual(
+  expect(keydownToMsg(clipboardFocused, " ", false)).toEqual(
     just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "select" } }),
   );
-  expect(keydownToMsg(cbFocused, " ", false, true)).toEqual(nothing());
-  expect(keydownToMsg(cbFocused, "p", false)).toEqual(
+  expect(keydownToMsg(clipboardFocused, " ", false, true)).toEqual(nothing());
+  expect(keydownToMsg(clipboardFocused, "p", false)).toEqual(
     just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "preview" } }),
   );
-  expect(keydownToMsg(cbFocused, "p", false, true)).toEqual(nothing());
-  const [cbSel] = updateContent(cbFocused, {
+  expect(keydownToMsg(clipboardFocused, "p", false, true)).toEqual(nothing());
+  const [clipboardSel] = updateContent(clipboardFocused, {
     kind: "Key",
     msg: { kind: "ActivateFocusedClip", mode: "select" },
   });
-  expect(keydownToMsg(cbSel, "Enter", false)).toEqual(
+  expect(keydownToMsg(clipboardSel, "Enter", false)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } }),
   );
   expect(
-    updateContent(cbFocused, {
+    updateContent(clipboardFocused, {
       kind: "Key",
       msg: { kind: "ActivateFocusedClip", mode: "copy" },
     })[1],
   ).toEqual([{ kind: "CopyClip", id: c1, text: "hello" }]);
-  expect(keydownToMsg(cb, "s", false)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "s", false)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "StartOcr" } }),
   );
-  expect(keydownToMsg(cb, "s", false, true)).toEqual(nothing());
-  expect(keydownToMsg(cb, "/", false)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "s", false, true)).toEqual(nothing());
+  expect(keydownToMsg(clipboardOpen, "/", false)).toEqual(
     just({ kind: "Key", msg: { kind: "FocusClipboardSearch" } }),
   );
-  expect(keydownToMsg(cb, "/", false, true)).toEqual(nothing());
-  expect(keydownToMsg(cb, "Escape", false)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "/", false, true)).toEqual(nothing());
+  expect(keydownToMsg(clipboardOpen, "Escape", false)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "Close" } }),
   );
-  expect(keydownToMsg(cb, "Escape", false, true)).toEqual(
+  expect(keydownToMsg(clipboardOpen, "Escape", false, true)).toEqual(
     just({ kind: "Key", msg: { kind: "BlurClipboardSearch" } }),
   );
-  expect(updateContent(cb, { kind: "Key", msg: { kind: "FocusClipboardSearch" } })[1]).toEqual([
-    { kind: "FocusClipboardSearch" },
-  ]);
-  expect(updateContent(cb, { kind: "Key", msg: { kind: "BlurClipboardSearch" } })[1]).toEqual([
-    { kind: "BlurClipboardSearch" },
-  ]);
-  const [cbSearch] = updateContent(cb, {
+  expect(
+    updateContent(clipboardOpen, { kind: "Key", msg: { kind: "FocusClipboardSearch" } })[1],
+  ).toEqual([{ kind: "FocusClipboardSearch" }]);
+  expect(
+    updateContent(clipboardOpen, { kind: "Key", msg: { kind: "BlurClipboardSearch" } })[1],
+  ).toEqual([{ kind: "BlurClipboardSearch" }]);
+  const [clipboardSearch] = updateContent(clipboardOpen, {
     kind: "Clipboard",
     msg: { kind: "ChangeSearch", query: "猫" },
   });
-  expect(keydownToMsg(cbSearch, "Escape", false, true)).toEqual(
+  expect(keydownToMsg(clipboardSearch, "Escape", false, true)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "ClearSearch" } }),
   );
-  const [cbCleared] = updateContent(cbSearch, {
+  const [clipboardCleared] = updateContent(clipboardSearch, {
     kind: "Clipboard",
     msg: { kind: "ClearSearch" },
   });
-  expect(cbCleared.panel.kind === "clipboard" && cbCleared.panel.searchQuery).toBe("");
-  const [cbPrev] = updateContent(cbSearch, {
+  expect(clipboardCleared.panel.kind === "clipboard" && clipboardCleared.panel.searchQuery).toBe(
+    "",
+  );
+  const [clipboardPrev] = updateContent(clipboardSearch, {
     kind: "Clipboard",
     msg: { kind: "TogglePreview", id: c1 },
   });
-  expect(keydownToMsg(cbPrev, "Escape", false)).toEqual(
+  expect(keydownToMsg(clipboardPrev, "Escape", false)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
   );
-  const [cbZoom] = updateContent(cbPrev, {
+  const [clipboardZoom] = updateContent(clipboardPrev, {
     kind: "Clipboard",
     msg: { kind: "Zoom", src: "img" },
   });
-  expect(keydownToMsg(cbZoom, "Escape", false)).toEqual(
+  expect(keydownToMsg(clipboardZoom, "Escape", false)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
   );
-  expect(keydownToMsg(cbZoom, "s", false)).toEqual(nothing());
+  expect(keydownToMsg(clipboardZoom, "s", false)).toEqual(nothing());
 
   const [active] = updateContent(INITIAL_CONTENT_MODEL, {
     kind: "CleanPaintReady",

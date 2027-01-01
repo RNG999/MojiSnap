@@ -80,42 +80,46 @@ function runPrimaryCascadeProgram(
     });
 
   if (aspect > 36) {
-    return flatMap(runModel("parseq100"), (res) =>
-      res.ok ? okPrimary(res.value, "parseq100") : pure(err(res.error)),
+    return flatMap(runModel("parseq100"), (result) =>
+      result.ok ? okPrimary(result.value, "parseq100") : pure(err(result.error)),
     );
   }
 
   if (aspect > 13) {
-    return flatMap(runModel("parseq50"), (res50) => {
-      if (!res50.ok) {
-        return pure(err(res50.error));
+    return flatMap(runModel("parseq50"), (result50) => {
+      if (!result50.ok) {
+        return pure(err(result50.error));
       }
-      if (res50.value.charCount < 45) {
-        return okPrimary(res50.value, "parseq50");
+      if (result50.value.charCount < 45) {
+        return okPrimary(result50.value, "parseq50");
       }
       // 上位モデル取得失敗（オフライン等）は一次結果へ graceful degradation
-      return flatMap(runModel("parseq100"), (res100) =>
-        res100.ok ? okPrimary(res100.value, "parseq100") : okPrimary(res50.value, "parseq50"),
+      return flatMap(runModel("parseq100"), (result100) =>
+        result100.ok
+          ? okPrimary(result100.value, "parseq100")
+          : okPrimary(result50.value, "parseq50"),
       );
     });
   }
 
-  return flatMap(runModel("parseq30"), (res30) => {
-    if (!res30.ok) {
-      return pure(err(res30.error));
+  return flatMap(runModel("parseq30"), (result30) => {
+    if (!result30.ok) {
+      return pure(err(result30.error));
     }
-    if (res30.value.charCount < 22) {
-      return okPrimary(res30.value, "parseq30");
+    if (result30.value.charCount < 22) {
+      return okPrimary(result30.value, "parseq30");
     }
-    return flatMap(runModel("parseq50"), (res50) => {
-      if (!res50.ok) {
-        return okPrimary(res30.value, "parseq30");
+    return flatMap(runModel("parseq50"), (result50) => {
+      if (!result50.ok) {
+        return okPrimary(result30.value, "parseq30");
       }
-      if (res50.value.charCount < 45) {
-        return okPrimary(res50.value, "parseq50");
+      if (result50.value.charCount < 45) {
+        return okPrimary(result50.value, "parseq50");
       }
-      return flatMap(runModel("parseq100"), (res100) =>
-        res100.ok ? okPrimary(res100.value, "parseq100") : okPrimary(res50.value, "parseq50"),
+      return flatMap(runModel("parseq100"), (result100) =>
+        result100.ok
+          ? okPrimary(result100.value, "parseq100")
+          : okPrimary(result50.value, "parseq50"),
       );
     });
   });
@@ -145,10 +149,10 @@ function runWiderFallbackProgram(params: WiderFallbackParams): ParseqEffect<stri
           invertDark,
           normalizeContrast: useNormalized,
         }),
-        (widerRes) =>
+        (widerResult) =>
           pure(
-            widerRes.ok && isBetterPrediction(widerRes.value, best)
-              ? widerRes.value.text
+            widerResult.ok && isBetterPrediction(widerResult.value, best)
+              ? widerResult.value.text
               : best.text,
           ),
       ),
@@ -173,10 +177,10 @@ function runSelectiveTtaProgram(
       invertDark,
       normalizeContrast: true,
     }),
-    (contrastRes) => {
+    (contrastResult) => {
       const useNormalized =
-        contrastRes.ok && isBetterPrediction(contrastRes.value, primary.prediction);
-      const afterContrast = useNormalized ? contrastRes.value : primary.prediction;
+        contrastResult.ok && isBetterPrediction(contrastResult.value, primary.prediction);
+      const afterContrast = useNormalized ? contrastResult.value : primary.prediction;
       if (!isLowConfidence(afterContrast)) {
         return pure(afterContrast.text);
       }
@@ -191,10 +195,10 @@ function runSelectiveTtaProgram(
           invertDark,
           normalizeContrast: useNormalized,
         }),
-        (paddedRes) => {
+        (paddedResult) => {
           const afterPad =
-            paddedRes.ok && isBetterPrediction(paddedRes.value, afterContrast)
-              ? paddedRes.value
+            paddedResult.ok && isBetterPrediction(paddedResult.value, afterContrast)
+              ? paddedResult.value
               : afterContrast;
           if (!isLowConfidence(afterPad)) {
             return pure(afterPad.text);
@@ -223,15 +227,15 @@ export function recognizeLineProgram(
   invertDark: boolean,
 ): ParseqEffect<Result<string, string>> {
   const aspect = lineAspectRatio(box, isVertical);
-  return flatMap(runPrimaryCascadeProgram(box, isVertical, aspect, invertDark), (primaryRes) => {
-    if (!primaryRes.ok) {
-      return pure(err(primaryRes.error));
+  return flatMap(runPrimaryCascadeProgram(box, isVertical, aspect, invertDark), (primaryResult) => {
+    if (!primaryResult.ok) {
+      return pure(err(primaryResult.error));
     }
-    if (!isLowConfidence(primaryRes.value.prediction)) {
-      return pure(ok(primaryRes.value.prediction.text));
+    if (!isLowConfidence(primaryResult.value.prediction)) {
+      return pure(ok(primaryResult.value.prediction.text));
     }
     return flatMap(
-      runSelectiveTtaProgram(box, isVertical, aspect, invertDark, primaryRes.value),
+      runSelectiveTtaProgram(box, isVertical, aspect, invertDark, primaryResult.value),
       (text) => pure(ok(text)),
     );
   });

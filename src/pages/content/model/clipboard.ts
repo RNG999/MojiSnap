@@ -72,11 +72,11 @@ export function clearClipboardSearch(model: ContentModel): ContentTransition {
   });
 }
 
-function computeNextFocusIndex(currentIdx: number, length: number, delta: -1 | 1): number {
-  if (currentIdx === -1) {
+function computeNextFocusIndex(currentIndex: number, length: number, delta: -1 | 1): number {
+  if (currentIndex === -1) {
     return length - 1;
   }
-  return Math.max(0, Math.min(length - 1, currentIdx + delta));
+  return Math.max(0, Math.min(length - 1, currentIndex + delta));
 }
 
 function focusClipAndScroll(
@@ -105,12 +105,12 @@ export function moveClipFocus(model: ContentModel, delta: -1 | 1): ContentTransi
     if (visible.length === 0) {
       return focusClipAndScroll(model, panel, nothing());
     }
-    const currentIdx = maybe(
+    const currentIndex = maybe(
       -1,
       (id) => visible.findIndex((item) => item.id === id),
       panel.focusedId,
     );
-    const nextItem = visible[computeNextFocusIndex(currentIdx, visible.length, delta)];
+    const nextItem = visible[computeNextFocusIndex(currentIndex, visible.length, delta)];
     return focusClipAndScroll(model, panel, nextItem ? just(nextItem.id) : nothing());
   });
 }

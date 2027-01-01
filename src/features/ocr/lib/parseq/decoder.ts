@@ -9,17 +9,17 @@ function findArgmax(
   logits: Float32Array,
   offset: number,
   vocabSize: number,
-): { readonly bestIdx: number; readonly bestVal: number } {
-  let bestIdx = 0;
+): { readonly bestIndex: number; readonly bestVal: number } {
+  let bestIndex = 0;
   let bestVal = logits[offset] ?? -Infinity;
   for (let v = 1; v < vocabSize; v++) {
     const val = logits[offset + v] ?? -Infinity;
     if (val > bestVal) {
       bestVal = val;
-      bestIdx = v;
+      bestIndex = v;
     }
   }
-  return { bestIdx, bestVal };
+  return { bestIndex, bestVal };
 }
 
 function computeSoftmaxSumExp(
@@ -47,12 +47,12 @@ export function decodeParseqLogits(
 
   for (let t = 0; t < seqLen; t++) {
     const offset = t * vocabSize;
-    const { bestIdx, bestVal } = findArgmax(logits, offset, vocabSize);
-    if (bestIdx === 0) {
+    const { bestIndex, bestVal } = findArgmax(logits, offset, vocabSize);
+    if (bestIndex === 0) {
       break;
     }
 
-    const ch = charset[bestIdx - 1];
+    const ch = charset[bestIndex - 1];
     if (ch === undefined) {
       continue;
     }

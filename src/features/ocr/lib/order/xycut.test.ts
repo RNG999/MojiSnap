@@ -79,17 +79,17 @@ describe("orderLinesXyCut", () => {
     const r2 = createBox(58, 13, 98, 33);
     const r3 = createBox(106, 15, 146, 35);
     const rNext = createBox(10, 42, 146, 62);
-    const hRes = orderLinesXyCut([rNext, r3, r1, r2], "h");
-    expect(hRes.lines.map((l) => l.box)).toEqual([r1, r2, r3, rNext]);
-    expect(new Set(hRes.lines.map((l) => l.blockId)).size).toBe(1);
+    const hResult = orderLinesXyCut([rNext, r3, r1, r2], "h");
+    expect(hResult.lines.map((l) => l.box)).toEqual([r1, r2, r3, rNext]);
+    expect(new Set(hResult.lines.map((l) => l.blockId)).size).toBe(1);
 
     // 3 boxes on same vertical column with slight X jitter -> grouped into single column, sorted by y1
     const c1 = createBox(100, 10, 120, 50);
     const c2 = createBox(103, 56, 123, 96);
     const c3 = createBox(105, 102, 125, 142);
     const cLeft = createBox(70, 10, 90, 142);
-    const vRes = orderLinesXyCut([cLeft, c3, c1, c2], "v");
-    expect(vRes.lines.map((l) => l.box)).toEqual([c1, c2, c3, cLeft]);
+    const vResult = orderLinesXyCut([cLeft, c3, c1, c2], "v");
+    expect(vResult.lines.map((l) => l.box)).toEqual([c1, c2, c3, cLeft]);
   });
 
   it("auto-detects vertical/horizontal blocks, per-line orientation thresholds, and deep splits", () => {
@@ -119,7 +119,7 @@ describe("orderLinesXyCut", () => {
 
     // Deep chain (> MAX_XY_CUT_DEPTH = 12) terminates cleanly in exact reading order
     const chain = Array.from({ length: 15 }, (_, i) => createBox(0, i * 60, 100, i * 60 + 20));
-    const deepRes = orderLinesXyCut([...chain].toReversed(), "h");
-    expect(deepRes.lines.map((l) => l.box)).toEqual(chain);
+    const deepResult = orderLinesXyCut([...chain].toReversed(), "h");
+    expect(deepResult.lines.map((l) => l.box)).toEqual(chain);
   });
 });

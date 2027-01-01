@@ -31,8 +31,8 @@ function collectLineGaps(
   isVertical: boolean,
   charSize: number,
 ): readonly number[] {
-  return blockLines.slice(1).flatMap((curr, idx): readonly number[] => {
-    const prev = blockLines[idx]?.box;
+  return blockLines.slice(1).flatMap((curr, index): readonly number[] => {
+    const prev = blockLines[index]?.box;
     if (!prev) {
       return [];
     }
@@ -169,8 +169,8 @@ export function formatRecognizedLines(rawLines: readonly RecognizedLine[]): stri
 
   const metricsByBlock = buildMetricsByBlock(cleaned);
   const paragraphs = cleaned.slice(1).reduce<readonly string[]>(
-    (acc, curr, idx) => {
-      const prev = cleaned[idx];
+    (acc, curr, index) => {
+      const prev = cleaned[index];
       if (!prev) {
         return acc;
       }

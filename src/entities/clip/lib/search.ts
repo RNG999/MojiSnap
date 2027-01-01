@@ -98,9 +98,9 @@ function escapeRegExp(literal: string): string {
 function collectTokenSpans(proj: SearchProjection, token: string): readonly TextSpan[] {
   const re = new RegExp(`(?=(${escapeRegExp(token)}))`, "gu");
   return Array.from(proj.skeleton.matchAll(re)).flatMap((match) => {
-    const idx = match.index;
-    const start = proj.origStarts[idx];
-    const end = proj.origEnds[idx + token.length - 1];
+    const index = match.index;
+    const start = proj.origStarts[index];
+    const end = proj.origEnds[index + token.length - 1];
     return start !== undefined && end !== undefined ? [{ start, end }] : [];
   });
 }

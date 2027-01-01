@@ -2,7 +2,7 @@ import type { Maybe, Ratio } from "../../../shared/model";
 
 export type ModelKey = "deim" | "parseq30" | "parseq50" | "parseq100";
 export type ParseqModelKey = Exclude<ModelKey, "deim">;
-export type ProgressCb = (status: string, progress: number) => void;
+export type ProgressCallback = (status: string, progress: number) => void;
 
 export interface DetectedBox {
   readonly x1: number;

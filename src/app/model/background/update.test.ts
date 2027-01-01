@@ -63,7 +63,7 @@ function progressed(
   };
 }
 
-function captureReq(
+function captureRequest(
   jobId: ReturnType<typeof asJobId>,
   tabId: ReturnType<typeof just<number>> | ReturnType<typeof nothing<number>>,
   dir: "auto" | "h" | "v" = "auto",
@@ -89,7 +89,7 @@ describe("updateBackground transitions", () => {
 
     const [m1, c1] = updateBackground(
       INITIAL_BACKGROUND_MODEL,
-      captureReq(j1, just(10), "auto", 390),
+      captureRequest(j1, just(10), "auto", 390),
     );
     expect(m1.jobs[j1]?.status).toBe("OCRを準備中...");
     expect(c1).toEqual([
@@ -111,7 +111,7 @@ describe("updateBackground transitions", () => {
     // Missing tabId or windowId fails fast with ReplyCapture without registering a job
     const [mMissing, cMissing] = updateBackground(
       INITIAL_BACKGROUND_MODEL,
-      captureReq(j3, nothing()),
+      captureRequest(j3, nothing()),
     );
     expect(mMissing).toBe(INITIAL_BACKGROUND_MODEL);
     expect(cMissing).toEqual([
@@ -123,7 +123,7 @@ describe("updateBackground transitions", () => {
       },
     ]);
 
-    const [m2] = updateBackground(m1, captureReq(j2, just(20), "v"));
+    const [m2] = updateBackground(m1, captureRequest(j2, just(20), "v"));
     expect(m2.jobs[j2]?.status).toBe("待機中...");
 
     // Cancel both jobs; a new job should start as "OCRを準備中..." (not waiting)
@@ -132,7 +132,7 @@ describe("updateBackground transitions", () => {
       mCanceledOne,
       fromContent({ kind: "ocr:cancel", jobId: j2 }),
     );
-    const [m3, c3] = updateBackground(mCanceled, captureReq(j3, just(30), "h"));
+    const [m3, c3] = updateBackground(mCanceled, captureRequest(j3, just(30), "h"));
     expect(m3.jobs[j3]?.status).toBe("OCRを準備中...");
     expect(c3[0]).toEqual({
       kind: "SaveRunningJobs",
@@ -147,7 +147,7 @@ describe("updateBackground transitions", () => {
       updateBackground(INITIAL_BACKGROUND_MODEL, progressed(unknown, "解析中", 0.5, nothing(), 10)),
     ).toEqual([INITIAL_BACKGROUND_MODEL, [CONFIRMED]]);
 
-    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
+    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureRequest(j1, just(10)));
 
     const [m1ThumbEmpty, c1ThumbEmpty] = updateBackground(
       m1,
@@ -195,9 +195,9 @@ describe("updateBackground transitions", () => {
       updateBackground(INITIAL_BACKGROUND_MODEL, fromContent({ kind: "ocr:cancel", jobId: j1 })),
     ).toEqual([INITIAL_BACKGROUND_MODEL, [cancelledReply(0)]]);
 
-    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
-    const [m2] = updateBackground(m1, captureReq(j2, just(20)));
-    const [m3] = updateBackground(m2, captureReq(j3, just(30)));
+    const [m1] = updateBackground(INITIAL_BACKGROUND_MODEL, captureRequest(j1, just(10)));
+    const [m2] = updateBackground(m1, captureRequest(j2, just(20)));
+    const [m3] = updateBackground(m2, captureRequest(j3, just(30)));
 
     const [mById, cById] = updateBackground(m3, fromContent({ kind: "ocr:cancel", jobId: j1 }));
     expect(mById.jobs[j1]?.cancelled).toBe(true);
@@ -224,8 +224,8 @@ describe("updateBackground transitions", () => {
   it("replies with clip on non-empty ok, without clip on empty/cancelled/error completion", () => {
     const j1 = asJobId("j1");
     const j2 = asJobId("j2");
-    const [m0] = updateBackground(INITIAL_BACKGROUND_MODEL, captureReq(j1, just(10)));
-    const [m1] = updateBackground(m0, captureReq(j2, just(20)));
+    const [m0] = updateBackground(INITIAL_BACKGROUND_MODEL, captureRequest(j1, just(10)));
+    const [m1] = updateBackground(m0, captureRequest(j2, just(20)));
 
     const [mOk, cOk] = updateBackground(m1, {
       kind: "CaptureCompleted",
@@ -318,9 +318,9 @@ describe("updateBackground transitions", () => {
     const [, again] = updateBackground(open, { kind: "OverlayToggleRequested", tab });
     expect(again).toEqual([{ kind: "ToggleOverlay", tab, previous: just(10) }]);
 
-    const [elsewhere] = updateBackground(open, captureReq(asJobId("job-a"), just(11)));
+    const [elsewhere] = updateBackground(open, captureRequest(asJobId("job-a"), just(11)));
     expect(elsewhere.overlayTabId).toEqual(just(10));
-    const [captured] = updateBackground(open, captureReq(asJobId("job-b"), just(10)));
+    const [captured] = updateBackground(open, captureRequest(asJobId("job-b"), just(10)));
     expect(captured.overlayTabId).toEqual(nothing());
 
     const [closed] = updateBackground(open, { kind: "OverlayToggled", tabId: 10, open: false });

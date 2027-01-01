@@ -38,17 +38,22 @@ function recognizeLinesSequentially(
     yield* pipelinePerform({ kind: "ReportProgress", status: "OCR認識中...", progress });
     yield* pipelinePerform({ kind: "YieldFrame" });
     yield* pipelinePerform({ kind: "CheckAbort" });
-    const lineRes = yield* pipelinePerform({ kind: "RecognizeLine", box, isVertical, invertDark });
+    const lineResult = yield* pipelinePerform({
+      kind: "RecognizeLine",
+      box,
+      isVertical,
+      invertDark,
+    });
     yield* pipelinePerform({ kind: "CheckAbort" });
-    return lineRes;
+    return lineResult;
   });
 
-  return flatMap(recognized, (lineRes) => {
-    if (!lineRes.ok) {
-      return pure(err(lineRes.error));
+  return flatMap(recognized, (lineResult) => {
+    if (!lineResult.ok) {
+      return pure(err(lineResult.error));
     }
-    const nextAcc = lineRes.value
-      ? [...acc, { box, blockId, isVertical, text: lineRes.value }]
+    const nextAcc = lineResult.value
+      ? [...acc, { box, blockId, isVertical, text: lineResult.value }]
       : acc;
     return recognizeLinesSequentially(ordered, index + 1, invertDark, nextAcc);
   });
