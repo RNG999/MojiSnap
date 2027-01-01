@@ -1,0 +1,74 @@
+import Authority.PureLayer
+
+/-! An interpreter that hands on a copy of each answer needs no assumption about the handler. -/
+
+namespace Authority
+
+/-- The copy of an answer that the interpreter hands on: numbers and pairs of them, built
+anew. An answer that holds anything else is refused. -/
+def Value.copyAsData : Value → Option Value
+  | .number n => some (.number n)
+  | .pair left right =>
+    match left.copyAsData, right.copyAsData with
+    | some leftCopy, some rightCopy => some (.pair leftCopy rightCopy)
+    | _, _ => none
+  | .capability _ => none
+  | .closure _ _ => none
+
+/-- A copy is capability-free, whatever it is a copy of. -/
+theorem Value.copyAsData_capabilityFree :
+    ∀ {value copy : Value}, value.copyAsData = some copy → copy.CapabilityFree
+  | .number _, _, copied => by
+    simp [Value.copyAsData] at copied
+    exact copied ▸ .number
+  | .pair left right, _, copied => by
+    simp only [Value.copyAsData] at copied
+    split at copied
+    · next leftCopied rightCopied =>
+      simp at copied
+      exact copied ▸ .pair (copyAsData_capabilityFree leftCopied)
+        (copyAsData_capabilityFree rightCopied)
+    · simp at copied
+  | .capability _, _, copied => by simp [Value.copyAsData] at copied
+  | .closure _ _, _, copied => by simp [Value.copyAsData] at copied
+
+/-- A copy is equal to what it is a copy of: copying changes no answer that it accepts. -/
+theorem Value.copyAsData_same :
+    ∀ {value copy : Value}, value.copyAsData = some copy → copy = value
+  | .number _, _, copied => by
+    simp [Value.copyAsData] at copied
+    exact copied.symm
+  | .pair left right, _, copied => by
+    simp only [Value.copyAsData] at copied
+    split at copied
+    · next leftCopied rightCopied =>
+      simp at copied
+      rw [← copied, copyAsData_same leftCopied, copyAsData_same rightCopied]
+    · simp at copied
+  | .capability _, _, copied => by simp [Value.copyAsData] at copied
+  | .closure _ _, _, copied => by simp [Value.copyAsData] at copied
+
+/-- The handler as the pure layer meets it: each answer is copied on the way. The real
+interpreter stops the run at an answer it refuses; here a number stands in for it, so the
+model runs on where the real run has stopped, and what holds of the model's run holds of
+the shorter real one. -/
+def answersCopied (handler : Value → Value) (operation : Value) : Value :=
+  ((handler operation).copyAsData).getD (.number 0)
+
+/-- The pure layer has no authority of its own, whatever the handler answers, once the
+interpreter copies the answers: `handlerAnswersCapabilityFree` of
+`Authority.pure_layer_has_no_authority` is then true by construction. -/
+theorem pure_layer_has_no_authority_over_copied_answers
+    {handler : Value → Value} {capabilityResult : Nat → Value → Value}
+    (givenIsCapabilityFree : environment.CapabilityFree)
+    (codeNamesNoCapability : term.NamesNoCapability)
+    (run : Evaluates (answersCopied handler) capabilityResult environment term value events) :
+    value.CapabilityFree ∧ AllThroughHandler events := by
+  refine pure_layer_has_no_authority ?_ givenIsCapabilityFree codeNamesNoCapability run
+  intro operation _
+  unfold answersCopied
+  cases copied : (handler operation).copyAsData with
+  | none => exact .number
+  | some copy => exact Value.copyAsData_capabilityFree copied
+
+end Authority

@@ -78,7 +78,8 @@ describe("TEA runtime startProgram", () => {
           () => pure(n > 0 ? just<Msg>({ kind: "Done" }) : nothing()),
         ),
       );
-    const env = { source: 7, lines: [] as string[] };
+    const logged: string[] = [];
+    const env = { source: 7, lines: logged };
     const handlers = {
       Read: (_op: Op, { source }: { readonly source: number }) => Promise.resolve(source),
       Log: (op: Extract<Op, { readonly kind: "Log" }>, { lines }: { readonly lines: string[] }) => {

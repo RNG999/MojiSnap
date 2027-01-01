@@ -31,8 +31,9 @@ const c1 = asClipId("clip-1");
 const c2 = asClipId("clip-2");
 const c3 = asClipId("clip-3");
 
+const firstItem: ClipItem = { id: c1, text: "最初のテキスト", thumb: nothing(), createdAt: 100 };
 const items: readonly ClipItem[] = [
-  { id: c1, text: "最初のテキスト", thumb: nothing(), createdAt: 100 },
+  firstItem,
   { id: c2, text: "次のテキスト", thumb: nothing(), createdAt: 200 },
   { id: c3, text: "", thumb: nothing(), createdAt: 300 },
 ];
@@ -78,7 +79,7 @@ describe("content clipboard transitions", () => {
       nothing(),
     );
 
-    const [, copyCmds] = copyClipboardOne(openClipboardModel, items[0] as ClipItem);
+    const [, copyCmds] = copyClipboardOne(openClipboardModel, firstItem);
     expect(copyCmds).toEqual([{ kind: "CopyClipItem", id: c1, text: "最初のテキスト" }]);
 
     const [mCopied, copiedCmds] = markClipboardCopiedOne(openClipboardModel, c1);

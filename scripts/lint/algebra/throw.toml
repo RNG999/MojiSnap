@@ -29,3 +29,8 @@ reason = "中断だけは Result にせず投げ直し、呼び出し元にキ�
 files = ["src/features/ocr/api/ort/parseq.ts"]
 what = ["throw"]
 reason = "モデルの入出力名や推論出力が想定と違うときに投げ、呼び出し元が Result に変える"
+
+[[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["throw"]
+reason = "handler がデータでないもの（関数など）を答えたときに投げる。handler の欠陥で、プログラムには渡さない"

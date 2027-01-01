@@ -8,6 +8,11 @@ what = ["Array.isArray"]
 reason = "配列かどうかを確かめ、中身を unknown として返す検査関数（isArray）の定義元。Array.isArray は中身を any にする"
 
 [[exceptions]]
+files = ["src/shared/lib/guard/record.ts"]
+what = ["Object.getPrototypeOf"]
+reason = "素のオブジェクトかどうかを確かめる検査関数（isPlainRecord）の定義元。プロトタイプを Object.prototype と比べるだけで、結果を呼ばない"
+
+[[exceptions]]
 files = ["src/entities/messaging/model/messages.ts"]
 what = ["genericPredicate"]
 reason = "応答の種類ごとの検査関数の表の型（ResponseGuards）。述語の実装はなく、表に入る検査関数はそれぞれの定義元で検査される"

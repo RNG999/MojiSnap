@@ -53,8 +53,15 @@ function gen<A>(body: () => Generator<Maybe<never>, A, unknown>): Maybe<A> {
   return step.done ? just(step.value) : NOTHING;
 }
 
+/** Haskell `traverse :: (a -> Maybe b) -> [a] -> Maybe [b]`: every result, or nothing if one is missing. */
+function traverse<A, B>(items: readonly A[], f: (item: A) => Maybe<B>): Maybe<readonly B[]> {
+  const found = items.flatMap((item) => maybe<B, readonly B[]>([], (value) => [value], f(item)));
+  return found.length === items.length ? just(found) : NOTHING;
+}
+
 export const Maybe = {
   gen,
   unwrap,
   contains,
+  traverse,
 } as const;

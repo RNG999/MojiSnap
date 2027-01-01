@@ -7,7 +7,8 @@ afterEach(() => {
 
 describe("offscreen canvas boundary helpers", () => {
   it("returns no thumbnail for a zero-sized source canvas", () => {
-    const emptyCanvas = { width: 0, height: 100 } as HTMLCanvasElement;
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 100 }) });
+    const emptyCanvas = document.createElement("canvas");
     expect(createThumbnailDataUrl(emptyCanvas)).toEqual({ kind: "nothing" });
   });
 
@@ -24,10 +25,13 @@ describe("offscreen canvas boundary helpers", () => {
       toDataURL: () => "data:image/jpeg;base64,OK==",
     };
     vi.stubGlobal("document", {
-      createElement: () => createdCanvas,
+      createElement: vi
+        .fn()
+        .mockReturnValueOnce({ width: 1920, height: 960 })
+        .mockReturnValue(createdCanvas),
     });
 
-    const source = { width: 1920, height: 960 } as HTMLCanvasElement;
+    const source = document.createElement("canvas");
     const url = createThumbnailDataUrl(source, 960);
 
     expect(url).toEqual({ kind: "just", value: "data:image/jpeg;base64,OK==" });

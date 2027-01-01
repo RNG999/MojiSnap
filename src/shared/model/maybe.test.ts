@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 
+const half = (n: number) => (n % 2 === 0 ? just(n / 2) : nothing<number>());
+
 describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
   it("supports just, nothing, maybe, fromMaybe, and Maybe.contains", () => {
     expect(fromUndefined(undefined)).toEqual(nothing());
@@ -18,7 +20,8 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
     const isMaybeString = isMaybeOf((value): value is string => typeof value === "string");
     expect(isMaybeString(nothing())).toBe(true);
     expect(isMaybeString(just("a"))).toBe(true);
-    expect(isMaybeString(JSON.parse(JSON.stringify(just("a"))))).toBe(true);
+    const sentAndBack: unknown = JSON.parse(JSON.stringify(just("a")));
+    expect(isMaybeString(sentAndBack)).toBe(true);
     for (const raw of [just(1), { kind: "just" }, { kind: "other" }, {}, "a", "", undefined, []]) {
       expect(isMaybeString(raw), JSON.stringify(raw)).toBe(false);
     }
@@ -41,5 +44,11 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
     });
     expect(aborted).toEqual(nothing());
     expect(reachedAfterNothing).toBe(false);
+  });
+
+  it("Maybe.traverse gives every result in order, or nothing if one is missing", () => {
+    expect(Maybe.traverse([2, 4, 6], half)).toEqual(just([1, 2, 3]));
+    expect(Maybe.traverse([2, 3, 6], half)).toEqual(nothing());
+    expect(Maybe.traverse([], half)).toEqual(just([]));
   });
 });
