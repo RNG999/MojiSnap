@@ -1,18 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { startProgram } from "../../../shared/api";
+import { isRecord } from "../../../shared/lib/guard";
 import { clampRatio, just, noCmd, nothing, type ToastItem } from "../../../shared/model";
 import type { ToastMsg } from "../model/msg";
 import { ToastStack } from "./ToastStack";
-
-interface Tree {
-  readonly type: unknown;
-  readonly props: Readonly<Record<string, unknown>>;
-}
-
-function isTree(node: unknown): node is Tree {
-  return typeof node === "object" && node !== null && "type" in node && "props" in node;
-}
 
 const CLICK = { stopPropagation: () => undefined, preventDefault: () => undefined };
 
@@ -22,19 +14,23 @@ function fireAll(node: unknown): void {
     node.forEach(fireAll);
     return;
   }
-  if (!isTree(node)) {
+  if (!isRecord(node)) {
     return;
   }
-  if (typeof node.type === "function") {
-    fireAll(node.type(node.props));
+  const { type, props } = node;
+  if (!isRecord(props)) {
     return;
   }
-  for (const [name, value] of Object.entries(node.props)) {
+  if (typeof type === "function") {
+    fireAll(type(props));
+    return;
+  }
+  for (const [name, value] of Object.entries(props)) {
     if (name.startsWith("on") && typeof value === "function") {
       value(CLICK);
     }
   }
-  fireAll(node.props["children"]);
+  fireAll(props["children"]);
 }
 
 /** The messages a view sends when every handler it drew fires once. */

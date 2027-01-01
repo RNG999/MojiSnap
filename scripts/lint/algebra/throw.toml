@@ -11,9 +11,14 @@ what = ["throw"]
 reason = "Canvas のコンテキストを取得できない、切り出す範囲が画像の外、という失敗。OCR ジョブの catch がエラー応答に変える"
 
 [[exceptions]]
+files = ["src/features/ocr/api/cache/hosts.ts"]
+what = ["throw"]
+reason = "許可していない取得元を、fetch を呼ぶ前に失敗として投げる。アセット取得の catch が次の取得元に進む"
+
+[[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["throw"]
-reason = "アセット取得の失敗（ファイル名・取得元・サイズ・HTTP・SHA-256 の検証、書き込み、ファイル移動）を投げて次の取得元に進み、すべて失敗したら最後の失敗を投げる"
+reason = "アセット取得の失敗（ファイル名・サイズ・HTTP・SHA-256 の検証、書き込み、ファイル移動）を投げて次の取得元に進み、すべて失敗したら最後の失敗を投げる"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/vocab.ts", "src/features/ocr/api/engine/runner.ts"]

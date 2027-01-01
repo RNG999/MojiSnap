@@ -3,9 +3,14 @@ import type { ParseqModelKey } from "../model/types";
 const GH_RAW_BASE = "https://raw.githubusercontent.com/ndl-lab/ndlocr-lite/2.0.0/src";
 const NDL_ONNX_BASE = "https://lab.ndl.go.jp/dataset/ndlocr-lite/onnx/v2";
 
+/** The hosts an asset may come from, as a type: a url of another host is not an AssetUrl. */
+export type AssetUrl =
+  | `https://raw.githubusercontent.com/${string}`
+  | `https://lab.ndl.go.jp/${string}`;
+
 export interface OcrAssetSpec {
   readonly file: string;
-  readonly urls: readonly string[];
+  readonly urls: readonly AssetUrl[];
   readonly sha256: string;
 }
 

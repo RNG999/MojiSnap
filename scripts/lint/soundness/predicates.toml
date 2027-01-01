@@ -1,0 +1,31 @@
+# 型述語（x is T）を書いてよいファイル。書いた型述語は本体と照合されないので、ここに並ぶものが型の信頼の土台になる。
+
+[[exceptions]]
+files = ["src/entities/clip/model/separator.ts", "src/entities/ocr/model/direction.ts"]
+what = ["type predicate"]
+reason = "定数の一覧に含まれる id かどうかを確かめる（some の結果からは推論されない）"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["type predicate"]
+reason = "lib.dom に無い FileSystemFileHandle.move の有無を確かめる。引数と戻り値の型はブラウザの仕様に対する主張"
+
+[[exceptions]]
+files = [
+  "src/shared/lib/guard/array.ts",
+  "src/shared/lib/guard/literal.ts",
+  "src/shared/lib/guard/number.ts",
+  "src/shared/lib/guard/record.ts",
+]
+what = ["type predicate"]
+reason = "値の形を確かめる最小の部品。推論に任せると配列は any[] になり、リテラル・有限の数・レコードは推論されない"
+
+[[exceptions]]
+files = ["src/shared/model/brand.ts", "src/shared/model/rect.ts", "src/shared/model/refinement.ts"]
+what = ["type predicate"]
+reason = "印つきの型（JobId・ClipId・NonEmptyRect・SafeImageDataUrl）と矩形の型を、検査を通った値にだけ付ける"
+
+[[exceptions]]
+files = ["src/shared/model/maybe.ts", "src/shared/model/parse.ts"]
+what = ["type predicate"]
+reason = "渡された部品から型述語を組み立てる（isMaybeOf・isKindOf・isRecordOf）。型は部品の型から決まる"

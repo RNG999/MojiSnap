@@ -1,9 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
-function createFetchEnv(getDirectory: () => Promise<FileSystemDirectoryHandle>): FetchResourceEnv {
+function unexpectedFetch(): never {
+  throw new Error("no fetch is expected");
+}
+
+function createFetchEnv(
+  getDirectory: () => Promise<FileSystemDirectoryHandle>,
+  fetchAsset: FetchResourceEnv["fetchAsset"] = unexpectedFetch,
+): FetchResourceEnv {
   return {
     timeoutMs: 1_000,
+    fetchAsset,
     crypto: { subtle: { digest: () => Promise.reject(new Error("no digest is expected")) } },
     navigator: { storage: { getDirectory } },
   };
@@ -12,10 +20,6 @@ const FETCH_ENV = createFetchEnv(() => Promise.reject(new Error("no storage is e
 const ignoreRatio = (): void => {};
 
 describe("model-cache (Handler security boundaries)", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("rejects path traversal and unsafe filenames", async () => {
     await expect(removeOpfsEntry("../evil.onnx", FETCH_ENV)).rejects.toThrow(
       "不正なキャッシュファイル名",
@@ -36,8 +40,8 @@ describe("model-cache (Handler security boundaries)", () => {
     ).rejects.toThrow("不正なキャッシュファイル名");
   });
 
-  it("rejects disallowed asset hosts without performing fetch", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+  it("fails when the fetch it was given refuses every url of the asset", async () => {
+    const fetchAsset = vi.fn().mockRejectedValue(new Error("refused"));
     const mockDir = {
       getFileHandle: vi.fn().mockRejectedValue(new Error("not found")),
       removeEntry: vi.fn().mockResolvedValue(undefined),
@@ -49,15 +53,18 @@ describe("model-cache (Handler security boundaries)", () => {
     await expect(
       loadOpfsBytes(
         {
-          file: "evil.onnx",
-          urls: ["https://evil.example.com/model.onnx"],
+          file: "model.onnx",
+          urls: ["https://lab.ndl.go.jp/a.onnx", "https://lab.ndl.go.jp/b.onnx"],
           sha256: "0".repeat(64),
         },
         ignoreRatio,
-        createFetchEnv(getDirectory),
+        createFetchEnv(getDirectory, fetchAsset),
       ),
     ).rejects.toThrow("取得に失敗しました");
     expect(getDirectory).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchAsset.mock.calls).toEqual([
+      ["https://lab.ndl.go.jp/a.onnx", 1_000],
+      ["https://lab.ndl.go.jp/b.onnx", 1_000],
+    ]);
   });
 });

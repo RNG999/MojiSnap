@@ -12,6 +12,6 @@ reason = "Cookie や認証情報を送らず、CORS を許可した取得元だ�
 what = ["signal"]
 reason = "中断の合図で、データを送らない"
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
+files = ["src/app/entrypoints/offscreen/index.ts"]
 what = ["fetch"]
-reason = "モデルなどのアセットをダウンロードする唯一の場所"
+reason = "fetch を書ける唯一の場所。ここでオプションを固定し、取得元を制限する包み（restrictToAssetHosts）に渡す"

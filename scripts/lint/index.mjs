@@ -1,4 +1,5 @@
 import { checkNoTypeCasts } from "./algebra/casts.mjs";
+import { checkTypePredicates } from "./soundness/predicates.mjs";
 import { checkImmutability } from "./algebra/immutability.mjs";
 import { checkNoNullable } from "./algebra/nullable.mjs";
 import { checkSumStateModeling } from "./algebra/sumstate.mjs";
@@ -112,6 +113,7 @@ const errors = [
   ...checkViewCallbacks(parsedFiles),
   ...checkWiredViews(parsedFiles),
   ...checkJsxProjection(parsedFiles),
+  ...checkTypePredicates(parsedFiles, parsedTestFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkNoTypeCasts(parsedTestFiles),
   ...checkNoTypeCasts(parsedE2eFiles),

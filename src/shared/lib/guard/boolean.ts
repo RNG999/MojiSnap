@@ -1,3 +1,3 @@
-export function isBoolean(value: unknown): value is boolean {
+export function isBoolean(value: unknown) {
   return typeof value === "boolean";
 }

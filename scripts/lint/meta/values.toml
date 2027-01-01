@@ -16,6 +16,7 @@ what = [
   "effect/channels.mjs: isOwnExtensionSender",
   "react/callbacks.mjs: /^on[A-Z]/u",
   "react/callbacks.mjs: dispatch",
+  "security/privacy.mjs: createOcrHost",
   "style/aria.mjs: aria-label",
 ]
 reason = "書くことを求める名前であり、見逃すものではない"

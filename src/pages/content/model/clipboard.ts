@@ -241,7 +241,7 @@ export function startCopySelectedClips(model: ContentModel): ContentTransition {
     const sep = COPY_SEPS.find((s) => s.id === model.copySepId) ?? COPY_SEPS[0];
     const combined = panel.selectedIds
       .map((id) => byId.get(id))
-      .filter((t): t is string => typeof t === "string")
+      .filter((t) => typeof t === "string")
       .join(sep?.value ?? "\n\n");
     return combined
       ? withCmds(model, [{ kind: "CopySelectedClips", text: combined }])
