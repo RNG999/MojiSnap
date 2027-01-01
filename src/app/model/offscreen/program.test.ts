@@ -14,8 +14,10 @@ import {
   type SafeImageDataUrl,
 } from "../../../shared/model";
 import type { OffscreenCmd } from "./cmd";
-import type { OffscreenOutcomes, OffscreenOp } from "./ops";
+import type { OffscreenOp, OffscreenSignature } from "./signature";
 import { offscreenCmdProgram } from "./program";
+
+type OffscreenOutcomes = { readonly [K in keyof OffscreenSignature]: OffscreenSignature[K]["out"] };
 
 type Scripted = Partial<Omit<OffscreenOutcomes, "ReadJobCancelled">> & {
   /** One answer per ReadJobCancelled, in order; false once they run out. */
@@ -23,10 +25,7 @@ type Scripted = Partial<Omit<OffscreenOutcomes, "ReadJobCancelled">> & {
 };
 
 /** Handlers that touch nothing: they record each op and answer from the script. */
-function recording(
-  script: Scripted,
-  ops: OffscreenOp[],
-): AsyncHandler<OffscreenOp, OffscreenOutcomes> {
+function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<OffscreenSignature> {
   const answer =
     <K extends Exclude<OffscreenOp["kind"], "ReadJobCancelled">>(
       kind: K,

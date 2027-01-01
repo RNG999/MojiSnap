@@ -1,4 +1,5 @@
 import {
+  createWire,
   err,
   flatMap,
   just,
@@ -8,16 +9,14 @@ import {
   pure,
   type Maybe,
   type Result,
-  type Wire,
 } from "../../../shared/model";
 import { isBetterPrediction, isLowConfidence } from "../lib/parseq/decoder";
 import {
   parseqPerform,
-  type ParseqOutcomes,
   type ParseqEffect,
-  type ParseqOp,
-  type RecognizeLineOp,
-} from "./ops";
+  type ParseqSignature,
+  type RecognizeLineSignature,
+} from "./signature";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
 interface PrimaryResult {
@@ -239,9 +238,6 @@ export function recognizeLineProgram(
 }
 
 /** RecognizeLineOp を、ParseqOp だけを使うプログラムへ配線する */
-export const lineRecognitionWire: Wire<
-  RecognizeLineOp,
-  { readonly RecognizeLine: Result<string, string> },
-  ParseqOp,
-  ParseqOutcomes
-> = (op) => recognizeLineProgram(op.box, op.isVertical, op.invertDark);
+export const lineRecognitionWire = createWire<RecognizeLineSignature, ParseqSignature>({
+  RecognizeLine: (op) => recognizeLineProgram(op.box, op.isVertical, op.invertDark),
+});

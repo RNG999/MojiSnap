@@ -8,7 +8,7 @@ import {
 import { fromUndefined, just, Maybe, matchKind, nothing } from "../../../shared/model";
 import { acceptCall } from "../../api/calls";
 import { backgroundHandlers, type BackgroundEnv } from "../../api/background/interpreter";
-import type { TabTarget } from "../../model/background/ops";
+import type { TabTarget } from "../../model/background/signature";
 import { backgroundCmdProgram } from "../../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";

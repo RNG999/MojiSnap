@@ -2,7 +2,7 @@ import { Effect, err, flatMap, nothing, ok, pure, subst, type Result } from "../
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
 import type { DirMode } from "../../../entities/ocr";
-import { pipelinePerform, type OcrEffect, type PipelineEffect } from "./ops";
+import { pipelinePerform, type OcrEffect, type PipelineEffect } from "./signature";
 import type { DetectedBox, OrderedLine, RecognizedLine } from "./types";
 import { pipelineWire } from "./wiring";
 

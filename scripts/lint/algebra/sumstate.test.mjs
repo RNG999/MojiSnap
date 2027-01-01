@@ -19,16 +19,17 @@ describe("algebra/sumstate.mjs", () => {
       "interface FetchState { readonly loading: boolean; readonly failed?: boolean; }",
       "type FetchState = { readonly loading: boolean; readonly failed: boolean };",
       'type FetchOp = { readonly kind: "a" } | { readonly kind: "b"; readonly x: boolean; readonly y: boolean };',
+      "interface FetchSignature { readonly Fetch: { readonly in: { readonly x: boolean; readonly y: boolean }; readonly out: undefined }; }",
     ]) {
       expect(errorsIn(code), code).toEqual([expect.stringContaining("several boolean fields")]);
     }
   });
 
-  it("accepts sums, a single boolean, the listed types and an Effect's outcome table", () => {
+  it("accepts sums, a single boolean, the listed types and a signature whose operations each give a boolean", () => {
     for (const code of [
       'type State = { readonly kind: "closed" } | { readonly kind: "overlay"; readonly open: boolean };',
       "interface ClipCardProps { readonly isFocused: boolean; readonly isCopied: boolean; }",
-      "interface XOutcomes { readonly Ask: boolean; readonly Tell: boolean; } type XEffect<A> = Effect<XOp, XOutcomes, A>;",
+      "interface XSignature { readonly Ask: { readonly in: Record<never, never>; readonly out: boolean }; readonly Tell: { readonly in: Record<never, never>; readonly out: boolean }; }",
     ]) {
       expect(errorsIn(code), code).toEqual([]);
     }

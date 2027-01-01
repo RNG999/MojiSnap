@@ -13,6 +13,9 @@ function namesOutsideCarriers(typeNode, names) {
   if (Array.isArray(typeNode)) {
     return typeNode.some((item) => namesOutsideCarriers(item, names));
   }
+  if (typeNode.type === "TSTypeOperator" && typeNode.operator === "keyof") {
+    return false;
+  }
   if (typeNode.type === "TSTypeReference" && typeNode.typeName?.type === "Identifier") {
     if (carriers.has(typeNode.typeName.name)) {
       return false;
@@ -27,6 +30,7 @@ function namesOutsideCarriers(typeNode, names) {
 /**
  * Functions that can be handed an operation as a plain value: one of their value parameters names
  * an operation type parameter outside a carrier, so inference would take the type from the value.
+ * `keyof` of one names its kinds alone, which no value can be an operation by.
  */
 function introducers(parsedFiles) {
   const found = new Map();
@@ -66,7 +70,7 @@ export function checkInferredOperations(parsedFiles) {
       calledOrDeclared.add(node.callee);
       if (!node.typeArguments) {
         errors.push(
-          `${rel}: ${calleeName(node)}(…) takes its operation types by inference; write them out (${calleeName(node)}<Op, Outcomes, …>) so that effect/signature judges them`,
+          `${rel}: ${calleeName(node)}(…) takes its operation types by inference; write them out (${calleeName(node)}<Signature, …>) so that effect/signature judges them`,
         );
       }
     });

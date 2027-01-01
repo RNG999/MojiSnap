@@ -4,11 +4,11 @@ import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg } from "./msg";
 import {
   backgroundPerform,
-  type BackgroundOutcomes,
   type BackgroundEffect,
   type BackgroundOp,
+  type BackgroundSignature,
   type TabTarget,
-} from "./ops";
+} from "./signature";
 
 const NO_OCR_RESPONSE = "OCR処理から応答がありません";
 
@@ -159,9 +159,8 @@ function writeClipboard({
 }
 
 export const backgroundCmdProgram = relayWire<
-  BackgroundCmd,
-  BackgroundOp,
-  BackgroundOutcomes,
+  Exclude<BackgroundCmd, BackgroundOp>,
+  BackgroundSignature,
   Maybe<BackgroundMsg>
 >(
   {

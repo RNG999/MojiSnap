@@ -6,7 +6,7 @@ import {
   type BackgroundToOffscreenMsg,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
-import type { OcrRunRequest } from "./ops";
+import type { OcrRunRequest } from "./signature";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
 import { updateOffscreen } from "./update";
 

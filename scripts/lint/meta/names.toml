@@ -10,5 +10,9 @@ what = ["WebSocketStream", "fetchLater", "webkitRTCPeerConnection"]
 reason = "型定義にない実在の Web API（送信経路として禁止している）"
 
 [[allow]]
+what = ["keyof"]
+reason = "TypeScript の型演算子。構文木では TSTypeOperator の operator の値で、JavaScript の構文にも型定義にも出てこない"
+
+[[allow]]
 what = ["tests"]
 reason = "作ってはいけないトップレベルのディレクトリ名（テストは実装の隣に置く）"

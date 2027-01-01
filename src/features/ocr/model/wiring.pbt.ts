@@ -11,7 +11,7 @@ import {
   nothing,
 } from "../../../shared/model";
 import type { DirMode } from "../../../entities/ocr";
-import type { OcrOutcomes, OcrOp, PipelineOutcomes, PipelineOp } from "./ops";
+import type { OcrSignature, PipelineSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
 import type { DetectedBox, ParseqPrediction } from "./types";
 import { pipelineWire } from "./wiring";
@@ -82,7 +82,7 @@ const arbScenario: fc.Arbitrary<Scenario> = fc.record({
 });
 
 function createTracedOcrHandler(scenario: Scenario): {
-  readonly handler: AsyncHandler<OcrOp, OcrOutcomes>;
+  readonly handler: AsyncHandler<OcrSignature>;
   readonly trace: string[];
   readonly contractViolations: string[];
 } {
@@ -108,7 +108,7 @@ function createTracedOcrHandler(scenario: Scenario): {
     state.lastProgress = progress;
   };
 
-  const handler: AsyncHandler<OcrOp, OcrOutcomes> = {
+  const handler: AsyncHandler<OcrSignature> = {
     DetectDarkBackground: async () => {
       trace.push("DetectDarkBackground");
       return scenario.isDark;
@@ -167,8 +167,8 @@ function createTracedOcrHandler(scenario: Scenario): {
 }
 
 function composePipelineHandler(
-  ocrHandler: AsyncHandler<OcrOp, OcrOutcomes>,
-): AsyncHandler<PipelineOp, PipelineOutcomes> {
+  ocrHandler: AsyncHandler<OcrSignature>,
+): AsyncHandler<PipelineSignature> {
   return {
     DetectDarkBackground: ocrHandler.DetectDarkBackground,
     HasVisibleContent: ocrHandler.HasVisibleContent,

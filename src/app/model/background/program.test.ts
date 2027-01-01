@@ -12,16 +12,17 @@ import {
   type AsyncHandler,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
-import type { BackgroundOutcomes, BackgroundOp } from "./ops";
+import type { BackgroundOp, BackgroundSignature } from "./signature";
 import { backgroundCmdProgram } from "./program";
+
+type BackgroundOutcomes = {
+  readonly [K in keyof BackgroundSignature]: BackgroundSignature[K]["out"];
+};
 
 type Scripted = Partial<BackgroundOutcomes>;
 
 /** Handlers that touch nothing: they record each op and answer from the script. */
-function recording(
-  script: Scripted,
-  ops: BackgroundOp[],
-): AsyncHandler<BackgroundOp, BackgroundOutcomes> {
+function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<BackgroundSignature> {
   const answer =
     <K extends BackgroundOp["kind"]>(kind: K, fallback: BackgroundOutcomes[K]) =>
     (op: BackgroundOp) => {

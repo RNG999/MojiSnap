@@ -8,7 +8,7 @@ import type {
   NonEmptyRect,
   SafeImageDataUrl,
 } from "../../../shared/model";
-import type { BackgroundOp, TabTarget } from "./ops";
+import type { BackgroundOp, TabTarget } from "./signature";
 
 /** An operation is a command as it is; the others are sequences of operations (program.ts). */
 export type BackgroundCmd =

@@ -16,13 +16,15 @@ import {
   SETTINGS_STORAGE_KEY,
 } from "../../../shared/config";
 import type { ContentCmd } from "./cmd";
-import type { ContentOutcomes, ContentOp } from "./ops";
+import type { ContentOp, ContentSignature } from "./signature";
 import { contentCmdProgram } from "./program";
+
+type ContentOutcomes = { readonly [K in keyof ContentSignature]: ContentSignature[K]["out"] };
 
 type Scripted = Partial<ContentOutcomes>;
 
 /** Handlers that touch nothing: they record each op and answer from the script. */
-function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentOp, ContentOutcomes> {
+function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSignature> {
   const answer =
     <K extends ContentOp["kind"]>(kind: K, fallback: ContentOutcomes[K]) =>
     (op: ContentOp) => {

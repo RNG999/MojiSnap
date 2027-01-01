@@ -10,7 +10,7 @@ import {
   type NonEmptyRect,
   type Rect,
 } from "../../../shared/model";
-import { backgroundPerform } from "../../model/background/ops";
+import { backgroundPerform } from "../../model/background/signature";
 import { backgroundCmdProgram } from "../../model/background/program";
 import { acceptCall } from "../calls";
 import { backgroundHandlers, type BackgroundEnv } from "./interpreter";

@@ -2,7 +2,7 @@ import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
-import type { OffscreenOutcomes, OffscreenOp } from "../../model/offscreen/ops";
+import type { OffscreenSignature } from "../../model/offscreen/signature";
 import { replyToCall, type NeedsCalls } from "../calls";
 import { sendOffscreenToBackground } from "../channels";
 import { createThumbnailDataUrl, cropImage } from "./canvas";
@@ -58,6 +58,6 @@ export const offscreenHandlers = {
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);
   },
-} satisfies AsyncHandler<OffscreenOp, OffscreenOutcomes, never>;
+} satisfies AsyncHandler<OffscreenSignature, never>;
 
 export type OffscreenEnv = NeedsOf<typeof offscreenHandlers>;

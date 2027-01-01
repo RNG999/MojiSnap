@@ -4,17 +4,18 @@ import { checkInferredOperations } from "./inferred.mjs";
 
 const CORE = parseModule(
   "src/shared/model/effect.ts",
-  `export interface Kinded { readonly kind: string }
-   export type OutcomesOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
-   export type Effect<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A> = { readonly op: Op; readonly outcomes: Outcomes; readonly a: A };
-   export type Wire<E extends Kinded, AE extends OutcomesOf<E>> = { readonly e: E; readonly ae: AE };
-   export type WireMap<E extends Kinded, AE extends OutcomesOf<E>> = { readonly [K in E["kind"]]: AE[K] };
-   export declare function perform<Op extends Kinded, Outcomes extends OutcomesOf<Op>, O extends Op>(op: O): Effect<Op, Outcomes, 1>;
-   export declare function createWire<E extends Kinded, AE extends OutcomesOf<E>>(handlers: WireMap<E, AE>): Wire<E, AE>;
-   export declare function flatMap<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A, B>(fa: Effect<Op, Outcomes, A>, f: (a: A) => Effect<Op, Outcomes, B>): Effect<Op, Outcomes, B>;
-   export declare function pure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(value: A): Effect<Op, Outcomes, A>;
-   export declare function subst<E extends Kinded, AE extends OutcomesOf<E>, A>(wire: Wire<E, AE>, program: Effect<E, AE, A>): A;
-   export const relay = <Cmd extends Kinded, Op extends Cmd, Outcomes extends OutcomesOf<Op>>(programs: { readonly [K in Cmd["kind"]]: Effect<Op, Outcomes, 1> }) => programs;
+  `export type SignatureOf<S> = { readonly [K in keyof S]: { readonly in: unknown; readonly out: unknown } };
+   export type OpOf<S extends SignatureOf<S>, K extends keyof S> = S[K]["in"];
+   export type Effect<S extends SignatureOf<S>, A> = { readonly s: S; readonly a: A };
+   export type Wire<E extends SignatureOf<E>, F extends SignatureOf<F>> = { readonly e: E; readonly f: F };
+   export type WireMap<E extends SignatureOf<E>, F extends SignatureOf<F>> = { readonly [K in keyof E]: Effect<F, 1> };
+   export declare function perform<S extends SignatureOf<S>, K extends keyof S>(op: OpOf<S, K>): Effect<S, 1>;
+   export declare function createWire<E extends SignatureOf<E>, F extends SignatureOf<F>>(handlers: WireMap<E, F>): Wire<E, F>;
+   export declare function flatMap<S extends SignatureOf<S>, A, B>(fa: Effect<S, A>, f: (a: A) => Effect<S, B>): Effect<S, B>;
+   export declare function pure<S extends SignatureOf<S>, A>(value: A): Effect<S, A>;
+   export declare function subst<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(wire: Wire<E, F>, program: Effect<E, A>): A;
+   export const relay = <Own, S extends SignatureOf<S>>(programs: { readonly [K in keyof Own]: OpOf<S, never> }) => programs;
+   export declare function run<S extends SignatureOf<S>, A>(program: Effect<S, A>, ...env: readonly [keyof S]): A;
    export declare function gen<A>(body: () => A): A;`,
 );
 const inferred = (code) =>
@@ -22,7 +23,7 @@ const inferred = (code) =>
     CORE,
     parseModule(
       "src/entities/x/model/use.ts",
-      `import * as core from "../../../shared/model/effect"; import { createWire, flatMap, gen, perform, pure, relay, subst } from "../../../shared/model/effect"; ${code}`,
+      `import * as core from "../../../shared/model/effect"; import { createWire, flatMap, gen, perform, pure, relay, run, subst } from "../../../shared/model/effect"; ${code}`,
     ),
   ]);
 
@@ -38,19 +39,20 @@ describe("effect/inferred.mjs", () => {
   });
 
   it("accepts the same calls with their type arguments written out", () => {
-    expect(inferred('perform<Step, Done, Step>({ kind: "Go" });')).toEqual([]);
-    expect(inferred("createWire<Step, Done>({ Go: () => 1 });")).toEqual([]);
-    expect(inferred("relay<Step, Step, Done>({ Go: 1 });")).toEqual([]);
+    expect(inferred('perform<Steps, "Go">({ kind: "Go" });')).toEqual([]);
+    expect(inferred("createWire<Steps, Steps>({ Go: () => 1 });")).toEqual([]);
+    expect(inferred("relay<Own, Steps>({ Go: 1 });")).toEqual([]);
   });
 
   it("accepts inference from values that already carry their operation types", () => {
     expect(
       inferred(
-        'const first = perform<Step, Done, Step>({ kind: "Go" }); flatMap(first, () => pure(1));',
+        'const first = perform<Steps, "Go">({ kind: "Go" }); flatMap(first, () => pure(1));',
       ),
     ).toEqual([]);
     expect(inferred("declare const wire: unknown; subst(wire, pure(1));")).toEqual([]);
     expect(inferred("gen(() => 1);")).toEqual([]);
+    expect(inferred('run(pure(1), "Go");')).toEqual([]);
   });
 
   it("rejects passing such a function around under another name", () => {

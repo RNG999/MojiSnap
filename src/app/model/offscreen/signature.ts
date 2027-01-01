@@ -1,0 +1,67 @@
+import type { DirMode } from "../../../entities/ocr";
+import {
+  perform,
+  type CaptureScale,
+  type Effect,
+  type JobId,
+  type Maybe,
+  type OpOf,
+  type OutcomeOf,
+  type NonEmptyRect,
+  type Result,
+  type SafeImageDataUrl,
+} from "../../../shared/model";
+import type {
+  BackgroundToOffscreenResponses,
+  OffscreenToBackgroundMsg,
+  Reply,
+} from "../../../entities/messaging";
+
+export interface OcrRunRequest {
+  readonly jobId: JobId;
+  readonly dataUrl: string;
+  readonly rect: NonEmptyRect;
+  readonly scale: CaptureScale;
+  readonly dir: DirMode;
+  readonly tabId: number;
+}
+
+export interface OffscreenSignature {
+  readonly SendProgressToBackground: {
+    readonly in: { readonly message: OffscreenToBackgroundMsg };
+    readonly out: undefined;
+  };
+  readonly ReadJobCancelled: { readonly in: { readonly jobId: JobId }; readonly out: boolean };
+  readonly CancelJob: { readonly in: { readonly jobId: JobId }; readonly out: undefined };
+  /** The cropped image stays with the handler; the outcome is its thumbnail. */
+  readonly CropImage: {
+    readonly in: {
+      readonly jobId: JobId;
+      readonly dataUrl: string;
+      readonly rect: NonEmptyRect;
+      readonly scale: CaptureScale;
+    };
+    readonly out: Result<Maybe<SafeImageDataUrl>, string>;
+  };
+  readonly RecognizeText: {
+    readonly in: { readonly jobId: JobId; readonly dir: DirMode };
+    readonly out: Result<string, string>;
+  };
+  readonly CopyText: { readonly in: { readonly text: string }; readonly out: boolean };
+  readonly ReleaseJob: { readonly in: { readonly jobId: JobId }; readonly out: undefined };
+  readonly WarmOcrEngine: { readonly in: Record<never, never>; readonly out: undefined };
+  readonly Reply: {
+    readonly in: Reply<BackgroundToOffscreenResponses>;
+    readonly out: undefined;
+  };
+}
+
+export type OffscreenOp = OpOf<OffscreenSignature>;
+
+export type OffscreenEffect<A> = Effect<OffscreenSignature, A>;
+
+export function offscreenPerform<K extends keyof OffscreenSignature>(
+  op: OpOf<OffscreenSignature, K>,
+): OffscreenEffect<OutcomeOf<OffscreenSignature, K>> {
+  return perform<OffscreenSignature, K>(op);
+}
