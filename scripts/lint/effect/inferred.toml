@@ -3,5 +3,5 @@ what = ["Channel"]
 reason = "経路の値の型。値を作れるのは makeChannel<…Signature>(…) だけで（印の鍵がモジュールの外に出ないので、表を直接書いても Channel にならない）、その呼び出しは型引数の明示が要る。だから、この型の引数から推論される signature は、すでに検査されている"
 
 [[allow]]
-what = ["Effect", "OpCall", "Wire"]
+what = ["Effect", "Wire"]
 reason = "操作を運ぶ型。値を作れるのは、操作の型を明示して呼ぶ関数（perform・createWire）だけなので、この型の引数から推論される操作の型は、すでに検査されている"

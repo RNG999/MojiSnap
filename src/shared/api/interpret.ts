@@ -2,7 +2,8 @@ import {
   copyAsData,
   type AsyncHandler,
   type Effect,
-  type OpCall,
+  type OpOf,
+  type OutcomeOf,
   type LawfulSignature,
   type NeedsOf,
   type NonPromise,
@@ -11,15 +12,16 @@ import {
 
 /** The rest of the program after one operation: its outcome, copied as data, goes to its continuation. */
 async function runOperation<S extends SignatureOf<S>, K extends keyof S & string, A>(
-  node: OpCall<S, K, A>,
+  op: OpOf<S, K>,
+  cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
   handlers: AsyncHandler<S, never>,
   env: unknown,
 ): Promise<Effect<S, A>> {
-  const outcome = copyAsData(await handlers[node.op.kind](node.op, env as never));
+  const outcome = copyAsData(await handlers[op.kind](op, env as never));
   if (outcome.kind === "nothing") {
-    throw new Error(`the outcome of ${node.op.kind} is not data`);
+    throw new Error(`the outcome of ${op.kind} is not data`);
   }
-  return node.cont(outcome.value);
+  return cont(outcome.value);
 }
 
 /**
@@ -40,7 +42,12 @@ export async function interpret<
 ): Promise<NonPromise<A>> {
   let current: Effect<S, NonPromise<A>> = program;
   while (current.tag === "impure") {
-    current = await runOperation<S, keyof S & string, NonPromise<A>>(current, handlers, env);
+    current = await current.unpack(
+      <K extends keyof S & string>(
+        op: OpOf<S, K>,
+        cont: (outcome: OutcomeOf<S, K>) => Effect<S, NonPromise<A>>,
+      ) => runOperation<S, K, NonPromise<A>>(op, cont, handlers, env),
+    );
   }
   return current.value;
 }

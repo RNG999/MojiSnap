@@ -15,12 +15,12 @@ function isFreerTagProperty(node) {
   );
 }
 
-function isFreerContAccess(node) {
+function isOpCallUnpack(node) {
   return (
     node.type === "MemberExpression" &&
     !node.computed &&
     node.property?.type === "Identifier" &&
-    node.property.name === "cont"
+    node.property.name === "unpack"
   );
 }
 
@@ -34,10 +34,10 @@ export function checkFreerEncapsulation(parsedFiles) {
           kind: "tag",
           message: `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / flatMap)`,
         });
-      } else if (isFreerContAccess(node)) {
+      } else if (isOpCallUnpack(node)) {
         fileErrors.push({
-          kind: ".cont",
-          message: `${rel}: direct Freer ".cont" access is forbidden (run the program with interpret)`,
+          kind: ".unpack",
+          message: `${rel}: taking an operation call apart with ".unpack" is forbidden (run the program with interpret)`,
         });
       }
     });

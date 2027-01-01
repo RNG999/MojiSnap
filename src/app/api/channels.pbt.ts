@@ -80,15 +80,17 @@ type Answers<S extends SignatureOf<S>> = {
   readonly [K in keyof S & string]?: (op: OpOf<S, K>) => OutcomeOf<S, K> | Promise<OutcomeOf<S, K>>;
 };
 
-async function answered<S extends SignatureOf<S>, K extends keyof S & string, A>(
-  node: OpCall<S, K, A>,
-  answers: Answers<S>,
-): Promise<Effect<S, A>> {
-  const answer = answers[node.op.kind];
-  if (answer === undefined) {
-    throw new Error(`this test does not answer the operation ${node.op.kind}`);
-  }
-  return node.cont(await answer(node.op));
+function unanswered(op: { readonly kind: string }): never {
+  throw new Error(`this test does not answer the operation ${op.kind}`);
+}
+
+function answered<S extends SignatureOf<S>, A>(node: OpCall<S, A>, answers: Answers<S>) {
+  return node.unpack(
+    async <K extends keyof S & string>(
+      op: OpOf<S, K>,
+      cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
+    ): Promise<Effect<S, A>> => cont(await (answers[op.kind] ?? unanswered)(op)),
+  );
 }
 
 /**

@@ -31,14 +31,19 @@ export type OpOf<S extends SignatureOf<S>, K extends KindOf<S> = KindOf<S>> = {
   readonly [P in K]: { readonly kind: P } & S[P]["in"];
 }[K];
 
-/**
- * What the operation of kind `K` gives. While `S` is still a type parameter this stays a type of
- * its own, which only an outcome is. (`S[K]["out"]` would not do: as a target, TypeScript relaxes
- * it to its constraint, `unknown`, and then anything is assignable to it.)
- */
-export type OutcomeOf<S extends SignatureOf<S>, K extends KindOf<S>> = S[K] extends {
-  readonly out: infer Out;
+interface ExactKind<in out K> {
+  readonly kind: K;
 }
+
+/**
+ * What the operation of kind `K` gives. While `S` or `K` is still a type parameter this stays a
+ * type of its own, which only the outcome of exactly that kind is. (`S[K]["out"]` would not do: as
+ * a target, TypeScript relaxes it to its constraint, `unknown`, and then anything is assignable.)
+ */
+export type OutcomeOf<S extends SignatureOf<S>, K extends KindOf<S>> = readonly [
+  S[K],
+  ExactKind<K>,
+] extends readonly [{ readonly out: infer Out }, unknown]
   ? Out
   : never;
 
@@ -58,23 +63,28 @@ interface Bindable<S extends SignatureOf<S>, A> {
   readonly [Symbol.iterator]: () => Generator<Effect<S, unknown>, A, unknown>;
 }
 
+/** What is done with an operation call: it must do for a call of any kind, and cannot name it. */
+type OnOpCall<S extends SignatureOf<S>, A, R> = <K extends KindOf<S>>(
+  op: OpOf<S, K>,
+  cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
+) => R;
+
 /**
  * An operation call `op(v; y. c)` (Pretnar, "An Introduction to Algebraic Effects and Handlers",
  * MFPS 2015, section 1, figure 1): an operation with the continuation that takes its outcome; the
- * `Impure` of Kiselyov & Ishii 2015. The type of the outcome is hidden from whoever holds the
- * node (it is existential in `FFree`); here it is the `out` of the kind.
+ * `Impure` of Kiselyov & Ishii 2015. Its kind is packed away, as the representation of an
+ * abstract type is (Mitchell & Plotkin, "Abstract Types Have Existential Type", TOPLAS 1988,
+ * section 3.4): `unpack` hands the two to a function that takes them at any kind, so the outcome
+ * of the operation is the one thing that function can hand the continuation.
  */
-export type OpCall<S extends SignatureOf<S>, K extends KindOf<S>, A> = {
-  readonly [P in K]: {
-    readonly tag: "impure";
-    readonly op: OpOf<S, P>;
-    readonly cont: (outcome: OutcomeOf<S, P>) => Effect<S, A>;
-  } & Bindable<S, A>;
-}[K];
+export interface OpCall<S extends SignatureOf<S>, A> extends Bindable<S, A> {
+  readonly tag: "impure";
+  readonly unpack: <R>(on: OnOpCall<S, A, R>) => R;
+}
 
 export type Effect<S extends SignatureOf<S>, A> =
   | ({ readonly tag: "pure"; readonly value: A } & Bindable<S, A>)
-  | OpCall<S, KindOf<S>, A>;
+  | OpCall<S, A>;
 
 function* bind<S extends SignatureOf<S>, A>(
   effect: Effect<S, A>,
@@ -95,10 +105,9 @@ function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
   op: OpOf<S, K>,
   cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
 ): Effect<S, A> {
-  const node: OpCall<S, K, A> = {
+  const node: OpCall<S, A> = {
     tag: "impure",
-    op,
-    cont,
+    unpack: (on) => on<K>(op, cont),
     [Symbol.iterator]: () => bind<S, A>(node),
   };
   return node;
@@ -110,18 +119,18 @@ export function perform<S extends SignatureOf<S>, K extends KindOf<S>>(
   return impure<S, K, OutcomeOf<S, K>>(op, (outcome) => pure(outcome));
 }
 
-function flatMapImpure<S extends SignatureOf<S>, K extends KindOf<S>, A, B>(
-  node: OpCall<S, K, A>,
-  f: (a: A) => Effect<S, B>,
-): Effect<S, B> {
-  return impure<S, K, B>(node.op, (outcome) => flatMap(node.cont(outcome), f));
-}
-
 export function flatMap<S extends SignatureOf<S>, A, B>(
   fa: Effect<S, A>,
   f: (a: A) => Effect<S, B>,
 ): Effect<S, B> {
-  return fa.tag === "pure" ? f(fa.value) : flatMapImpure(fa, f);
+  return fa.tag === "pure"
+    ? f(fa.value)
+    : fa.unpack(
+        <K extends KindOf<S>>(
+          op: OpOf<S, K>,
+          cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
+        ): Effect<S, B> => impure<S, K, B>(op, (outcome) => flatMap(cont(outcome), f)),
+      );
 }
 
 /**
@@ -144,18 +153,18 @@ export function createWire<E extends SignatureOf<E>, F extends SignatureOf<F>>(
   return (op) => handlers[op.kind](op);
 }
 
-function substImpure<E extends SignatureOf<E>, F extends SignatureOf<F>, K extends KindOf<E>, A>(
-  wire: Wire<E, F>,
-  node: OpCall<E, K, A>,
-): Effect<F, A> {
-  return flatMap(wire<K>(node.op), (outcome) => subst(wire, node.cont(outcome)));
-}
-
 export function subst<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(
   wire: Wire<E, F>,
   program: Effect<E, A>,
 ): Effect<F, A> {
-  return program.tag === "pure" ? pure(program.value) : substImpure(wire, program);
+  return program.tag === "pure"
+    ? pure(program.value)
+    : program.unpack(
+        <K extends KindOf<E>>(
+          op: OpOf<E, K>,
+          cont: (outcome: OutcomeOf<E, K>) => Effect<E, A>,
+        ): Effect<F, A> => flatMap(wire<K>(op), (outcome) => subst(wire, cont(outcome))),
+      );
 }
 
 export function composeWire<

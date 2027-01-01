@@ -1,14 +1,14 @@
-# Effect の生のノード（tag / .cont）を直接扱ってよいファイル。
+# Effect の生のノード（tag / .unpack）を直接扱ってよいファイル。
 
 [[exceptions]]
 files = ["src/shared/api/interpret.ts"]
-what = [".cont"]
-reason = "Effect の続き（cont）を実行する interpret の定義元"
+what = [".unpack"]
+reason = "操作の呼び出しを開いて handler に渡し、結果を継続に渡す interpret の定義元"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
-what = [".cont"]
-reason = "Effect の継続をつなぎ替える関数（flatMap / subst）の定義元"
+what = [".unpack"]
+reason = "操作の呼び出しを開いて継続をつなぎ替える関数（flatMap / subst）の定義元"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
