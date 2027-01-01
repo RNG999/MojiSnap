@@ -7,14 +7,6 @@ import { chromiumExecutable } from "./chromium";
 
 const DIST_DIR = path.resolve("dist");
 
-interface E2eGlobal {
-  ort?: { readonly InferenceSession?: { readonly create?: unknown } };
-  mojisnapShadow?: ShadowRoot;
-  mojisnapSend: (msg: unknown) => unknown;
-  mojisnapSentMsgs: unknown[];
-  chrome: unknown;
-}
-
 function startFixtureServer(): Promise<{
   readonly url: string;
   readonly close: () => Promise<void>;
@@ -80,7 +72,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       waitUntil: "domcontentloaded",
     });
     const hasOrt = await offscreenPage.evaluate(() => {
-      const g = globalThis as unknown as E2eGlobal;
+      const g = globalThis;
       return typeof g.ort?.InferenceSession?.create === "function";
     });
     expect(hasOrt).toBe(true);
@@ -130,7 +122,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     // Verify built dist/content.js mounts closed Shadow DOM host and handles runtime messages
     await page.evaluate(() => {
-      const g = globalThis as unknown as E2eGlobal;
+      const g = globalThis;
       const origAttachShadow = Element.prototype.attachShadow;
       Element.prototype.attachShadow = function (init: ShadowRootInit): ShadowRoot {
         const root = origAttachShadow.call(this, init);
@@ -156,7 +148,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
         { id: "clip-e2e-1", text: "サンプル1", thumb: "", createdAt: Date.now() - 1000 },
         { id: "clip-e2e-2", text: "サンプル2", thumb: "", createdAt: Date.now() },
       ];
-      g.chrome = {
+      Reflect.set(g, "chrome", {
         runtime: {
           id: "test-ext",
           lastError: undefined,
@@ -185,7 +177,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
           },
           onChanged: { addListener: () => {} },
         },
-      };
+      });
     });
 
     await page.addScriptTag({ path: path.join(DIST_DIR, "content.js") });
@@ -196,8 +188,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     const shadowClosed = await host.evaluate((el) => el.shadowRoot === null);
     expect(shadowClosed).toBe(true);
 
-    const sendMsg = (msg: unknown) =>
-      page.evaluate((m) => (globalThis as unknown as E2eGlobal).mojisnapSend(m), msg);
+    const sendMsg = (msg: unknown) => page.evaluate((m) => globalThis.mojisnapSend(m), msg);
 
     expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: true });
     await page.mouse.move(100, 100);
@@ -212,7 +203,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     // Invariant 1: Toast never overlaps closed dock pill (CSS Anchor Positioning)
     const pillInvariant = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       const pill = shadow?.querySelector('button[aria-label="終了"]')?.parentElement;
       const toast = Array.from(shadow?.querySelectorAll("span") ?? []).find(
         (el) => el.textContent === "OCRを準備中...",
@@ -227,13 +218,13 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     // Invariant 2: Mode panel shifts Toast above panel & segThumb aligns with active button
     await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       shadow?.querySelector<HTMLButtonElement>('button[title="読み取りモードを切替 (V)"]')?.click();
     });
     await page.waitForTimeout(260);
 
     const panelInvariant = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       const autoBtn = Array.from(shadow?.querySelectorAll("button") ?? []).find(
         (el) => el.textContent === "自動",
       );
@@ -265,7 +256,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     // Invariant 3: Clipboard panel transitions to opacity 1 (polled: the transition's end depends on load)
     const isClipboardVisible = () =>
       page.evaluate(() => {
-        const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+        const shadow = globalThis.mojisnapShadow;
         const panel = shadow?.querySelector<HTMLElement>('[data-panel="clipboard"]');
         return Boolean(panel && getComputedStyle(panel).opacity === "1");
       });
@@ -273,7 +264,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     // Invariant 4: Keyboard Space selects a clip card (revealing batch footer & sepThumb), and Escape closes the panel
     const selectedByKeyboard = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       const card = shadow?.querySelector<HTMLElement>('[role="button"][tabindex="0"]');
       if (!card) {
         return false;
@@ -285,7 +276,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     expect(selectedByKeyboard).toBe(true);
     await page.waitForTimeout(100);
     const batchFooterState = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       const hasBatchButton = Array.from(shadow?.querySelectorAll("button") ?? []).some((el) =>
         (el.textContent ?? "").includes("まとめてコピー"),
       );
@@ -310,7 +301,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     await page.keyboard.press("Escape");
     await page.waitForTimeout(160);
     const clipboardClosed = await page.evaluate(() => {
-      const shadow = (globalThis as unknown as E2eGlobal).mojisnapShadow;
+      const shadow = globalThis.mojisnapShadow;
       return shadow?.querySelector('[data-panel="clipboard"]') === null;
     });
     expect(clipboardClosed).toBe(true);
@@ -319,10 +310,9 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     await page.keyboard.press("Escape");
     await page.waitForTimeout(120);
     const cancelSent = await page.evaluate(() => {
-      const msgs = (globalThis as unknown as E2eGlobal).mojisnapSentMsgs;
+      const msgs = globalThis.mojisnapSentMsgs;
       return msgs.some(
-        (m) =>
-          typeof m === "object" && m !== null && (m as { kind?: string }).kind === "ocr:cancel",
+        (m) => typeof m === "object" && m !== null && "kind" in m && m.kind === "ocr:cancel",
       );
     });
     expect(cancelSent).toBe(true);

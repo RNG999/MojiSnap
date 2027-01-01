@@ -40,7 +40,7 @@ import { checkWiredViews } from "./react/wired.mjs";
 import { checkChromeApiAllowlist } from "./security/chrome.mjs";
 import { checkNoDataEgress } from "./security/privacy.mjs";
 import { checkNoRawHtmlInjection } from "./security/xss.mjs";
-import { parseFiles, parseTestFiles } from "./shared/ast.mjs";
+import { parseE2eFiles, parseFiles, parseTestFiles } from "./shared/ast.mjs";
 import { SRC_DIR, walkFiles } from "./shared/files.mjs";
 import { checkNoAliases } from "./soundness/alias.mjs";
 import { checkImportContainment } from "./soundness/containment.mjs";
@@ -58,6 +58,7 @@ import { checkWireTestObligation } from "./test/wire.mjs";
 const allFiles = walkFiles(SRC_DIR);
 const parsedFiles = parseFiles(allFiles);
 const parsedTestFiles = parseTestFiles(allFiles);
+const parsedE2eFiles = parseE2eFiles();
 
 const errors = [
   ...checkMetaLint(allFiles),
@@ -113,6 +114,7 @@ const errors = [
   ...checkJsxProjection(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
   ...checkNoTypeCasts(parsedTestFiles),
+  ...checkNoTypeCasts(parsedE2eFiles),
   ...checkImmutability(parsedFiles),
   ...checkStyleTokens(parsedFiles),
   ...checkAriaAttributes(parsedFiles),

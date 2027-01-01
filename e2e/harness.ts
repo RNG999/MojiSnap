@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 
-export interface ContentHarness {
-  mojisnapShadow?: ShadowRoot;
-  mojisnapSend: (msg: unknown) => unknown;
-  mojisnapSafetyViolations: number;
-  chrome: unknown;
+declare global {
+  var mojisnapShadow: ShadowRoot | undefined;
+  var mojisnapSend: (msg: unknown) => unknown;
+  var mojisnapSafetyViolations: number;
+  var mojisnapSentMsgs: unknown[];
+  var ort: { readonly InferenceSession?: { readonly create?: unknown } } | undefined;
 }
 
 export function installContentHarness(
@@ -12,7 +13,7 @@ export function installContentHarness(
   storedHistory: readonly unknown[],
 ): Promise<void> {
   return page.evaluate((history) => {
-    const g = globalThis as unknown as ContentHarness;
+    const g = globalThis;
     g.mojisnapSafetyViolations = 0;
     const origAttachShadow = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init: ShadowRootInit): ShadowRoot {
@@ -42,7 +43,7 @@ export function installContentHarness(
       }
       return reply;
     };
-    g.chrome = {
+    Reflect.set(g, "chrome", {
       runtime: {
         id: "test-ext",
         lastError: undefined,
@@ -66,6 +67,6 @@ export function installContentHarness(
         },
         onChanged: { addListener: () => {} },
       },
-    };
+    });
   }, storedHistory);
 }
