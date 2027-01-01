@@ -1,17 +1,17 @@
 import { just, nothing, type Maybe } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
-import { getCtx2d } from "./canvas";
+import { getCtx2d, type CanvasEnv } from "./canvas";
 
 const MIN_VISIBLE_CONTRAST = 18;
 const SAMPLE_SIZE = 32;
 
 let sampleCtx: Maybe<CanvasRenderingContext2D> = nothing();
 
-function getSampleCtx(): CanvasRenderingContext2D {
+function getSampleCtx(env: CanvasEnv): CanvasRenderingContext2D {
   if (sampleCtx.kind === "just") {
     return sampleCtx.value;
   }
-  const sampleCanvas = document.createElement("canvas");
+  const sampleCanvas = env.document.createElement("canvas");
   sampleCanvas.width = SAMPLE_SIZE;
   sampleCanvas.height = SAMPLE_SIZE;
   const ctx = getCtx2d(sampleCanvas, true);
@@ -21,7 +21,11 @@ function getSampleCtx(): CanvasRenderingContext2D {
 
 type BoxCorners = Pick<DetectedBox, "x1" | "y1" | "x2" | "y2">;
 
-export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: BoxCorners): boolean {
+export function hasVisibleContrast(
+  sourceCanvas: HTMLCanvasElement,
+  box: BoxCorners,
+  env: CanvasEnv,
+): boolean {
   const sx = Math.max(0, Math.floor(box.x1));
   const sy = Math.max(0, Math.floor(box.y1));
   const sw = Math.min(sourceCanvas.width - sx, Math.ceil(box.x2 - sx));
@@ -30,7 +34,7 @@ export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: BoxCorn
     return false;
   }
 
-  const ctx = getSampleCtx();
+  const ctx = getSampleCtx(env);
   ctx.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
   ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
   const rgba = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data;
@@ -50,11 +54,10 @@ export function hasVisibleContrast(sourceCanvas: HTMLCanvasElement, box: BoxCorn
   return p95 - p05 >= MIN_VISIBLE_CONTRAST;
 }
 
-export function hasVisibleCanvasContrast(sourceCanvas: HTMLCanvasElement): boolean {
-  return hasVisibleContrast(sourceCanvas, {
-    x1: 0,
-    y1: 0,
-    x2: sourceCanvas.width,
-    y2: sourceCanvas.height,
-  });
+export function hasVisibleCanvasContrast(sourceCanvas: HTMLCanvasElement, env: CanvasEnv): boolean {
+  return hasVisibleContrast(
+    sourceCanvas,
+    { x1: 0, y1: 0, x2: sourceCanvas.width, y2: sourceCanvas.height },
+    env,
+  );
 }

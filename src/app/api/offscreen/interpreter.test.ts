@@ -7,6 +7,10 @@ import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { acceptCall } from "../calls";
 import { offscreenHandlers, type OffscreenEnv } from "./interpreter";
 
+function unexpectedElement(): never {
+  throw new Error("no element is expected");
+}
+
 function emptyEnv(): OffscreenEnv {
   return {
     chrome: { runtime: { id: "ext", sendMessage: async () => undefined } },
@@ -18,7 +22,9 @@ function emptyEnv(): OffscreenEnv {
       },
       Date: { now: () => 0 },
       setTimeout: () => undefined,
+      document: { createElement: unexpectedElement },
     },
+    document: { createElement: unexpectedElement },
     cancelledJobs: new Set(),
     croppedImages: new Map(),
     pendingCalls: new Map(),

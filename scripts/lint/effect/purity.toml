@@ -83,11 +83,6 @@ what = ["HTMLElement"]
 reason = "フォーカスを持つ要素が、フォーカスを外せる要素かを確かめる"
 
 [[exceptions]]
-files = ["src/app/api/offscreen/canvas.ts"]
-what = ["Image"]
-reason = "撮影した画像を読み込む"
-
-[[exceptions]]
 files = [
   "src/app/entrypoints/background/index.ts",
   "src/app/entrypoints/content/index.tsx",
@@ -228,15 +223,9 @@ what = ["document.createElement", "document.documentElement", "document.getEleme
 reason = "Shadow DOM のホスト要素を作り直してページに取り付ける"
 
 [[exceptions]]
-files = [
-  "src/app/api/offscreen/canvas.ts",
-  "src/features/ocr/api/image/canvas.ts",
-  "src/features/ocr/api/image/visibility.ts",
-  "src/features/ocr/api/ort/deim.ts",
-  "src/features/ocr/api/ort/parseq.ts",
-]
+files = ["src/app/entrypoints/offscreen/index.ts"]
 what = ["document.createElement"]
-reason = "画像処理用の canvas 要素を作る"
+reason = "handler に渡す環境に、画像処理用の canvas 要素と、撮影した画像を読み込む img 要素の作成を入れる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
