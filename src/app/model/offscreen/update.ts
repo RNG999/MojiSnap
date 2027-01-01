@@ -43,7 +43,7 @@ function handleProgressEmitted(
   const nextStatus = status || "OCR処理中...";
   const clamped = clampRatio(progress);
   if (
-    Maybe.elem(nextStatus, lastProgressStatus) &&
+    Maybe.elem(lastProgressStatus, nextStatus) &&
     clamped > 0 &&
     clamped < 1 &&
     now - lastProgressSentAt < PROGRESS_THROTTLE_MS

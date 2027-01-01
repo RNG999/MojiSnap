@@ -5,7 +5,7 @@ import {
   composeWire,
   createWire,
   Effect as Do,
-  flatMap,
+  bind,
   perform,
   pure,
   subst,
@@ -55,7 +55,7 @@ type OpC = OpOf<SigC>;
 
 const wireAB = createWire<SigA, SigB>({
   Inc: (op) =>
-    flatMap(perform<SigB, "Mul">({ kind: "Mul", n: op.n, k: 2 }), (doubled) => pure(doubled + 1)),
+    bind(perform<SigB, "Mul">({ kind: "Mul", n: op.n, k: 2 }), (doubled) => pure(doubled + 1)),
 });
 
 const wireBC = createWire<SigB, SigC>({
@@ -71,10 +71,10 @@ const idWireA = createWire<SigA, SigA>({ Inc: (op) => perform<SigA, "Inc">(op) }
 const idWireB = createWire<SigB, SigB>({ Mul: (op) => perform<SigB, "Mul">(op) });
 
 const stepDouble = (x: number) =>
-  flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y * 2));
+  bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y * 2));
 
 const stepSub = (x: number) =>
-  flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y - 3));
+  bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y - 3));
 
 const stepPlusFive = (x: number) => perform<SigA, "Inc">({ kind: "Inc", n: x + 5 });
 
@@ -82,19 +82,19 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
   it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", async () => {
     await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (a) => {
-        expect(interpretSync(flatMap(pure<SigA, number>(a), stepDouble), handlerA)).toBe(
+        expect(interpretSync(bind(pure<SigA, number>(a), stepDouble), handlerA)).toBe(
           interpretSync(stepDouble(a), handlerA),
         );
         const m = stepDouble(a);
         expect(
           interpretSync(
-            flatMap(m, (x) => pure<SigA, number>(x)),
+            bind(m, (x) => pure<SigA, number>(x)),
             handlerA,
           ),
         ).toBe(interpretSync(m, handlerA));
-        expect(interpretSync(flatMap(flatMap(m, stepDouble), stepSub), handlerA)).toBe(
+        expect(interpretSync(bind(bind(m, stepDouble), stepSub), handlerA)).toBe(
           interpretSync(
-            flatMap(m, (x) => flatMap(stepDouble(x), stepSub)),
+            bind(m, (x) => bind(stepDouble(x), stepSub)),
             handlerA,
           ),
         );
@@ -106,8 +106,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     await fc.assert(
       fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
         const op: OpA = { kind: "Inc", n };
-        const prog = flatMap(perform<SigA, "Inc">(op), (x) =>
-          flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y + 10)),
+        const prog = bind(perform<SigA, "Inc">(op), (x) =>
+          bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y + 10)),
         );
 
         // identity wire: subst perform m == m
@@ -118,10 +118,10 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
           interpretSync(wireAB(op), handlerB),
         );
 
-        // bind: subst h (flatMap m k) == flatMap (subst h m) (x => subst h (k x))
-        expect(interpretSync(subst(wireAB, flatMap(prog, stepPlusFive)), handlerB)).toBe(
+        // bind: subst h (bind m k) == bind (subst h m) (x => subst h (k x))
+        expect(interpretSync(subst(wireAB, bind(prog, stepPlusFive)), handlerB)).toBe(
           interpretSync(
-            flatMap(subst(wireAB, prog), (x) => subst(wireAB, stepPlusFive(x))),
+            bind(subst(wireAB, prog), (x) => subst(wireAB, stepPlusFive(x))),
             handlerB,
           ),
         );
@@ -152,8 +152,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
 
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: -500, max: 500 }), async (n) => {
-        const prog = flatMap(perform<SigA, "Inc">({ kind: "Inc", n }), (x) =>
-          flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y * 3)),
+        const prog = bind(perform<SigA, "Inc">({ kind: "Inc", n }), (x) =>
+          bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y * 3)),
         );
         const wired = subst(composeWire(wireAB, wireBC), prog);
 
@@ -169,10 +169,10 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("Effect.gen equals the flatMap chain it stands for, and its continuations can be called again", async () => {
+  it("Effect.gen equals the bind chain it stands for, and its continuations can be called again", async () => {
     await fc.assert(
       fc.property(fc.integer(), fc.integer(), fc.integer(), (start, first, second) => {
-        const chain = flatMap(stepDouble(start), (a) => flatMap(stepSub(a), (b) => pure(a + b)));
+        const chain = bind(stepDouble(start), (a) => bind(stepSub(a), (b) => pure(a + b)));
         const block = Do.gen(function* () {
           const a = yield* stepDouble(start);
           const b = yield* stepSub(a);

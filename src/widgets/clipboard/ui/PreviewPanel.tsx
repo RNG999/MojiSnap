@@ -55,31 +55,24 @@ export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: Pre
       </div>
 
       <div className={styles.previewBody}>
-        {maybe(
-          undefined,
-          (src) => (
-            <Thumbnail
-              src={src}
-              onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
-              className={styles.previewImg}
-            />
-          ),
-          item.thumb,
-        )}
+        {maybe(item.thumb, undefined, (src) => (
+          <Thumbnail
+            src={src}
+            onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
+            className={styles.previewImg}
+          />
+        ))}
         <div className={styles.fullText}>
-          {maybe<readonly HighlightSegment[], ReactNode>(
-            item.text,
-            (segs) =>
-              segs.map((seg, index) =>
-                seg.matched ? (
-                  <mark key={index} className={styles.highlight}>
-                    {seg.text}
-                  </mark>
-                ) : (
-                  <span key={index}>{seg.text}</span>
-                ),
+          {maybe<readonly HighlightSegment[], ReactNode>(segments, item.text, (segs) =>
+            segs.map((seg, index) =>
+              seg.matched ? (
+                <mark key={index} className={styles.highlight}>
+                  {seg.text}
+                </mark>
+              ) : (
+                <span key={index}>{seg.text}</span>
               ),
-            segments,
+            ),
           )}
         </div>
       </div>

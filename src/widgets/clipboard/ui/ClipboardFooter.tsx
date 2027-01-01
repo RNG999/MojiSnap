@@ -62,6 +62,7 @@ export function ClipboardFooter({
               className={styles.batchCopyBtn}
             >
               {maybe(
+                batchCopiedChars,
                 <>
                   <Icon icon={Layers} size={16} />
                   <span>{copyLabel}</span>
@@ -72,7 +73,6 @@ export function ClipboardFooter({
                     <span>コピーしました · {chars}文字</span>
                   </>
                 ),
-                batchCopiedChars,
               )}
             </Button>
           </div>

@@ -29,15 +29,15 @@ const NO_ITEMS: Record<string, unknown> = {};
 function hydrateStorage(): CmdProgram {
   return Effect.gen(function* () {
     const local = fromMaybe(
-      NO_ITEMS,
       yield* contentPerform({
         kind: "ReadLocalStorage",
         keys: [SETTINGS_STORAGE_KEY, CLIP_STORAGE_KEY, COPY_SEP_STORAGE_KEY],
       }),
+      NO_ITEMS,
     );
     const session = fromMaybe(
-      NO_ITEMS,
       yield* contentPerform({ kind: "ReadSessionStorage", key: RUNNING_JOBS_STORAGE_KEY }),
+      NO_ITEMS,
     );
     const settings = local[SETTINGS_STORAGE_KEY];
     const dir = isRecord(settings) ? settings["dir"] : undefined;
@@ -101,7 +101,7 @@ function copyText(text: string): ContentEffect<boolean> {
       return true;
     }
     const asked = yield* contentPerform({ kind: "clipboard:write", text });
-    return asked.ok && maybe(false, (response) => response.ok, asked.value);
+    return asked.ok && maybe(asked.value, false, (response) => response.ok);
   });
 }
 

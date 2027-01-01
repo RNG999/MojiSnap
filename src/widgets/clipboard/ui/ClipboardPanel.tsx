@@ -73,10 +73,8 @@ function deriveClipboardView(
   const validIds = new Set(orderedItems.map((it) => it.id));
   const activeSelectedIds = selectedIds.filter((id) => validIds.has(id));
   const orderMap = new Map<ClipId, number>(activeSelectedIds.map((id, index) => [id, index + 1]));
-  const previewItem: Maybe<ClipItem> = maybe(
-    nothing(),
-    (id) => toMaybe(orderedItems.find((it) => it.id === id)),
-    previewId,
+  const previewItem: Maybe<ClipItem> = maybe(previewId, nothing(), (id) =>
+    toMaybe(orderedItems.find((it) => it.id === id)),
   );
   const listView = deriveListView(orderedItems.length, visibleItems, runningJobs, hasSearchTokens);
   const showSearchBar = orderedItems.length > 0 || searchQuery.length > 0;
@@ -128,26 +126,18 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
     matchCountLabel,
   } = deriveClipboardView(items, runningJobs, searchQuery, selectedIds, previewId);
   const removingSet = new Set(removingIds);
-  const previewItemId = maybe<ClipItem, Maybe<ClipId>>(
-    nothing(),
-    (item) => just(item.id),
-    previewItem,
-  );
+  const previewItemId = maybe(previewItem, nothing(), (item) => just(item.id));
 
   return (
     <div className={styles.anchor}>
-      {maybe(
-        undefined,
-        (item) => (
-          <PreviewPanel
-            dispatch={dispatch}
-            item={item}
-            searchQuery={searchQuery}
-            isCopied={Maybe.elem(item.id, copiedId)}
-          />
-        ),
-        previewItem,
-      )}
+      {maybe(previewItem, undefined, (item) => (
+        <PreviewPanel
+          dispatch={dispatch}
+          item={item}
+          searchQuery={searchQuery}
+          isCopied={Maybe.elem(copiedId, item.id)}
+        />
+      ))}
 
       <div data-panel="clipboard" className={getPanelClass(visible, previewItem.kind === "just")}>
         <ClipboardHeader
@@ -191,13 +181,9 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
         />
       </div>
 
-      {maybe(
-        undefined,
-        (src) => (
-          <ImageLightbox dispatch={dispatch} src={src} />
-        ),
-        zoomedThumbnail,
-      )}
+      {maybe(zoomedThumbnail, undefined, (src) => (
+        <ImageLightbox dispatch={dispatch} src={src} />
+      ))}
     </div>
   );
 }

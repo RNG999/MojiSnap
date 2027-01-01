@@ -18,7 +18,7 @@ export {
   composeWire,
   createWire,
   Effect,
-  flatMap,
+  bind,
   perform,
   pure,
   performedWith,

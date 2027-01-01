@@ -55,7 +55,7 @@ function stepSpecModel(model: ContentModel, input: PageInput): ContentModel {
       msg: receivedMsg(backgroundToContent, { kind: input.message }, "r1"),
     })[0];
   }
-  return maybe(model, (msg) => updateContent(model, msg)[0], keydownToMsg(model, input.key, false));
+  return maybe(keydownToMsg(model, input.key, false), model, (msg) => updateContent(model, msg)[0]);
 }
 
 function startBlankServer(): Promise<{

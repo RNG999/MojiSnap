@@ -110,7 +110,7 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     const run = async (program: Effect<S, Maybe<Msg>>): Promise<void> =>
       program.tag === "impure"
         ? run(await afterOp(program, outcomes))
-        : maybe(undefined, tell, program.value);
+        : maybe(program.value, undefined, tell);
     function tell(msg: Msg): void {
       const [next, cmds] = update(own.model, msg);
       own.model = next;

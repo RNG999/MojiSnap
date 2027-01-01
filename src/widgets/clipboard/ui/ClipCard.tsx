@@ -146,18 +146,14 @@ export function ClipCard({
           {isSelected ? order : ""}
         </ToggleButton>
 
-        {maybe(
-          undefined,
-          (src) => (
-            <Thumbnail
-              src={src}
-              stopPropagation
-              onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
-              className={styles.thumb}
-            />
-          ),
-          item.thumb,
-        )}
+        {maybe(item.thumb, undefined, (src) => (
+          <Thumbnail
+            src={src}
+            stopPropagation
+            onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
+            className={styles.thumb}
+          />
+        ))}
 
         <div className={styles.itemBody}>
           <div

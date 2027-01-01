@@ -73,7 +73,7 @@ function metaTextOf(item: ToastItem): Maybe<string> {
   return matchKind<ToastItem, Maybe<string>>(item, {
     progress: ({ progress, meta }) => {
       const pct = Math.round(progress * 100);
-      return maybe<string, Maybe<string>>(pct > 0 ? just(`${pct}%`) : nothing(), just, meta);
+      return maybe(meta, pct > 0 ? just(`${pct}%`) : nothing(), just);
     },
     ok: ({ meta }) => meta,
     cancel: () => nothing(),
@@ -137,13 +137,9 @@ export function ToastStack({ shown, dispatch }: Wired) {
           >
             <span className={styles.iconSlot}>{renderToastIcon(item)}</span>
             <span className={styles.msg}>{item.message}</span>
-            {maybe(
-              undefined,
-              (text) => (
-                <span className={styles.meta}>{text}</span>
-              ),
-              metaText,
-            )}
+            {maybe(metaText, undefined, (text) => (
+              <span className={styles.meta}>{text}</span>
+            ))}
             <CancelButton item={item} dispatch={dispatch} />
           </div>
         );

@@ -110,6 +110,7 @@ export function handleOcrResponse(
     return showCancelToast(cleanedModel, jobId);
   }
   return maybe(
+    response,
     showErrorToast(cleanedModel, {
       id: jobId,
       message: "OCR失敗: 不明なエラー",
@@ -124,6 +125,7 @@ export function handleOcrResponse(
           }),
         ok: ({ text, copied }) =>
           maybe(
+            toNonEmptyText(text),
             showErrorToast(cleanedModel, {
               id: jobId,
               message: "テキストを認識できませんでした",
@@ -139,10 +141,8 @@ export function handleOcrResponse(
               }
               return withCmds(cleanedModel, [{ kind: "CopyTextFallback", jobId, text: nonEmpty }]);
             },
-            toNonEmptyText(text),
           ),
       }),
-    response,
   );
 }
 

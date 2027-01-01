@@ -76,14 +76,12 @@ function clipboardKeyToMsg(
 ): Maybe<ContentMsg> {
   if (key === "Escape") {
     const closeOrClearSearch = clipboardEscapeToMsg(panel.searchQuery, isEditing);
-    return maybe<string, Maybe<ContentMsg>>(
-      maybe<string, Maybe<ContentMsg>>(
-        closeOrClearSearch,
-        () => just({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
-        panel.previewId,
+    return maybe(
+      panel.zoomedThumbnail,
+      maybe(panel.previewId, closeOrClearSearch, () =>
+        just({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
       ),
       () => just({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
-      panel.zoomedThumbnail,
     );
   }
   if (panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {

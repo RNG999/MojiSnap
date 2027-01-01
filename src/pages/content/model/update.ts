@@ -27,10 +27,10 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
     StorageHydrated: ({ dir, copySepId, clips, runningJobs }) =>
       noCmd({
         ...model,
-        dir: fromMaybe(model.dir, dir),
-        copySepId: fromMaybe(model.copySepId, copySepId),
-        clips: fromMaybe(model.clips, clips),
-        runningJobs: fromMaybe(model.runningJobs, runningJobs),
+        dir: fromMaybe(dir, model.dir),
+        copySepId: fromMaybe(copySepId, model.copySepId),
+        clips: fromMaybe(clips, model.clips),
+        runningJobs: fromMaybe(runningJobs, model.runningJobs),
       }),
 
     ClipsChanged: ({ items }) =>

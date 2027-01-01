@@ -71,6 +71,7 @@ function handleCaptureRequested(
     { readonly tabId: number; readonly windowId: number },
     Transition<BackgroundModel, BackgroundCmd>
   >(
+    target,
     withCmds(model, [
       {
         kind: "ReplyCapture",
@@ -90,7 +91,7 @@ function handleCaptureRequested(
         cancelled: false,
       };
       const nextJobs = { ...model.jobs, [msg.jobId]: nextJob };
-      const overlayTabId = Maybe.elem(tabId, model.overlayTabId)
+      const overlayTabId = Maybe.elem(model.overlayTabId, tabId)
         ? nothing<number>()
         : model.overlayTabId;
       return withCmds({ jobs: nextJobs, overlayTabId }, [
@@ -106,7 +107,6 @@ function handleCaptureRequested(
         },
       ]);
     },
-    target,
   );
 }
 
@@ -166,12 +166,12 @@ function handleCaptureCompleted(
   const clip =
     response.kind === "ok"
       ? maybe(
+          toNonEmptyText(response.text),
           nothing<{
             readonly text: ReturnType<typeof toNonEmptyText> extends Maybe<infer T> ? T : never;
             readonly thumb: Maybe<SafeImageDataUrl>;
           }>(),
           (text) => just({ text, thumb: response.thumb }),
-          toNonEmptyText(response.text),
         )
       : nothing();
   return withCmds({ ...model, jobs: nextJobs }, [

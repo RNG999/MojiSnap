@@ -105,21 +105,17 @@ export function extractInputHW(
 ): { readonly h: number; readonly w: number } {
   const inputName = session.inputNames[0];
   const meta = inputName ? getInputMeta(session, inputName) : nothing();
-  return maybe(
-    { h: fallbackH, w: fallbackW },
-    (m) => {
-      const shape = m.shape ?? m.dimensions;
-      if (Array.isArray(shape) && shape.length === 4) {
-        const h = Number(shape[2]);
-        const w = Number(shape[3]);
-        if (Number.isFinite(h) && h > 0 && Number.isFinite(w) && w > 0) {
-          return { h, w };
-        }
+  return maybe(meta, { h: fallbackH, w: fallbackW }, (m) => {
+    const shape = m.shape ?? m.dimensions;
+    if (Array.isArray(shape) && shape.length === 4) {
+      const h = Number(shape[2]);
+      const w = Number(shape[3]);
+      if (Number.isFinite(h) && h > 0 && Number.isFinite(w) && w > 0) {
+        return { h, w };
       }
-      return { h: fallbackH, w: fallbackW };
-    },
-    meta,
-  );
+    }
+    return { h: fallbackH, w: fallbackW };
+  });
 }
 
 async function createSessionWithSelfHeal(

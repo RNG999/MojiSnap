@@ -157,6 +157,12 @@ function splitXyCutBlocks(
   }
 
   return maybe(
+    chooseSplitAxis(
+      findLargestGap(boxes, "x"),
+      findLargestGap(boxes, "y"),
+      charSize,
+      isVerticalBlock,
+    ),
     [sortLeafBlock(boxes, isVerticalBlock)],
     (split) => {
       const first = boxes.filter((box) => (split.axis === "x" ? box.cx : box.cy) < split.pos);
@@ -174,12 +180,6 @@ function splitXyCutBlocks(
         ...splitXyCutBlocks(rightGroup, charSize, isVerticalBlock, depth + 1),
       ];
     },
-    chooseSplitAxis(
-      findLargestGap(boxes, "x"),
-      findLargestGap(boxes, "y"),
-      charSize,
-      isVerticalBlock,
-    ),
   );
 }
 

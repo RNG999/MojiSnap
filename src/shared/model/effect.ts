@@ -91,7 +91,7 @@ export type Effect<S extends SignatureOf<S>, A> =
   | ({ readonly tag: "pure"; readonly value: A } & Bindable<S, A>)
   | OpCall<S, A>;
 
-function* bind<S extends SignatureOf<S>, A>(
+function* outcomeOf<S extends SignatureOf<S>, A>(
   effect: Effect<S, A>,
 ): Generator<Effect<S, unknown>, A, unknown> {
   return (yield effect) as A;
@@ -101,7 +101,7 @@ export function pure<S extends SignatureOf<S>, A>(value: A): Effect<S, A> {
   const node: Effect<S, A> = {
     tag: "pure",
     value,
-    [Symbol.iterator]: () => bind(node),
+    [Symbol.iterator]: () => outcomeOf(node),
   };
   return node;
 }
@@ -113,7 +113,7 @@ function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
   const node: OpCall<S, A> = {
     tag: "impure",
     unpack: (on) => on<K>(op, cont),
-    [Symbol.iterator]: () => bind<S, A>(node),
+    [Symbol.iterator]: () => outcomeOf<S, A>(node),
   };
   return node;
 }
@@ -141,7 +141,7 @@ function fold<S extends SignatureOf<S>, A, R>(
       );
 }
 
-export function flatMap<S extends SignatureOf<S>, A, B>(
+export function bind<S extends SignatureOf<S>, A, B>(
   fa: Effect<S, A>,
   f: (a: A) => Effect<S, B>,
 ): Effect<S, B> {
@@ -177,7 +177,7 @@ export function subst<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(
   wire: Wire<E, F>,
   program: Effect<E, A>,
 ): Effect<F, A> {
-  return fold<E, A, Effect<F, A>>(program, pure, (op, rest) => flatMap(wire(op), rest));
+  return fold<E, A, Effect<F, A>>(program, pure, (op, rest) => bind(wire(op), rest));
 }
 
 export function composeWire<
@@ -197,7 +197,7 @@ export type PerformedAs<S extends SignatureOf<S>, K extends KindOf<S>, Out> = {
 export function performedWith<S extends SignatureOf<S>, Out>(
   end: Out,
 ): <K extends KindOf<S>>(op: OpOf<S, K>) => Effect<S, Out> {
-  return <K extends KindOf<S>>(op: OpOf<S, K>) => flatMap(perform<S, K>(op), () => pure(end));
+  return <K extends KindOf<S>>(op: OpOf<S, K>) => bind(perform<S, K>(op), () => pure(end));
 }
 
 /**
@@ -217,7 +217,7 @@ function gen<S extends SignatureOf<S>, A>(
     );
     return step.done
       ? pure(step.value)
-      : flatMap(step.value, (outcome) => resume([...outcomes, outcome]));
+      : bind(step.value, (outcome) => resume([...outcomes, outcome]));
   };
   return resume([]);
 }

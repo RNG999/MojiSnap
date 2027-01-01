@@ -34,7 +34,7 @@ describe("effect/wiring.mjs", () => {
   });
 
   it("reports every combinator it matches on when the shell calls it", () => {
-    for (const name of ["pure", "flatMap", "createWire", "ocrPerform"]) {
+    for (const name of ["pure", "bind", "createWire", "ocrPerform"]) {
       const code = `const e = ${name}(x);`;
       const errors = checkWiringBoundary([parseModule("src/app/api/x.ts", code)]);
       expect(

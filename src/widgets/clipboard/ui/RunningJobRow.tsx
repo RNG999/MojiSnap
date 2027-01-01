@@ -23,25 +23,17 @@ export function RunningJobRow({ job, dispatch }: RunningJobRowProps) {
       <span className={styles.runningIconSlot}>
         <ProgressRing progress={job.progress} size={16} />
       </span>
-      {maybe(
-        undefined,
-        (src) => (
-          <Thumbnail
-            src={src}
-            onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
-            className={styles.thumb}
-          />
-        ),
-        job.thumb,
-      )}
+      {maybe(job.thumb, undefined, (src) => (
+        <Thumbnail
+          src={src}
+          onZoom={(zoomed) => dispatch({ kind: "Zoom", src: zoomed })}
+          className={styles.thumb}
+        />
+      ))}
       <span className={styles.runningStatus}>{job.status}</span>
-      {maybe(
-        undefined,
-        (label) => (
-          <span className={styles.runningPct}>{label}</span>
-        ),
-        pctLabel,
-      )}
+      {maybe(pctLabel, undefined, (label) => (
+        <span className={styles.runningPct}>{label}</span>
+      ))}
       <Button
         title="このOCRをキャンセル"
         aria-label="キャンセル"

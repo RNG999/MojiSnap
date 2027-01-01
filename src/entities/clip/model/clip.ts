@@ -27,7 +27,7 @@ interface StoredClipItem {
 }
 
 export function toStoredClipItems(items: readonly ClipItem[]): readonly StoredClipItem[] {
-  return items.map((item) => ({ ...item, thumb: fromMaybe<string>("", item.thumb) }));
+  return items.map((item) => ({ ...item, thumb: fromMaybe<string>(item.thumb, "") }));
 }
 
 export function parseClipItems(raw: unknown): readonly ClipItem[] {

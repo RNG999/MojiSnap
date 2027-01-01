@@ -54,7 +54,7 @@ them runs anything on a copy made by `copyAsData`.
 Nothing here proves that the model and the code agree. They are run against each other:
 `Authority.evaluate` is the relation as a function (`Authority.evaluate_sound`), and the
 `conformance` program prints its runs on every term up to depth 3 and a few deeper ones.
-A test of the lint (shared/conformance) writes each term with the real `flatMap`,
+A test of the lint (shared/conformance) writes each term with the real `bind`,
 `perform` and `pure`, runs it with the real `interpret`, and compares events and value.
 
 What is taken on trust:

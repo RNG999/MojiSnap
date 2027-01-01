@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flatMap, perform, pure, type OpOf } from "../model";
+import { bind, perform, pure, type OpOf } from "../model";
 import { interpret } from "./interpret";
 
 describe("interpret", () => {
@@ -9,8 +9,8 @@ describe("interpret", () => {
   const handler = { Inc: ({ n }: OpOf<Sig>) => Promise.resolve(n + 1) };
 
   it("interprets chained effects and pure values", async () => {
-    const prog = flatMap(perform<Sig, "Inc">({ kind: "Inc", n: 2 }), (a) =>
-      flatMap(perform<Sig, "Inc">({ kind: "Inc", n: a }), (b) => pure<Sig, number>(b * 10)),
+    const prog = bind(perform<Sig, "Inc">({ kind: "Inc", n: 2 }), (a) =>
+      bind(perform<Sig, "Inc">({ kind: "Inc", n: a }), (b) => pure<Sig, number>(b * 10)),
     );
     expect(await interpret(prog, handler, undefined)).toBe(40);
     expect(await interpret(pure<Sig, number>(7), handler, undefined)).toBe(7);

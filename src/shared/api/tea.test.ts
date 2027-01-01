@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  flatMap,
+  bind,
   just,
   noCmd,
   nothing,
@@ -73,8 +73,8 @@ describe("TEA runtime startProgram", () => {
       readonly Log: { readonly in: { readonly line: string }; readonly out: undefined };
     }
     const toProgram = (cmd: Cmd): Effect<Sig, Maybe<Msg>> =>
-      flatMap(perform<Sig, "Read">({ kind: "Read" }), (n) =>
-        flatMap(perform<Sig, "Log">({ kind: "Log", line: `${cmd.kind} read ${n}` }), () =>
+      bind(perform<Sig, "Read">({ kind: "Read" }), (n) =>
+        bind(perform<Sig, "Log">({ kind: "Log", line: `${cmd.kind} read ${n}` }), () =>
           pure(n > 0 ? just<Msg>({ kind: "Done" }) : nothing()),
         ),
       );

@@ -208,7 +208,7 @@ export async function detectLines(
 
   const sizeName = session.inputNames[1];
   if (sizeName) {
-    const isInt32 = maybe(false, (m) => m.type === "int32", getInputMeta(session, sizeName));
+    const isInt32 = maybe(getInputMeta(session, sizeName), false, (m) => m.type === "int32");
     feeds[sizeName] = isInt32
       ? createOrtTensor("int32", new Int32Array([paddedSize, paddedSize]), [1, 2])
       : createOrtTensor(
@@ -220,7 +220,6 @@ export async function detectLines(
 
   const outputs = await session.run(feeds);
   return fromMaybe(
-    [],
     Maybe.gen(function* () {
       const resolved = yield* Maybe.unwrap(pickDeimOutputs(session, outputs));
       const classNames = yield* Maybe.unwrap(getClassNames());
@@ -234,5 +233,6 @@ export async function detectLines(
         .filter((box) => hasVisibleContrast(sourceCanvas, box))
         .slice(0, MAX_DETECTED_LINES);
     }),
+    [],
   );
 }

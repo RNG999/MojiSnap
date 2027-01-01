@@ -58,7 +58,7 @@ function captureFlow({
     return just({
       kind: "CaptureCompleted",
       jobId,
-      response: fromMaybe({ kind: "error", error: NO_OCR_RESPONSE }, asked.value),
+      response: fromMaybe(asked.value, { kind: "error", error: NO_OCR_RESPONSE }),
     });
   });
 }
@@ -111,7 +111,7 @@ function toggleOverlay({
       yield* backgroundPerform({ kind: "ocr:close", tabId: previous.value });
     }
     const toggled = yield* backgroundPerform({ kind: "ocr:toggle", tabId });
-    const open = toggled.ok && maybe(false, (response) => response.open, toggled.value);
+    const open = toggled.ok && maybe(toggled.value, false, (response) => response.open);
     return just({ kind: "OverlayToggled", tabId, open });
   });
 }
@@ -147,7 +147,7 @@ function writeClipboard({
     const written = offscreen.ok
       ? yield* backgroundPerform({ kind: "clipboard:write", target: "offscreen", text })
       : offscreen;
-    const ok = written.ok && maybe(false, (response) => response.ok, written.value);
+    const ok = written.ok && maybe(written.value, false, (response) => response.ok);
     yield* backgroundPerform({ kind: "Reply", callNo, response: { ok } });
     return nothing();
   });
