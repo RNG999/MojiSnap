@@ -5,6 +5,7 @@ import type { NeedsOf } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCallback } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS, type FetchResourceEnv } from "../cache/opfs";
+import { restrictToAssetHosts, type FetchAnyHost } from "../cache/hosts";
 import { ensureVocab } from "../cache/vocab";
 import { loadSession } from "../ort/session";
 import { ortOcrHandlers, type OcrRuntimeEnv } from "./interpreter";
@@ -15,8 +16,18 @@ const DEFAULT_JOB_TIMEOUT_MS = 90_000;
 function ignoreProgress(): void {}
 
 /** What the OCR engine takes from the document it runs in. */
-export type OcrHostEnv = Pick<FetchResourceEnv, "crypto" | "navigator"> &
+export type OcrHostEnv = Pick<FetchResourceEnv, "crypto" | "navigator" | "fetchAsset"> &
   Pick<OcrRuntimeEnv, "Date" | "setTimeout" | "document" | "ort" | "wasm">;
+
+/** The fetch of the document is narrowed here, so that nothing below holds the wider one. */
+export function createOcrHost({
+  fetchWithoutCredentials,
+  ...host
+}: Omit<OcrHostEnv, "fetchAsset"> & {
+  readonly fetchWithoutCredentials: FetchAnyHost;
+}): OcrHostEnv {
+  return { ...host, fetchAsset: restrictToAssetHosts(fetchWithoutCredentials) };
+}
 
 export async function warmNdlOcr(host: OcrHostEnv): Promise<void> {
   const fetchEnv = { ...host, timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };

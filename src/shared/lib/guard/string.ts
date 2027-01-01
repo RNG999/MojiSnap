@@ -1,3 +1,3 @@
-export function isString(value: unknown): value is string {
+export function isString(value: unknown) {
   return typeof value === "string";
 }

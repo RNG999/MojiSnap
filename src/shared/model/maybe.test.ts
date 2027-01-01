@@ -17,7 +17,7 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.elem)", () => {
   });
 
   it("isMaybeOf accepts nothing and a just whose value passes the guard, and nothing else", () => {
-    const isMaybeString = isMaybeOf((value): value is string => typeof value === "string");
+    const isMaybeString = isMaybeOf((value: unknown) => typeof value === "string");
     expect(isMaybeString(nothing())).toBe(true);
     expect(isMaybeString(just("a"))).toBe(true);
     const sentAndBack: unknown = JSON.parse(JSON.stringify(just("a")));

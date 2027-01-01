@@ -210,7 +210,7 @@ export async function detectLines(
 
   const sizeName = session.inputNames[1];
   if (sizeName) {
-    const isInt32 = maybe(getInputMeta(session, sizeName), false, (m) => m.type === "int32");
+    const isInt32 = maybe(getInputMeta(session, sizeName), false, (m) => m["type"] === "int32");
     feeds[sizeName] = isInt32
       ? createOrtTensor(ort, "int32", new Int32Array([paddedSize, paddedSize]), [1, 2])
       : createOrtTensor(

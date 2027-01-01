@@ -1,4 +1,6 @@
 import { recognizeNdlOcr, warmNdlOcr, type OcrHostEnv } from "../../../features/ocr";
+
+export { createOcrHost } from "../../../features/ocr";
 import { settle } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import { offscreenToBackground } from "../../../entities/messaging";

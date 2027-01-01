@@ -69,8 +69,22 @@ function describeEgress({ path, role }) {
   return navigates ? "navigating or aliasing location" : undefined;
 }
 
+/** The one function that narrows a fetch to the asset hosts before anything else can hold it. */
+const NARROWING_CALL = "createOcrHost";
+
+function narrowedRanges(program) {
+  const ranges = [];
+  walkAst(program, (node) => {
+    if (node.type === "CallExpression" && node.callee?.name === NARROWING_CALL) {
+      ranges.push(...node.arguments.map((argument) => [argument.start, argument.end]));
+    }
+  });
+  return ranges;
+}
+
 function checkGlobals(rel, program, errors) {
   const fetchLocationErrors = [];
+  const narrowed = narrowedRanges(program);
   for (const use of collectGlobalUses(program)) {
     const egress = describeEgress(use);
     if (egress) {
@@ -83,6 +97,11 @@ function checkGlobals(rel, program, errors) {
       kind: "fetch",
       message: `${rel}: fetch() is forbidden outside allowed asset fetcher (no data egress)`,
     });
+    if (!narrowed.some(([start, end]) => start <= use.node.start && use.node.end <= end)) {
+      errors.push(
+        `${rel}: fetch() must be written inside the arguments of ${NARROWING_CALL}(), which narrows it to the asset hosts (no data egress)`,
+      );
+    }
     if (isBareCall(use)) {
       checkFetchOptions(rel, use.node, errors);
     } else {

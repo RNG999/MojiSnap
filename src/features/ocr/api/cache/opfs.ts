@@ -1,5 +1,6 @@
 import { just, nothing, type Maybe } from "../../../../shared/model";
-import { ALLOWED_ASSET_HOSTS, type OcrAssetSpec } from "../../config/assets";
+import type { OcrAssetSpec } from "../../config/assets";
+import type { FetchAsset } from "./hosts";
 
 const CACHE_DIR_NAME = "mojisnap-ndlocr-v2";
 export const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
@@ -10,6 +11,7 @@ const inFlight = new Map<string, Promise<ArrayBuffer>>();
 
 export interface FetchResourceEnv {
   readonly timeoutMs: number;
+  readonly fetchAsset: FetchAsset;
   readonly crypto: {
     readonly subtle: {
       readonly digest: (algorithm: "SHA-256", data: ArrayBuffer) => Promise<ArrayBuffer>;
@@ -27,13 +29,6 @@ type MovableFileHandle = FileSystemFileHandle & {
 function assertSafeFileName(fileName: string): void {
   if (!SAFE_FILENAME_RE.test(fileName) || fileName.includes("..")) {
     throw new Error(`不正なキャッシュファイル名です: ${fileName}`);
-  }
-}
-
-function assertAllowedUrl(rawUrl: string): void {
-  const parsed = new URL(rawUrl);
-  if (parsed.protocol !== "https:" || !ALLOWED_ASSET_HOSTS.has(parsed.hostname)) {
-    throw new Error(`許可されていないアセット取得元です: ${parsed.origin}`);
   }
 }
 
@@ -151,12 +146,7 @@ async function downloadAndVerify(
   for (const url of asset.urls) {
     const partName = `${asset.file}.part`;
     try {
-      assertAllowedUrl(url);
-      const response = await fetch(url, {
-        mode: "cors",
-        credentials: "omit",
-        signal: AbortSignal.timeout(env.timeoutMs),
-      });
+      const response = await env.fetchAsset(url, env.timeoutMs);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status} (${url})`);
       }

@@ -1,4 +1,5 @@
-import { toMaybe, maybe, nothing, type Maybe } from "../../../../shared/model";
+import { isArray, isRecord } from "../../../../shared/lib/guard";
+import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import type { ModelKey, ProgressCallback } from "../../model/types";
 import { decideWasmThreadCount, type WasmThreadFacts } from "../../lib/wasm/threads";
@@ -39,13 +40,6 @@ export interface OrtGlobal {
   };
 }
 
-interface InputMeta {
-  readonly name?: string;
-  readonly shape?: unknown;
-  readonly dimensions?: unknown;
-  readonly type?: string;
-}
-
 export interface SessionEnv {
   readonly fetchEnv: FetchResourceEnv;
   readonly ort: OrtGlobal;
@@ -71,22 +65,18 @@ export function createOrtTensor(
   return new ort.Tensor(type, data, dims);
 }
 
-function isInputMeta(value: unknown): value is InputMeta {
-  return typeof value === "object" && Boolean(value);
-}
-
-export function getInputMeta(session: OrtSession, inputName: string): Maybe<InputMeta> {
+export function getInputMeta(
+  session: OrtSession,
+  inputName: string,
+): Maybe<Record<string, unknown>> {
   const raw: unknown = session.inputMetadata;
-  if (!isInputMeta(raw)) {
+  if (!isRecord(raw)) {
     return nothing();
   }
-  if (Array.isArray(raw)) {
-    return toMaybe(
-      raw.find((entry): entry is InputMeta => isInputMeta(entry) && entry.name === inputName),
-    );
-  }
-  const found = Object.entries(raw).find(([key]) => key === inputName)?.[1];
-  return toMaybe(isInputMeta(found) ? found : undefined);
+  const found: unknown = isArray(raw)
+    ? raw.find((entry) => isRecord(entry) && entry["name"] === inputName)
+    : Object.entries(raw).find(([key]) => key === inputName)?.[1];
+  return isRecord(found) ? just(found) : nothing();
 }
 
 export function extractInputHW(
@@ -97,7 +87,7 @@ export function extractInputHW(
   const inputName = session.inputNames[0];
   const meta = inputName ? getInputMeta(session, inputName) : nothing();
   return maybe(meta, { h: fallbackH, w: fallbackW }, (m) => {
-    const shape = m.shape ?? m.dimensions;
+    const shape = m["shape"] ?? m["dimensions"];
     if (Array.isArray(shape) && shape.length === 4) {
       const h = Number(shape[2]);
       const w = Number(shape[3]);

@@ -1,7 +1,11 @@
 import { createId, isOwnExtensionSender, runCmdPrograms, startProgram } from "../../../shared/api";
 import { matchKind } from "../../../shared/model";
 import { acceptCall } from "../../api/calls";
-import { offscreenHandlers, type OffscreenEnv } from "../../api/offscreen/interpreter";
+import {
+  createOcrHost,
+  offscreenHandlers,
+  type OffscreenEnv,
+} from "../../api/offscreen/interpreter";
 import {
   parseMsg,
   backgroundToOffscreen,
@@ -39,7 +43,9 @@ const offscreenEnv: OffscreenEnv = {
   },
   reportProgress: (status, progress) =>
     offscreenProgram.dispatch({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
-  ocrHost: {
+  ocrHost: createOcrHost({
+    fetchWithoutCredentials: (url, timeoutMs) =>
+      fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(timeoutMs) }),
     crypto: { subtle: { digest: (algorithm, data) => crypto.subtle.digest(algorithm, data) } },
     navigator: { storage: { getDirectory: () => navigator.storage.getDirectory() } },
     Date: { now: () => Date.now() },
@@ -51,7 +57,7 @@ const offscreenEnv: OffscreenEnv = {
       canShareMemory: globalThis.crossOriginIsolated && typeof SharedArrayBuffer === "function",
       hardwareConcurrency: navigator.hardwareConcurrency,
     },
-  },
+  }),
   document: offscreenDocument,
   cancelledJobs: new Set(),
   croppedImages: new Map(),

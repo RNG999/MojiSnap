@@ -20,6 +20,7 @@ function emptyEnv(): OffscreenEnv {
       navigator: {
         storage: { getDirectory: () => Promise.reject(new Error("no storage is expected")) },
       },
+      fetchAsset: () => Promise.reject(new Error("no fetch is expected")),
       Date: { now: () => 0 },
       setTimeout: () => undefined,
       document: { createElement: unexpectedElement },

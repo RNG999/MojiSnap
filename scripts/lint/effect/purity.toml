@@ -54,9 +54,9 @@ what = ["import lucide-react"]
 reason = "アイコンを描くだけの部品で、外の状態を読まない"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
-what = ["AbortSignal.timeout"]
-reason = "ダウンロードに時間制限を付ける"
+files = ["src/app/entrypoints/offscreen/index.ts"]
+what = ["AbortSignal.timeout", "fetch"]
+reason = "handler に渡す環境に、認証情報を送らない fetch を時間制限つきで入れる（取得元は restrictToAssetHosts が制限する）"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
@@ -117,7 +117,7 @@ what = ["Promise.resolve"]
 reason = "クリップボードへの書き込みを順に並べる列の、最初の 1 件を作る"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
+files = ["src/features/ocr/api/cache/hosts.ts"]
 what = ["URL"]
 reason = "ダウンロード元の URL を解析し、許可した取得元かを確かめる"
 
@@ -221,11 +221,6 @@ reason = "Shadow DOM のホスト要素を作り直してページに取り付�
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["document.execCommand"]
 reason = "handler に渡す環境に、execCommand の copy を入れる"
-
-[[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
-what = ["fetch"]
-reason = "モデルなどのアセットをダウンロードする"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
