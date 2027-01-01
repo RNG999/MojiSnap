@@ -13,6 +13,7 @@ import {
   type Kinded,
   type Wire,
 } from "./effect";
+import { matchKind } from "./match";
 
 type SyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
   readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Answers[K];
@@ -24,8 +25,7 @@ function interpretSync<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
 ): A {
   let step: Effect<Op, Answers, A> = program;
   while (step.tag === "impure") {
-    const fn = handler[step.op.kind as Op["kind"]] as (op: Op) => unknown;
-    step = step.cont(fn(step.op));
+    step = step.cont(matchKind<Op, unknown>(step.op, handler));
   }
   return step.value;
 }

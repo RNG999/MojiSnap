@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { isArray } from "../lib/guard";
 import { copyAsData } from "./data";
 import { just, nothing } from "./maybe";
+
+const NULL: unknown = JSON.parse("null");
 
 describe("copyAsData", () => {
   it("copies primitives, arrays and plain records as they are", () => {
@@ -11,11 +14,11 @@ describe("copyAsData", () => {
       mark: Symbol.for("s"),
       done: true,
       missing: undefined,
-      empty: JSON.parse("null") as unknown,
+      empty: NULL,
       list: [1, ["x"], { ok: false }],
     };
     expect(copyAsData(value)).toEqual(just(value));
-    const bare = copyAsData(Object.create(JSON.parse("null")));
+    const bare = copyAsData(/(?<a>1)/u.exec("1")?.groups);
     expect(bare.kind === "just" && Object.getPrototypeOf(bare.value)).toBe(Object.prototype);
   });
 
@@ -23,7 +26,7 @@ describe("copyAsData", () => {
     const inner = { n: 1 };
     const copy = copyAsData([inner]);
     expect(copy.kind === "just" && copy.value).not.toBe(inner);
-    expect(copy.kind === "just" && (copy.value as readonly unknown[])[0]).not.toBe(inner);
+    expect(copy.kind === "just" && isArray(copy.value) && copy.value[0]).not.toBe(inner);
   });
 
   it("refuses a value that holds something other than data", () => {
@@ -73,7 +76,8 @@ describe("copyAsData", () => {
       {
         get(target, key, receiver) {
           traps.push(String(key));
-          return Reflect.get(target, key, receiver) as unknown;
+          const read: unknown = Reflect.get(target, key, receiver);
+          return read;
         },
       },
     );

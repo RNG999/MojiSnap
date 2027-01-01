@@ -20,7 +20,8 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
     const isMaybeString = isMaybeOf((value): value is string => typeof value === "string");
     expect(isMaybeString(nothing())).toBe(true);
     expect(isMaybeString(just("a"))).toBe(true);
-    expect(isMaybeString(JSON.parse(JSON.stringify(just("a"))))).toBe(true);
+    const sentAndBack: unknown = JSON.parse(JSON.stringify(just("a")));
+    expect(isMaybeString(sentAndBack)).toBe(true);
     for (const raw of [just(1), { kind: "just" }, { kind: "other" }, {}, "a", "", undefined, []]) {
       expect(isMaybeString(raw), JSON.stringify(raw)).toBe(false);
     }

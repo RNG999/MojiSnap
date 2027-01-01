@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { copyAsData } from "./data";
 import { just } from "./maybe";
 
+const NULL: unknown = JSON.parse("null");
 const primitive = fc.oneof(
   fc.string(),
   fc.double(),
   fc.boolean(),
   fc.bigInt(),
   fc.constant(undefined),
-  fc.constant(JSON.parse("null") as unknown),
+  fc.constant(NULL),
 );
 const data = fc.letrec<{ readonly value: unknown }>((tie) => ({
   value: fc.oneof(

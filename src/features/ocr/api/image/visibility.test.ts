@@ -8,20 +8,18 @@ const drawImageSpy = vi.fn();
 
 function installMockCanvas(rgba: Uint8ClampedArray) {
   activeRgba = rgba;
-  if (!(globalThis as unknown as { document?: unknown }).document) {
-    const ctx = {
-      clearRect() {},
-      drawImage: drawImageSpy,
-      getImageData: () => ({ data: activeRgba }),
-    };
-    (globalThis as unknown as { document: unknown }).document = {
-      createElement: () => ({
-        width: 32,
-        height: 32,
-        getContext: () => ctx,
-      }),
-    };
-  }
+  const ctx = {
+    clearRect() {},
+    drawImage: drawImageSpy,
+    getImageData: () => ({ data: activeRgba }),
+  };
+  vi.stubGlobal("document", {
+    createElement: () => ({
+      width: 32,
+      height: 32,
+      getContext: () => ctx,
+    }),
+  });
 }
 
 function makeRgba(bg: number, fg: number, fgRatio: number): Uint8ClampedArray {
@@ -39,7 +37,10 @@ function makeRgba(bg: number, fg: number, fgRatio: number): Uint8ClampedArray {
   return data;
 }
 
-const dummyCanvas = { width: 200, height: 40 } as HTMLCanvasElement;
+/** Node has no canvas: the stand-in for the source is what a stubbed document creates. */
+vi.stubGlobal("document", { createElement: () => ({ width: 200, height: 40 }) });
+const dummyCanvas = document.createElement("canvas");
+vi.unstubAllGlobals();
 const box: DetectedBox = {
   x1: 0,
   y1: 0,

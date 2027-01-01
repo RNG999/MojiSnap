@@ -109,6 +109,7 @@ const errors = [
   ...checkWiredViews(parsedFiles),
   ...checkJsxProjection(parsedFiles),
   ...checkNoTypeCasts(parsedFiles),
+  ...checkNoTypeCasts(parsedTestFiles),
   ...checkImmutability(parsedFiles),
   ...checkStyleTokens(parsedFiles),
   ...checkAriaAttributes(parsedFiles),

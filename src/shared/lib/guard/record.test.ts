@@ -11,14 +11,18 @@ describe("isRecord", () => {
   });
 });
 
+/** The named groups of a match are a record with no prototype. */
+const WITHOUT_PROTOTYPE = /(?<a>1)/u.exec("1")?.groups;
+
 describe("isPlainRecord", () => {
   it("accepts records made by a literal or without a prototype, and nothing else", () => {
     class Shot {
       readonly width = 1;
     }
     expect(isPlainRecord({ a: 1 })).toBe(true);
-    expect(isPlainRecord(JSON.parse('{"a":1}'))).toBe(true);
-    expect(isPlainRecord(Object.create(JSON.parse("null")))).toBe(true);
+    const parsed: unknown = JSON.parse('{"a":1}');
+    expect(isPlainRecord(parsed)).toBe(true);
+    expect(isPlainRecord(WITHOUT_PROTOTYPE)).toBe(true);
     for (const value of [[], new Shot(), new Map(), new Date(0), () => 1, "a", undefined]) {
       expect(isPlainRecord(value)).toBe(false);
     }
