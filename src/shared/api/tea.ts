@@ -1,6 +1,6 @@
+import { interpretAsync } from "./interpret";
 import {
   copyAsData,
-  interpretAsync,
   maybe,
   type AsyncHandler,
   type CmdRunner,

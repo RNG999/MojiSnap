@@ -122,14 +122,14 @@ what = ["let"]
 reason = "copy イベントの処理が実行されたかを覚える"
 
 [[exceptions]]
+files = ["src/shared/api/interpret.ts"]
+what = ["let"]
+reason = "Effect を 1 段ずつ進めるループの現在位置"
+
+[[exceptions]]
 files = ["src/shared/api/tea.ts"]
 what = ["let"]
 reason = "TEA のランタイムが現在の状態を保持する"
-
-[[exceptions]]
-files = ["src/shared/model/effect.ts"]
-what = ["let"]
-reason = "Effect を 1 段ずつ進めるループの現在位置"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]

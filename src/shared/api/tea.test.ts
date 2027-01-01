@@ -129,25 +129,24 @@ describe("what a program is handed as a message", () => {
     expect(kept === sent).toBe(false);
   });
 
-  it("is refused when it holds a function, before update or send sees it", () => {
+  it("is refused when it holds a function, before update sees it", () => {
     const withFunction = { kind: "Note" as const, text: "a", go: () => 1 };
     const program = keepLast();
-    const send = vi.fn((own: Note): Note => own);
 
     expect(() => program.dispatch(withFunction)).toThrow(REFUSAL);
-    expect(() => relayDispatch(program.dispatch, send)(withFunction)).toThrow(REFUSAL);
-    expect(send).not.toHaveBeenCalled();
+    expect(() => relayDispatch(program.dispatch, (own: Note) => own)(withFunction)).toThrow(
+      REFUSAL,
+    );
     expect(program.getState()).toEqual([]);
   });
 
-  it("reaches send as a copy too", () => {
+  it("is a copy of what a view sent through a relay as well", () => {
     const sent = { kind: "Note" as const, text: "a" };
     const program = keepLast();
-    const send = vi.fn((own: Note): Note => ({ kind: "Note", text: `${own.text}!` }));
-    relayDispatch(program.dispatch, send)(sent);
+    relayDispatch(program.dispatch, (own: Note) => own)(sent);
 
-    expect(send.mock.calls[0]?.[0]).toEqual(sent);
-    expect(send.mock.calls[0]?.[0]).not.toBe(sent);
-    expect(program.getState()).toEqual([{ kind: "Note", text: "a!" }]);
+    const [kept] = program.getState();
+    expect(kept).toEqual(sent);
+    expect(kept === sent).toBe(false);
   });
 });

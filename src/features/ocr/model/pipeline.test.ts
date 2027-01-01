@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  clampRatio,
-  interpretAsync,
-  ok,
-  subst,
-  type AsyncHandler,
-  nothing,
-} from "../../../shared/model";
+import { interpretAsync } from "../../../shared/api";
+import { clampRatio, ok, subst, type AsyncHandler, nothing } from "../../../shared/model";
 import type { OcrAnswers, OcrOp } from "./ops";
 import { buildOcrPipelineProgram, recognizeOcrProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";

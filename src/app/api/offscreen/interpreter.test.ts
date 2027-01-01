@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OcrResultResponse } from "../../../entities/ocr";
-import { asJobId, err, interpretAsync } from "../../../shared/model";
+import { interpretAsync } from "../../../shared/api";
+import { asJobId, err } from "../../../shared/model";
 import { offscreenPerform } from "../../model/offscreen/ops";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import {

@@ -3,8 +3,6 @@
  * Kiselyov & Ishii (Haskell 2015, section 2.4), not the queue-based `Eff` of their section 3, so
  * left-nested binds cost quadratic time (their section 2.6).
  */
-import type { NeedsOf } from "./coeffect";
-import { copyAsData } from "./data";
 
 export interface Kinded {
   readonly kind: string;
@@ -192,33 +190,3 @@ function gen<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
 }
 
 export const Effect = { gen } as const;
-
-/**
- * Runs the program on handlers that read `env`; `env` has to cover only the ops the program uses.
- * The program is handed a copy of each answer that holds data alone, so that what the types of
- * the answers declare is true of the values. A handler that answers with anything else is a defect.
- */
-export async function interpretAsync<
-  Op extends Kinded,
-  Answers extends LawfulAnswers<Op, Answers>,
-  A,
-  Handlers extends AsyncHandler<Op, Answers, never>,
->(
-  program: Effect<Op, Answers, NonPromise<A>>,
-  handlers: Handlers,
-  ...[env]: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
-    ? readonly []
-    : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
-): Promise<NonPromise<A>> {
-  const table: AsyncHandler<Op, Answers, never> = handlers;
-  let step: Effect<Op, Answers, NonPromise<A>> = program;
-  while (step.tag === "impure") {
-    const fn = table[step.op.kind as Op["kind"]] as (op: Op, env: unknown) => unknown;
-    const answer = copyAsData(await fn(step.op, env));
-    if (answer.kind === "nothing") {
-      throw new Error(`the handler of ${step.op.kind} answered with something that is not data`);
-    }
-    step = step.cont(answer.value);
-  }
-  return step.value;
-}

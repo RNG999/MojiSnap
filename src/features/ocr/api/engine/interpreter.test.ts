@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { interpretAsync, perform } from "../../../../shared/model";
+import { interpretAsync } from "../../../../shared/api";
+import { perform } from "../../../../shared/model";
 import type { OcrAnswers, OcrOp } from "../../model/ops";
 import { ortOcrHandlers } from "./interpreter";
 

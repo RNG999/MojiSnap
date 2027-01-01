@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clampRatio, err, interpretAsync, ok, nothing } from "../../../shared/model";
+import { interpretAsync } from "../../../shared/api";
+import { clampRatio, err, ok, nothing } from "../../../shared/model";
 import { recognizeLineProgram } from "./cascade";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLIP_STORAGE_KEY } from "../../../shared/config";
-import { asClipId, interpretAsync, just, nothing } from "../../../shared/model";
+import { interpretAsync } from "../../../shared/api";
+import { asClipId, just, nothing } from "../../../shared/model";
 import type { ContentCmd } from "../../../pages/content";
 import type { ContentMsg } from "../../../pages/content";
 import { contentPerform as perform } from "../../../pages/content";

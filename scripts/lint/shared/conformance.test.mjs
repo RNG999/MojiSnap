@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { flatMap, interpretAsync, perform, pure } from "../../../src/shared/model/effect";
+import { interpretAsync } from "../../../src/shared/api/interpret";
+import { flatMap, perform, pure } from "../../../src/shared/model/effect";
 import { modelRuns } from "./conformance.mjs";
 
 /**

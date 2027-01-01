@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { interpretAsync } from "../../../shared/api";
 import {
   asJobId,
-  interpretAsync,
   just,
   nothing,
   toNonEmptyText,

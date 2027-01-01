@@ -1,4 +1,5 @@
-import { interpretAsync } from "../../../../shared/model";
+import { interpretAsync } from "../../../../shared/api";
+
 import type { DirMode } from "../../../../entities/ocr";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCb } from "../../model/types";

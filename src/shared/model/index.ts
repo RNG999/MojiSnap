@@ -13,12 +13,12 @@ export {
 } from "./brand";
 export type { NeedsOf } from "./coeffect";
 export { copyAsData } from "./data";
+export { relayDispatch, type Dispatch } from "./dispatch";
 export {
   composeWire,
   createWire,
   Effect,
   flatMap,
-  interpretAsync,
   perform,
   pure,
   relayWire,
@@ -57,6 +57,6 @@ export {
   type SafeImageDataUrl,
 } from "./refinement";
 export { err, ok, type Result } from "./result";
-export { noCmd, withCmds, type CmdRunner, type Dispatch, type Transition } from "./tea";
-export { relayDispatch, type ViewWire } from "./viewWire";
+export { noCmd, withCmds, type CmdRunner, type Transition } from "./tea";
+export type { ViewWire } from "./view";
 export type { ToastItem } from "./toast";

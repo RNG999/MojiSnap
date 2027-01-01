@@ -1,7 +1,12 @@
 # 型キャスト（as）を使ってよいファイル。
 
 [[exceptions]]
-files = ["src/shared/api/tea.ts", "src/shared/model/viewWire.ts"]
+files = ["src/shared/api/interpret.ts"]
+what = ["as"]
+reason = "操作の kind から handler を引く箇所で、TypeScript が kind と handler の対応を推論できない（interpretAsync）"
+
+[[exceptions]]
+files = ["src/shared/api/tea.ts", "src/shared/model/dispatch.ts"]
 what = ["as"]
 reason = "startProgram が作った dispatch と、それを relayDispatch で写したものに、Dispatch 型の印を付ける（印を付けられるのはこの 2 か所だけ）"
 

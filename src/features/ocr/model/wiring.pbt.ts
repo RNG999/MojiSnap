@@ -1,9 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { interpretAsync } from "../../../shared/api";
 import {
   clampRatio,
   err,
-  interpretAsync,
   ok,
   subst,
   type AsyncHandler,

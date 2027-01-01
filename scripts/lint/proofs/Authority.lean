@@ -23,14 +23,15 @@ What makes each assumption of `Authority.pure_layer_has_no_authority` true of th
 
 * `codeNamesNoCapability`         effect/purity, effect/boundary
 * `givenIsCapabilityFree`         the runtime: `startProgram` hands `update` a copy of each
-                                  message, and `relayDispatch` hands `send` one, made by
-                                  `copyAsData`; the first model is made by the pure layer
+                                  message, made by `copyAsData`; a wire's `send` only wraps
+                                  what a view sent (react/wired), so that is copied too; the
+                                  first model is made by the pure layer
                                   (`Authority.a_step_has_no_authority_over_copied_messages`)
 * `handlerAnswersCapabilityFree`  the interpreter: `interpretAsync` hands the program a copy
                                   of each answer, made by `copyAsData`, and the copy holds
                                   data alone (`Authority.pure_layer_has_no_authority_over_copied_answers`)
 
-The copies are made where values cross into `update`, `send` and a program. A pure
+The copies are made where values cross into `update` and a program. A pure
 function that an entrypoint or a view calls directly is handed what they pass, uncopied
 (effect/signature reads the declared types of what they pass), and a value can hold more
 than its type declares (`Authority.capability_in_an_extra_field_acts`). There the pure

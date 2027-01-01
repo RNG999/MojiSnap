@@ -1,10 +1,10 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { interpretAsync } from "../api";
 import {
   composeWire,
   Effect as Do,
   flatMap,
-  interpretAsync,
   perform,
   pure,
   subst,

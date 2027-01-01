@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { interpretAsync } from "../../../shared/api";
 import {
   asClipId,
   asJobId,
   err,
-  interpretAsync,
   just,
   nothing,
   ok,
