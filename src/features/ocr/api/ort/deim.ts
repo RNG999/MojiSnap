@@ -14,7 +14,7 @@ import { isVisibleBoxSize } from "../../lib/image/box";
 import type { DetectedBox, ProgressCallback } from "../../model/types";
 import { getClassNames } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
-import { getCtx2d } from "../image/canvas";
+import { getCtx2d, type CanvasEnv } from "../image/canvas";
 import { hasVisibleContrast } from "../image/visibility";
 import {
   createOrtTensor,
@@ -95,14 +95,12 @@ function pickDeimOutputs(
 
 function buildDeimTensor(
   sourceCanvas: HTMLCanvasElement,
-  inW: number,
-  inH: number,
+  inCanvas: HTMLCanvasElement,
   paddedSize: number,
   invertDark: boolean,
 ): Float32Array {
-  const inCanvas = document.createElement("canvas");
-  inCanvas.width = inW;
-  inCanvas.height = inH;
+  const inW = inCanvas.width;
+  const inH = inCanvas.height;
   const inCtx = getCtx2d(inCanvas, true);
   inCtx.fillStyle = invertDark ? "#000000" : "#ffffff";
   inCtx.fillRect(0, 0, inW, inH);
@@ -192,6 +190,7 @@ export async function detectLines(
   invertDark: boolean,
   onProgress: ProgressCallback,
   fetchEnv: FetchResourceEnv,
+  env: CanvasEnv,
 ): Promise<DetectedBox[]> {
   const session = await loadSession("deim", "レイアウトモデル", onProgress, fetchEnv);
   const { h: inH, w: inW } = extractInputHW(session, 800, 800);
@@ -201,7 +200,10 @@ export async function detectLines(
   if (!primaryInput) {
     return [];
   }
-  const tensorData = buildDeimTensor(sourceCanvas, inW, inH, paddedSize, invertDark);
+  const inCanvas = env.document.createElement("canvas");
+  inCanvas.width = inW;
+  inCanvas.height = inH;
+  const tensorData = buildDeimTensor(sourceCanvas, inCanvas, paddedSize, invertDark);
   const feeds: Record<string, OrtTensor> = {
     [primaryInput]: createOrtTensor("float32", tensorData, [1, 3, inH, inW]),
   };
@@ -230,7 +232,7 @@ export async function detectLines(
         sourceCanvas.height,
       );
       return nms(detected, 0.35, 0.7)
-        .filter((box) => hasVisibleContrast(sourceCanvas, box))
+        .filter((box) => hasVisibleContrast(sourceCanvas, box, env))
         .slice(0, MAX_DETECTED_LINES);
     }),
     [],

@@ -16,7 +16,7 @@ function ignoreProgress(): void {}
 
 /** What the OCR engine takes from the document it runs in. */
 export type OcrHostEnv = Pick<FetchResourceEnv, "crypto" | "navigator"> &
-  Pick<OcrRuntimeEnv, "Date" | "setTimeout">;
+  Pick<OcrRuntimeEnv, "Date" | "setTimeout" | "document">;
 
 export async function warmNdlOcr(host: OcrHostEnv): Promise<void> {
   const fetchEnv = { ...host, timeoutMs: DEFAULT_FETCH_TIMEOUT_MS };
@@ -38,6 +38,7 @@ export async function recognizeNdlOcr(
     deadlineAt: host.Date.now() + DEFAULT_JOB_TIMEOUT_MS,
     Date: host.Date,
     setTimeout: host.setTimeout,
+    document: host.document,
     onProgress,
     isCancelled,
   };

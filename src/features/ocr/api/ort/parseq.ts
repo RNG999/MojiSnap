@@ -1,6 +1,6 @@
 import { just, nothing, type Maybe } from "../../../../shared/model";
 import { PARSEQ_LABELS } from "../../config/assets";
-import { cropLineCanvas, getCtx2d } from "../image/canvas";
+import { cropLineCanvas, getCtx2d, type CanvasEnv } from "../image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { buildParseqTensorData } from "../../lib/parseq/tensor";
 import type {
@@ -26,10 +26,10 @@ interface ScratchCanvas {
 
 let scratch: Maybe<ScratchCanvas> = nothing();
 
-function getScratchCtx(inW: number, inH: number): CanvasRenderingContext2D {
+function getScratchCtx(inW: number, inH: number, env: CanvasEnv): CanvasRenderingContext2D {
   let current: ScratchCanvas;
   if (scratch.kind === "nothing") {
-    const canvas = document.createElement("canvas");
+    const canvas = env.document.createElement("canvas");
     current = { canvas, ctx: getCtx2d(canvas, true) };
     scratch = just(current);
   } else {
@@ -53,6 +53,7 @@ export async function runParseqInference(params: {
   readonly normalizeContrast: boolean;
   readonly onProgress: ProgressCallback;
   readonly fetchEnv: FetchResourceEnv;
+  readonly canvasEnv: CanvasEnv;
 }): Promise<ParseqPrediction> {
   const {
     sourceCanvas,
@@ -64,12 +65,13 @@ export async function runParseqInference(params: {
     normalizeContrast,
     onProgress,
     fetchEnv,
+    canvasEnv,
   } = params;
-  const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad);
+  const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad, canvasEnv);
   const session = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, fetchEnv);
   const { h: inH, w: inW } = extractInputHW(session, 24, PARSEQ_FALLBACK_WIDTH[modelKey]);
 
-  const ctx = getScratchCtx(inW, inH);
+  const ctx = getScratchCtx(inW, inH, canvasEnv);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(lineCanvas, 0, 0, inW, inH);

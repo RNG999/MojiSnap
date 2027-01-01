@@ -5,8 +5,10 @@ import { offscreenToBackground } from "../../../entities/messaging";
 import type { OffscreenSignature } from "../../model/offscreen/signature";
 import { replyToCall, type NeedsCalls } from "../calls";
 import { tellChannel } from "../channels";
-import { createThumbnailDataUrl, cropImage } from "./canvas";
+import { createThumbnailDataUrl, cropImage, type NeedsDocument } from "./canvas";
 import { copyInOffscreen } from "./clipboard";
+
+const THUMBNAIL_MAX_EDGE = 960;
 
 interface NeedsCancels {
   readonly cancelledJobs: Set<JobId>;
@@ -30,11 +32,14 @@ export const offscreenHandlers = {
   CancelJob: ({ jobId }, { cancelledJobs }: NeedsCancels) => {
     cancelledJobs.add(jobId);
   },
-  CropImage: ({ jobId, dataUrl, rect, scale }, { croppedImages }: NeedsImages) =>
+  CropImage: (
+    { jobId, dataUrl, rect, scale },
+    { croppedImages, document }: NeedsImages & NeedsDocument,
+  ) =>
     settle(async () => {
-      const canvas = await cropImage(dataUrl, rect, scale);
+      const canvas = await cropImage(dataUrl, rect, scale, { document });
       croppedImages.set(jobId, canvas);
-      return createThumbnailDataUrl(canvas);
+      return createThumbnailDataUrl(canvas, THUMBNAIL_MAX_EDGE, { document });
     }),
   RecognizeText: (
     { jobId, dir },

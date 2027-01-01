@@ -1,5 +1,5 @@
 import { err, ok, type AsyncHandler, type Result } from "../../../../shared/model";
-import { detectDarkBackground } from "../image/canvas";
+import { detectDarkBackground, type CanvasEnv } from "../image/canvas";
 import { hasVisibleCanvasContrast } from "../image/visibility";
 import type { OcrSignature } from "../../model/signature";
 import type { ProgressCallback } from "../../model/types";
@@ -11,6 +11,7 @@ import { runParseqInference } from "../ort/parseq";
 export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
   readonly fetchEnv: FetchResourceEnv;
+  readonly document: CanvasEnv["document"];
   readonly deadlineAt: number;
   readonly Date: { readonly now: () => number };
   readonly setTimeout: (handler: () => void, ms: number) => unknown;
@@ -36,8 +37,10 @@ async function catchAsResult<T>(task: () => Promise<T>): Promise<Result<T, strin
 }
 
 export const ortOcrHandlers = {
-  DetectDarkBackground: (_op, { canvas }: Needs<"canvas">) => detectDarkBackground(canvas),
-  HasVisibleContent: (_op, { canvas }: Needs<"canvas">) => hasVisibleCanvasContrast(canvas),
+  DetectDarkBackground: (_op, { canvas, document }: Needs<"canvas" | "document">) =>
+    detectDarkBackground(canvas, { document }),
+  HasVisibleContent: (_op, { canvas, document }: Needs<"canvas" | "document">) =>
+    hasVisibleCanvasContrast(canvas, { document }),
   EnsureVocab: (_op, { fetchEnv }: Needs<"fetchEnv">) =>
     catchAsResult(async () => {
       await ensureVocab(fetchEnv);
@@ -45,9 +48,22 @@ export const ortOcrHandlers = {
     }),
   DetectLines: (
     { invertDark },
-    { canvas, onProgress, fetchEnv }: Needs<"canvas" | "onProgress" | "fetchEnv">,
-  ) => catchAsResult(() => detectLines(canvas, invertDark, onProgress, fetchEnv)),
-  RunParseq: (op, { canvas, onProgress, fetchEnv }: Needs<"canvas" | "onProgress" | "fetchEnv">) =>
+    {
+      canvas,
+      onProgress,
+      fetchEnv,
+      document,
+    }: Needs<"canvas" | "onProgress" | "fetchEnv" | "document">,
+  ) => catchAsResult(() => detectLines(canvas, invertDark, onProgress, fetchEnv, { document })),
+  RunParseq: (
+    op,
+    {
+      canvas,
+      onProgress,
+      fetchEnv,
+      document,
+    }: Needs<"canvas" | "onProgress" | "fetchEnv" | "document">,
+  ) =>
     catchAsResult(() =>
       runParseqInference({
         sourceCanvas: canvas,
@@ -59,6 +75,7 @@ export const ortOcrHandlers = {
         normalizeContrast: op.normalizeContrast,
         onProgress,
         fetchEnv,
+        canvasEnv: { document },
       }),
     ),
   ReportProgress: ({ status, progress }, { onProgress }: Needs<"onProgress">) => {

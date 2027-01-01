@@ -1,5 +1,9 @@
 import type { DetectedBox } from "../../model/types";
 
+export interface CanvasEnv {
+  readonly document: { readonly createElement: (tag: "canvas") => HTMLCanvasElement };
+}
+
 export function getCtx2d(
   canvas: HTMLCanvasElement,
   willReadFrequently = false,
@@ -11,8 +15,8 @@ export function getCtx2d(
   return ctx;
 }
 
-export function detectDarkBackground(canvas: HTMLCanvasElement): boolean {
-  const sample = document.createElement("canvas");
+export function detectDarkBackground(canvas: HTMLCanvasElement, env: CanvasEnv): boolean {
+  const sample = env.document.createElement("canvas");
   sample.width = 32;
   sample.height = 32;
   const ctx = getCtx2d(sample, true);
@@ -34,7 +38,8 @@ export function cropLineCanvas(
   sourceCanvas: HTMLCanvasElement,
   box: DetectedBox,
   isVertical: boolean,
-  pad = 2,
+  pad: number,
+  env: CanvasEnv,
 ): HTMLCanvasElement {
   const sx = Math.max(0, Math.floor(box.x1 - pad));
   const sy = Math.max(0, Math.floor(box.y1 - pad));
@@ -43,7 +48,7 @@ export function cropLineCanvas(
   const sw = Math.max(1, ex - sx);
   const sh = Math.max(1, ey - sy);
 
-  const lineCanvas = document.createElement("canvas");
+  const lineCanvas = env.document.createElement("canvas");
   if (isVertical) {
     lineCanvas.width = sh;
     lineCanvas.height = sw;

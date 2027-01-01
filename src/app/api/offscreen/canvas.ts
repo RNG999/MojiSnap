@@ -10,12 +10,18 @@ import {
   type NonEmptyRect,
 } from "../../../shared/model";
 
+export interface NeedsDocument {
+  readonly document: {
+    readonly createElement: <Tag extends "canvas" | "img">(tag: Tag) => HTMLElementTagNameMap[Tag];
+  };
+}
+
 const MAX_CROP_EDGE = 4096;
 const MAX_CROP_PIXELS = 4096 * 4096;
 
-function loadImage(dataUrl: string): Promise<HTMLImageElement> {
+function loadImage(dataUrl: string, env: NeedsDocument): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const img = new Image();
+    const img = env.document.createElement("img");
     img.addEventListener("load", () => resolve(img), { once: true });
     img.addEventListener(
       "error",
@@ -30,8 +36,9 @@ function drawHighQualityCanvas(
   source: CanvasImageSource,
   src: DeviceRect,
   dst: { readonly width: number; readonly height: number },
+  env: NeedsDocument,
 ): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
+  const canvas = env.document.createElement("canvas");
   canvas.width = dst.width;
   canvas.height = dst.height;
   const ctx = canvas.getContext("2d");
@@ -48,8 +55,9 @@ export async function cropImage(
   dataUrl: string,
   rect: NonEmptyRect,
   scale: CaptureScale,
+  env: NeedsDocument,
 ): Promise<HTMLCanvasElement> {
-  const img = await loadImage(dataUrl);
+  const img = await loadImage(dataUrl, env);
   const deviceRect = scaleCssRectToDevice(rect, scale, {
     width: img.naturalWidth,
     height: img.naturalHeight,
@@ -64,12 +72,13 @@ export async function cropImage(
   const dw = Math.max(1, Math.round(src.width * fitScale));
   const dh = Math.max(1, Math.round(src.height * fitScale));
 
-  return drawHighQualityCanvas(img, src, { width: dw, height: dh });
+  return drawHighQualityCanvas(img, src, { width: dw, height: dh }, env);
 }
 
 export function createThumbnailDataUrl(
   sourceCanvas: HTMLCanvasElement,
-  maxEdge = 960,
+  maxEdge: number,
+  env: NeedsDocument,
 ): Maybe<SafeImageDataUrl> {
   try {
     const sw = sourceCanvas.width;
@@ -84,6 +93,7 @@ export function createThumbnailDataUrl(
       sourceCanvas,
       { x: asDevicePx(0), y: asDevicePx(0), width: asDevicePx(sw), height: asDevicePx(sh) },
       { width: tw, height: th },
+      env,
     );
     return toSafeImageDataUrl(thumb.toDataURL("image/jpeg", 0.78));
   } catch {

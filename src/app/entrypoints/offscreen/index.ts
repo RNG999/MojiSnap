@@ -18,6 +18,10 @@ const idSource = {
   Math: { random: () => Math.random() },
 };
 
+const offscreenDocument = {
+  createElement: <Tag extends "canvas" | "img">(tag: Tag) => document.createElement(tag),
+};
+
 const offscreenEnv: OffscreenEnv = {
   chrome: {
     runtime: {
@@ -35,7 +39,9 @@ const offscreenEnv: OffscreenEnv = {
     navigator: { storage: { getDirectory: () => navigator.storage.getDirectory() } },
     Date: { now: () => Date.now() },
     setTimeout: (handler, ms) => setTimeout(handler, ms),
+    document: offscreenDocument,
   },
+  document: offscreenDocument,
   cancelledJobs: new Set(),
   croppedImages: new Map(),
   pendingCalls: new Map(),
