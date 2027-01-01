@@ -42,7 +42,7 @@ function aliasReason(node) {
 }
 
 /**
- * The other rules recognise a function by its name (`interpretAsync`, `pure`, `vars`, …). That only
+ * The other rules recognise a function by its name (`interpret`, `pure`, `vars`, …). That only
  * holds while a binding has one name in every module, so an import or export may not rename it.
  */
 export function checkNoAliases(parsedFiles) {

@@ -1,29 +1,29 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { interpret } from "../api";
 import {
   composeWire,
   Effect as Do,
   flatMap,
-  interpretAsync,
   perform,
   pure,
   subst,
-  type AnswersOf,
+  type OutcomesOf,
   type Effect,
   type Kinded,
   type Wire,
 } from "./effect";
 import { matchKind } from "./match";
 
-type SyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>> = {
-  readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Answers[K];
+type SyncHandler<Op extends Kinded, Outcomes extends OutcomesOf<Op>> = {
+  readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Outcomes[K];
 };
 
-function interpretSync<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
-  program: Effect<Op, Answers, A>,
-  handler: SyncHandler<Op, Answers>,
+function interpretSync<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
+  program: Effect<Op, Outcomes, A>,
+  handler: SyncHandler<Op, Outcomes>,
 ): A {
-  let step: Effect<Op, Answers, A> = program;
+  let step: Effect<Op, Outcomes, A> = program;
   while (step.tag === "impure") {
     step = step.cont(matchKind<Op, unknown>(step.op, handler));
   }
@@ -130,7 +130,7 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
       Inc: (op: OpA) => interpretSync(composeWire(wireAB, wireBC)(op), handlerC),
     };
     const composedAsyncHandler = {
-      Inc: (op: OpA) => interpretAsync(composeWire(wireAB, wireBC)(op), asyncHandlerC),
+      Inc: (op: OpA) => interpret(composeWire(wireAB, wireBC)(op), asyncHandlerC),
     };
 
     await fc.assert(
@@ -144,8 +144,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         expect(interpretSync(wired, handlerC)).toBe(interpretSync(prog, composedSyncHandler));
 
         // Async fusion (valid because AnsA / AnsB / AnsC satisfy NonPromise)
-        const lhs = await interpretAsync(wired, asyncHandlerC);
-        const rhs = await interpretAsync(prog, composedAsyncHandler);
+        const lhs = await interpret(wired, asyncHandlerC);
+        const rhs = await interpret(prog, composedAsyncHandler);
         expect(lhs).toBe(rhs);
       }),
       { numRuns: 50 },
@@ -164,11 +164,11 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         expect(interpretSync(block, handlerA)).toBe(interpretSync(chain, handlerA));
         // the same value, run a second time
         expect(interpretSync(block, handlerA)).toBe(interpretSync(chain, handlerA));
-        // one continuation, resumed with two different answers
+        // one continuation, resumed with two different outcomes
         if (block.tag === "impure" && chain.tag === "impure") {
-          for (const answer of [first, second, first]) {
-            expect(interpretSync(block.cont(answer), handlerA)).toBe(
-              interpretSync(chain.cont(answer), handlerA),
+          for (const outcome of [first, second, first]) {
+            expect(interpretSync(block.cont(outcome), handlerA)).toBe(
+              interpretSync(chain.cont(outcome), handlerA),
             );
           }
         }

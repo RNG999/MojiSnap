@@ -13,9 +13,4 @@ export function withCmds<Model, Cmd extends Kinded>(
   return [model, cmds];
 }
 
-declare const dispatchBrand: unique symbol;
-
-/** The one capability a view is handed. Only startProgram makes one. */
-export type Dispatch<Msg> = ((msg: Msg) => void) & { readonly [dispatchBrand]: true };
-
 export type CmdRunner<Cmd extends Kinded, Msg> = (cmd: Cmd, dispatch: (msg: Msg) => void) => void;

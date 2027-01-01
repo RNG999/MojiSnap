@@ -30,4 +30,4 @@ reason = "クリックのイベントを、そのまま呼び出し元のハン�
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
 what = ["Promise", "PromiseLike"]
-reason = "非同期の handler の型と、Promise を返すプログラムを型で拒む条件に使う（interpretAsync）"
+reason = "非同期の handler の型と、Promise を返すプログラムを型で拒む条件に使う（interpret）"

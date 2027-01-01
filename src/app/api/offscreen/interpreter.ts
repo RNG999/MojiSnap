@@ -3,7 +3,7 @@ import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
-import type { OffscreenAnswers, OffscreenOp } from "../../model/offscreen/ops";
+import type { OffscreenOutcomes, OffscreenOp } from "../../model/offscreen/ops";
 import { sendOffscreenToBackground } from "../channels";
 import { createThumbnailDataUrl, cropImage } from "./canvas";
 import { copyInOffscreen } from "./clipboard";
@@ -92,6 +92,6 @@ export const offscreenHandlers = {
     pendingCopyReplies.delete(requestId);
     reply?.({ ok: copied });
   },
-} satisfies AsyncHandler<OffscreenOp, OffscreenAnswers, never>;
+} satisfies AsyncHandler<OffscreenOp, OffscreenOutcomes, never>;
 
 export type OffscreenEnv = NeedsOf<typeof offscreenHandlers>;

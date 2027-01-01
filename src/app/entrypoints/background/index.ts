@@ -5,14 +5,7 @@ import {
   runCmdPrograms,
   startProgram,
 } from "../../../shared/api";
-import {
-  fromUndefined,
-  just,
-  Maybe,
-  matchKind,
-  matchKindWithReply,
-  nothing,
-} from "../../../shared/model";
+import { fromUndefined, just, Maybe, matchKind, matchKindTo, nothing } from "../../../shared/model";
 import {
   backgroundHandlers,
   registerCopyReply,
@@ -30,6 +23,7 @@ import {
   type BackgroundToOffscreenMsg,
   type ContentToBackgroundMsg,
   type ContentToBackgroundResponses,
+  type Replying,
   type OffscreenToBackgroundMsg,
   type OffscreenToBackgroundResponses,
 } from "../../../entities/messaging";
@@ -139,31 +133,32 @@ function handleContentMessage(
     reply({ ok: true });
     return false;
   };
-  return matchKindWithReply<ContentToBackgroundMsg, ContentToBackgroundResponses, boolean>(
-    msg,
-    sendResponse,
-    {
-      "ocr:warm": (_warm, reply) => tellAndConfirm(reply),
-      "clips:delete": (_delete, reply) => tellAndConfirm(reply),
-      "clips:clear": (_clear, reply) => tellAndConfirm(reply),
-      "clipboard:write": (_write, reply) => {
-        registerCopyReply(backgroundEnv, requestId, reply);
-        tell();
-        return true;
-      },
-      "ocr:cancel": (_cancel, reply) => {
-        const before = activeJobCount();
-        tell();
-        reply({ ok: true, cancelledCount: Math.max(0, before - activeJobCount()) });
-        return false;
-      },
-      "ocr:capture": ({ jobId }, reply) => {
+  return matchKindTo<
+    ContentToBackgroundMsg,
+    Replying<ContentToBackgroundMsg, ContentToBackgroundResponses, boolean>
+  >(msg, {
+    "ocr:warm": () => (reply) => tellAndConfirm(reply),
+    "clips:delete": () => (reply) => tellAndConfirm(reply),
+    "clips:clear": () => (reply) => tellAndConfirm(reply),
+    "clipboard:write": () => (reply) => {
+      registerCopyReply(backgroundEnv, requestId, reply);
+      tell();
+      return true;
+    },
+    "ocr:cancel": () => (reply) => {
+      const before = activeJobCount();
+      tell();
+      reply({ ok: true, cancelledCount: Math.max(0, before - activeJobCount()) });
+      return false;
+    },
+    "ocr:capture":
+      ({ jobId }) =>
+      (reply) => {
         registerCaptureReply(backgroundEnv, jobId, reply);
         tell();
         return true;
       },
-    },
-  );
+  })(sendResponse);
 }
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { interpret } from "../../../shared/api";
 import {
   asJobId,
-  interpretAsync,
   just,
   nothing,
   toNonEmptyText,
@@ -79,7 +79,7 @@ describe("background commands on the real handlers", () => {
     const nonEmpty = toNonEmptyText("認識テキスト");
     expect(nonEmpty.kind).toBe("just");
     if (nonEmpty.kind === "just") {
-      await interpretAsync(
+      await interpret(
         backgroundCmdProgram({
           kind: "ReplyCapture",
           jobId,
@@ -103,7 +103,7 @@ describe("background commands on the real handlers", () => {
     });
 
     const jobId = asJobId("job-fail");
-    const dispatched = await interpretAsync(
+    const dispatched = await interpret(
       backgroundCmdProgram({
         kind: "RunCaptureFlow",
         jobId,
@@ -128,7 +128,7 @@ describe("background commands on the real handlers", () => {
       });
 
       const jobId = asJobId("job-silent");
-      const dispatched = await interpretAsync(
+      const dispatched = await interpret(
         backgroundCmdProgram({
           kind: "RunCaptureFlow",
           jobId,
@@ -160,7 +160,7 @@ describe("background commands on the real handlers", () => {
       chrome: { ...base.chrome, scripting: { executeScript } },
     });
     const inject = backgroundPerform({ kind: "InjectContentScript", tabId: 1 });
-    const accepted = await interpretAsync(
+    const accepted = await interpret(
       inject,
       backgroundHandlers,
       scripted(async (injection) => {
@@ -170,7 +170,7 @@ describe("background commands on the real handlers", () => {
     expect(accepted).toBe(true);
     expect(injected).toEqual([{ target: { tabId: 1 }, files: ["content.js"] }]);
 
-    const refused = await interpretAsync(
+    const refused = await interpret(
       inject,
       backgroundHandlers,
       scripted(async () => {
@@ -196,7 +196,7 @@ describe("background commands on the real handlers", () => {
         },
       },
     };
-    const outcome = await interpretAsync(
+    const endMsg = await interpret(
       backgroundCmdProgram({
         kind: "ToggleOcrOverlay",
         tab: just({ id: 2, url: just("https://example.org") }),
@@ -209,7 +209,7 @@ describe("background commands on the real handlers", () => {
       [1, { kind: "ocr:close" }],
       [2, { kind: "ocr:toggle" }],
     ]);
-    expect(outcome).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
+    expect(endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
   });
 
   it("answers the registered clipboard request once, with what the offscreen document said", async () => {
@@ -220,8 +220,8 @@ describe("background commands on the real handlers", () => {
     const answers: unknown[] = [];
     registerCopyReply(env, "r1", (response) => answers.push(response));
     const cmd = { kind: "WriteClipboard", requestId: "r1", text: "写し" } as const;
-    await interpretAsync(backgroundCmdProgram(cmd), backgroundHandlers, env);
-    await interpretAsync(backgroundCmdProgram(cmd), backgroundHandlers, env);
+    await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
+    await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     expect(answers).toEqual([{ ok: true }]);
   });
 });

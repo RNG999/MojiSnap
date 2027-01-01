@@ -12,25 +12,26 @@ export {
   type ModelPx,
 } from "./brand";
 export type { NeedsOf } from "./coeffect";
+export { copyAsData } from "./data";
+export { relayDispatch, type Dispatch } from "./dispatch";
 export {
   composeWire,
   createWire,
   Effect,
   flatMap,
-  interpretAsync,
   perform,
   pure,
   relayWire,
   subst,
-  type AnswersOf,
+  type OutcomesOf,
   type AsyncHandler,
   type Kinded,
-  type LawfulAnswers,
+  type LawfulOutcomes,
   type NonPromise,
   type Wire,
   type WireMap,
 } from "./effect";
-export { matchKind, matchKindWithReply } from "./match";
+export { matchKind, matchKindTo } from "./match";
 export { isKindOf, isRecordOf, parseKind, type KindGuards } from "./parse";
 export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 export {
@@ -56,6 +57,6 @@ export {
   type SafeImageDataUrl,
 } from "./refinement";
 export { err, ok, type Result } from "./result";
-export { noCmd, withCmds, type CmdRunner, type Dispatch, type Transition } from "./tea";
-export { relayDispatch, type ViewWire } from "./viewWire";
+export { noCmd, withCmds, type CmdRunner, type Transition } from "./tea";
+export type { ViewWire } from "./view";
 export type { ToastItem } from "./toast";

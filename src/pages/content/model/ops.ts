@@ -35,7 +35,7 @@ export interface CaptureFailure {
   readonly contextInvalidated: boolean;
 }
 
-export interface ContentAnswers {
+export interface ContentOutcomes {
   readonly ReadLocalStorage: Maybe<Record<string, unknown>>;
   readonly ReadSessionStorage: Maybe<Record<string, unknown>>;
   readonly WriteLocalStorage: undefined;
@@ -54,10 +54,10 @@ export interface ContentAnswers {
   readonly ScrollFocusedClip: undefined;
 }
 
-export type ContentEffect<A> = Effect<ContentOp, ContentAnswers, A>;
+export type ContentEffect<A> = Effect<ContentOp, ContentOutcomes, A>;
 
 export function contentPerform<O extends ContentOp>(
   op: O,
-): ContentEffect<ContentAnswers[O["kind"]]> {
-  return perform<ContentOp, ContentAnswers, O>(op);
+): ContentEffect<ContentOutcomes[O["kind"]]> {
+  return perform<ContentOp, ContentOutcomes, O>(op);
 }

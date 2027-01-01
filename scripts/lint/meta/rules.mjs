@@ -4,7 +4,7 @@ import { parseSync } from "oxc-parser";
 import { walkAst } from "../shared/ast.mjs";
 import { findConfigFiles } from "../shared/config.mjs";
 import { parseToml } from "../shared/toml.mjs";
-import { ANY_TEST_RE, LINT_DIR, ROOT_DIR, walkFiles } from "../shared/files.mjs";
+import { ANY_TEST_RE, HANDLER_SEGMENTS, LINT_DIR, ROOT_DIR, walkFiles } from "../shared/files.mjs";
 import { isRuleModule } from "./registration.mjs";
 
 const INLINE_PATH_RE = /^src\//u;
@@ -135,6 +135,28 @@ function validateEntries(rel, section, entries, options, errors) {
   });
 }
 
+const HANDLER_ONLY = ["async", "throw"];
+
+/**
+ * A pure file that needs to throw or to await is doing a handler's work: the interpreter once
+ * sat beside Effect this way. So these two are never excepted outside the handler layers.
+ */
+function validateHandlerOnlyExceptions(rel, entries, errors) {
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    const what = isNonEmptyStrings(entry.what) ? entry.what : [];
+    const files = isNonEmptyStrings(entry.files) ? entry.files : [];
+    const granted = what.filter((value) => HANDLER_ONLY.includes(value));
+    const pureFiles = files.filter(
+      (file) => !file.split("/").some((segment) => HANDLER_SEGMENTS.has(segment)),
+    );
+    for (const file of granted.length > 0 ? pureFiles : []) {
+      errors.push(
+        `${rel}: "${granted.join('", "')}" cannot be excepted for "${file}"; only a handler layer (${[...HANDLER_SEGMENTS].join(", ")}) throws or awaits, so move that part there`,
+      );
+    }
+  }
+}
+
 const SECTION_READERS = {
   allow: ["loadAllow", "listAllowances"],
   exceptions: ["createExceptionFilter"],
@@ -184,6 +206,7 @@ export function checkConfigSource(
       continue;
     }
     validateEntries(rel, sectionName, value, { exists, today }, errors);
+    validateHandlerOnlyExceptions(rel, value, errors);
   }
   if (scriptCode !== undefined) {
     checkSectionsAreRead(rel, Object.keys(parsed), scriptCode, errors);

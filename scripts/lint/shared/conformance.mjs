@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 /**
  * The runs of the Lean model of the pure layer (Authority.evaluate), as its `conformance`
  * program prints them: for each term, the events the outside sees and the value, or null for the
- * value when the run ends at a refused answer. Needs Lean (mise install).
+ * value when the run ends at a refused outcome. Needs Lean (mise install).
  */
 export function modelRuns() {
   const printed = execFileSync("lake", ["exe", "conformance"], {

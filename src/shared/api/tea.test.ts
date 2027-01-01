@@ -11,6 +11,7 @@ import {
   type Maybe,
   type Transition,
 } from "../model";
+import { relayDispatch } from "../model";
 import { runCmdPrograms, startProgram } from "./tea";
 
 type Msg = { readonly kind: "Inc" } | { readonly kind: "Noop" } | { readonly kind: "Done" };
@@ -65,13 +66,13 @@ describe("TEA runtime startProgram", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("runs a command as a program on handlers that read the environment, and dispatches its outcome", async () => {
+  it("runs a command as a program on handlers that read the environment, and dispatches the message it ends with", async () => {
     type Op = { readonly kind: "Read" } | { readonly kind: "Log"; readonly line: string };
-    type Answers = { readonly Read: number; readonly Log: undefined };
-    const toProgram = (cmd: Cmd): Effect<Op, Answers, Maybe<Msg>> =>
-      flatMap(perform<Op, Answers, { readonly kind: "Read" }>({ kind: "Read" }), (n) =>
+    type Outcomes = { readonly Read: number; readonly Log: undefined };
+    const toProgram = (cmd: Cmd): Effect<Op, Outcomes, Maybe<Msg>> =>
+      flatMap(perform<Op, Outcomes, { readonly kind: "Read" }>({ kind: "Read" }), (n) =>
         flatMap(
-          perform<Op, Answers, Extract<Op, { readonly kind: "Log" }>>({
+          perform<Op, Outcomes, Extract<Op, { readonly kind: "Log" }>>({
             kind: "Log",
             line: `${cmd.kind} read ${n}`,
           }),
@@ -96,5 +97,56 @@ describe("TEA runtime startProgram", () => {
 
     await vi.waitFor(() => expect(program.getState()).toBe(10));
     expect(env.lines).toEqual(["FollowUp read 7"]);
+  });
+});
+
+describe("what a program is handed as a message", () => {
+  type Note = { readonly kind: "Note"; readonly text: string };
+  const REFUSAL = "a message that holds something other than data was dispatched";
+  const keepLast = () =>
+    startProgram<readonly Note[], Note, never>({
+      init: noCmd([]),
+      update: (_notes, note) => noCmd([note]),
+      run: () => undefined,
+    });
+
+  it("is a copy that holds data alone", () => {
+    const reads: string[] = [];
+    const sent = {
+      kind: "Note" as const,
+      get text() {
+        reads.push("text");
+        return "a";
+      },
+    };
+    const program = keepLast();
+    program.dispatch(sent);
+
+    const [kept] = program.getState();
+    expect(`${kept?.text}${kept?.text}`).toBe("aa");
+    expect(reads).toEqual(["text"]);
+    expect(kept).toEqual({ kind: "Note", text: "a" });
+    expect(kept === sent).toBe(false);
+  });
+
+  it("is refused when it holds a function, before update sees it", () => {
+    const withFunction = { kind: "Note" as const, text: "a", go: () => 1 };
+    const program = keepLast();
+
+    expect(() => program.dispatch(withFunction)).toThrow(REFUSAL);
+    expect(() => relayDispatch(program.dispatch, (own: Note) => own)(withFunction)).toThrow(
+      REFUSAL,
+    );
+    expect(program.getState()).toEqual([]);
+  });
+
+  it("is a copy of what a view sent through a relay as well", () => {
+    const sent = { kind: "Note" as const, text: "a" };
+    const program = keepLast();
+    relayDispatch(program.dispatch, (own: Note) => own)(sent);
+
+    const [kept] = program.getState();
+    expect(kept).toEqual(sent);
+    expect(kept === sent).toBe(false);
   });
 });

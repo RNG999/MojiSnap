@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchKind, matchKindWithReply } from "./match";
+import { matchKind, matchKindTo } from "./match";
 
 describe("matchKind", () => {
   it("dispatches exhaustively on kind", () => {
@@ -14,30 +14,32 @@ describe("matchKind", () => {
   });
 });
 
-describe("matchKindWithReply", () => {
+describe("matchKindTo", () => {
   type Request =
     | { readonly kind: "ping" }
     | { readonly kind: "sum"; readonly a: number; readonly b: number };
-  interface Responses {
-    readonly ping: { readonly ok: boolean };
-    readonly sum: { readonly total: number };
+  interface Results {
+    readonly ping: (confirm: (ok: boolean) => void) => string;
+    readonly sum: (tell: (total: number) => void) => string;
   }
 
-  it("runs the handler of the kind and passes its answer to reply", () => {
-    const answers: unknown[] = [];
-    const answer = (request: Request): string =>
-      matchKindWithReply<Request, Responses, string>(request, (r) => answers.push(r), {
-        ping: (_ping, reply) => {
-          reply({ ok: true });
+  it("gives, for the kind, a result of the type that kind has", () => {
+    const told: unknown[] = [];
+    const handle = (request: Request): string =>
+      matchKindTo<Request, Results>(request, {
+        ping: () => (confirm) => {
+          confirm(true);
           return "pinged";
         },
-        sum: ({ a, b }, reply) => {
-          reply({ total: a + b });
-          return "summed";
-        },
-      });
-    expect(answer({ kind: "ping" })).toBe("pinged");
-    expect(answer({ kind: "sum", a: 2, b: 3 })).toBe("summed");
-    expect(answers).toEqual([{ ok: true }, { total: 5 }]);
+        sum:
+          ({ a, b }) =>
+          (tell) => {
+            tell(a + b);
+            return "summed";
+          },
+      })((said: boolean | number) => told.push(said));
+    expect(handle({ kind: "ping" })).toBe("pinged");
+    expect(handle({ kind: "sum", a: 2, b: 3 })).toBe("summed");
+    expect(told).toEqual([true, 5]);
   });
 });

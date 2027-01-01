@@ -29,7 +29,7 @@ describe("effect/discard.mjs", () => {
   it("knows the functions that return an effect, through type aliases", () => {
     const types = parseModule(
       "src/features/x/model/types.ts",
-      "export type XEffect<A> = Effect<XOp, XAnswers, A>; export type YEffect<A> = XEffect<A>;",
+      "export type XEffect<A> = Effect<XOp, XOutcomes, A>; export type YEffect<A> = XEffect<A>;",
     );
     const ops = parseModule(
       "src/features/x/model/ops.ts",

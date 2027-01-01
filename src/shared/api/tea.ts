@@ -1,12 +1,13 @@
+import { interpret } from "./interpret";
 import {
-  interpretAsync,
+  copyAsData,
   maybe,
   type AsyncHandler,
   type CmdRunner,
   type Dispatch,
   type Effect,
   type Kinded,
-  type LawfulAnswers,
+  type LawfulOutcomes,
   type Maybe,
   type NeedsOf,
   type Transition,
@@ -23,22 +24,26 @@ export function runCmdPrograms<
   Cmd extends Kinded,
   Msg extends Kinded,
   Op extends Kinded,
-  Answers extends LawfulAnswers<Op, Answers>,
-  Handlers extends AsyncHandler<Op, Answers, never>,
+  Outcomes extends LawfulOutcomes<Op, Outcomes>,
+  Handlers extends AsyncHandler<Op, Outcomes, never>,
 >(
-  toProgram: (cmd: Cmd) => Effect<Op, Answers, Maybe<Msg>>,
+  toProgram: (cmd: Cmd) => Effect<Op, Outcomes, Maybe<Msg>>,
   handlers: Handlers,
   ...env: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
     ? readonly []
     : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
 ): CmdRunner<Cmd, Msg> {
   return (cmd, dispatch) => {
-    void interpretAsync<Op, Answers, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
-      (outcome) => maybe(undefined, dispatch, outcome),
+    void interpret<Op, Outcomes, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
+      (endMsg) => maybe(undefined, dispatch, endMsg),
     );
   };
 }
 
+/**
+ * `update` is handed a copy of each message that holds data alone, as a program is of each
+ * answer: what comes in from a view or from outside is then data by its value, not by its type.
+ */
 export function startProgram<Model, Msg, Cmd extends Kinded>(config: {
   readonly init: Transition<Model, Cmd>;
   readonly update: (model: Model, msg: Msg) => Transition<Model, Cmd>;
@@ -53,8 +58,12 @@ export function startProgram<Model, Msg, Cmd extends Kinded>(config: {
     }
   };
 
-  const dispatch = (msg: Msg): void => {
-    const [nextModel, cmds] = config.update(state, msg);
+  const dispatch = (sent: Msg): void => {
+    const msg = copyAsData(sent);
+    if (msg.kind === "nothing") {
+      throw new Error("a message that holds something other than data was dispatched");
+    }
+    const [nextModel, cmds] = config.update(state, msg.value);
     if (nextModel !== state) {
       state = nextModel;
       for (const listener of listeners) {

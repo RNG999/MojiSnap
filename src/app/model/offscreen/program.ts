@@ -12,7 +12,7 @@ import type { OffscreenMsg } from "./msg";
 import {
   offscreenPerform,
   type OcrRunRequest,
-  type OffscreenAnswers,
+  type OffscreenOutcomes,
   type OffscreenEffect,
   type OffscreenOp,
 } from "./ops";
@@ -20,7 +20,7 @@ import {
 const THUMBNAIL_STATUS = "レイアウト解析中...";
 const CANCELLED: OcrResultResponse = { kind: "cancelled" };
 
-type Outcome = OffscreenEffect<Maybe<OffscreenMsg>>;
+type CmdProgram = OffscreenEffect<Maybe<OffscreenMsg>>;
 
 function recognizeRegion({
   jobId,
@@ -73,7 +73,7 @@ function recognizeRegion({
   });
 }
 
-function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJob" }>): Outcome {
+function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJob" }>): CmdProgram {
   const { jobId } = request;
   return Effect.gen(function* () {
     const response = yield* recognizeRegion(request);
@@ -86,7 +86,7 @@ function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJo
 function writeClipboard({
   requestId,
   text,
-}: Extract<OffscreenCmd, { readonly kind: "WriteClipboard" }>): Outcome {
+}: Extract<OffscreenCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* offscreenPerform({ kind: "CopyText", text });
     yield* offscreenPerform({ kind: "SendCopyReply", requestId, ok });
@@ -97,6 +97,6 @@ function writeClipboard({
 export const offscreenCmdProgram = relayWire<
   OffscreenCmd,
   OffscreenOp,
-  OffscreenAnswers,
+  OffscreenOutcomes,
   Maybe<OffscreenMsg>
 >({ RunOcrJob: runOcrJob, WriteClipboard: writeClipboard }, nothing());

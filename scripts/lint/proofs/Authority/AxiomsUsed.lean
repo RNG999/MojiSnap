@@ -1,5 +1,5 @@
 import Authority.PureLayer
-import Authority.CopiedAnswers
+import Authority.CopiedOutcomes
 import Authority.EachAssumptionIsNeeded
 import Authority.Interpreter
 
@@ -38,9 +38,9 @@ on an unfinished proof, fails here. -/
 #guard_msgs in
 #print axioms Authority.capability_in_an_extra_field_acts
 
-/-- info: 'Authority.function_in_an_answer_acts' does not depend on any axioms -/
+/-- info: 'Authority.function_in_an_outcome_acts' does not depend on any axioms -/
 #guard_msgs in
-#print axioms Authority.function_in_an_answer_acts
+#print axioms Authority.function_in_an_outcome_acts
 
 /-- info: 'Authority.Value.copyAsData_capabilityFree' depends on axioms: [propext] -/
 #guard_msgs in
@@ -50,10 +50,14 @@ on an unfinished proof, fails here. -/
 #guard_msgs in
 #print axioms Authority.Value.copyAsData_same
 
-/-- info: 'Authority.pure_layer_has_no_authority_over_copied_answers' depends on axioms: [propext] -/
+/-- info: 'Authority.pure_layer_has_no_authority_over_copied_outcomes' depends on axioms: [propext] -/
 #guard_msgs in
-#print axioms Authority.pure_layer_has_no_authority_over_copied_answers
+#print axioms Authority.pure_layer_has_no_authority_over_copied_outcomes
 
 /-- info: 'Authority.evaluate_sound' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Authority.evaluate_sound
+
+/-- info: 'Authority.a_step_has_no_authority_over_copied_messages' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.a_step_has_no_authority_over_copied_messages

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { interpret } from "../../../shared/api";
 import {
   asJobId,
   err,
-  interpretAsync,
   isNonEmptyRect,
   just,
   nothing,
@@ -11,18 +11,18 @@ import {
   type AsyncHandler,
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
-import type { BackgroundAnswers, BackgroundOp } from "./ops";
+import type { BackgroundOutcomes, BackgroundOp } from "./ops";
 import { backgroundCmdProgram } from "./program";
 
-type Scripted = Partial<BackgroundAnswers>;
+type Scripted = Partial<BackgroundOutcomes>;
 
 /** Handlers that touch nothing: they record each op and answer from the script. */
 function recording(
   script: Scripted,
   ops: BackgroundOp[],
-): AsyncHandler<BackgroundOp, BackgroundAnswers> {
+): AsyncHandler<BackgroundOp, BackgroundOutcomes> {
   const answer =
-    <K extends BackgroundOp["kind"]>(kind: K, fallback: BackgroundAnswers[K]) =>
+    <K extends BackgroundOp["kind"]>(kind: K, fallback: BackgroundOutcomes[K]) =>
     (op: BackgroundOp) => {
       ops.push(op);
       return script[kind] ?? fallback;
@@ -67,26 +67,26 @@ function captureCmd(): BackgroundCmd {
 
 async function run(cmd: BackgroundCmd, script: Scripted = {}) {
   const ops: BackgroundOp[] = [];
-  const outcome = await interpretAsync(backgroundCmdProgram(cmd), recording(script, ops));
-  return { trace: ops.map((op) => op.kind), ops, outcome };
+  const endMsg = await interpret(backgroundCmdProgram(cmd), recording(script, ops));
+  return { trace: ops.map((op) => op.kind), ops, endMsg };
 }
 
 describe("backgroundCmdProgram", () => {
   it("captures, tells the tab, prepares the offscreen document and runs OCR, in that order", async () => {
     const response = { kind: "cancelled" } as const;
-    const { trace, outcome } = await run(captureCmd(), { RunOcrOffscreen: ok(just(response)) });
+    const { trace, endMsg } = await run(captureCmd(), { RunOcrOffscreen: ok(just(response)) });
     expect(trace).toEqual(["CaptureVisibleTab", "NotifyTab", "EnsureOffscreen", "RunOcrOffscreen"]);
-    expect(outcome).toEqual(just({ kind: "CaptureCompleted", jobId, response }));
+    expect(endMsg).toEqual(just({ kind: "CaptureCompleted", jobId, response }));
   });
 
   it("stops at the first failing step and reports it", async () => {
     const shot = await run(captureCmd(), { CaptureVisibleTab: err("capture denied") });
     expect(shot.trace).toEqual(["CaptureVisibleTab"]);
-    expect(shot.outcome).toEqual(just({ kind: "CaptureFailed", jobId, error: "capture denied" }));
+    expect(shot.endMsg).toEqual(just({ kind: "CaptureFailed", jobId, error: "capture denied" }));
 
     const offscreen = await run(captureCmd(), { EnsureOffscreen: err("no document") });
     expect(offscreen.trace).toEqual(["CaptureVisibleTab", "NotifyTab", "EnsureOffscreen"]);
-    expect(offscreen.outcome).toEqual(just({ kind: "CaptureFailed", jobId, error: "no document" }));
+    expect(offscreen.endMsg).toEqual(just({ kind: "CaptureFailed", jobId, error: "no document" }));
   });
 
   it("saves the clip, if there is one, before replying", async () => {
@@ -105,9 +105,9 @@ describe("backgroundCmdProgram", () => {
   });
 
   it("runs a command that is an operation as that operation, without a message", async () => {
-    const { trace, outcome } = await run({ kind: "CancelOcrOffscreen", jobId });
+    const { trace, endMsg } = await run({ kind: "CancelOcrOffscreen", jobId });
     expect(trace).toEqual(["CancelOcrOffscreen"]);
-    expect(outcome).toEqual(nothing());
+    expect(endMsg).toEqual(nothing());
   });
 
   const page = just({ id: 7, url: just("https://example.com") });
@@ -115,7 +115,7 @@ describe("backgroundCmdProgram", () => {
   it("puts the content script in the tab, closes the overlay of another tab, then toggles", async () => {
     const first = await run({ kind: "ToggleOcrOverlay", tab: page, previous: nothing() });
     expect(first.trace).toEqual(["InjectContentScript", "ToggleOverlay"]);
-    expect(first.outcome).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: true }));
+    expect(first.endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: true }));
 
     const same = await run({ kind: "ToggleOcrOverlay", tab: page, previous: just(7) });
     expect(same.trace).toEqual(["InjectContentScript", "ToggleOverlay"]);
@@ -129,14 +129,14 @@ describe("backgroundCmdProgram", () => {
       { kind: "NotifyTab", tabId: 3, message: { kind: "ocr:close" } },
       { kind: "ToggleOverlay", tabId: 7 },
     ]);
-    expect(other.outcome).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: false }));
+    expect(other.endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: false }));
   });
 
   it("leaves a tab alone when its URL cannot take a script or the injection fails", async () => {
     const internal = just({ id: 7, url: just("chrome://extensions") });
     const refused = await run({ kind: "ToggleOcrOverlay", tab: internal, previous: just(3) });
     expect(refused.trace).toEqual([]);
-    expect(refused.outcome).toEqual(nothing());
+    expect(refused.endMsg).toEqual(nothing());
 
     const blocked = await run(
       { kind: "ToggleClipboardPanel", tab: page },

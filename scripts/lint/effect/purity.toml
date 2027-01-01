@@ -159,9 +159,9 @@ what = ["async"]
 reason = "Promise を返す API（chrome・fetch・OPFS・ONNX・クリップボード・SHA-256 の計算・画像の読み込み）の完了を待つ"
 
 [[exceptions]]
-files = ["src/shared/model/effect.ts"]
+files = ["src/shared/api/interpret.ts"]
 what = ["async"]
-reason = "非同期の Effect を順に実行する（interpretAsync）"
+reason = "非同期の Effect を順に実行する（interpret）"
 
 [[exceptions]]
 files = ["src/app/entrypoints/background/index.ts"]

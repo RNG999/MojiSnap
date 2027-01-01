@@ -20,7 +20,7 @@ export type OcrOp =
   | { readonly kind: "YieldFrame" }
   | { readonly kind: "CheckAbort" };
 
-export interface OcrAnswers {
+export interface OcrOutcomes {
   readonly DetectDarkBackground: boolean;
   readonly HasVisibleContent: boolean;
   readonly EnsureVocab: Result<undefined, string>;
@@ -31,21 +31,21 @@ export interface OcrAnswers {
   readonly CheckAbort: undefined;
 }
 
-export type OcrEffect<A> = Effect<OcrOp, OcrAnswers, A>;
+export type OcrEffect<A> = Effect<OcrOp, OcrOutcomes, A>;
 
-export function ocrPerform<O extends OcrOp>(op: O): OcrEffect<OcrAnswers[O["kind"]]> {
-  return perform<OcrOp, OcrAnswers, O>(op);
+export function ocrPerform<O extends OcrOp>(op: O): OcrEffect<OcrOutcomes[O["kind"]]> {
+  return perform<OcrOp, OcrOutcomes, O>(op);
 }
 
 /** 行認識カスケード（cascade.ts）に許可する最小権限エフェクト */
 export type ParseqOp = Extract<OcrOp, { readonly kind: "RunParseq" | "CheckAbort" }>;
 
-export type ParseqAnswers = Pick<OcrAnswers, "RunParseq" | "CheckAbort">;
+export type ParseqOutcomes = Pick<OcrOutcomes, "RunParseq" | "CheckAbort">;
 
-export type ParseqEffect<A> = Effect<ParseqOp, ParseqAnswers, A>;
+export type ParseqEffect<A> = Effect<ParseqOp, ParseqOutcomes, A>;
 
-export function parseqPerform<O extends ParseqOp>(op: O): ParseqEffect<ParseqAnswers[O["kind"]]> {
-  return perform<ParseqOp, ParseqAnswers, O>(op);
+export function parseqPerform<O extends ParseqOp>(op: O): ParseqEffect<ParseqOutcomes[O["kind"]]> {
+  return perform<ParseqOp, ParseqOutcomes, O>(op);
 }
 
 /** パイプライン上位が要求する抽象エフェクト（PARSeq や TTA の実装詳細を知らない） */
@@ -58,14 +58,14 @@ export type RecognizeLineOp = {
 
 export type PipelineOp = Exclude<OcrOp, { readonly kind: "RunParseq" }> | RecognizeLineOp;
 
-export type PipelineAnswers = Omit<OcrAnswers, "RunParseq"> & {
+export type PipelineOutcomes = Omit<OcrOutcomes, "RunParseq"> & {
   readonly RecognizeLine: Result<string, string>;
 };
 
-export type PipelineEffect<A> = Effect<PipelineOp, PipelineAnswers, A>;
+export type PipelineEffect<A> = Effect<PipelineOp, PipelineOutcomes, A>;
 
 export function pipelinePerform<O extends PipelineOp>(
   op: O,
-): PipelineEffect<PipelineAnswers[O["kind"]]> {
-  return perform<PipelineOp, PipelineAnswers, O>(op);
+): PipelineEffect<PipelineOutcomes[O["kind"]]> {
+  return perform<PipelineOp, PipelineOutcomes, O>(op);
 }

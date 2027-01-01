@@ -23,6 +23,8 @@ import {
   type Rect,
   type SafeImageDataUrl,
   type KindGuards,
+  type Kinded,
+  type OutcomesOf,
 } from "../../../shared/model";
 
 /** Content -> Background 間のローカルセッション型 */
@@ -39,6 +41,11 @@ export type ContentToBackgroundMsg =
   | { readonly kind: "clipboard:write"; readonly text: string }
   | { readonly kind: "clips:delete"; readonly id: ClipId }
   | { readonly kind: "clips:clear" };
+
+/** For each kind of message, what is to be done with the function that sends its response. */
+export type Replying<Msg extends Kinded, Responses extends OutcomesOf<Msg>, R> = {
+  readonly [K in Msg["kind"]]: (reply: (response: Responses[K]) => void) => R;
+};
 
 export interface ContentToBackgroundResponses {
   readonly "ocr:warm": { readonly ok: boolean };
@@ -174,11 +181,17 @@ export function parseOffscreenToBackgroundMsg(raw: unknown): Maybe<OffscreenToBa
   return parseKind(raw, OFFSCREEN_TO_BG_GUARDS);
 }
 
-type ResponseGuards<R> = { readonly [K in keyof R]: (value: unknown) => value is R[K] };
+/** The responses of a channel are the outcomes of its messages: one for each kind. */
+type ResponseGuards<Msg extends Kinded, Responses extends OutcomesOf<Msg>> = {
+  readonly [K in Msg["kind"]]: (value: unknown) => value is Responses[K];
+};
 
 const isAck = isRecordOf<{ readonly ok: boolean }>({ ok: isBoolean });
 
-const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<ContentToBackgroundResponses> = {
+const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<
+  ContentToBackgroundMsg,
+  ContentToBackgroundResponses
+> = {
   "ocr:warm": isAck,
   "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
   "ocr:capture": isOcrResultResponse,
@@ -187,7 +200,10 @@ const CONTENT_TO_BG_RESPONSE_GUARDS: ResponseGuards<ContentToBackgroundResponses
   "clips:clear": isAck,
 };
 
-const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<BackgroundToContentResponses> = {
+const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<
+  BackgroundToContentMsg,
+  BackgroundToContentResponses
+> = {
   "ocr:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
   "ocr:close": isAck,
   "clipboard:toggle": isAck,
@@ -195,22 +211,28 @@ const BG_TO_CONTENT_RESPONSE_GUARDS: ResponseGuards<BackgroundToContentResponses
   "ocr:progress": isAck,
 };
 
-const BG_TO_OFFSCREEN_RESPONSE_GUARDS: ResponseGuards<BackgroundToOffscreenResponses> = {
+const BG_TO_OFFSCREEN_RESPONSE_GUARDS: ResponseGuards<
+  BackgroundToOffscreenMsg,
+  BackgroundToOffscreenResponses
+> = {
   "ocr:warm": isAck,
   "ocr:cancel": isAck,
   "ocr:run": isOcrResultResponse,
   "clipboard:write": isAck,
 };
 
-const OFFSCREEN_TO_BG_RESPONSE_GUARDS: ResponseGuards<OffscreenToBackgroundResponses> = {
+const OFFSCREEN_TO_BG_RESPONSE_GUARDS: ResponseGuards<
+  OffscreenToBackgroundMsg,
+  OffscreenToBackgroundResponses
+> = {
   "ocr:progress": isAck,
 };
 
-function parseResponse<R, K extends keyof R>(
-  guards: ResponseGuards<R>,
-  kind: K,
-  raw: unknown,
-): Maybe<R[K]> {
+function parseResponse<
+  Msg extends Kinded,
+  Responses extends OutcomesOf<Msg>,
+  K extends Msg["kind"],
+>(guards: ResponseGuards<Msg, Responses>, kind: K, raw: unknown): Maybe<Responses[K]> {
   return guards[kind](raw) ? just(raw) : nothing();
 }
 
@@ -218,26 +240,42 @@ export function parseContentToBackgroundResponse<K extends keyof ContentToBackgr
   kind: K,
   raw: unknown,
 ): Maybe<ContentToBackgroundResponses[K]> {
-  return parseResponse(CONTENT_TO_BG_RESPONSE_GUARDS, kind, raw);
+  return parseResponse<ContentToBackgroundMsg, ContentToBackgroundResponses, K>(
+    CONTENT_TO_BG_RESPONSE_GUARDS,
+    kind,
+    raw,
+  );
 }
 
 export function parseBackgroundToContentResponse<K extends keyof BackgroundToContentResponses>(
   kind: K,
   raw: unknown,
 ): Maybe<BackgroundToContentResponses[K]> {
-  return parseResponse(BG_TO_CONTENT_RESPONSE_GUARDS, kind, raw);
+  return parseResponse<BackgroundToContentMsg, BackgroundToContentResponses, K>(
+    BG_TO_CONTENT_RESPONSE_GUARDS,
+    kind,
+    raw,
+  );
 }
 
 export function parseBackgroundToOffscreenResponse<K extends keyof BackgroundToOffscreenResponses>(
   kind: K,
   raw: unknown,
 ): Maybe<BackgroundToOffscreenResponses[K]> {
-  return parseResponse(BG_TO_OFFSCREEN_RESPONSE_GUARDS, kind, raw);
+  return parseResponse<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, K>(
+    BG_TO_OFFSCREEN_RESPONSE_GUARDS,
+    kind,
+    raw,
+  );
 }
 
 export function parseOffscreenToBackgroundResponse<K extends keyof OffscreenToBackgroundResponses>(
   kind: K,
   raw: unknown,
 ): Maybe<OffscreenToBackgroundResponses[K]> {
-  return parseResponse(OFFSCREEN_TO_BG_RESPONSE_GUARDS, kind, raw);
+  return parseResponse<OffscreenToBackgroundMsg, OffscreenToBackgroundResponses, K>(
+    OFFSCREEN_TO_BG_RESPONSE_GUARDS,
+    kind,
+    raw,
+  );
 }

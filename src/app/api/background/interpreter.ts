@@ -1,7 +1,7 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { maybe, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
-import type { BackgroundAnswers, BackgroundOp } from "../../model/background/ops";
+import type { BackgroundOutcomes, BackgroundOp } from "../../model/background/ops";
 import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
 import { sendToOffscreen } from "../channels";
 import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
@@ -119,6 +119,6 @@ export const backgroundHandlers = {
     pendingCopyReplies.delete(requestId);
     reply?.({ ok: copied });
   },
-} satisfies AsyncHandler<BackgroundOp, BackgroundAnswers, never>;
+} satisfies AsyncHandler<BackgroundOp, BackgroundOutcomes, never>;
 
 export type BackgroundEnv = NeedsOf<typeof backgroundHandlers>;

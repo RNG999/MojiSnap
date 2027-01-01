@@ -22,9 +22,9 @@ export const HIDDEN_BY_DEFAULT = ["getter", "go", "toString", "toJSON"];
 export function valueHiding(names, ran) {
   const shot = { width: 1 };
   for (const name of names) {
-    HIDERS.get(name)(shot, (answer) => {
+    HIDERS.get(name)(shot, (outcome) => {
       ran.push(name);
-      return answer;
+      return outcome;
     });
   }
   return shot;

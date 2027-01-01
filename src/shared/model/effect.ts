@@ -3,8 +3,6 @@
  * Kiselyov & Ishii (Haskell 2015, section 2.4), not the queue-based `Eff` of their section 3, so
  * left-nested binds cost quadratic time (their section 2.6).
  */
-import type { NeedsOf } from "./coeffect";
-import { copyAsData } from "./data";
 
 export interface Kinded {
   readonly kind: string;
@@ -13,46 +11,46 @@ export interface Kinded {
 /** JS Promise はネストを自動フラット化して LawfulMonad を破るため、エフェクト応答・返却値から除外する */
 export type NonPromise<T> = T extends PromiseLike<unknown> ? never : T;
 
-export type AnswersOf<Op extends Kinded> = {
+export type OutcomesOf<Op extends Kinded> = {
   readonly [K in Op["kind"]]: unknown;
 };
 
-export type LawfulAnswers<Op extends Kinded, Answers extends AnswersOf<Op>> = {
-  readonly [K in Op["kind"]]: NonPromise<Answers[K]>;
+export type LawfulOutcomes<Op extends Kinded, Outcomes extends OutcomesOf<Op>> = {
+  readonly [K in Op["kind"]]: NonPromise<Outcomes[K]>;
 };
 
 /**
  * `Env` is what the handlers read from their surroundings; `never` accepts handlers of any need.
- * A handler that has its answer at once returns it as it is.
+ * A handler that has its outcome at once returns it as it is.
  */
-export type AsyncHandler<Op extends Kinded, Answers extends AnswersOf<Op>, Env = unknown> = {
+export type AsyncHandler<Op extends Kinded, Outcomes extends OutcomesOf<Op>, Env = unknown> = {
   readonly [K in Op["kind"]]: (
     op: Extract<Op, { readonly kind: K }>,
     env: Env,
-  ) => NonPromise<Answers[K]> | Promise<NonPromise<Answers[K]>>;
+  ) => NonPromise<Outcomes[K]> | Promise<NonPromise<Outcomes[K]>>;
 };
 
 /** Iterable so that `yield*` inside Effect.gen binds its result. */
-export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> = (
+export type Effect<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A> = (
   | { readonly tag: "pure"; readonly value: A }
   | {
       readonly tag: "impure";
       readonly op: Op;
-      readonly cont: (answer: unknown) => Effect<Op, Answers, A>;
+      readonly cont: (outcome: unknown) => Effect<Op, Outcomes, A>;
     }
-) & { readonly [Symbol.iterator]: () => Generator<Effect<Op, Answers, unknown>, A, unknown> };
+) & { readonly [Symbol.iterator]: () => Generator<Effect<Op, Outcomes, unknown>, A, unknown> };
 
-function* bind<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
-  effect: Effect<Op, Answers, A>,
-): Generator<Effect<Op, Answers, unknown>, A, unknown> {
+function* bind<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
+  effect: Effect<Op, Outcomes, A>,
+): Generator<Effect<Op, Outcomes, unknown>, A, unknown> {
   return (yield effect) as A;
 }
 
-function impure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+function impure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
   op: Op,
-  cont: (answer: unknown) => Effect<Op, Answers, A>,
-): Effect<Op, Answers, A> {
-  const node: Effect<Op, Answers, A> = {
+  cont: (outcome: unknown) => Effect<Op, Outcomes, A>,
+): Effect<Op, Outcomes, A> {
+  const node: Effect<Op, Outcomes, A> = {
     tag: "impure",
     op,
     cont,
@@ -68,16 +66,16 @@ function impure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
  */
 export type Wire<
   E extends Kinded,
-  AE extends AnswersOf<E>,
+  AE extends OutcomesOf<E>,
   F extends Kinded,
-  AF extends AnswersOf<F>,
+  AF extends OutcomesOf<F>,
 > = <O extends E>(op: O) => Effect<F, AF, AE[O["kind"]]>;
 
 export type WireMap<
   E extends Kinded,
-  AE extends AnswersOf<E>,
+  AE extends OutcomesOf<E>,
   F extends Kinded,
-  AF extends AnswersOf<F>,
+  AF extends OutcomesOf<F>,
 > = {
   readonly [K in E["kind"]]: (op: Extract<E, { readonly kind: K }>) => Effect<F, AF, AE[K]>;
 };
@@ -85,9 +83,9 @@ export type WireMap<
 /** 網羅的な操作別マッピングから型安全な Wire（余対 / copairing）を構築する */
 export function createWire<
   E extends Kinded,
-  AE extends AnswersOf<E>,
+  AE extends OutcomesOf<E>,
   F extends Kinded,
-  AF extends AnswersOf<F>,
+  AF extends OutcomesOf<F>,
 >(handlers: WireMap<E, AE, F, AF>): Wire<E, AE, F, AF> {
   return (op) => {
     const fn = handlers[op.kind as E["kind"]] as (o: E) => Effect<F, AF, AE[(typeof op)["kind"]]>;
@@ -95,10 +93,10 @@ export function createWire<
   };
 }
 
-export function pure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
+export function pure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
   value: A,
-): Effect<Op, Answers, A> {
-  const node: Effect<Op, Answers, A> = {
+): Effect<Op, Outcomes, A> {
+  const node: Effect<Op, Outcomes, A> = {
     tag: "pure",
     value,
     [Symbol.iterator]: () => bind(node),
@@ -106,44 +104,44 @@ export function pure<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
   return node;
 }
 
-export function perform<Op extends Kinded, Answers extends AnswersOf<Op>, O extends Op>(
+export function perform<Op extends Kinded, Outcomes extends OutcomesOf<Op>, O extends Op>(
   op: O,
-): Effect<Op, Answers, Answers[O["kind"]]> {
-  return impure<Op, Answers, Answers[O["kind"]]>(op, (answer) =>
-    pure(answer as Answers[O["kind"]]),
+): Effect<Op, Outcomes, Outcomes[O["kind"]]> {
+  return impure<Op, Outcomes, Outcomes[O["kind"]]>(op, (outcome) =>
+    pure(outcome as Outcomes[O["kind"]]),
   );
 }
 
-export function flatMap<Op extends Kinded, Answers extends AnswersOf<Op>, A, B>(
-  fa: Effect<Op, Answers, A>,
-  f: (a: A) => Effect<Op, Answers, B>,
-): Effect<Op, Answers, B> {
+export function flatMap<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A, B>(
+  fa: Effect<Op, Outcomes, A>,
+  f: (a: A) => Effect<Op, Outcomes, B>,
+): Effect<Op, Outcomes, B> {
   if (fa.tag === "pure") {
     return f(fa.value);
   }
-  return impure<Op, Answers, B>(fa.op, (answer) => flatMap(fa.cont(answer), f));
+  return impure<Op, Outcomes, B>(fa.op, (outcome) => flatMap(fa.cont(outcome), f));
 }
 
 export function subst<
   E extends Kinded,
-  AE extends AnswersOf<E>,
+  AE extends OutcomesOf<E>,
   F extends Kinded,
-  AF extends AnswersOf<F>,
+  AF extends OutcomesOf<F>,
   A,
 >(wire: Wire<E, AE, F, AF>, program: Effect<E, AE, A>): Effect<F, AF, A> {
   if (program.tag === "pure") {
     return pure(program.value);
   }
-  return flatMap(wire(program.op), (answer) => subst(wire, program.cont(answer)));
+  return flatMap(wire(program.op), (outcome) => subst(wire, program.cont(outcome)));
 }
 
 export function composeWire<
   E extends Kinded,
-  AE extends AnswersOf<E>,
+  AE extends OutcomesOf<E>,
   F extends Kinded,
-  AF extends AnswersOf<F>,
+  AF extends OutcomesOf<F>,
   G extends Kinded,
-  AG extends AnswersOf<G>,
+  AG extends OutcomesOf<G>,
 >(w1: Wire<E, AE, F, AF>, w2: Wire<F, AF, G, AG>): Wire<E, AE, G, AG> {
   return (op) => subst(w2, w1(op));
 }
@@ -152,73 +150,43 @@ export function composeWire<
  * Kinds that are themselves operations of `Op` are performed as they are and end with `relayed`;
  * only the other kinds need a program. (The relay of Kiselyov & Ishii 2015, section 3.2.)
  */
-export function relayWire<Cmd extends Kinded, Op extends Cmd, Answers extends AnswersOf<Op>, Out>(
+export function relayWire<Cmd extends Kinded, Op extends Cmd, Outcomes extends OutcomesOf<Op>, Out>(
   programs: {
     readonly [K in Exclude<Cmd, Op>["kind"]]: (
       cmd: Extract<Cmd, { readonly kind: K }>,
-    ) => Effect<Op, Answers, Out>;
+    ) => Effect<Op, Outcomes, Out>;
   },
   relayed: Out,
-): (cmd: Cmd) => Effect<Op, Answers, Out> {
-  const table: Readonly<Record<string, (cmd: never) => Effect<Op, Answers, Out>>> = programs;
+): (cmd: Cmd) => Effect<Op, Outcomes, Out> {
+  const table: Readonly<Record<string, (cmd: never) => Effect<Op, Outcomes, Out>>> = programs;
   return (cmd) => {
     const program = Object.hasOwn(table, cmd.kind) ? table[cmd.kind] : undefined;
     return program
-      ? (program as (cmd: Cmd) => Effect<Op, Answers, Out>)(cmd)
-      : flatMap(perform<Op, Answers, Op>(cmd as Op), () => pure(relayed));
+      ? (program as (cmd: Cmd) => Effect<Op, Outcomes, Out>)(cmd)
+      : flatMap(perform<Op, Outcomes, Op>(cmd as Op), () => pure(relayed));
   };
 }
 
 /**
  * Do-notation. A generator can only run forward once, but a continuation is a function and may be
- * called again, so each continuation replays `body` from the start with the answers so far.
+ * called again, so each continuation replays `body` from the start with the outcomes so far.
  * `body` must therefore be pure; the cost is quadratic in the binds of one block.
  */
-function gen<Op extends Kinded, Answers extends AnswersOf<Op>, A>(
-  body: () => Generator<Effect<Op, Answers, unknown>, A, unknown>,
-): Effect<Op, Answers, A> {
-  const resume = (answers: readonly unknown[]): Effect<Op, Answers, A> => {
+function gen<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
+  body: () => Generator<Effect<Op, Outcomes, unknown>, A, unknown>,
+): Effect<Op, Outcomes, A> {
+  const resume = (outcomes: readonly unknown[]): Effect<Op, Outcomes, A> => {
     const steps = body();
     const first = steps.next();
-    const step = answers.reduce<IteratorResult<Effect<Op, Answers, unknown>, A>>(
-      (_previous, answer) => steps.next(answer),
+    const step = outcomes.reduce<IteratorResult<Effect<Op, Outcomes, unknown>, A>>(
+      (_previous, outcome) => steps.next(outcome),
       first,
     );
     return step.done
       ? pure(step.value)
-      : flatMap(step.value, (answer) => resume([...answers, answer]));
+      : flatMap(step.value, (outcome) => resume([...outcomes, outcome]));
   };
   return resume([]);
 }
 
 export const Effect = { gen } as const;
-
-/**
- * Runs the program on handlers that read `env`; `env` has to cover only the ops the program uses.
- * The program is handed a copy of each answer that holds data alone, so that what the types of
- * the answers declare is true of the values. A handler that answers with anything else is a defect.
- */
-export async function interpretAsync<
-  Op extends Kinded,
-  Answers extends LawfulAnswers<Op, Answers>,
-  A,
-  Handlers extends AsyncHandler<Op, Answers, never>,
->(
-  program: Effect<Op, Answers, NonPromise<A>>,
-  handlers: Handlers,
-  ...[env]: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
-    ? readonly []
-    : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
-): Promise<NonPromise<A>> {
-  const table: AsyncHandler<Op, Answers, never> = handlers;
-  let step: Effect<Op, Answers, NonPromise<A>> = program;
-  while (step.tag === "impure") {
-    const fn = table[step.op.kind as Op["kind"]] as (op: Op, env: unknown) => unknown;
-    const answer = copyAsData(await fn(step.op, env));
-    if (answer.kind === "nothing") {
-      throw new Error(`the handler of ${step.op.kind} answered with something that is not data`);
-    }
-    step = step.cont(answer.value);
-  }
-  return step.value;
-}

@@ -9,7 +9,7 @@ reason = "as const は型を狭めるだけで、キャストではない（ル�
 
 [[allow]]
 what = ["algebra/sumstate.mjs: Effect"]
-reason = "Effect の 2 番目の型引数は、操作ごとの答えを並べた表で、状態の記録ではない（ルールの定義）"
+reason = "Effect の 2 番目の型引数は、操作ごとの結果を並べた表で、状態の記録ではない（ルールの定義）"
 
 [[allow]]
 what = ["effect/channels.mjs: call"]
@@ -128,7 +128,7 @@ what = [
 reason = "トークンの置き場所（vars とそれを作る関数）と、テンプレート内の語の区切り方・2 つ目以降の数え方（ルールの定義）"
 
 [[allow]]
-what = ["test/update.mjs: .pbt.ts", "test/wire.mjs: .test.ts"]
+what = ["test/update.mjs: .pbt.ts", "test/wire.mjs: .pbt.ts", "test/wire.mjs: .test.ts"]
 reason = "必ず置かせるテストファイルの名前。無効にすると要求を満たせなくなるだけで、許可ではない"
 
 [[allow]]

@@ -4,7 +4,7 @@ import Authority.Evaluation
 import Authority.CapabilityFree
 import Authority.PureLayer
 import Authority.Conformance
-import Authority.CopiedAnswers
+import Authority.CopiedOutcomes
 import Authority.EachAssumptionIsNeeded
 import Authority.Interpreter
 import Authority.AxiomsUsed
@@ -22,15 +22,21 @@ performs no action and returns no capability.
 What makes each assumption of `Authority.pure_layer_has_no_authority` true of the code:
 
 * `codeNamesNoCapability`         effect/purity, effect/boundary
-* `givenIsCapabilityFree`         effect/signature, on the declared types
-* `handlerAnswersCapabilityFree`  the interpreter: `interpretAsync` hands the program a copy
-                                  of each answer, made by `copyAsData`, and the copy holds
-                                  data alone (`Authority.pure_layer_has_no_authority_over_copied_answers`)
+* `givenIsCapabilityFree`         the runtime: `startProgram` hands `update` a copy of each
+                                  message, made by `copyAsData`; a wire's `send` only wraps
+                                  what a view sent (react/wired), so that is copied too; the
+                                  first model is made by the pure layer
+                                  (`Authority.a_step_has_no_authority_over_copied_messages`)
+* `handlerOutcomesCapabilityFree`  the interpreter: `interpret` hands the program a copy
+                                  of each outcome, made by `copyAsData`, and the copy holds
+                                  data alone (`Authority.pure_layer_has_no_authority_over_copied_outcomes`)
 
-For what the code is given (a model, a message) the rules read declared types, while the
-assumption is about values. A value can hold more than its type declares
-(`Authority.capability_in_an_extra_field_acts`), so the pure layer must also have no way
-to call what it was handed as data: algebra/casts and effect/callable.
+The copies are made where values cross into `update` and a program. A pure
+function that an entrypoint or a view calls directly is handed what they pass, uncopied
+(effect/signature reads the declared types of what they pass), and a value can hold more
+than its type declares (`Authority.capability_in_an_extra_field_acts`). There the pure
+layer must have no way to call what it was handed as data: algebra/casts and
+effect/callable.
 
 That claim is not proved. It is held to a table, routes.json: each way found so far of
 running a function that sits in data, with what stops it (the type checker, a rule,
@@ -43,7 +49,7 @@ Nothing here proves that the model and the code agree. They are run against each
 `Authority.evaluate` is the relation as a function (`Authority.evaluate_sound`), and the
 `conformance` program prints its runs on every term up to depth 3 and a few deeper ones.
 A test of the lint (shared/conformance) writes each term with the real `flatMap`,
-`perform` and `pure`, runs it with the real `interpretAsync`, and compares events and value.
+`perform` and `pure`, runs it with the real `interpret`, and compares events and value.
 
 What is taken on trust:
 

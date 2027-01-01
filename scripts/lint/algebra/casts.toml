@@ -1,7 +1,12 @@
 # 型キャスト（as）を使ってよいファイル。
 
 [[exceptions]]
-files = ["src/shared/api/tea.ts", "src/shared/model/viewWire.ts"]
+files = ["src/shared/api/interpret.ts"]
+what = ["as"]
+reason = "操作の kind から handler を引く箇所で、TypeScript が kind と handler の対応を推論できない（interpret）"
+
+[[exceptions]]
+files = ["src/shared/api/tea.ts", "src/shared/model/dispatch.ts"]
 what = ["as"]
 reason = "startProgram が作った dispatch と、それを relayDispatch で写したものに、Dispatch 型の印を付ける（印を付けられるのはこの 2 か所だけ）"
 
@@ -9,6 +14,11 @@ reason = "startProgram が作った dispatch と、それを relayDispatch で�
 files = ["src/shared/model/brand.ts"]
 what = ["as"]
 reason = "自分で作った ID や、単位の決まった数値に Brand 型の印を付ける（外から来た値は isJobId などで確かめる）"
+
+[[exceptions]]
+files = ["src/shared/model/data.ts"]
+what = ["as"]
+reason = "写し（copyAsData）に、元の値の型を付ける。受け入れた値の写しは元と等しい（data.pbt.ts の法則）"
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts", "src/shared/model/match.ts"]

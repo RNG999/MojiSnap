@@ -18,10 +18,10 @@ const through = (definition) =>
 const CORE = parseModule(
   "src/shared/model/effect.ts",
   `export interface Kinded { readonly kind: string }
-   export type AnswersOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
-   export type Effect<Op extends Kinded, Answers extends AnswersOf<Op>, A> = { readonly op: Op; readonly answers: Answers; readonly a: A };
-   export function perform<Op extends Kinded, Answers extends AnswersOf<Op>, O extends Op>(op: O): Effect<Op, Answers, 1> { return op; }
-   export const relay = <Cmd extends Kinded, Op extends Cmd, Answers extends AnswersOf<Op>, Out>(out: Out) => out;
+   export type OutcomesOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
+   export type Effect<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A> = { readonly op: Op; readonly outcomes: Outcomes; readonly a: A };
+   export function perform<Op extends Kinded, Outcomes extends OutcomesOf<Op>, O extends Op>(op: O): Effect<Op, Outcomes, 1> { return op; }
+   export const relay = <Cmd extends Kinded, Op extends Cmd, Outcomes extends OutcomesOf<Op>, Out>(out: Out) => out;
    export type Tagged<U extends Kinded> = U;`,
 );
 const USER = "src/entities/x/model/use.ts";
@@ -37,7 +37,7 @@ const BAD = 'type Instruction = { readonly kind: "Go"; readonly done: () => void
 const REPLIES = "interface Replies { readonly Go: Promise<number> }";
 const GOOD = 'type Step = { readonly kind: "Go" }; interface Done { readonly Go: number }';
 
-describe("types given where a generic expects operations or answers", () => {
+describe("types given where a generic expects operations or outcomes", () => {
   it("are judged whatever they are named, in a type, a call and an arrow function's call", () => {
     for (const [code, name] of [
       [`${BAD} ${GOOD} type P = Effect<Instruction, Done, 1>;`, '"Instruction"'],
@@ -71,7 +71,7 @@ describe("effect/signature.mjs", () => {
   it("transitive fail-closed allowlist rejects Promise, DOM, WebSocket, and nested capability escapes", () => {
     const badPromise = parseModule(
       "src/entities/x/model/ops.ts",
-      "export interface BadAnswers { readonly Foo: Promise<string> }",
+      "export interface BadOutcomes { readonly Foo: Promise<string> }",
     );
     const badWebSocket = parseModule(
       "src/entities/x/model/ops2.ts",

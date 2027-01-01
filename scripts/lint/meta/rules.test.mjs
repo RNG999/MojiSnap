@@ -14,7 +14,29 @@ function checkBadConfig(toml) {
   });
 }
 
+function grant(what, file) {
+  return checkConfigSource(
+    "scripts/lint/effect/sample.toml",
+    `[[exceptions]]\nfiles = ["${file}"]\nwhat = ["${what}"]\nreason = "r"\n`,
+    { exists: ALWAYS_EXISTS },
+  );
+}
+
 describe("meta/rules.mjs negative-case fixtures", () => {
+  it("config: throw and async are excepted in a handler layer alone", () => {
+    const inPure = "src/shared/model/effect.ts";
+
+    expect(grant("throw", inPure)).toEqual([
+      expect.stringContaining(`"throw" cannot be excepted for "${inPure}"`),
+    ]);
+    expect(grant("async", inPure)).toEqual([
+      expect.stringContaining(`"async" cannot be excepted for "${inPure}"`),
+    ]);
+    expect(grant("throw", "src/shared/api/interpret.ts")).toEqual([]);
+    expect(grant("async", "src/app/entrypoints/content/index.tsx")).toEqual([]);
+    expect(grant("let", inPure)).toEqual([]);
+  });
+
   it("config: rejects custom sections and the old [exceptions] table", () => {
     const options = { exists: ALWAYS_EXISTS };
     const custom = checkConfigSource(

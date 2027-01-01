@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OcrResultResponse } from "../../../entities/ocr";
-import { asJobId, err, interpretAsync } from "../../../shared/model";
+import { interpret } from "../../../shared/api";
+import { asJobId, err } from "../../../shared/model";
 import { offscreenPerform } from "../../model/offscreen/ops";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import {
@@ -27,12 +28,12 @@ describe("offscreen commands on the real handlers", () => {
   it("sees a job as cancelled from CancelJob until ReleaseJob", async () => {
     const env = emptyEnv();
     const cancelled = () =>
-      interpretAsync(offscreenPerform({ kind: "ReadJobCancelled", jobId }), offscreenHandlers, env);
+      interpret(offscreenPerform({ kind: "ReadJobCancelled", jobId }), offscreenHandlers, env);
 
     expect(await cancelled()).toBe(false);
-    await interpretAsync(offscreenCmdProgram({ kind: "CancelJob", jobId }), offscreenHandlers, env);
+    await interpret(offscreenCmdProgram({ kind: "CancelJob", jobId }), offscreenHandlers, env);
     expect(await cancelled()).toBe(true);
-    await interpretAsync(offscreenPerform({ kind: "ReleaseJob", jobId }), offscreenHandlers, env);
+    await interpret(offscreenPerform({ kind: "ReleaseJob", jobId }), offscreenHandlers, env);
     expect(await cancelled()).toBe(false);
   });
 
@@ -46,8 +47,8 @@ describe("offscreen commands on the real handlers", () => {
       response: { kind: "cancelled" },
     });
 
-    await interpretAsync(reply, offscreenHandlers, env);
-    await interpretAsync(reply, offscreenHandlers, env);
+    await interpret(reply, offscreenHandlers, env);
+    await interpret(reply, offscreenHandlers, env);
     expect(replies).toEqual([{ kind: "cancelled" }]);
   });
 
@@ -57,13 +58,13 @@ describe("offscreen commands on the real handlers", () => {
     registerCopyReply(env, "r1", (response) => replies.push(response));
     const reply = offscreenPerform({ kind: "SendCopyReply", requestId: "r1", ok: true });
 
-    await interpretAsync(reply, offscreenHandlers, env);
-    await interpretAsync(reply, offscreenHandlers, env);
+    await interpret(reply, offscreenHandlers, env);
+    await interpret(reply, offscreenHandlers, env);
     expect(replies).toEqual([{ ok: true }]);
   });
 
   it("fails to recognize a job whose image was never cropped", async () => {
-    const recognized = await interpretAsync(
+    const recognized = await interpret(
       offscreenPerform({ kind: "RecognizeText", jobId, dir: "auto" }),
       offscreenHandlers,
       emptyEnv(),

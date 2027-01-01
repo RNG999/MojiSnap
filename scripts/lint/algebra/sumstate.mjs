@@ -55,27 +55,27 @@ function collectObjectProperties(members) {
   return props;
 }
 
-/** The second type argument of Effect maps each operation to its answer: a table, not a state. */
-function collectAnswerTables(parsedFiles) {
+/** The second type argument of Effect maps each operation to its outcome: a table, not a state. */
+function collectOutcomeTables(parsedFiles) {
   const tables = new Set();
   for (const { program } of parsedFiles) {
     walkAst(program, (node) => {
-      const [, answers] = node.typeArguments?.params ?? [];
+      const [, outcomes] = node.typeArguments?.params ?? [];
       if (
         node.type === "TSTypeReference" &&
         node.typeName?.type === "Identifier" &&
         node.typeName.name === EFFECT_TYPE &&
-        answers?.type === "TSTypeReference" &&
-        answers.typeName?.type === "Identifier"
+        outcomes?.type === "TSTypeReference" &&
+        outcomes.typeName?.type === "Identifier"
       ) {
-        tables.add(answers.typeName.name);
+        tables.add(outcomes.typeName.name);
       }
     });
   }
   return tables;
 }
 
-function checkProductMembers({ rel, typeName, members, localAliases, answerTables }, errors) {
+function checkProductMembers({ rel, typeName, members, localAliases, outcomeTables }, errors) {
   const props = collectObjectProperties(members);
   const propNames = new Set(props.map((p) => p.name));
 
@@ -93,7 +93,7 @@ function checkProductMembers({ rel, typeName, members, localAliases, answerTable
   }
 
   const flags = props.filter((p) => p.typeNode?.type === "TSBooleanKeyword").map((p) => p.name);
-  if (flags.length >= 2 && !answerTables.has(typeName) && !independentFlagTypes.has(typeName)) {
+  if (flags.length >= 2 && !outcomeTables.has(typeName) && !independentFlagTypes.has(typeName)) {
     errors.push(
       `${rel}: ${typeName} has several boolean fields (${flags.join(", ")}); model exclusive states as a discriminated sum type, or list the type in algebra/sumstate.toml if every combination is valid`,
     );
@@ -106,11 +106,11 @@ function checkProductMembers({ rel, typeName, members, localAliases, answerTable
  */
 export function checkSumStateModeling(parsedFiles) {
   const errors = [];
-  const answerTables = collectAnswerTables(parsedFiles);
+  const outcomeTables = collectOutcomeTables(parsedFiles);
   for (const { rel, program } of parsedFiles) {
     const localAliases = collectLocalStringUnions(program);
     const check = (typeName, members) =>
-      checkProductMembers({ rel, typeName, members, localAliases, answerTables }, errors);
+      checkProductMembers({ rel, typeName, members, localAliases, outcomeTables }, errors);
     walkAst(program, (node) => {
       if (node.type === "TSInterfaceDeclaration" && node.id?.type === "Identifier") {
         check(node.id.name, node.body?.body ?? []);

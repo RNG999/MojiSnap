@@ -2,12 +2,12 @@
 
 [[exceptions]]
 files = ["src/features/ocr/api/engine/runner.ts"]
-what = ["interpretAsync"]
+what = ["interpret"]
 reason = "OCR の処理（Effect）を実際に実行する関数"
 
 [[exceptions]]
 files = ["src/shared/api/tea.ts"]
-what = ["interpretAsync"]
+what = ["interpret"]
 reason = "TEA のコマンドを Effect のプログラムとして実行する（runCmdPrograms）"
 
 [[exceptions]]

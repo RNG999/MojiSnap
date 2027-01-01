@@ -7,10 +7,7 @@ const check = (code) => checkNoAliases([parseModule("src/features/x/api/a.ts", c
 describe("soundness/alias.mjs", () => {
   it("rejects every way of giving a binding a second name across modules", () => {
     for (const [code, expected] of [
-      [
-        'import { interpretAsync as go } from "../model";',
-        'import renames "interpretAsync" to "go"',
-      ],
+      ['import { interpret as go } from "../model";', 'import renames "interpret" to "go"'],
       ['import { "a-b" as ab } from "../model";', 'import renames "a-b" to "ab"'],
       ['import { useState as s } from "react";', 'import renames "useState" to "s"'],
       ['import { type A as B } from "../model";', 'import renames "A" to "B"'],
@@ -32,7 +29,7 @@ describe("soundness/alias.mjs", () => {
 
   it("allows same-name imports and exports, style namespaces and package defaults", () => {
     for (const code of [
-      'import { interpretAsync, type Effect } from "../model";',
+      'import { interpret, type Effect } from "../model";',
       'export { a, type B } from "./m"; export * from "./n";',
       "const a = 1; export { a };",
       'import * as styles from "./Panel.css";',

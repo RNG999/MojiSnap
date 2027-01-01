@@ -37,7 +37,7 @@ export function checkFreerEncapsulation(parsedFiles) {
       } else if (isFreerContAccess(node)) {
         fileErrors.push({
           kind: ".cont",
-          message: `${rel}: direct Freer ".cont" access is forbidden (interpret via interpretSync / interpretAsync)`,
+          message: `${rel}: direct Freer ".cont" access is forbidden (run the program with interpret)`,
         });
       }
     });

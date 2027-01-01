@@ -12,7 +12,7 @@ import {
   type StorageAreas,
 } from "../../../shared/api";
 import { asJobId, err, maybe, ok, type AsyncHandler, type NeedsOf } from "../../../shared/model";
-import type { ContentAnswers, ContentOp } from "../../../pages/content";
+import type { ContentOutcomes, ContentOp } from "../../../pages/content";
 import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import { sendToBackground } from "../channels";
 
@@ -178,6 +178,6 @@ export const contentHandlers = {
         resolve(undefined);
       });
     }),
-} satisfies AsyncHandler<ContentOp, ContentAnswers, never>;
+} satisfies AsyncHandler<ContentOp, ContentOutcomes, never>;
 
 export type ContentEnv = NeedsOf<typeof contentHandlers>;

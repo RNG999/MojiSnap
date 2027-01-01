@@ -31,6 +31,11 @@ what = ["throw"]
 reason = "モデルの入出力名や推論出力が想定と違うときに投げ、呼び出し元が Result に変える"
 
 [[exceptions]]
-files = ["src/shared/model/effect.ts"]
+files = ["src/shared/api/interpret.ts"]
 what = ["throw"]
-reason = "handler がデータでないもの（関数など）を答えたときに投げる。handler の欠陥で、プログラムには渡さない"
+reason = "handler の結果がデータでないもの（関数など）だったときに投げる。handler の欠陥で、プログラムには渡さない"
+
+[[exceptions]]
+files = ["src/shared/api/tea.ts"]
+what = ["throw"]
+reason = "データでないもの（関数など）を含むメッセージが dispatch されたときに投げる。送った側の欠陥で、update には渡さない"

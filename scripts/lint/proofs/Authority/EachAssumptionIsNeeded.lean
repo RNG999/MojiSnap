@@ -5,7 +5,7 @@ import Authority.Evaluation
 
 namespace Authority
 
-/-- A handler that answers with the operation it was handed. -/
+/-- A handler that outcomes with the operation it was handed. -/
 def echoHandler : Value → Value := fun operation => operation
 
 /-- A world in which calling a capability returns nothing of interest. -/
@@ -26,36 +26,36 @@ theorem capability_in_a_message_acts :
       [.calledDirectly 7 (.number 1)] :=
   .callCapability (.reference rfl) .number
 
-/-- A handler whose answer has a capability in a field the code was not told about. -/
-def answerWithExtraField : Value → Value := fun _ => .pair (.number 5) (.capability 7)
+/-- A handler whose outcome has a capability in a field the code was not told about. -/
+def outcomeWithExtraField : Value → Value := fun _ => .pair (.number 5) (.capability 7)
 
-/-- Without `handlerAnswersCapabilityFree`: the code reaches the capability by reading
+/-- Without `handlerOutcomesCapabilityFree`: the code reaches the capability by reading
 the field. -/
 theorem capability_in_an_extra_field_acts :
-    Evaluates answerWithExtraField inertWorld .empty
+    Evaluates outcomeWithExtraField inertWorld .empty
       (.callCapability (.second (.perform (.number 0))) (.number 1)) (.number 0)
       [.handedToHandler (.number 0), .calledDirectly 7 (.number 1)] := by
-  have asked : Evaluates answerWithExtraField inertWorld .empty (.perform (.number 0))
+  have asked : Evaluates outcomeWithExtraField inertWorld .empty (.perform (.number 0))
       (.pair (.number 5) (.capability 7)) [.handedToHandler (.number 0)] :=
-    Evaluates.perform (handler := answerWithExtraField) (operationValue := .number 0) .number
+    Evaluates.perform (handler := outcomeWithExtraField) (operationValue := .number 0) .number
   exact Evaluates.callCapability (.second asked) .number
 
-/-- A handler whose answer is a function that closed over a capability. -/
-def answerClosingOverCapability : Value → Value :=
+/-- A handler whose outcome is a function that closed over a capability. -/
+def outcomeClosingOverCapability : Value → Value :=
   fun _ => .closure (.bind (.capability 7) .empty) (.callCapability (.reference 1) (.reference 0))
 
-/-- Without `handlerAnswersCapabilityFree`: the code only applies the function, and the
+/-- Without `handlerOutcomesCapabilityFree`: the code only applies the function, and the
 capability is called. -/
-theorem function_in_an_answer_acts :
-    Evaluates answerClosingOverCapability inertWorld .empty
+theorem function_in_an_outcome_acts :
+    Evaluates outcomeClosingOverCapability inertWorld .empty
       (.apply (.perform (.number 0)) (.number 1)) (.number 0)
       [.handedToHandler (.number 0), .calledDirectly 7 (.number 1)] := by
-  have asked : Evaluates answerClosingOverCapability inertWorld .empty (.perform (.number 0))
+  have asked : Evaluates outcomeClosingOverCapability inertWorld .empty (.perform (.number 0))
       (.closure (.bind (.capability 7) .empty) (.callCapability (.reference 1) (.reference 0)))
       [.handedToHandler (.number 0)] :=
-    Evaluates.perform (handler := answerClosingOverCapability) (operationValue := .number 0)
+    Evaluates.perform (handler := outcomeClosingOverCapability) (operationValue := .number 0)
       .number
-  have called : Evaluates answerClosingOverCapability inertWorld
+  have called : Evaluates outcomeClosingOverCapability inertWorld
       (.bind (.number 1) (.bind (.capability 7) .empty))
       (.callCapability (.reference 1) (.reference 0)) (.number 0)
       [.calledDirectly 7 (.number 1)] :=
