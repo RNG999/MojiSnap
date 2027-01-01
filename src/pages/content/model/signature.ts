@@ -35,7 +35,7 @@ interface OwnSignature {
   readonly CreateJobId: { readonly in: Record<never, never>; readonly out: JobId };
   readonly ReadViewportSize: { readonly in: Record<never, never>; readonly out: Size };
   readonly ReadNow: { readonly in: Record<never, never>; readonly out: number };
-  readonly CopyOnPage: { readonly in: { readonly text: string }; readonly out: boolean };
+  readonly CopyText: { readonly in: { readonly text: string }; readonly out: boolean };
   readonly Sleep: {
     readonly in: { readonly ms: number; readonly scope: string };
     readonly out: "elapsed" | "cancelled";

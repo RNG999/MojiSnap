@@ -121,7 +121,7 @@ export const contentHandlers = {
   "ocr:cancel": tellBackground,
   "clips:delete": tellBackground,
   "clips:clear": tellBackground,
-  CopyOnPage: ({ text }, page: ClipboardPage) => copyOnPage(page, text),
+  CopyText: ({ text }, page: ClipboardPage) => copyOnPage(page, text),
   Sleep: ({ ms, scope }, { window, sleeps }: NeedsWindow<Timers> & NeedsSleeps) =>
     new Promise<"elapsed" | "cancelled">((resolve) => {
       const pending: PendingSleep = {

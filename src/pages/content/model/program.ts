@@ -97,7 +97,7 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
 /** On the page if it lets us; otherwise by asking background, which copies in its own document. */
 function copyText(text: string): ContentEffect<boolean> {
   return Effect.gen(function* () {
-    if (yield* contentPerform({ kind: "CopyOnPage", text })) {
+    if (yield* contentPerform({ kind: "CopyText", text })) {
       return true;
     }
     const asked = yield* contentPerform({ kind: "clipboard:write", text });
