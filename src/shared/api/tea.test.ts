@@ -66,7 +66,7 @@ describe("TEA runtime startProgram", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("runs a command as a program on handlers that read the environment, and dispatches its final", async () => {
+  it("runs a command as a program on handlers that read the environment, and dispatches the message it ends with", async () => {
     type Op = { readonly kind: "Read" } | { readonly kind: "Log"; readonly line: string };
     type Outcomes = { readonly Read: number; readonly Log: undefined };
     const toProgram = (cmd: Cmd): Effect<Op, Outcomes, Maybe<Msg>> =>

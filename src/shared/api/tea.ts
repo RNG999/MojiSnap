@@ -35,7 +35,7 @@ export function runCmdPrograms<
 ): CmdRunner<Cmd, Msg> {
   return (cmd, dispatch) => {
     void interpret<Op, Outcomes, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
-      (final) => maybe(undefined, dispatch, final),
+      (endMsg) => maybe(undefined, dispatch, endMsg),
     );
   };
 }

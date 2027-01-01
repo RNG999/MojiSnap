@@ -77,22 +77,22 @@ function sampleThumb(): Maybe<SafeImageDataUrl> {
 
 async function run(cmd: OffscreenCmd, script: Scripted = {}) {
   const ops: OffscreenOp[] = [];
-  const final = await interpret(offscreenCmdProgram(cmd), recording(script, ops));
-  return { trace: ops.map((op) => op.kind), ops, final };
+  const endMsg = await interpret(offscreenCmdProgram(cmd), recording(script, ops));
+  return { trace: ops.map((op) => op.kind), ops, endMsg };
 }
 
 const finished = just({ kind: "JobFinished", jobId });
 
 describe("offscreenCmdProgram", () => {
   it("crops, recognizes, copies, releases the job and replies, in that order", async () => {
-    const { trace, ops, final } = await run(runCmd());
+    const { trace, ops, endMsg } = await run(runCmd());
     expect(trace).toEqual(["CropImage", "RecognizeText", "CopyText", "ReleaseJob", "SendRunReply"]);
     expect(ops.at(-1)).toEqual({
       kind: "SendRunReply",
       jobId,
       response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
     });
-    expect(final).toEqual(finished);
+    expect(endMsg).toEqual(finished);
   });
 
   it("reports the thumbnail before recognizing, and returns it with the text", async () => {
@@ -128,7 +128,7 @@ describe("offscreenCmdProgram", () => {
     const crop = await run(runCmd(), { CropImage: err("範囲外") });
     expect(crop.trace).toEqual(["CropImage", "ReleaseJob", "SendRunReply"]);
     expect(crop.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "範囲外" } });
-    expect(crop.final).toEqual(finished);
+    expect(crop.endMsg).toEqual(finished);
 
     const recognize = await run(runCmd(), { RecognizeText: err("timeout") });
     expect(recognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "SendRunReply"]);
@@ -157,11 +157,11 @@ describe("offscreenCmdProgram", () => {
       "SendRunReply",
     ]);
     expect(afterRecognize.ops.at(-1)).toMatchObject(cancelled);
-    expect(afterRecognize.final).toEqual(finished);
+    expect(afterRecognize.endMsg).toEqual(finished);
   });
 
   it("copies the text and replies with whether it worked", async () => {
-    const { ops, final } = await run(
+    const { ops, endMsg } = await run(
       { kind: "WriteClipboard", requestId: "r1", text: "コピー" },
       { CopyText: false },
     );
@@ -169,12 +169,12 @@ describe("offscreenCmdProgram", () => {
       { kind: "CopyText", text: "コピー" },
       { kind: "SendCopyReply", requestId: "r1", ok: false },
     ]);
-    expect(final).toEqual(nothing());
+    expect(endMsg).toEqual(nothing());
   });
 
   it("runs a command that is an operation as that operation, without a message", async () => {
-    const { trace, final } = await run({ kind: "CancelJob", jobId });
+    const { trace, endMsg } = await run({ kind: "CancelJob", jobId });
     expect(trace).toEqual(["CancelJob"]);
-    expect(final).toEqual(nothing());
+    expect(endMsg).toEqual(nothing());
   });
 });

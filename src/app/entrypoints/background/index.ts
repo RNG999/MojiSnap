@@ -133,7 +133,10 @@ function handleContentMessage(
     reply({ ok: true });
     return false;
   };
-  return matchKindTo<ContentToBackgroundMsg, Replying<ContentToBackgroundResponses, boolean>>(msg, {
+  return matchKindTo<
+    ContentToBackgroundMsg,
+    Replying<ContentToBackgroundMsg, ContentToBackgroundResponses, boolean>
+  >(msg, {
     "ocr:warm": () => (reply) => tellAndConfirm(reply),
     "clips:delete": () => (reply) => tellAndConfirm(reply),
     "clips:clear": () => (reply) => tellAndConfirm(reply),

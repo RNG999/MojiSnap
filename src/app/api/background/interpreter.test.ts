@@ -196,7 +196,7 @@ describe("background commands on the real handlers", () => {
         },
       },
     };
-    const final = await interpret(
+    const endMsg = await interpret(
       backgroundCmdProgram({
         kind: "ToggleOcrOverlay",
         tab: just({ id: 2, url: just("https://example.org") }),
@@ -209,7 +209,7 @@ describe("background commands on the real handlers", () => {
       [1, { kind: "ocr:close" }],
       [2, { kind: "ocr:toggle" }],
     ]);
-    expect(final).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
+    expect(endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
   });
 
   it("answers the registered clipboard request once, with what the offscreen document said", async () => {

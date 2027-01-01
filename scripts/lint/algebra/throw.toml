@@ -33,7 +33,7 @@ reason = "モデルの入出力名や推論出力が想定と違うときに投�
 [[exceptions]]
 files = ["src/shared/api/interpret.ts"]
 what = ["throw"]
-reason = "handler がデータでないもの（関数など）を答えたときに投げる。handler の欠陥で、プログラムには渡さない"
+reason = "handler の結果がデータでないもの（関数など）だったときに投げる。handler の欠陥で、プログラムには渡さない"
 
 [[exceptions]]
 files = ["src/shared/api/tea.ts"]

@@ -84,7 +84,10 @@ function handleRuntimeMessage(
   sendResponse: (response: unknown) => void,
 ): void {
   program.dispatch({ kind: "Background", msg });
-  matchKindTo<BackgroundToContentMsg, Replying<BackgroundToContentResponses, void>>(msg, {
+  matchKindTo<
+    BackgroundToContentMsg,
+    Replying<BackgroundToContentMsg, BackgroundToContentResponses, void>
+  >(msg, {
     "ocr:toggle": () => (reply) => {
       reply({ ok: true, open: program.getState().panel.kind === "overlay" });
     },

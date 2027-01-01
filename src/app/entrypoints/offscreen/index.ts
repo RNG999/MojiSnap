@@ -60,25 +60,25 @@ function handleMessage(
     reply({ ok: true });
     return false;
   };
-  return matchKindTo<BackgroundToOffscreenMsg, Replying<BackgroundToOffscreenResponses, boolean>>(
-    msg,
-    {
-      "ocr:cancel": () => (reply) => tellAndConfirm(reply),
-      "ocr:warm": () => (reply) => tellAndConfirm(reply),
-      "clipboard:write": () => (reply) => {
-        registerCopyReply(offscreenEnv, requestId, reply);
+  return matchKindTo<
+    BackgroundToOffscreenMsg,
+    Replying<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses, boolean>
+  >(msg, {
+    "ocr:cancel": () => (reply) => tellAndConfirm(reply),
+    "ocr:warm": () => (reply) => tellAndConfirm(reply),
+    "clipboard:write": () => (reply) => {
+      registerCopyReply(offscreenEnv, requestId, reply);
+      tell();
+      return true;
+    },
+    "ocr:run":
+      ({ jobId }) =>
+      (reply) => {
+        registerRunReply(offscreenEnv, jobId, reply);
         tell();
         return true;
       },
-      "ocr:run":
-        ({ jobId }) =>
-        (reply) => {
-          registerRunReply(offscreenEnv, jobId, reply);
-          tell();
-          return true;
-        },
-    },
-  )(sendResponse);
+  })(sendResponse);
 }
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
