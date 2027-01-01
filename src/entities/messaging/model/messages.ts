@@ -167,20 +167,20 @@ export type Told<S extends SignatureOf<S>, K extends keyof S & string, To = unkn
  * A channel as a value: what tells its messages and their responses from anything else. It stands
  * for its signature the way a type representation stands for its type (Cheney & Hinze,
  * "First-Class Phantom Types", 2003, section 2.1: `equal :: Rep τ → τ → τ → Bool`), so a function
- * given one takes its signature from it. Only `makeChannel` makes one.
+ * given one takes its signature from it. Only `createChannel` makes one.
  */
 export interface Channel<S extends SignatureOf<S>> extends ChannelTables<S> {
   readonly [channelMade]: true;
 }
 
-function makeChannel<S extends SignatureOf<S>>(tables: ChannelTables<S>): Channel<S> {
+function createChannel<S extends SignatureOf<S>>(tables: ChannelTables<S>): Channel<S> {
   return { ...tables, [channelMade]: true };
 }
 
 const isAck = isRecordOf<Ack>({ ok: isBoolean });
 const toOffscreen = isLiteral("offscreen");
 
-export const contentToBackground = makeChannel<ContentToBackgroundSignature>({
+export const contentToBackground = createChannel<ContentToBackgroundSignature>({
   msgs: {
     "ocr:warm": {},
     "ocr:cancel": { jobId: isJobId },
@@ -200,7 +200,7 @@ export const contentToBackground = makeChannel<ContentToBackgroundSignature>({
   jobKinds: ["ocr:capture"],
 });
 
-export const backgroundToContent = makeChannel<BackgroundToContentSignature>({
+export const backgroundToContent = createChannel<BackgroundToContentSignature>({
   msgs: {
     "ocr:toggle": {},
     "ocr:close": {},
@@ -218,7 +218,7 @@ export const backgroundToContent = makeChannel<BackgroundToContentSignature>({
   jobKinds: [],
 });
 
-export const backgroundToOffscreen = makeChannel<BackgroundToOffscreenSignature>({
+export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignature>({
   msgs: {
     "ocr:warm": { target: toOffscreen },
     "ocr:cancel": { target: toOffscreen, jobId: isJobId },
@@ -242,7 +242,7 @@ export const backgroundToOffscreen = makeChannel<BackgroundToOffscreenSignature>
   jobKinds: ["ocr:run"],
 });
 
-export const offscreenToBackground = makeChannel<OffscreenToBackgroundSignature>({
+export const offscreenToBackground = createChannel<OffscreenToBackgroundSignature>({
   msgs: {
     "ocr:progress": {
       target: isLiteral("background"),

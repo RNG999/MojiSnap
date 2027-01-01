@@ -44,7 +44,7 @@ async function verifyIntegrity(buffer: ArrayBuffer, expectedSha256: string): Pro
   return actual === expectedSha256;
 }
 
-async function getCacheDir(): Promise<FileSystemDirectoryHandle> {
+async function openCacheDir(): Promise<FileSystemDirectoryHandle> {
   const root = await navigator.storage.getDirectory();
   return await root.getDirectoryHandle(CACHE_DIR_NAME, { create: true });
 }
@@ -187,20 +187,20 @@ async function downloadAndVerify(
 export async function removeOpfsEntry(fileName: string): Promise<void> {
   assertSafeFileName(fileName);
   try {
-    const dir = await getCacheDir();
+    const dir = await openCacheDir();
     await dir.removeEntry(fileName);
   } catch {
     // すでに存在しない場合は無視
   }
 }
 
-export async function getOpfsBytes(
+export async function loadOpfsBytes(
   asset: OcrAssetSpec,
   onProgress: (ratio: number) => void,
   env: FetchResourceEnv,
 ): Promise<ArrayBuffer> {
   assertSafeFileName(asset.file);
-  const dir = await getCacheDir();
+  const dir = await openCacheDir();
   const cached = await readVerifiedCache(dir, asset);
   if (cached.kind === "just") {
     return cached.value;
@@ -218,11 +218,11 @@ export async function getOpfsBytes(
   return await promise;
 }
 
-export async function getOpfsText(
+export async function loadOpfsText(
   asset: OcrAssetSpec,
   onProgress: (ratio: number) => void,
   env: FetchResourceEnv,
 ): Promise<string> {
-  const buf = await getOpfsBytes(asset, onProgress, env);
+  const buf = await loadOpfsBytes(asset, onProgress, env);
   return new TextDecoder("utf-8").decode(buf);
 }

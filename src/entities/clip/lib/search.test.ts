@@ -10,12 +10,12 @@ import {
   tokenizeSearchQuery,
 } from "./search";
 
-function makeClip(id: string, text: string, createdAt = 1000): ClipItem {
+function createClip(id: string, text: string, createdAt = 1000): ClipItem {
   return { id: asClipId(id), text, thumb: nothing(), createdAt };
 }
 
 function matchesSearchQuery(text: string, query: string): boolean {
-  return filterClips([makeClip("probe", text)], query).length === 1;
+  return filterClips([createClip("probe", text)], query).length === 1;
 }
 
 describe("clip search engine", () => {
@@ -99,9 +99,9 @@ describe("clip search engine", () => {
 
   it("filters clips preserving original order", () => {
     const items = [
-      makeClip("1", "最初のメモ", 100),
-      makeClip("2", "吾輩は猫である", 200),
-      makeClip("3", "ネコと犬", 300),
+      createClip("1", "最初のメモ", 100),
+      createClip("2", "吾輩は猫である", 200),
+      createClip("3", "ネコと犬", 300),
     ];
     expect(filterClips(items, "")).toBe(items);
     expect(filterClips(items, "ねこ").map((c) => c.id)).toEqual(["3"]);

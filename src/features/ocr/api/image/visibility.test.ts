@@ -22,7 +22,7 @@ function installMockCanvas(rgba: Uint8ClampedArray) {
   });
 }
 
-function makeRgba(bg: number, fg: number, fgRatio: number): Uint8ClampedArray {
+function createRgba(bg: number, fg: number, fgRatio: number): Uint8ClampedArray {
   const pixels = 32 * 32;
   const fgCount = Math.floor(pixels * fgRatio);
   const data = new Uint8ClampedArray(pixels * 4);
@@ -61,21 +61,21 @@ afterEach(() => {
 
 describe("visibility", () => {
   it("enforces exact contrast threshold (17 rejected, 18 accepted)", () => {
-    installMockCanvas(makeRgba(255, 255, 0));
+    installMockCanvas(createRgba(255, 255, 0));
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(false);
 
-    installMockCanvas(makeRgba(255, 238, 0.2)); // diff = 17 < 18
+    installMockCanvas(createRgba(255, 238, 0.2)); // diff = 17 < 18
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(false);
 
-    installMockCanvas(makeRgba(255, 237, 0.2)); // diff = 18 >= 18
+    installMockCanvas(createRgba(255, 237, 0.2)); // diff = 18 >= 18
     expect(hasVisibleContrast(dummyCanvas, box)).toBe(true);
 
-    installMockCanvas(makeRgba(255, 160, 0.2));
+    installMockCanvas(createRgba(255, 160, 0.2));
     expect(hasVisibleCanvasContrast(dummyCanvas)).toBe(true);
   });
 
   it("clamps negative and oversized coordinates and rejects out-of-bounds x or y boxes", () => {
-    installMockCanvas(makeRgba(255, 0, 0.5));
+    installMockCanvas(createRgba(255, 0, 0.5));
     expect(
       hasVisibleContrast(dummyCanvas, {
         ...box,
