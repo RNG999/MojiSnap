@@ -1,12 +1,10 @@
 import {
   createWire,
+  Effect,
   err,
-  flatMap,
   just,
-  maybe,
   nothing,
   ok,
-  pure,
   type Maybe,
   type Result,
 } from "../../../shared/model";
@@ -51,16 +49,17 @@ function runParseqStep(params: {
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
 }): ParseqEffect<Result<ParseqPrediction, string>> {
-  return flatMap(parseqPerform({ kind: "CheckAbort" }), () =>
-    parseqPerform({ kind: "RunParseq", ...params }),
-  );
+  return Effect.gen(function* () {
+    yield* parseqPerform({ kind: "CheckAbort" });
+    return yield* parseqPerform({ kind: "RunParseq", ...params });
+  });
 }
 
 function okPrimary(
   prediction: ParseqPrediction,
   modelKey: ParseqModelKey,
-): ParseqEffect<Result<PrimaryResult, string>> {
-  return pure(ok({ prediction, modelKey }));
+): Result<PrimaryResult, string> {
+  return ok({ prediction, modelKey });
 }
 
 function runPrimaryCascadeProgram(
@@ -79,49 +78,45 @@ function runPrimaryCascadeProgram(
       normalizeContrast: false,
     });
 
-  if (aspect > 36) {
-    return flatMap(runModel("parseq100"), (result) =>
-      result.ok ? okPrimary(result.value, "parseq100") : pure(err(result.error)),
-    );
-  }
+  return Effect.gen(function* () {
+    if (aspect > 36) {
+      const result = yield* runModel("parseq100");
+      return result.ok ? okPrimary(result.value, "parseq100") : err(result.error);
+    }
 
-  if (aspect > 13) {
-    return flatMap(runModel("parseq50"), (result50) => {
+    if (aspect > 13) {
+      const result50 = yield* runModel("parseq50");
       if (!result50.ok) {
-        return pure(err(result50.error));
+        return err(result50.error);
       }
       if (result50.value.charCount < 45) {
         return okPrimary(result50.value, "parseq50");
       }
       // 上位モデル取得失敗（オフライン等）は一次結果へ graceful degradation
-      return flatMap(runModel("parseq100"), (result100) =>
-        result100.ok
-          ? okPrimary(result100.value, "parseq100")
-          : okPrimary(result50.value, "parseq50"),
-      );
-    });
-  }
+      const result100 = yield* runModel("parseq100");
+      return result100.ok
+        ? okPrimary(result100.value, "parseq100")
+        : okPrimary(result50.value, "parseq50");
+    }
 
-  return flatMap(runModel("parseq30"), (result30) => {
+    const result30 = yield* runModel("parseq30");
     if (!result30.ok) {
-      return pure(err(result30.error));
+      return err(result30.error);
     }
     if (result30.value.charCount < 22) {
       return okPrimary(result30.value, "parseq30");
     }
-    return flatMap(runModel("parseq50"), (result50) => {
-      if (!result50.ok) {
-        return okPrimary(result30.value, "parseq30");
-      }
-      if (result50.value.charCount < 45) {
-        return okPrimary(result50.value, "parseq50");
-      }
-      return flatMap(runModel("parseq100"), (result100) =>
-        result100.ok
-          ? okPrimary(result100.value, "parseq100")
-          : okPrimary(result50.value, "parseq50"),
-      );
-    });
+    const result50 = yield* runModel("parseq50");
+    if (!result50.ok) {
+      return okPrimary(result30.value, "parseq30");
+    }
+    if (result50.value.charCount < 45) {
+      return okPrimary(result50.value, "parseq50");
+    }
+    const result100 = yield* runModel("parseq100");
+    return result100.ok
+      ? okPrimary(result100.value, "parseq100")
+      : okPrimary(result50.value, "parseq50");
   });
 }
 
@@ -137,27 +132,23 @@ interface WiderFallbackParams {
 
 function runWiderFallbackProgram(params: WiderFallbackParams): ParseqEffect<string> {
   const { box, isVertical, aspect, invertDark, modelKey, best, useNormalized } = params;
-  return maybe(
-    pure(best.text),
-    (nextModel) =>
-      flatMap(
-        runParseqStep({
-          modelKey: nextModel,
-          box,
-          isVertical,
-          pad: DEFAULT_PAD,
-          invertDark,
-          normalizeContrast: useNormalized,
-        }),
-        (widerResult) =>
-          pure(
-            widerResult.ok && isBetterPrediction(widerResult.value, best)
-              ? widerResult.value.text
-              : best.text,
-          ),
-      ),
-    nextFallbackModel(modelKey, aspect),
-  );
+  return Effect.gen(function* () {
+    const nextModel = nextFallbackModel(modelKey, aspect);
+    if (nextModel.kind === "nothing") {
+      return best.text;
+    }
+    const widerResult = yield* runParseqStep({
+      modelKey: nextModel.value,
+      box,
+      isVertical,
+      pad: DEFAULT_PAD,
+      invertDark,
+      normalizeContrast: useNormalized,
+    });
+    return widerResult.ok && isBetterPrediction(widerResult.value, best)
+      ? widerResult.value.text
+      : best.text;
+  });
 }
 
 function runSelectiveTtaProgram(
@@ -167,57 +158,51 @@ function runSelectiveTtaProgram(
   invertDark: boolean,
   primary: PrimaryResult,
 ): ParseqEffect<string> {
-  // 選択的 TTA 1: 連続階調コントラスト正規化（失敗しても一次結果を保持）
-  return flatMap(
-    runParseqStep({
+  return Effect.gen(function* () {
+    // 選択的 TTA 1: 連続階調コントラスト正規化（失敗しても一次結果を保持）
+    const contrastResult = yield* runParseqStep({
       modelKey: primary.modelKey,
       box,
       isVertical,
       pad: DEFAULT_PAD,
       invertDark,
       normalizeContrast: true,
-    }),
-    (contrastResult) => {
-      const useNormalized =
-        contrastResult.ok && isBetterPrediction(contrastResult.value, primary.prediction);
-      const afterContrast = useNormalized ? contrastResult.value : primary.prediction;
-      if (!isLowConfidence(afterContrast)) {
-        return pure(afterContrast.text);
-      }
+    });
+    const useNormalized =
+      contrastResult.ok && isBetterPrediction(contrastResult.value, primary.prediction);
+    const afterContrast = useNormalized ? contrastResult.value : primary.prediction;
+    if (!isLowConfidence(afterContrast)) {
+      return afterContrast.text;
+    }
 
-      // 選択的 TTA 2: 余白拡張クロップ（失敗しても直前最良結果を保持）
-      return flatMap(
-        runParseqStep({
-          modelKey: primary.modelKey,
-          box,
-          isVertical,
-          pad: WIDE_PAD,
-          invertDark,
-          normalizeContrast: useNormalized,
-        }),
-        (paddedResult) => {
-          const afterPad =
-            paddedResult.ok && isBetterPrediction(paddedResult.value, afterContrast)
-              ? paddedResult.value
-              : afterContrast;
-          if (!isLowConfidence(afterPad)) {
-            return pure(afterPad.text);
-          }
+    // 選択的 TTA 2: 余白拡張クロップ（失敗しても直前最良結果を保持）
+    const paddedResult = yield* runParseqStep({
+      modelKey: primary.modelKey,
+      box,
+      isVertical,
+      pad: WIDE_PAD,
+      invertDark,
+      normalizeContrast: useNormalized,
+    });
+    const afterPad =
+      paddedResult.ok && isBetterPrediction(paddedResult.value, afterContrast)
+        ? paddedResult.value
+        : afterContrast;
+    if (!isLowConfidence(afterPad)) {
+      return afterPad.text;
+    }
 
-          // 選択的 TTA 3: 隣接上位幅モデルへフォールバック（オフライン取得失敗時は graceful degradation）
-          return runWiderFallbackProgram({
-            box,
-            isVertical,
-            aspect,
-            invertDark,
-            modelKey: primary.modelKey,
-            best: afterPad,
-            useNormalized,
-          });
-        },
-      );
-    },
-  );
+    // 選択的 TTA 3: 隣接上位幅モデルへフォールバック（オフライン取得失敗時は graceful degradation）
+    return yield* runWiderFallbackProgram({
+      box,
+      isVertical,
+      aspect,
+      invertDark,
+      modelKey: primary.modelKey,
+      best: afterPad,
+      useNormalized,
+    });
+  });
 }
 
 /** @visibleForTesting */
@@ -227,16 +212,16 @@ export function recognizeLineProgram(
   invertDark: boolean,
 ): ParseqEffect<Result<string, string>> {
   const aspect = lineAspectRatio(box, isVertical);
-  return flatMap(runPrimaryCascadeProgram(box, isVertical, aspect, invertDark), (primaryResult) => {
+  return Effect.gen(function* () {
+    const primaryResult = yield* runPrimaryCascadeProgram(box, isVertical, aspect, invertDark);
     if (!primaryResult.ok) {
-      return pure(err(primaryResult.error));
+      return err(primaryResult.error);
     }
     if (!isLowConfidence(primaryResult.value.prediction)) {
-      return pure(ok(primaryResult.value.prediction.text));
+      return ok(primaryResult.value.prediction.text);
     }
-    return flatMap(
-      runSelectiveTtaProgram(box, isVertical, aspect, invertDark, primaryResult.value),
-      (text) => pure(ok(text)),
+    return ok(
+      yield* runSelectiveTtaProgram(box, isVertical, aspect, invertDark, primaryResult.value),
     );
   });
 }

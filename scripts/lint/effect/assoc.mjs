@@ -4,7 +4,7 @@ function isFlatMapCall(node) {
   return (
     node?.type === "CallExpression" &&
     node.callee?.type === "Identifier" &&
-    node.callee.name === "flatMap"
+    node.callee.name === "bind"
   );
 }
 
@@ -14,7 +14,7 @@ export function checkRightAssocFlatMap(parsedFiles) {
     walkAst(program, (node) => {
       if (isFlatMapCall(node) && isFlatMapCall(node.arguments?.[0])) {
         errors.push(
-          `${rel}: left-associated flatMap(flatMap(...), ...) is forbidden (O(n^2) continuation nesting; write right-associated)`,
+          `${rel}: left-associated bind(bind(...), ...) is forbidden (O(n^2) continuation nesting; write right-associated)`,
         );
       }
     });

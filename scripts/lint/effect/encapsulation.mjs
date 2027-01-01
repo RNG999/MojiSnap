@@ -32,7 +32,7 @@ export function checkFreerEncapsulation(parsedFiles) {
       if (isFreerTagProperty(node)) {
         fileErrors.push({
           kind: "tag",
-          message: `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / flatMap)`,
+          message: `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / bind)`,
         });
       } else if (isOpCallUnpack(node)) {
         fileErrors.push({

@@ -181,13 +181,9 @@ export function SelectionOverlay({ shown, dispatch }: Wired) {
       <div className={styles.guideX} style={{ top: guide.y, opacity: showGuide ? 1 : 0 }} />
       <div className={styles.guideY} style={{ left: guide.x, opacity: showGuide ? 1 : 0 }} />
 
-      {maybe(
-        undefined,
-        (activeRect) => (
-          <SelectionBox rect={activeRect} viewportHeight={viewportHeight} />
-        ),
-        rect,
-      )}
+      {maybe(rect, undefined, (activeRect) => (
+        <SelectionBox rect={activeRect} viewportHeight={viewportHeight} />
+      ))}
 
       <Reticle x={guide.x} y={guide.y} visible={guide.visible} />
 
@@ -237,13 +233,9 @@ export function SelectionOverlay({ shown, dispatch }: Wired) {
             className={styles.pillIconBtn}
           >
             <Icon icon={ClipboardList} size={18} />
-            {maybe(
-              undefined,
-              (text) => (
-                <span className={styles.countDot}>{text}</span>
-              ),
-              badgeText,
-            )}
+            {maybe(badgeText, undefined, (text) => (
+              <span className={styles.countDot}>{text}</span>
+            ))}
           </Button>
 
           <Button

@@ -1,4 +1,13 @@
-import { Effect, err, flatMap, nothing, ok, pure, subst, type Result } from "../../../shared/model";
+import {
+  Effect,
+  err,
+  bind,
+  nothing,
+  ok,
+  pure,
+  substFree,
+  type Result,
+} from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
 import type { DirMode } from "../../../entities/ocr";
@@ -48,7 +57,7 @@ function recognizeLinesSequentially(
     return lineResult;
   });
 
-  return flatMap(recognized, (lineResult) => {
+  return bind(recognized, (lineResult) => {
     if (!lineResult.ok) {
       return pure(err(lineResult.error));
     }
@@ -99,5 +108,5 @@ export function recognizeOcrProgram(
   imageWidth: number,
   imageHeight: number,
 ): OcrEffect<Result<string, string>> {
-  return subst(pipelineWire, buildOcrPipelineProgram(dirMode, imageWidth, imageHeight));
+  return substFree(pipelineWire, buildOcrPipelineProgram(dirMode, imageWidth, imageHeight));
 }

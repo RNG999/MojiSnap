@@ -3,8 +3,8 @@ import { HANDLER_SEGMENTS as SHELL_SEGMENTS } from "../shared/files.mjs";
 const FREER_CONSTRUCTORS = new Set([
   "pure",
   "perform",
-  "flatMap",
-  "subst",
+  "bind",
+  "substFree",
   "composeWire",
   "createWire",
 ]);

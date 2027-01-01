@@ -22,19 +22,19 @@ export function isMaybeOf<T>(isValue: (value: unknown) => value is T) {
     (value["kind"] === "nothing" || (value["kind"] === "just" && isValue(value["value"])));
 }
 
-/** Haskell `Data.Maybe.maybe :: b -> (a -> b) -> Maybe a -> b` (catamorphism) */
-export function maybe<A, B>(fallback: B, f: (a: A) => B, ma: Maybe<A>): B {
+/** Haskell `Data.Maybe.maybe :: b -> (a -> b) -> Maybe a -> b`, with the Maybe first. */
+export function maybe<A, B>(ma: Maybe<A>, fallback: B, f: (a: A) => B): B {
   return ma.kind === "just" ? f(ma.value) : fallback;
 }
 
-/** Haskell `Data.Maybe.fromMaybe :: a -> Maybe a -> a` */
-export function fromMaybe<T>(fallback: T, ma: Maybe<T>): T {
+/** Haskell `Data.Maybe.fromMaybe :: a -> Maybe a -> a`, with the Maybe first. */
+export function fromMaybe<T>(ma: Maybe<T>, fallback: T): T {
   return ma.kind === "just" ? ma.value : fallback;
 }
 
-/** Haskell `elem :: Eq a => a -> Maybe a -> Bool` */
-function elem<T>(expected: T, ma: Maybe<T>): boolean {
-  return maybe(false, (value) => value === expected, ma);
+/** Haskell `elem :: Eq a => a -> Maybe a -> Bool`, with the Maybe first. */
+function elem<T>(ma: Maybe<T>, expected: T): boolean {
+  return maybe(ma, false, (value) => value === expected);
 }
 
 /** Direct-style Partiality helper: unwraps Just(a) or aborts enclosing Maybe.gen with Nothing */
@@ -53,9 +53,9 @@ function gen<A>(body: () => Generator<Maybe<never>, A, unknown>): Maybe<A> {
   return step.done ? just(step.value) : NOTHING;
 }
 
-/** Haskell `traverse :: (a -> Maybe b) -> [a] -> Maybe [b]`: every result, or nothing if one is missing. */
-function traverse<A, B>(f: (item: A) => Maybe<B>, items: readonly A[]): Maybe<readonly B[]> {
-  const found = items.flatMap((item) => maybe<B, readonly B[]>([], (value) => [value], f(item)));
+/** Haskell `traverse :: (a -> Maybe b) -> [a] -> Maybe [b]`, with the list first (`for` there): every result, or nothing if one is missing. */
+function traverse<A, B>(items: readonly A[], f: (item: A) => Maybe<B>): Maybe<readonly B[]> {
+  const found = items.flatMap((item) => maybe<B, readonly B[]>(f(item), [], (value) => [value]));
   return found.length === items.length ? just(found) : NOTHING;
 }
 

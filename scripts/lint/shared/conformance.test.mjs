@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../src/shared/api/interpret";
-import { flatMap, perform, pure } from "../../../src/shared/model/effect";
+import { bind, perform, pure } from "../../../src/shared/model/effect";
 import { modelRuns } from "./conformance.mjs";
 
 /**
- * Each term the model ran is written here with the real `flatMap`, `perform` and `pure`, run by
+ * Each term the model ran is written here with the real `bind`, `perform` and `pure`, run by
  * the real `interpret`, and must give the events and the value the model gave.
  */
 const RUNS = modelRuns();
@@ -29,7 +29,7 @@ function capabilityOf(world, name) {
 }
 
 /** The right part is built after the left has run, as the model runs them in that order. */
-const both = (left, right, f) => flatMap(left, (a) => flatMap(right(), (b) => f(a, b)));
+const both = (left, right, f) => bind(left, (a) => bind(right(), (b) => f(a, b)));
 
 function compile(world, [kind, first, second], bound) {
   const sub = (part) => compile(world, part, bound);
@@ -50,15 +50,15 @@ function compile(world, [kind, first, second], bound) {
         () => sub(second),
         (a, b) => pure([a, b]),
       ),
-    first: () => flatMap(sub(first), (whole) => pure(whole[0])),
-    second: () => flatMap(sub(first), (whole) => pure(whole[1])),
+    first: () => bind(sub(first), (whole) => pure(whole[0])),
+    second: () => bind(sub(first), (whole) => pure(whole[1])),
     call: () =>
       both(
         sub(first),
         () => sub(second),
         (f, a) => pure(f(a)),
       ),
-    perform: () => flatMap(sub(first), (payload) => perform({ kind: "Ask", payload })),
+    perform: () => bind(sub(first), (payload) => perform({ kind: "Ask", payload })),
   };
   return programs[kind]();
 }

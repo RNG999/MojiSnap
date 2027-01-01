@@ -25,7 +25,7 @@ interface StoredRunningJob {
 }
 
 export function toStoredRunningJobs(jobs: readonly RunningJob[]): readonly StoredRunningJob[] {
-  return jobs.map((job) => ({ ...job, thumb: fromMaybe<string>("", job.thumb) }));
+  return jobs.map((job) => ({ ...job, thumb: fromMaybe<string>(job.thumb, "") }));
 }
 
 export function parseRunningJobs(raw: unknown): readonly RunningJob[] {

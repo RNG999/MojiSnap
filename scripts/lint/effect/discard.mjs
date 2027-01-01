@@ -1,6 +1,6 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 
-const EFFECT_BUILDERS = new Set(["pure", "perform", "flatMap", "map", "subst"]);
+const EFFECT_BUILDERS = new Set(["pure", "perform", "bind", "map", "substFree"]);
 const PERFORM_WRAPPER_RE = /^[a-z]+Perform$/u;
 const EFFECT_TYPE = "Effect";
 
@@ -68,7 +68,7 @@ export function checkNoDiscardedEffects(parsedFiles) {
         buildsEffect(expr.callee.name)
       ) {
         errors.push(
-          `${rel}: discarded Freer effect "${expr.callee.name}()" (bind via flatMap or return it)`,
+          `${rel}: discarded Freer effect "${expr.callee.name}()" (chain it with bind, or return it)`,
         );
       }
     });

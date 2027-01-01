@@ -162,15 +162,11 @@ function bindGlobalKeydown(
       const isEditing =
         isEditableElement(shadow.activeElement) || isEditableElement(document.activeElement);
       const msg = keydownToMsg(program.getState(), e.key, hasModifier, isEditing);
-      maybe(
-        undefined,
-        (action) => {
-          e.preventDefault();
-          e.stopPropagation();
-          program.dispatch(action);
-        },
-        msg,
-      );
+      maybe(msg, undefined, (action) => {
+        e.preventDefault();
+        e.stopPropagation();
+        program.dispatch(action);
+      });
     },
     true,
   );

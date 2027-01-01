@@ -39,7 +39,7 @@ function toggleIdInList(ids: readonly ClipId[], id: ClipId): readonly ClipId[] {
 }
 
 function toggleMaybeId(current: Maybe<ClipId>, id: ClipId): Maybe<ClipId> {
-  return Maybe.elem(id, current) ? nothing() : just(id);
+  return Maybe.elem(current, id) ? nothing() : just(id);
 }
 
 export function reconcileFocusedId(
@@ -47,10 +47,8 @@ export function reconcileFocusedId(
   query: string,
   focusedId: Maybe<ClipId>,
 ): Maybe<ClipId> {
-  return maybe<ClipId, Maybe<ClipId>>(
-    nothing(),
-    (id) => (getVisibleClips(clips, query).some((item) => item.id === id) ? focusedId : nothing()),
-    focusedId,
+  return maybe(focusedId, nothing(), (id) =>
+    getVisibleClips(clips, query).some((item) => item.id === id) ? focusedId : nothing(),
   );
 }
 
@@ -105,10 +103,8 @@ export function moveClipFocus(model: ContentModel, delta: -1 | 1): ContentTransi
     if (visible.length === 0) {
       return focusClipAndScroll(model, panel, nothing());
     }
-    const currentIndex = maybe(
-      -1,
-      (id) => visible.findIndex((item) => item.id === id),
-      panel.focusedId,
+    const currentIndex = maybe(panel.focusedId, -1, (id) =>
+      visible.findIndex((item) => item.id === id),
     );
     const nextItem = visible[computeNextFocusIndex(currentIndex, visible.length, delta)];
     return focusClipAndScroll(model, panel, nextItem ? just(nextItem.id) : nothing());
@@ -122,10 +118,8 @@ export function confirmClipboardSearch(model: ContentModel): ContentTransition {
     if (!latest) {
       return focusClipAndScroll(model, panel, nothing());
     }
-    const stillVisible = maybe(
-      false,
-      (id) => visible.some((item) => item.id === id),
-      panel.focusedId,
+    const stillVisible = maybe(panel.focusedId, false, (id) =>
+      visible.some((item) => item.id === id),
     );
     const nextFocused = stillVisible ? panel.focusedId : just(latest.id);
     return focusClipAndScroll(model, panel, nextFocused);
@@ -152,26 +146,20 @@ export function activateFocusedClip(
 ): ContentTransition {
   return withClipboardPanel(model, (panel) => {
     const visible = getVisibleClips(model.clips, panel.searchQuery);
-    const target = maybe<ClipId, Maybe<ClipItem>>(
-      nothing(),
-      (id) => toMaybe(visible.find((item) => item.id === id)),
-      panel.focusedId,
+    const target = maybe(panel.focusedId, nothing(), (id) =>
+      toMaybe(visible.find((item) => item.id === id)),
     );
-    return maybe<ClipItem, Transition<ContentModel, ContentCmd>>(
-      noCmd(model),
-      (item) => {
-        if (mode === "copy") {
-          return withCmds(model, [{ kind: "CopyClip", id: item.id, text: item.text }]);
-        }
-        if (mode === "preview") {
-          return updateClipboardPanel(model, panel, {
-            previewId: toggleMaybeId(panel.previewId, item.id),
-          });
-        }
-        return toggleSelectionWithScroll(model, panel, item.id);
-      },
-      target,
-    );
+    return maybe(target, noCmd(model), (item) => {
+      if (mode === "copy") {
+        return withCmds(model, [{ kind: "CopyClip", id: item.id, text: item.text }]);
+      }
+      if (mode === "preview") {
+        return updateClipboardPanel(model, panel, {
+          previewId: toggleMaybeId(panel.previewId, item.id),
+        });
+      }
+      return toggleSelectionWithScroll(model, panel, item.id);
+    });
   });
 }
 
@@ -241,7 +229,7 @@ export function markClipCopied(model: ContentModel, id: ClipId): ContentTransiti
 
 export function expireClipCopied(model: ContentModel, id: ClipId): ContentTransition {
   return withClipboardPanel(model, (panel) =>
-    Maybe.elem(id, panel.copiedId)
+    Maybe.elem(panel.copiedId, id)
       ? updateClipboardPanel(model, panel, { copiedId: nothing() })
       : noCmd(model),
   );
@@ -303,7 +291,7 @@ export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransi
           focusedId: reconcileFocusedId(nextItems, model.panel.searchQuery, model.panel.focusedId),
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
-          previewId: Maybe.elem(id, model.panel.previewId)
+          previewId: Maybe.elem(model.panel.previewId, id)
             ? nothing<ClipId>()
             : model.panel.previewId,
         }

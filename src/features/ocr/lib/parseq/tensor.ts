@@ -77,22 +77,17 @@ export function buildParseqTensorData(
   const tensorData = new Float32Array(3 * planeSize);
   const stretch = normalizeContrast ? computeLuminanceStretch(rgba, planeSize) : nothing();
 
-  return maybe(
-    fillRawBgrTensor(tensorData, rgba, planeSize, invertDark),
-    (s) => {
-      for (let i = 0; i < planeSize; i++) {
-        const p = i * 4;
-        const lum =
-          0.299 * (rgba[p] ?? 0) + 0.587 * (rgba[p + 1] ?? 0) + 0.114 * (rgba[p + 2] ?? 0);
-        const stretched = Math.max(0, Math.min(255, (lum - s.low) * s.scale));
-        const val = s.invertLocal ? 255 - stretched : stretched;
-        const norm = val / 127.5 - 1.0;
-        tensorData[i] = norm;
-        tensorData[planeSize + i] = norm;
-        tensorData[2 * planeSize + i] = norm;
-      }
-      return tensorData;
-    },
-    stretch,
-  );
+  return maybe(stretch, fillRawBgrTensor(tensorData, rgba, planeSize, invertDark), (s) => {
+    for (let i = 0; i < planeSize; i++) {
+      const p = i * 4;
+      const lum = 0.299 * (rgba[p] ?? 0) + 0.587 * (rgba[p + 1] ?? 0) + 0.114 * (rgba[p + 2] ?? 0);
+      const stretched = Math.max(0, Math.min(255, (lum - s.low) * s.scale));
+      const val = s.invertLocal ? 255 - stretched : stretched;
+      const norm = val / 127.5 - 1.0;
+      tensorData[i] = norm;
+      tensorData[planeSize + i] = norm;
+      tensorData[2 * planeSize + i] = norm;
+    }
+    return tensorData;
+  });
 }

@@ -23,7 +23,7 @@ const ASCII_WORD_END_RE = /[A-Za-z0-9,.;:!?)]$/u;
 const ASCII_WORD_START_RE = /^[A-Za-z0-9(]/u;
 
 function isBodyLineClass(className: Maybe<string>): boolean {
-  return maybe(true, (name) => name === "line_main", className);
+  return maybe(className, true, (name) => name === "line_main");
 }
 
 function collectLineGaps(
@@ -108,27 +108,23 @@ function shouldKeepLineBreak(
   if (!isBodyLineClass(prev.box.className) || !isBodyLineClass(curr.box.className)) {
     return true;
   }
-  return maybe(
-    true,
-    (m) => {
-      const { charSize, blockStart, medianGap } = m;
-      const gap = prev.isVertical ? prev.box.x1 - curr.box.x2 : curr.box.y1 - prev.box.y2;
+  return maybe(metrics, true, (m) => {
+    const { charSize, blockStart, medianGap } = m;
+    const gap = prev.isVertical ? prev.box.x1 - curr.box.x2 : curr.box.y1 - prev.box.y2;
 
-      if (gap > Math.max(charSize * 0.9, medianGap * 1.45) || gap < -charSize * 0.5) {
-        return true;
-      }
-      if (BULLET_START_RE.test(curr.text)) {
-        return true;
-      }
-      const currStart = curr.isVertical ? curr.box.y1 : curr.box.x1;
-      if (currStart - blockStart >= charSize * 0.65) {
-        return true;
-      }
+    if (gap > Math.max(charSize * 0.9, medianGap * 1.45) || gap < -charSize * 0.5) {
+      return true;
+    }
+    if (BULLET_START_RE.test(curr.text)) {
+      return true;
+    }
+    const currStart = curr.isVertical ? curr.box.y1 : curr.box.x1;
+    if (currStart - blockStart >= charSize * 0.65) {
+      return true;
+    }
 
-      return hasShortTrailingLineBreak(prev, curr, m);
-    },
-    metrics,
-  );
+    return hasShortTrailingLineBreak(prev, curr, m);
+  });
 }
 
 function joinWrappedLine(acc: string, next: string): string {

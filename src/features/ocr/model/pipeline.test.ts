@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
-import { clampRatio, ok, subst, type AsyncHandler, nothing } from "../../../shared/model";
+import { clampRatio, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
 import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram, recognizeOcrProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
@@ -71,7 +71,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpret(subst(pipelineWire, abstractProg), ocrHandler, undefined);
+    const lhs = await interpret(substFree(pipelineWire, abstractProg), ocrHandler, undefined);
     const rhs = await interpret(
       abstractProg,
       {
@@ -90,7 +90,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
     expect(lhs).toEqual(rhs);
   });
 
-  it("returns empty string without running PARSeq when wired via subst(pipelineWire, ...)", async () => {
+  it("returns empty string without running PARSeq when wired via substFree(pipelineWire, ...)", async () => {
     let parseqCalls = 0;
     const result = await interpret(
       recognizeOcrProgram("auto", 200, 100),

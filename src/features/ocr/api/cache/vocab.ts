@@ -12,7 +12,7 @@ export function getClassNames(): Maybe<ReadonlyMap<number, string>> {
 }
 
 export function getCharset(): readonly string[] {
-  return fromMaybe([], charset);
+  return fromMaybe(charset, []);
 }
 
 /** 語彙ファイルは小さいので、取得の進み具合は伝えない。 */
