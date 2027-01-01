@@ -18,10 +18,13 @@ const through = (definition) =>
 const CORE = parseModule(
   "src/shared/model/effect.ts",
   `export interface Kinded { readonly kind: string }
-   export type OutcomesOf<Op extends Kinded> = { readonly [K in Op["kind"]]: unknown };
-   export type Effect<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A> = { readonly op: Op; readonly outcomes: Outcomes; readonly a: A };
-   export function perform<Op extends Kinded, Outcomes extends OutcomesOf<Op>, O extends Op>(op: O): Effect<Op, Outcomes, 1> { return op; }
-   export const relay = <Cmd extends Kinded, Op extends Cmd, Outcomes extends OutcomesOf<Op>, Out>(out: Out) => out;
+   export type SignatureOf<S> = { readonly [K in keyof S]: { readonly in: unknown; readonly out: unknown } };
+   export type LawfulSignature<S extends SignatureOf<S>> = S;
+   export type OutcomesOf<Msg extends Kinded> = { readonly [K in Msg["kind"]]: unknown };
+   export type Effect<S extends SignatureOf<S>, A> = { readonly s: S; readonly a: A };
+   export function perform<S extends SignatureOf<S>, K extends keyof S>(op: S[K]): Effect<S, 1> { return op; }
+   export const run = <S extends LawfulSignature<S>, A>(a: A) => a;
+   export type Received<Msg extends Kinded, Responses extends OutcomesOf<Msg>> = Msg & Responses;
    export type Tagged<U extends Kinded> = U;`,
 );
 const USER = "src/entities/x/model/use.ts";
@@ -30,22 +33,27 @@ const usedAs = (code) =>
     CORE,
     parseModule(
       USER,
-      `import { perform, relay, type Effect, type Tagged } from "../../../shared/model/effect"; ${code}`,
+      `import { perform, run, type Effect, type Received, type Tagged } from "../../../shared/model/effect"; ${code}`,
     ),
   ]);
-const BAD = 'type Instruction = { readonly kind: "Go"; readonly done: () => void };';
-const REPLIES = "interface Replies { readonly Go: Promise<number> }";
-const GOOD = 'type Step = { readonly kind: "Go" }; interface Done { readonly Go: number }';
+const BAD =
+  "interface Instructions { readonly Go: { readonly in: { readonly done: () => void }; readonly out: number } }";
+const REPLIES =
+  "interface Replies { readonly Go: { readonly in: Record<never, never>; readonly out: Promise<number> } }";
+const GOOD =
+  "interface Steps { readonly Go: { readonly in: Record<never, never>; readonly out: number } }";
+const TOLD = 'type Told = { readonly kind: "Go"; readonly done: () => void };';
 
 describe("types given where a generic expects operations or outcomes", () => {
   it("are judged whatever they are named, in a type, a call and an arrow function's call", () => {
     for (const [code, name] of [
-      [`${BAD} ${GOOD} type P = Effect<Instruction, Done, 1>;`, '"Instruction"'],
-      [`${REPLIES} ${GOOD} type P = Effect<Step, Replies, 1>;`, '"Replies"'],
-      [`${BAD} ${GOOD} const p = perform<Instruction, Done, Instruction>(op);`, '"Instruction"'],
-      [`${BAD} ${GOOD} const r = relay<Instruction, Step, Done, 1>(1);`, '"Instruction"'],
+      [`${BAD} type P = Effect<Instructions, 1>;`, '"Instructions"'],
+      [`${REPLIES} type P = Effect<Replies, 1>;`, '"Replies"'],
+      [`${BAD} const p = perform<Instructions, "Go">(op);`, '"Instructions"'],
+      [`${BAD} const r = run<Instructions, 1>(1);`, '"Instructions"'],
+      [`${TOLD} type R = Received<Told, { readonly Go: number }>;`, '"Told"'],
       [
-        `${GOOD} type P = Effect<{ readonly kind: "Go"; readonly el: HTMLElement }, Done, 1>;`,
+        "type P = Effect<{ readonly Go: { readonly in: { readonly el: HTMLElement }; readonly out: 1 } }, 1>;",
         "type argument of Effect",
       ],
     ]) {
@@ -56,14 +64,12 @@ describe("types given where a generic expects operations or outcomes", () => {
   });
 
   it("are not judged in the other positions, nor when they are the type parameters in scope", () => {
-    expect(usedAs(`${GOOD} type P = Effect<Step, Done, () => void>;`)).toEqual([]);
-    expect(usedAs(`${BAD} type T = Tagged<Instruction>;`)).toEqual([]);
-    expect(
-      usedAs(
-        `${GOOD} function lift<Op extends Step, An extends Done>(e: Effect<Op, An, 1>) { return e; }`,
-      ),
-    ).toEqual([]);
-    expect(usedAs(`${GOOD} type P = Effect<Step, Done, 1>;`)).toEqual([]);
+    expect(usedAs(`${GOOD} type P = Effect<Steps, () => void>;`)).toEqual([]);
+    expect(usedAs(`${TOLD} type T = Tagged<Told>;`)).toEqual([]);
+    expect(usedAs(`${GOOD} function lift<S extends Steps>(e: Effect<S, 1>) { return e; }`)).toEqual(
+      [],
+    );
+    expect(usedAs(`${GOOD} type P = Effect<Steps, 1>;`)).toEqual([]);
   });
 });
 
@@ -89,12 +95,17 @@ describe("effect/signature.mjs", () => {
       "src/entities/x/model/ok-types.ts",
       "export interface OkBox { readonly x: number; readonly label: string }",
     );
+    const badSignature = parseModule(
+      "src/entities/x/model/signature.ts",
+      "export interface BadSignature { readonly Go: { readonly in: { readonly done: () => void }; readonly out: undefined } }",
+    );
     const good = parseModule(
       "src/entities/x/model/ok.ts",
       'import type { OkBox } from "./ok-types"; export type GoodOp = { readonly kind: "Echo"; readonly box: OkBox; readonly items: readonly string[] };',
     );
     expect(checkEffectSignatures([badPromise]).length).toBe(1);
     expect(checkEffectSignatures([badWebSocket]).length).toBe(1);
+    expect(checkEffectSignatures([badSignature]).length).toBe(1);
     expect(checkEffectSignatures([nestedBadTypes, nestedOp]).length).toBe(2);
     expect(checkEffectSignatures([goodTypes, good])).toEqual([]);
   });

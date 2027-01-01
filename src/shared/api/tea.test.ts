@@ -9,6 +9,7 @@ import {
   withCmds,
   type Effect,
   type Maybe,
+  type OpOf,
   type Transition,
 } from "../model";
 import { relayDispatch } from "../model";
@@ -67,23 +68,22 @@ describe("TEA runtime startProgram", () => {
   });
 
   it("runs a command as a program on handlers that read the environment, and dispatches the message it ends with", async () => {
-    type Op = { readonly kind: "Read" } | { readonly kind: "Log"; readonly line: string };
-    type Outcomes = { readonly Read: number; readonly Log: undefined };
-    const toProgram = (cmd: Cmd): Effect<Op, Outcomes, Maybe<Msg>> =>
-      flatMap(perform<Op, Outcomes, { readonly kind: "Read" }>({ kind: "Read" }), (n) =>
-        flatMap(
-          perform<Op, Outcomes, Extract<Op, { readonly kind: "Log" }>>({
-            kind: "Log",
-            line: `${cmd.kind} read ${n}`,
-          }),
-          () => pure(n > 0 ? just<Msg>({ kind: "Done" }) : nothing()),
+    interface Sig {
+      readonly Read: { readonly in: Record<never, never>; readonly out: number };
+      readonly Log: { readonly in: { readonly line: string }; readonly out: undefined };
+    }
+    const toProgram = (cmd: Cmd): Effect<Sig, Maybe<Msg>> =>
+      flatMap(perform<Sig, "Read">({ kind: "Read" }), (n) =>
+        flatMap(perform<Sig, "Log">({ kind: "Log", line: `${cmd.kind} read ${n}` }), () =>
+          pure(n > 0 ? just<Msg>({ kind: "Done" }) : nothing()),
         ),
       );
     const logged: string[] = [];
     const env = { source: 7, lines: logged };
     const handlers = {
-      Read: (_op: Op, { source }: { readonly source: number }) => Promise.resolve(source),
-      Log: (op: Extract<Op, { readonly kind: "Log" }>, { lines }: { readonly lines: string[] }) => {
+      Read: (_op: OpOf<Sig, "Read">, { source }: { readonly source: number }) =>
+        Promise.resolve(source),
+      Log: (op: OpOf<Sig, "Log">, { lines }: { readonly lines: string[] }) => {
         lines.push(op.line);
         return Promise.resolve(undefined);
       },

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { jobCallNo } from "../../../entities/messaging";
 import { interpret } from "../../../shared/api";
 import { asJobId, err } from "../../../shared/model";
-import { offscreenPerform } from "../../model/offscreen/ops";
+import { offscreenPerform } from "../../model/offscreen/signature";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { acceptCall } from "../calls";
 import { offscreenHandlers, type OffscreenEnv } from "./interpreter";

@@ -7,7 +7,7 @@ import type {
 } from "../../../entities/messaging";
 import type { OcrResultResponse } from "../../../entities/ocr";
 import type { JobId, Maybe } from "../../../shared/model";
-import type { TabTarget } from "./ops";
+import type { TabTarget } from "./signature";
 
 /** Where a content page's message came from, as far as the browser says. */
 export interface ContentSender {

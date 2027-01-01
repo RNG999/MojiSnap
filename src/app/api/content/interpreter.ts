@@ -12,7 +12,7 @@ import {
   type StorageAreas,
 } from "../../../shared/api";
 import { asJobId, err, maybe, ok, type AsyncHandler, type NeedsOf } from "../../../shared/model";
-import type { ContentOutcomes, ContentOp } from "../../../pages/content";
+import type { ContentSignature } from "../../../pages/content";
 import type { ContentToBackgroundMsg } from "../../../entities/messaging";
 import { replyToCall, type NeedsCalls } from "../calls";
 import { sendToBackground } from "../channels";
@@ -182,6 +182,6 @@ export const contentHandlers = {
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);
   },
-} satisfies AsyncHandler<ContentOp, ContentOutcomes, never>;
+} satisfies AsyncHandler<ContentSignature, never>;
 
 export type ContentEnv = NeedsOf<typeof contentHandlers>;

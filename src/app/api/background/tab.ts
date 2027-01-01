@@ -1,5 +1,5 @@
 import { fromUndefined, just, nothing, type Maybe } from "../../../shared/model";
-import type { TabTarget } from "../../model/background/ops";
+import type { TabTarget } from "../../model/background/signature";
 import {
   parseBackgroundToContentResponse,
   type BackgroundToContentMsg,

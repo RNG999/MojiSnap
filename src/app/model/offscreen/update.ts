@@ -19,7 +19,7 @@ import {
 } from "../../../shared/model";
 import type { OffscreenCmd } from "./cmd";
 import type { OffscreenMsg } from "./msg";
-import type { OcrRunRequest } from "./ops";
+import type { OcrRunRequest } from "./signature";
 import type { OffscreenModel } from "./state";
 
 type FromBackground = Received<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses>;

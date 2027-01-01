@@ -15,88 +15,79 @@ export type OutcomesOf<Op extends Kinded> = {
   readonly [K in Op["kind"]]: unknown;
 };
 
-export type LawfulOutcomes<Op extends Kinded, Outcomes extends OutcomesOf<Op>> = {
-  readonly [K in Op["kind"]]: NonPromise<Outcomes[K]>;
+/**
+ * For each kind of operation, what it takes (`in`) and what it gives (`out`): the operation
+ * symbols `op : α → β` of a signature (Plotkin & Pretnar, "Handling Algebraic Effects", LMCS
+ * 2013, section 2.1). Operations, handlers and programs are all read off this one table, so an
+ * operation and its outcome cannot be paired wrongly.
+ */
+export type SignatureOf<S> = {
+  readonly [K in keyof S]: { readonly in: unknown; readonly out: unknown };
 };
+
+export type LawfulSignature<S extends SignatureOf<S>> = {
+  readonly [K in keyof S]: { readonly in: unknown; readonly out: NonPromise<S[K]["out"]> };
+};
+
+type KindOf<S> = keyof S & string;
+
+export type OpOf<S extends SignatureOf<S>, K extends KindOf<S> = KindOf<S>> = {
+  readonly [P in K]: { readonly kind: P } & S[P]["in"];
+}[K];
+
+/**
+ * What the operation of kind `K` gives. While `S` is still a type parameter this stays a type of
+ * its own, which only an outcome is. (`S[K]["out"]` would not do: as a target, TypeScript relaxes
+ * it to its constraint, `unknown`, and then anything is assignable to it.)
+ */
+export type OutcomeOf<S extends SignatureOf<S>, K extends KindOf<S>> = S[K] extends {
+  readonly out: infer Out;
+}
+  ? Out
+  : never;
 
 /**
  * `Env` is what the handlers read from their surroundings; `never` accepts handlers of any need.
  * A handler that has its outcome at once returns it as it is.
  */
-export type AsyncHandler<Op extends Kinded, Outcomes extends OutcomesOf<Op>, Env = unknown> = {
-  readonly [K in Op["kind"]]: (
-    op: Extract<Op, { readonly kind: K }>,
+export type AsyncHandler<S extends SignatureOf<S>, Env = unknown> = {
+  readonly [K in KindOf<S>]: (
+    op: OpOf<S, K>,
     env: Env,
-  ) => NonPromise<Outcomes[K]> | Promise<NonPromise<Outcomes[K]>>;
+  ) => OutcomeOf<S, K> | Promise<OutcomeOf<S, K>>;
 };
 
 /** Iterable so that `yield*` inside Effect.gen binds its result. */
-export type Effect<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A> = (
-  | { readonly tag: "pure"; readonly value: A }
-  | {
-      readonly tag: "impure";
-      readonly op: Op;
-      readonly cont: (outcome: unknown) => Effect<Op, Outcomes, A>;
-    }
-) & { readonly [Symbol.iterator]: () => Generator<Effect<Op, Outcomes, unknown>, A, unknown> };
-
-function* bind<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
-  effect: Effect<Op, Outcomes, A>,
-): Generator<Effect<Op, Outcomes, unknown>, A, unknown> {
-  return (yield effect) as A;
-}
-
-function impure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
-  op: Op,
-  cont: (outcome: unknown) => Effect<Op, Outcomes, A>,
-): Effect<Op, Outcomes, A> {
-  const node: Effect<Op, Outcomes, A> = {
-    tag: "impure",
-    op,
-    cont,
-    [Symbol.iterator]: () => bind(node),
-  };
-  return node;
+interface Bindable<S extends SignatureOf<S>, A> {
+  readonly [Symbol.iterator]: () => Generator<Effect<S, unknown>, A, unknown>;
 }
 
 /**
- * Each operation of E as a program over F. Taking free monads is itself a monad (Libkind &
- * Spivak, EPTCS 429, 2025, Theorem 2.11: free is left adjoint to forgetful); a Wire is a Kleisli
- * arrow of it, `subst` its extension and `composeWire` its composition. The names are ours.
+ * An operation call `op(v; y. c)` (Pretnar, "An Introduction to Algebraic Effects and Handlers",
+ * MFPS 2015, section 1, figure 1): an operation with the continuation that takes its outcome; the
+ * `Impure` of Kiselyov & Ishii 2015. The type of the outcome is hidden from whoever holds the
+ * node (it is existential in `FFree`); here it is the `out` of the kind.
  */
-export type Wire<
-  E extends Kinded,
-  AE extends OutcomesOf<E>,
-  F extends Kinded,
-  AF extends OutcomesOf<F>,
-> = <O extends E>(op: O) => Effect<F, AF, AE[O["kind"]]>;
+export type OpCall<S extends SignatureOf<S>, K extends KindOf<S>, A> = {
+  readonly [P in K]: {
+    readonly tag: "impure";
+    readonly op: OpOf<S, P>;
+    readonly cont: (outcome: OutcomeOf<S, P>) => Effect<S, A>;
+  } & Bindable<S, A>;
+}[K];
 
-export type WireMap<
-  E extends Kinded,
-  AE extends OutcomesOf<E>,
-  F extends Kinded,
-  AF extends OutcomesOf<F>,
-> = {
-  readonly [K in E["kind"]]: (op: Extract<E, { readonly kind: K }>) => Effect<F, AF, AE[K]>;
-};
+export type Effect<S extends SignatureOf<S>, A> =
+  | ({ readonly tag: "pure"; readonly value: A } & Bindable<S, A>)
+  | OpCall<S, KindOf<S>, A>;
 
-/** 網羅的な操作別マッピングから型安全な Wire（余対 / copairing）を構築する */
-export function createWire<
-  E extends Kinded,
-  AE extends OutcomesOf<E>,
-  F extends Kinded,
-  AF extends OutcomesOf<F>,
->(handlers: WireMap<E, AE, F, AF>): Wire<E, AE, F, AF> {
-  return (op) => {
-    const fn = handlers[op.kind as E["kind"]] as (o: E) => Effect<F, AF, AE[(typeof op)["kind"]]>;
-    return fn(op);
-  };
+function* bind<S extends SignatureOf<S>, A>(
+  effect: Effect<S, A>,
+): Generator<Effect<S, unknown>, A, unknown> {
+  return (yield effect) as A;
 }
 
-export function pure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
-  value: A,
-): Effect<Op, Outcomes, A> {
-  const node: Effect<Op, Outcomes, A> = {
+export function pure<S extends SignatureOf<S>, A>(value: A): Effect<S, A> {
+  const node: Effect<S, A> = {
     tag: "pure",
     value,
     [Symbol.iterator]: () => bind(node),
@@ -104,66 +95,100 @@ export function pure<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
   return node;
 }
 
-export function perform<Op extends Kinded, Outcomes extends OutcomesOf<Op>, O extends Op>(
-  op: O,
-): Effect<Op, Outcomes, Outcomes[O["kind"]]> {
-  return impure<Op, Outcomes, Outcomes[O["kind"]]>(op, (outcome) =>
-    pure(outcome as Outcomes[O["kind"]]),
-  );
+function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
+  op: OpOf<S, K>,
+  cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
+): Effect<S, A> {
+  const node: OpCall<S, K, A> = {
+    tag: "impure",
+    op,
+    cont,
+    [Symbol.iterator]: () => bind<S, A>(node),
+  };
+  return node;
 }
 
-export function flatMap<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A, B>(
-  fa: Effect<Op, Outcomes, A>,
-  f: (a: A) => Effect<Op, Outcomes, B>,
-): Effect<Op, Outcomes, B> {
-  if (fa.tag === "pure") {
-    return f(fa.value);
-  }
-  return impure<Op, Outcomes, B>(fa.op, (outcome) => flatMap(fa.cont(outcome), f));
+export function perform<S extends SignatureOf<S>, K extends KindOf<S>>(
+  op: OpOf<S, K>,
+): Effect<S, OutcomeOf<S, K>> {
+  return impure<S, K, OutcomeOf<S, K>>(op, (outcome) => pure(outcome));
 }
 
-export function subst<
-  E extends Kinded,
-  AE extends OutcomesOf<E>,
-  F extends Kinded,
-  AF extends OutcomesOf<F>,
-  A,
->(wire: Wire<E, AE, F, AF>, program: Effect<E, AE, A>): Effect<F, AF, A> {
-  if (program.tag === "pure") {
-    return pure(program.value);
-  }
-  return flatMap(wire(program.op), (outcome) => subst(wire, program.cont(outcome)));
+function flatMapImpure<S extends SignatureOf<S>, K extends KindOf<S>, A, B>(
+  node: OpCall<S, K, A>,
+  f: (a: A) => Effect<S, B>,
+): Effect<S, B> {
+  return impure<S, K, B>(node.op, (outcome) => flatMap(node.cont(outcome), f));
+}
+
+export function flatMap<S extends SignatureOf<S>, A, B>(
+  fa: Effect<S, A>,
+  f: (a: A) => Effect<S, B>,
+): Effect<S, B> {
+  return fa.tag === "pure" ? f(fa.value) : flatMapImpure(fa, f);
+}
+
+/**
+ * Each operation of E as a program over F. Taking free monads is itself a monad (Libkind &
+ * Spivak, EPTCS 429, 2025, Theorem 2.11: free is left adjoint to forgetful); a Wire is a Kleisli
+ * arrow of it, `subst` its extension and `composeWire` its composition. The names are ours.
+ */
+export type Wire<E extends SignatureOf<E>, F extends SignatureOf<F>> = <K extends KindOf<E>>(
+  op: OpOf<E, K>,
+) => Effect<F, OutcomeOf<E, K>>;
+
+export type WireMap<E extends SignatureOf<E>, F extends SignatureOf<F>> = {
+  readonly [K in KindOf<E>]: (op: OpOf<E, K>) => Effect<F, OutcomeOf<E, K>>;
+};
+
+/** 網羅的な操作別マッピングから型安全な Wire（余対 / copairing）を構築する */
+export function createWire<E extends SignatureOf<E>, F extends SignatureOf<F>>(
+  handlers: WireMap<E, F>,
+): Wire<E, F> {
+  return (op) => handlers[op.kind](op);
+}
+
+function substImpure<E extends SignatureOf<E>, F extends SignatureOf<F>, K extends KindOf<E>, A>(
+  wire: Wire<E, F>,
+  node: OpCall<E, K, A>,
+): Effect<F, A> {
+  return flatMap(wire<K>(node.op), (outcome) => subst(wire, node.cont(outcome)));
+}
+
+export function subst<E extends SignatureOf<E>, F extends SignatureOf<F>, A>(
+  wire: Wire<E, F>,
+  program: Effect<E, A>,
+): Effect<F, A> {
+  return program.tag === "pure" ? pure(program.value) : substImpure(wire, program);
 }
 
 export function composeWire<
-  E extends Kinded,
-  AE extends OutcomesOf<E>,
-  F extends Kinded,
-  AF extends OutcomesOf<F>,
-  G extends Kinded,
-  AG extends OutcomesOf<G>,
->(w1: Wire<E, AE, F, AF>, w2: Wire<F, AF, G, AG>): Wire<E, AE, G, AG> {
+  E extends SignatureOf<E>,
+  F extends SignatureOf<F>,
+  G extends SignatureOf<G>,
+>(w1: Wire<E, F>, w2: Wire<F, G>): Wire<E, G> {
   return (op) => subst(w2, w1(op));
 }
 
 /**
- * Kinds that are themselves operations of `Op` are performed as they are and end with `relayed`;
- * only the other kinds need a program. (The relay of Kiselyov & Ishii 2015, section 3.2.)
+ * The commands of a program are its operations and some of its own: an operation is performed as
+ * it is and ends with `relayed`, and each of the others has a program. (The relay of Kiselyov &
+ * Ishii 2015, section 3.2.) A command of its own cannot have the kind of an operation.
  */
-export function relayWire<Cmd extends Kinded, Op extends Cmd, Outcomes extends OutcomesOf<Op>, Out>(
+export function relayWire<Own extends Kinded, S extends SignatureOf<S>, Out>(
   programs: {
-    readonly [K in Exclude<Cmd, Op>["kind"]]: (
-      cmd: Extract<Cmd, { readonly kind: K }>,
-    ) => Effect<Op, Outcomes, Out>;
+    readonly [K in Own["kind"]]: K extends KindOf<S>
+      ? never
+      : (cmd: Extract<Own, { readonly kind: K }>) => Effect<S, Out>;
   },
   relayed: Out,
-): (cmd: Cmd) => Effect<Op, Outcomes, Out> {
-  const table: Readonly<Record<string, (cmd: never) => Effect<Op, Outcomes, Out>>> = programs;
+): (cmd: Own | OpOf<S>) => Effect<S, Out> {
+  const table: Readonly<Record<string, (cmd: never) => Effect<S, Out>>> = programs;
   return (cmd) => {
     const program = Object.hasOwn(table, cmd.kind) ? table[cmd.kind] : undefined;
     return program
-      ? (program as (cmd: Cmd) => Effect<Op, Outcomes, Out>)(cmd)
-      : flatMap(perform<Op, Outcomes, Op>(cmd as Op), () => pure(relayed));
+      ? (program as (cmd: Own | OpOf<S>) => Effect<S, Out>)(cmd)
+      : flatMap(perform<S, KindOf<S>>(cmd as OpOf<S>), () => pure(relayed));
   };
 }
 
@@ -172,13 +197,13 @@ export function relayWire<Cmd extends Kinded, Op extends Cmd, Outcomes extends O
  * called again, so each continuation replays `body` from the start with the outcomes so far.
  * `body` must therefore be pure; the cost is quadratic in the binds of one block.
  */
-function gen<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
-  body: () => Generator<Effect<Op, Outcomes, unknown>, A, unknown>,
-): Effect<Op, Outcomes, A> {
-  const resume = (outcomes: readonly unknown[]): Effect<Op, Outcomes, A> => {
+function gen<S extends SignatureOf<S>, A>(
+  body: () => Generator<Effect<S, unknown>, A, unknown>,
+): Effect<S, A> {
+  const resume = (outcomes: readonly unknown[]): Effect<S, A> => {
     const steps = body();
     const first = steps.next();
-    const step = outcomes.reduce<IteratorResult<Effect<Op, Outcomes, unknown>, A>>(
+    const step = outcomes.reduce<IteratorResult<Effect<S, unknown>, A>>(
       (_previous, outcome) => steps.next(outcome),
       first,
     );

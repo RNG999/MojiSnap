@@ -13,10 +13,10 @@ import type { OffscreenMsg } from "./msg";
 import {
   offscreenPerform,
   type OcrRunRequest,
-  type OffscreenOutcomes,
   type OffscreenEffect,
   type OffscreenOp,
-} from "./ops";
+  type OffscreenSignature,
+} from "./signature";
 
 const THUMBNAIL_STATUS = "レイアウト解析中...";
 const CANCELLED: OcrResultResponse = { kind: "cancelled" };
@@ -96,8 +96,7 @@ function writeClipboard({
 }
 
 export const offscreenCmdProgram = relayWire<
-  OffscreenCmd,
-  OffscreenOp,
-  OffscreenOutcomes,
+  Exclude<OffscreenCmd, OffscreenOp>,
+  OffscreenSignature,
   Maybe<OffscreenMsg>
 >({ RunOcrJob: runOcrJob, WriteClipboard: writeClipboard }, nothing());

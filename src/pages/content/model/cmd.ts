@@ -1,7 +1,7 @@
 import type { DirMode } from "../../../entities/ocr";
 import type { ClipId, JobId, Rect } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
-import type { ContentOp } from "./ops";
+import type { ContentOp } from "./signature";
 
 /** An operation is a command as it is; the others are sequences of operations (program.ts). */
 export type ContentCmd =

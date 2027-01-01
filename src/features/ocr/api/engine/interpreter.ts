@@ -1,7 +1,7 @@
 import { err, ok, type AsyncHandler, type Result } from "../../../../shared/model";
 import { detectDarkBackground } from "../image/canvas";
 import { hasVisibleCanvasContrast } from "../image/visibility";
-import type { OcrOutcomes, OcrOp } from "../../model/ops";
+import type { OcrSignature } from "../../model/signature";
 import type { ProgressCb } from "../../model/types";
 import { ensureVocab } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
@@ -84,4 +84,4 @@ export const ortOcrHandlers = {
     }
     return undefined;
   },
-} satisfies AsyncHandler<OcrOp, OcrOutcomes, never>;
+} satisfies AsyncHandler<OcrSignature, never>;

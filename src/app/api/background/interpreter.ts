@@ -1,6 +1,6 @@
 import { settle, type RuntimeMessaging } from "../../../shared/api";
 import { maybe, type AsyncHandler, type NeedsOf } from "../../../shared/model";
-import type { BackgroundOutcomes, BackgroundOp } from "../../model/background/ops";
+import type { BackgroundSignature } from "../../model/background/signature";
 import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
 import { replyToCall, type NeedsCalls } from "../calls";
 import { sendToOffscreen } from "../channels";
@@ -85,6 +85,6 @@ export const backgroundHandlers = {
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);
   },
-} satisfies AsyncHandler<BackgroundOp, BackgroundOutcomes, never>;
+} satisfies AsyncHandler<BackgroundSignature, never>;
 
 export type BackgroundEnv = NeedsOf<typeof backgroundHandlers>;

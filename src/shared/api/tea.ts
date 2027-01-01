@@ -7,7 +7,7 @@ import {
   type Dispatch,
   type Effect,
   type Kinded,
-  type LawfulOutcomes,
+  type LawfulSignature,
   type Maybe,
   type NeedsOf,
   type Transition,
@@ -23,19 +23,18 @@ export interface RunningProgram<Model, Msg> {
 export function runCmdPrograms<
   Cmd extends Kinded,
   Msg extends Kinded,
-  Op extends Kinded,
-  Outcomes extends LawfulOutcomes<Op, Outcomes>,
-  Handlers extends AsyncHandler<Op, Outcomes, never>,
+  S extends LawfulSignature<S>,
+  Handlers extends AsyncHandler<S, never>,
 >(
-  toProgram: (cmd: Cmd) => Effect<Op, Outcomes, Maybe<Msg>>,
+  toProgram: (cmd: Cmd) => Effect<S, Maybe<Msg>>,
   handlers: Handlers,
-  ...env: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
+  ...env: unknown extends NeedsOf<Pick<Handlers, keyof S & string>>
     ? readonly []
-    : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
+    : readonly [env: NeedsOf<Pick<Handlers, keyof S & string>>]
 ): CmdRunner<Cmd, Msg> {
   return (cmd, dispatch) => {
-    void interpret<Op, Outcomes, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then(
-      (endMsg) => maybe(undefined, dispatch, endMsg),
+    void interpret<S, Maybe<Msg>, Handlers>(toProgram(cmd), handlers, ...env).then((endMsg) =>
+      maybe(undefined, dispatch, endMsg),
     );
   };
 }

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import { clampRatio, ok, subst, type AsyncHandler, nothing } from "../../../shared/model";
-import type { OcrOutcomes, OcrOp } from "./ops";
+import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
 import { pipelineWire } from "./wiring";
 
 describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
-    const ocrHandler: AsyncHandler<OcrOp, OcrOutcomes> = {
+    const ocrHandler: AsyncHandler<OcrSignature> = {
       DetectDarkBackground: async () => false,
       HasVisibleContent: async () => true,
       EnsureVocab: async () => ok(undefined),

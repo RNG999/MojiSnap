@@ -10,7 +10,12 @@ import { isArray, isRecord } from "../../../shared/lib/guard";
 import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
-import { contentPerform, type ContentOutcomes, type ContentEffect, type ContentOp } from "./ops";
+import {
+  contentPerform,
+  type ContentEffect,
+  type ContentOp,
+  type ContentSignature,
+} from "./signature";
 
 type CmdProgram = ContentEffect<Maybe<ContentMsg>>;
 type CmdOf<K extends ContentCmd["kind"]> = Extract<ContentCmd, { readonly kind: K }>;
@@ -145,9 +150,8 @@ function watchClock({ afterMs }: CmdOf<"WatchClock">): CmdProgram {
 }
 
 export const contentCmdProgram = relayWire<
-  ContentCmd,
-  ContentOp,
-  ContentOutcomes,
+  Exclude<ContentCmd, ContentOp>,
+  ContentSignature,
   Maybe<ContentMsg>
 >(
   {

@@ -8,7 +8,7 @@ reason = "受信したメッセージに付ける呼び出し番号に、その�
 [[exceptions]]
 files = ["src/shared/api/interpret.ts"]
 what = ["as"]
-reason = "操作の kind から handler を引く箇所で、TypeScript が kind と handler の対応を推論できない（interpret）"
+reason = "handler の表は「どんな環境を要る handler でも」の型（env は never）で受けるので、渡された環境をそこへ渡す 1 か所。環境が足りていることは interpret の引数の型（NeedsOf）が保証する"
 
 [[exceptions]]
 files = ["src/shared/api/tea.ts", "src/shared/model/dispatch.ts"]
@@ -28,7 +28,7 @@ reason = "写し（copyAsData）に、元の値の型を付ける。受け入れ
 [[exceptions]]
 files = ["src/shared/model/effect.ts", "src/shared/model/match.ts"]
 what = ["as"]
-reason = "kind から対応するハンドラを引く箇所と、unknown で受けた応答にその操作の応答型を付ける箇所（effect.ts）で、TypeScript が対応関係を推論できない"
+reason = "effect.ts：ジェネレーターの yield が返す値の型（プロトコル上 unknown）と、relayWire でコマンドが自前のものか操作かを kind の表で見分ける箇所。match.ts：kind から対応するハンドラを引く箇所。どちらも TypeScript が対応関係を推論できない"
 
 [[exceptions]]
 files = ["src/shared/model/parse.ts"]

@@ -17,16 +17,35 @@ import {
   updateContent,
   type ContentCmd,
   type ContentModel,
+  type ContentMsg,
+  type ContentSignature,
 } from "../../pages/content";
 import type { RuntimeMessaging } from "../../shared/api";
-import { asJobId, just, maybe, nothing, type JobId, type Maybe } from "../../shared/model";
+import {
+  asJobId,
+  just,
+  maybe,
+  nothing,
+  ok,
+  type Effect,
+  type OpCall,
+  type JobId,
+  type Maybe,
+  type OpOf,
+  type OutcomeOf,
+  type SignatureOf,
+} from "../../shared/model";
 import type { BackgroundCmd } from "../model/background/cmd";
+import type { BackgroundMsg } from "../model/background/msg";
 import { backgroundCmdProgram } from "../model/background/program";
-import { INITIAL_BACKGROUND_MODEL } from "../model/background/state";
+import type { BackgroundSignature } from "../model/background/signature";
+import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "../model/background/state";
 import { updateBackground } from "../model/background/update";
 import type { OffscreenCmd } from "../model/offscreen/cmd";
+import type { OffscreenMsg } from "../model/offscreen/msg";
 import { offscreenCmdProgram } from "../model/offscreen/program";
-import { INITIAL_OFFSCREEN_MODEL } from "../model/offscreen/state";
+import type { OffscreenSignature } from "../model/offscreen/signature";
+import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "../model/offscreen/state";
 import { updateOffscreen } from "../model/offscreen/update";
 import { backgroundHandlers } from "./background/interpreter";
 import type { TabMessaging } from "./background/tab";
@@ -56,13 +75,20 @@ function carry(calls: NeedsCalls, callNo: string, tell: () => void): Promise<unk
   });
 }
 
-type Program<Op, Msg> =
-  | { readonly tag: "pure"; readonly value: Maybe<Msg> }
-  | {
-      readonly tag: "impure";
-      readonly op: Op;
-      readonly cont: (answer: unknown) => Program<Op, Msg>;
-    };
+type Answers<S extends SignatureOf<S>> = {
+  readonly [K in keyof S & string]?: (op: OpOf<S, K>) => OutcomeOf<S, K> | Promise<OutcomeOf<S, K>>;
+};
+
+async function answered<S extends SignatureOf<S>, K extends keyof S & string, A>(
+  node: OpCall<S, K, A>,
+  answers: Answers<S>,
+): Promise<Effect<S, A>> {
+  const answer = answers[node.op.kind];
+  if (answer === undefined) {
+    throw new Error(`this test does not answer the operation ${node.op.kind}`);
+  }
+  return node.cont(await answer(node.op));
+}
 
 /**
  * The three programs in one place, wired by the real senders and reply registries. What a
@@ -76,16 +102,16 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
   const offscreenCalls: NeedsCalls = { pendingCalls: new Map() };
 
   /** One program: its model, and its commands run to where each rests or waits for an answer. */
-  function part<Model, Msg, Cmd, Op>(
+  function part<Model, Msg, Cmd, S extends SignatureOf<S>>(
     initial: Model,
     update: (model: Model, msg: Msg) => readonly [Model, readonly Cmd[]],
-    programOf: (cmd: Cmd) => Program<Op, Msg> | undefined,
-    answer: (op: Op) => unknown,
+    programOf: (cmd: Cmd) => Effect<S, Maybe<Msg>> | undefined,
+    answers: Answers<S>,
   ) {
     const own = { model: initial, tell };
-    const run = async (program: Program<Op, Msg>): Promise<void> =>
+    const run = async (program: Effect<S, Maybe<Msg>>): Promise<void> =>
       program.tag === "impure"
-        ? run(program.cont(await answer(program.op)))
+        ? run(await answered(program, answers))
         : maybe(undefined, tell, program.value);
     function tell(msg: Msg): void {
       const [next, cmds] = update(own.model, msg);
@@ -116,80 +142,53 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
   };
   const tabs: TabMessaging = { chrome: { tabs: { sendMessage: sendToTab } } };
 
-  const content = part(
+  const content = part<ContentModel, ContentMsg, ContentCmd, ContentSignature>(
     initialContent,
     updateContent,
-    (cmd: ContentCmd) =>
+    (cmd) =>
       ["CaptureAndRunOcr", "SendRuntimeMessage", "Reply"].includes(cmd.kind)
         ? contentCmdProgram(cmd)
         : undefined,
-    (op) => {
-      if (op.kind === "ReadViewportSize") {
-        return { width: 800, height: 600 };
-      }
-      if (op.kind === "RequestCapture") {
-        return contentHandlers.RequestCapture(op, { chrome: contentChrome });
-      }
-      if (op.kind === "SendRuntimeMessage") {
-        return contentHandlers.SendRuntimeMessage(op, { chrome: contentChrome });
-      }
-      if (op.kind === "Reply") {
-        return contentHandlers.Reply(op, contentCalls);
-      }
-      throw new Error(`content asked for an operation this test does not answer: ${op.kind}`);
+    {
+      ReadViewportSize: () => ({ width: 800, height: 600 }),
+      RequestCapture: (op) => contentHandlers.RequestCapture(op, { chrome: contentChrome }),
+      SendRuntimeMessage: (op) => contentHandlers.SendRuntimeMessage(op, { chrome: contentChrome }),
+      Reply: (op) => contentHandlers.Reply(op, contentCalls),
     },
   );
 
-  const background = part(
+  const background = part<BackgroundModel, BackgroundMsg, BackgroundCmd, BackgroundSignature>(
     INITIAL_BACKGROUND_MODEL,
     updateBackground,
-    (cmd: BackgroundCmd) =>
+    (cmd) =>
       ["RunCaptureFlow", "ReplyCapture", "CancelOcrOffscreen", "NotifyTab", "Reply"].includes(
         cmd.kind,
       )
         ? backgroundCmdProgram(cmd)
         : undefined,
-    (op) => {
-      if (op.kind === "CaptureVisibleTab") {
-        return { ok: true, value: "data:image/png;base64,AA==" };
-      }
-      if (op.kind === "EnsureOffscreen") {
-        return { ok: true, value: undefined };
-      }
-      if (op.kind === "NotifyTab") {
-        return backgroundHandlers.NotifyTab(op, tabs);
-      }
-      if (op.kind === "RunOcrOffscreen") {
-        return backgroundHandlers.RunOcrOffscreen(op, { chrome: backgroundChrome });
-      }
-      if (op.kind === "CancelOcrOffscreen") {
-        return backgroundHandlers.CancelOcrOffscreen(op, { chrome: backgroundChrome });
-      }
-      if (op.kind === "AppendClip") {
-        return void savedClips.push(op.text);
-      }
-      if (op.kind === "Reply") {
-        return backgroundHandlers.Reply(op, backgroundCalls);
-      }
-      throw new Error(`background asked for an operation this test does not answer: ${op.kind}`);
+    {
+      CaptureVisibleTab: () => ok("data:image/png;base64,AA=="),
+      EnsureOffscreen: () => ok(undefined),
+      NotifyTab: (op) => backgroundHandlers.NotifyTab(op, tabs),
+      RunOcrOffscreen: (op) => backgroundHandlers.RunOcrOffscreen(op, { chrome: backgroundChrome }),
+      CancelOcrOffscreen: (op) =>
+        backgroundHandlers.CancelOcrOffscreen(op, { chrome: backgroundChrome }),
+      AppendClip: (op) => void savedClips.push(op.text),
+      Reply: (op) => backgroundHandlers.Reply(op, backgroundCalls),
     },
   );
 
-  const offscreen = part(
+  const offscreen = part<OffscreenModel, OffscreenMsg, OffscreenCmd, OffscreenSignature>(
     INITIAL_OFFSCREEN_MODEL,
     updateOffscreen,
-    (cmd: OffscreenCmd) =>
+    (cmd) =>
       cmd.kind === "Reply" || cmd.kind === "SendProgressToBackground"
         ? offscreenCmdProgram(cmd)
         : undefined,
-    (op) => {
-      if (op.kind === "Reply") {
-        return offscreenHandlers.Reply(op, offscreenCalls);
-      }
-      if (op.kind === "SendProgressToBackground") {
-        return offscreenHandlers.SendProgressToBackground(op, { chrome: offscreenChrome });
-      }
-      throw new Error(`offscreen asked for an operation this test does not answer: ${op.kind}`);
+    {
+      Reply: (op) => offscreenHandlers.Reply(op, offscreenCalls),
+      SendProgressToBackground: (op) =>
+        offscreenHandlers.SendProgressToBackground(op, { chrome: offscreenChrome }),
     },
   );
 

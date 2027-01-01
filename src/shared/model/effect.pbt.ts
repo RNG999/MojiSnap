@@ -3,75 +3,92 @@ import { describe, expect, it } from "vitest";
 import { interpret } from "../api";
 import {
   composeWire,
+  createWire,
   Effect as Do,
   flatMap,
   perform,
   pure,
   subst,
-  type OutcomesOf,
   type Effect,
-  type Kinded,
-  type Wire,
+  type OpCall,
+  type OpOf,
+  type OutcomeOf,
+  type SignatureOf,
 } from "./effect";
-import { matchKind } from "./match";
 
-type SyncHandler<Op extends Kinded, Outcomes extends OutcomesOf<Op>> = {
-  readonly [K in Op["kind"]]: (op: Extract<Op, { readonly kind: K }>) => Outcomes[K];
+type SyncHandler<S extends SignatureOf<S>> = {
+  readonly [K in keyof S & string]: (op: OpOf<S, K>) => OutcomeOf<S, K>;
 };
 
-function interpretSync<Op extends Kinded, Outcomes extends OutcomesOf<Op>, A>(
-  program: Effect<Op, Outcomes, A>,
-  handler: SyncHandler<Op, Outcomes>,
+function stepSync<S extends SignatureOf<S>, K extends keyof S & string, A>(
+  node: OpCall<S, K, A>,
+  handler: SyncHandler<S>,
+): Effect<S, A> {
+  return node.cont(handler[node.op.kind](node.op));
+}
+
+function interpretSync<S extends SignatureOf<S>, A>(
+  program: Effect<S, A>,
+  handler: SyncHandler<S>,
 ): A {
-  let step: Effect<Op, Outcomes, A> = program;
+  let step: Effect<S, A> = program;
   while (step.tag === "impure") {
-    step = step.cont(matchKind<Op, unknown>(step.op, handler));
+    step = stepSync(step, handler);
   }
   return step.value;
 }
 
-type OpA = { readonly kind: "Inc"; readonly n: number };
-type AnsA = { readonly Inc: number };
+interface SigA {
+  readonly Inc: { readonly in: { readonly n: number }; readonly out: number };
+}
+type OpA = OpOf<SigA>;
 
-type OpB = { readonly kind: "Mul"; readonly n: number; readonly k: number };
-type AnsB = { readonly Mul: number };
+interface SigB {
+  readonly Mul: { readonly in: { readonly n: number; readonly k: number }; readonly out: number };
+}
+type OpB = OpOf<SigB>;
 
-type OpC = { readonly kind: "Add"; readonly x: number; readonly y: number };
-type AnsC = { readonly Add: number };
+interface SigC {
+  readonly Add: { readonly in: { readonly x: number; readonly y: number }; readonly out: number };
+}
+type OpC = OpOf<SigC>;
 
-const wireAB: Wire<OpA, AnsA, OpB, AnsB> = (op) =>
-  flatMap(perform<OpB, AnsB, OpB>({ kind: "Mul", n: op.n, k: 2 }), (doubled) => pure(doubled + 1));
+const wireAB = createWire<SigA, SigB>({
+  Inc: (op) =>
+    flatMap(perform<SigB, "Mul">({ kind: "Mul", n: op.n, k: 2 }), (doubled) => pure(doubled + 1)),
+});
 
-const wireBC: Wire<OpB, AnsB, OpC, AnsC> = (op) =>
-  perform<OpC, AnsC, OpC>({ kind: "Add", x: op.n * op.k, y: 3 });
+const wireBC = createWire<SigB, SigC>({
+  Mul: (op) => perform<SigC, "Add">({ kind: "Add", x: op.n * op.k, y: 3 }),
+});
 
 const handlerA = { Inc: ({ n }: OpA) => n + 1 };
 const handlerB = { Mul: ({ n, k }: OpB) => n * k };
 const handlerC = { Add: ({ x, y }: OpC) => x + y };
 const asyncHandlerC = { Add: ({ x, y }: OpC) => Promise.resolve(x + y) };
 
-const idWireA: Wire<OpA, AnsA, OpA, AnsA> = (op) => perform<OpA, AnsA, typeof op>(op);
-const idWireB: Wire<OpB, AnsB, OpB, AnsB> = (op) => perform<OpB, AnsB, typeof op>(op);
+const idWireA = createWire<SigA, SigA>({ Inc: (op) => perform<SigA, "Inc">(op) });
+const idWireB = createWire<SigB, SigB>({ Mul: (op) => perform<SigB, "Mul">(op) });
 
 const stepDouble = (x: number) =>
-  flatMap(perform<OpA, AnsA, OpA>({ kind: "Inc", n: x }), (y) => pure<OpA, AnsA, number>(y * 2));
+  flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y * 2));
 
 const stepSub = (x: number) =>
-  flatMap(perform<OpA, AnsA, OpA>({ kind: "Inc", n: x }), (y) => pure<OpA, AnsA, number>(y - 3));
+  flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y - 3));
 
-const stepPlusFive = (x: number) => perform<OpA, AnsA, OpA>({ kind: "Inc", n: x + 5 });
+const stepPlusFive = (x: number) => perform<SigA, "Inc">({ kind: "Inc", n: x + 5 });
 
 describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
   it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", async () => {
     await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (a) => {
-        expect(interpretSync(flatMap(pure<OpA, AnsA, number>(a), stepDouble), handlerA)).toBe(
+        expect(interpretSync(flatMap(pure<SigA, number>(a), stepDouble), handlerA)).toBe(
           interpretSync(stepDouble(a), handlerA),
         );
         const m = stepDouble(a);
         expect(
           interpretSync(
-            flatMap(m, (x) => pure<OpA, AnsA, number>(x)),
+            flatMap(m, (x) => pure<SigA, number>(x)),
             handlerA,
           ),
         ).toBe(interpretSync(m, handlerA));
@@ -89,15 +106,15 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     await fc.assert(
       fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
         const op: OpA = { kind: "Inc", n };
-        const prog = flatMap(perform<OpA, AnsA, OpA>(op), (x) =>
-          flatMap(perform<OpA, AnsA, OpA>({ kind: "Inc", n: x }), (y) => pure(y + 10)),
+        const prog = flatMap(perform<SigA, "Inc">(op), (x) =>
+          flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y + 10)),
         );
 
         // identity wire: subst perform m == m
         expect(interpretSync(subst(idWireA, prog), handlerA)).toBe(interpretSync(prog, handlerA));
 
         // one operation: subst h (perform op) == h op
-        expect(interpretSync(subst(wireAB, perform<OpA, AnsA, OpA>(op)), handlerB)).toBe(
+        expect(interpretSync(subst(wireAB, perform<SigA, "Inc">(op)), handlerB)).toBe(
           interpretSync(wireAB(op), handlerB),
         );
 
@@ -135,8 +152,8 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
 
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: -500, max: 500 }), async (n) => {
-        const prog = flatMap(perform<OpA, AnsA, OpA>({ kind: "Inc", n }), (x) =>
-          flatMap(perform<OpA, AnsA, OpA>({ kind: "Inc", n: x }), (y) => pure(y * 3)),
+        const prog = flatMap(perform<SigA, "Inc">({ kind: "Inc", n }), (x) =>
+          flatMap(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure(y * 3)),
         );
         const wired = subst(composeWire(wireAB, wireBC), prog);
 

@@ -1,5 +1,5 @@
 import type { JobId, Maybe } from "../../../shared/model";
-import type { OcrRunRequest } from "./ops";
+import type { OcrRunRequest } from "./signature";
 
 export type OffscreenActiveJob =
   | { readonly kind: "idle" }

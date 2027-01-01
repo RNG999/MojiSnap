@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../../shared/api";
 import { perform } from "../../../../shared/model";
-import type { OcrOutcomes, OcrOp } from "../../model/ops";
+import type { OcrSignature } from "../../model/signature";
 import { ortOcrHandlers } from "./interpreter";
 
-type CheckAbort = Extract<OcrOp, { readonly kind: "CheckAbort" }>;
-
-const check = perform<CheckAbort, Pick<OcrOutcomes, "CheckAbort">, CheckAbort>({
+const check = perform<Pick<OcrSignature, "CheckAbort">, "CheckAbort">({
   kind: "CheckAbort",
 });
 

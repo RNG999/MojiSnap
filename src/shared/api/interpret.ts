@@ -2,11 +2,25 @@ import {
   copyAsData,
   type AsyncHandler,
   type Effect,
-  type Kinded,
-  type LawfulOutcomes,
+  type OpCall,
+  type LawfulSignature,
   type NeedsOf,
   type NonPromise,
+  type SignatureOf,
 } from "../model";
+
+/** The rest of the program after one operation: its outcome, copied as data, goes to its continuation. */
+async function runOperation<S extends SignatureOf<S>, K extends keyof S & string, A>(
+  node: OpCall<S, K, A>,
+  handlers: AsyncHandler<S, never>,
+  env: unknown,
+): Promise<Effect<S, A>> {
+  const outcome = copyAsData(await handlers[node.op.kind](node.op, env as never));
+  if (outcome.kind === "nothing") {
+    throw new Error(`the outcome of ${node.op.kind} is not data`);
+  }
+  return node.cont(outcome.value);
+}
 
 /**
  * Runs the program on handlers that read `env`; `env` has to cover only the ops the program uses.
@@ -14,26 +28,19 @@ import {
  * the outcomes declare is true of the values. A handler that outcomes with anything else is a defect.
  */
 export async function interpret<
-  Op extends Kinded,
-  Outcomes extends LawfulOutcomes<Op, Outcomes>,
+  S extends LawfulSignature<S>,
   A,
-  Handlers extends AsyncHandler<Op, Outcomes, never>,
+  Handlers extends AsyncHandler<S, never>,
 >(
-  program: Effect<Op, Outcomes, NonPromise<A>>,
+  program: Effect<S, NonPromise<A>>,
   handlers: Handlers,
-  ...[env]: unknown extends NeedsOf<Pick<Handlers, Op["kind"]>>
+  ...[env]: unknown extends NeedsOf<Pick<Handlers, keyof S & string>>
     ? readonly []
-    : readonly [env: NeedsOf<Pick<Handlers, Op["kind"]>>]
+    : readonly [env: NeedsOf<Pick<Handlers, keyof S & string>>]
 ): Promise<NonPromise<A>> {
-  const table: AsyncHandler<Op, Outcomes, never> = handlers;
-  let step: Effect<Op, Outcomes, NonPromise<A>> = program;
-  while (step.tag === "impure") {
-    const fn = table[step.op.kind as Op["kind"]] as (op: Op, env: unknown) => unknown;
-    const outcome = copyAsData(await fn(step.op, env));
-    if (outcome.kind === "nothing") {
-      throw new Error(`the outcome of ${step.op.kind} is not data`);
-    }
-    step = step.cont(outcome.value);
+  let current: Effect<S, NonPromise<A>> = program;
+  while (current.tag === "impure") {
+    current = await runOperation<S, keyof S & string, NonPromise<A>>(current, handlers, env);
   }
-  return step.value;
+  return current.value;
 }
