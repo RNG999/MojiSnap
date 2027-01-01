@@ -5,13 +5,9 @@ import {
   runCmdPrograms,
   startProgram,
 } from "../../../shared/api";
-import { fromUndefined, just, Maybe, matchKind, matchKindTo, nothing } from "../../../shared/model";
-import {
-  backgroundHandlers,
-  registerCopyReply,
-  registerCaptureReply,
-  type BackgroundEnv,
-} from "../../api/background/interpreter";
+import { fromUndefined, just, Maybe, matchKind, nothing } from "../../../shared/model";
+import { acceptCall } from "../../api/calls";
+import { backgroundHandlers, type BackgroundEnv } from "../../api/background/interpreter";
 import type { TabTarget } from "../../model/background/ops";
 import { backgroundCmdProgram } from "../../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
@@ -19,13 +15,10 @@ import { updateBackground } from "../../model/background/update";
 import {
   parseContentToBackgroundMsg,
   parseOffscreenToBackgroundMsg,
+  receivedContentToBackgroundMsg,
+  receivedOffscreenToBackgroundMsg,
   type BackgroundToContentMsg,
   type BackgroundToOffscreenMsg,
-  type ContentToBackgroundMsg,
-  type ContentToBackgroundResponses,
-  type Replying,
-  type OffscreenToBackgroundMsg,
-  type OffscreenToBackgroundResponses,
 } from "../../../entities/messaging";
 
 const backgroundEnv: BackgroundEnv = {
@@ -59,8 +52,7 @@ const backgroundEnv: BackgroundEnv = {
   Date: { now: () => Date.now() },
   Math: { random: () => Math.random() },
   state: { clipWrites: Promise.resolve(), creatingOffscreen: nothing() },
-  pendingCaptureReplies: new Map(),
-  pendingCopyReplies: new Map(),
+  pendingCalls: new Map(),
 };
 const backgroundProgram = startProgram({
   init: [INITIAL_BACKGROUND_MODEL, []],
@@ -97,79 +89,33 @@ chrome.commands.onCommand.addListener((command, tab) => {
   }
 });
 
-function handleProgressMessage(
-  msg: OffscreenToBackgroundMsg,
-  sender: chrome.runtime.MessageSender,
-  sendResponse: (response: OffscreenToBackgroundResponses["ocr:progress"]) => void,
-): boolean {
-  if (!isOffscreenSender(sender)) {
-    return false;
-  }
-  backgroundProgram.dispatch({ kind: "Offscreen", msg });
-  sendResponse({ ok: true });
-  return false;
-}
-
-function activeJobCount(): number {
-  return Object.values(backgroundProgram.getState().jobs).filter((j) => !j.cancelled).length;
-}
-
-function handleContentMessage(
-  msg: ContentToBackgroundMsg,
-  sender: chrome.runtime.MessageSender,
-  sendResponse: (response: unknown) => void,
-): boolean {
-  const requestId = createId(backgroundEnv);
-  const tell = (): void => {
-    backgroundProgram.dispatch({
-      kind: "Content",
-      msg,
-      from: { tabId: fromUndefined(sender.tab?.id), windowId: fromUndefined(sender.tab?.windowId) },
-      requestId,
-    });
-  };
-  const tellAndConfirm = (reply: (response: { readonly ok: boolean }) => void): boolean => {
-    tell();
-    reply({ ok: true });
-    return false;
-  };
-  return matchKindTo<
-    ContentToBackgroundMsg,
-    Replying<ContentToBackgroundMsg, ContentToBackgroundResponses, boolean>
-  >(msg, {
-    "ocr:warm": () => (reply) => tellAndConfirm(reply),
-    "clips:delete": () => (reply) => tellAndConfirm(reply),
-    "clips:clear": () => (reply) => tellAndConfirm(reply),
-    "clipboard:write": () => (reply) => {
-      registerCopyReply(backgroundEnv, requestId, reply);
-      tell();
-      return true;
-    },
-    "ocr:cancel": () => (reply) => {
-      const before = activeJobCount();
-      tell();
-      reply({ ok: true, cancelledCount: Math.max(0, before - activeJobCount()) });
-      return false;
-    },
-    "ocr:capture":
-      ({ jobId }) =>
-      (reply) => {
-        registerCaptureReply(backgroundEnv, jobId, reply);
-        tell();
-        return true;
-      },
-  })(sendResponse);
-}
-
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
   if (!isOwnExtensionSender(sender)) {
     return false;
   }
+  const fresh = createId(backgroundEnv);
   return matchKind(parseOffscreenToBackgroundMsg(raw), {
-    just: ({ value }) => handleProgressMessage(value, sender, sendResponse),
+    just: ({ value }) => {
+      const msg = receivedOffscreenToBackgroundMsg(value, fresh);
+      return (
+        isOffscreenSender(sender) &&
+        acceptCall(backgroundEnv, msg.callNo, sendResponse, () => {
+          backgroundProgram.dispatch({ kind: "Offscreen", msg });
+        })
+      );
+    },
     nothing: () =>
       matchKind(parseContentToBackgroundMsg(raw), {
-        just: ({ value }) => handleContentMessage(value, sender, sendResponse),
+        just: ({ value }) => {
+          const msg = receivedContentToBackgroundMsg(value, fresh);
+          const from = {
+            tabId: fromUndefined(sender.tab?.id),
+            windowId: fromUndefined(sender.tab?.windowId),
+          };
+          return acceptCall(backgroundEnv, msg.callNo, sendResponse, () => {
+            backgroundProgram.dispatch({ kind: "Content", msg, from });
+          });
+        },
         nothing: () => false,
       }),
   });

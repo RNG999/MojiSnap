@@ -1,4 +1,4 @@
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { DirMode } from "../../../entities/ocr";
 import {
   perform,
   type CaptureScale,
@@ -9,7 +9,11 @@ import {
   type Result,
   type SafeImageDataUrl,
 } from "../../../shared/model";
-import type { OffscreenToBackgroundMsg } from "../../../entities/messaging";
+import type {
+  BackgroundToOffscreenResponses,
+  OffscreenToBackgroundMsg,
+  Reply,
+} from "../../../entities/messaging";
 
 export interface OcrRunRequest {
   readonly jobId: JobId;
@@ -34,9 +38,8 @@ export type OffscreenOp =
   | { readonly kind: "RecognizeText"; readonly jobId: JobId; readonly dir: DirMode }
   | { readonly kind: "CopyText"; readonly text: string }
   | { readonly kind: "ReleaseJob"; readonly jobId: JobId }
-  | { readonly kind: "SendRunReply"; readonly jobId: JobId; readonly response: OcrResultResponse }
   | { readonly kind: "WarmOcrEngine" }
-  | { readonly kind: "SendCopyReply"; readonly requestId: string; readonly ok: boolean };
+  | Reply<BackgroundToOffscreenResponses>;
 
 export interface OffscreenOutcomes {
   readonly SendProgressToBackground: undefined;
@@ -47,9 +50,8 @@ export interface OffscreenOutcomes {
   readonly RecognizeText: Result<string, string>;
   readonly CopyText: boolean;
   readonly ReleaseJob: undefined;
-  readonly SendRunReply: undefined;
   readonly WarmOcrEngine: undefined;
-  readonly SendCopyReply: undefined;
+  readonly Reply: undefined;
 }
 
 export type OffscreenEffect<A> = Effect<OffscreenOp, OffscreenOutcomes, A>;

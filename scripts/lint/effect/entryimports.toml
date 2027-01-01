@@ -7,3 +7,7 @@ what = [
   "src/app/api/offscreen/interpreter",
 ]
 reason = "プログラムに渡す handler と、その環境の型を置くモジュール"
+
+[[allow]]
+what = ["src/app/api/calls"]
+reason = "受信したメッセージの返事を待つ呼び出しを登録する関数と、その環境の型を置くモジュール"

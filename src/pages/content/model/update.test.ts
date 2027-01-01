@@ -1,3 +1,4 @@
+import { receivedBackgroundToContentMsg } from "../../../entities/messaging";
 import { describe, expect, it } from "vitest";
 import { COPY_SEP_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../../../shared/config";
 import { asClipId, asJobId, clampRatio, just, nothing } from "../../../shared/model";
@@ -44,17 +45,22 @@ describe("TEA updateContent", () => {
   it("opens, toggles, and closes overlay and clipboard panels", () => {
     const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "Background",
-      msg: { kind: "ocr:toggle" },
+      msg: receivedBackgroundToContentMsg({ kind: "ocr:toggle" }, "r1"),
     });
     expect(opened.panel.kind).toBe("overlay");
-    expect(openCmds).toEqual([{ kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } }]);
+    expect(openCmds).toEqual([
+      { kind: "SendRuntimeMessage", message: { kind: "ocr:warm" } },
+      { kind: "Reply", callNo: "request:r1", response: { ok: true, open: true } },
+    ]);
 
     const [toggledOff, offCmds] = updateContent(opened, {
       kind: "Background",
-      msg: { kind: "ocr:toggle" },
+      msg: receivedBackgroundToContentMsg({ kind: "ocr:toggle" }, "r1"),
     });
     expect(toggledOff.panel.kind).toBe("closed");
-    expect(offCmds).toEqual([]);
+    expect(offCmds).toEqual([
+      { kind: "Reply", callNo: "request:r1", response: { ok: true, open: false } },
+    ]);
 
     const [explicitOpen, explicitCmds] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "Key",
@@ -65,21 +71,24 @@ describe("TEA updateContent", () => {
 
     const [closedOverlay] = updateContent(explicitOpen, {
       kind: "Background",
-      msg: { kind: "ocr:close" },
+      msg: receivedBackgroundToContentMsg({ kind: "ocr:close" }, "r1"),
     });
     expect(closedOverlay.panel.kind).toBe("closed");
     expect(
-      updateContent(INITIAL_CONTENT_MODEL, { kind: "Background", msg: { kind: "ocr:close" } })[0],
+      updateContent(INITIAL_CONTENT_MODEL, {
+        kind: "Background",
+        msg: receivedBackgroundToContentMsg({ kind: "ocr:close" }, "r1"),
+      })[0],
     ).toBe(INITIAL_CONTENT_MODEL);
 
     const [clipOpen] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "Background",
-      msg: { kind: "clipboard:toggle" },
+      msg: receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, "r1"),
     });
     expect(clipOpen.panel.kind).toBe("clipboard");
     const [clipToggledOff] = updateContent(clipOpen, {
       kind: "Background",
-      msg: { kind: "clipboard:toggle" },
+      msg: receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, "r1"),
     });
     expect(clipToggledOff.panel.kind).toBe("closed");
 
@@ -229,11 +238,14 @@ describe("TEA updateContent", () => {
     expect(s2Cmds.some((c) => c.kind === "CaptureAndRunOcr")).toBe(true);
     const [s3] = updateContent(s2, {
       kind: "Background",
-      msg: { kind: "ocr:captured", jobId: j1 },
+      msg: receivedBackgroundToContentMsg({ kind: "ocr:captured", jobId: j1 }, "r1"),
     });
     const [s4] = updateContent(s3, {
       kind: "Background",
-      msg: { kind: "ocr:progress", jobId: j1, status: "認識中", progress: 0.5 },
+      msg: receivedBackgroundToContentMsg(
+        { kind: "ocr:progress", jobId: j1, status: "認識中", progress: 0.5 },
+        "r1",
+      ),
     });
     expect(s4.toasts[0]?.kind).toBe("progress");
     const [s5] = updateContent(s4, {

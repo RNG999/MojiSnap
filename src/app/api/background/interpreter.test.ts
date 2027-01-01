@@ -1,3 +1,4 @@
+import { jobCallNo, receivedContentToBackgroundMsg } from "../../../entities/messaging";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -11,7 +12,8 @@ import {
 } from "../../../shared/model";
 import { backgroundPerform } from "../../model/background/ops";
 import { backgroundCmdProgram } from "../../model/background/program";
-import { backgroundHandlers, registerCopyReply, type BackgroundEnv } from "./interpreter";
+import { acceptCall } from "../calls";
+import { backgroundHandlers, type BackgroundEnv } from "./interpreter";
 
 function withArea(rect: Rect): NonEmptyRect {
   if (!isNonEmptyRect(rect)) {
@@ -52,8 +54,7 @@ function envWith(parts: {
     Date: { now: () => 0 },
     Math: { random: () => 0 },
     state: { clipWrites: Promise.resolve(), creatingOffscreen: nothing() },
-    pendingCaptureReplies: new Map(),
-    pendingCopyReplies: new Map(),
+    pendingCalls: new Map(),
   };
 }
 
@@ -70,10 +71,11 @@ describe("background commands on the real handlers", () => {
     });
     const jobId = asJobId("job-order");
     const done = new Promise<void>((resolve) => {
-      env.pendingCaptureReplies.set(jobId, () => {
+      const reply = (): void => {
         order.push("reply");
         resolve();
-      });
+      };
+      acceptCall(env, jobCallNo(jobId), reply, () => undefined);
     });
 
     const nonEmpty = toNonEmptyText("認識テキスト");
@@ -218,8 +220,13 @@ describe("background commands on the real handlers", () => {
       sendMessage: async () => ({ ok: true }),
     });
     const answers: unknown[] = [];
-    registerCopyReply(env, "r1", (response) => answers.push(response));
-    const cmd = { kind: "WriteClipboard", requestId: "r1", text: "写し" } as const;
+    const { callNo } = receivedContentToBackgroundMsg<"clipboard:write">(
+      { kind: "clipboard:write", text: "写し" },
+      "r1",
+    );
+    const reply = (response: unknown): void => void answers.push(response);
+    acceptCall(env, callNo, reply, () => undefined);
+    const cmd = { kind: "WriteClipboard", callNo, text: "写し" } as const;
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     expect(answers).toEqual([{ ok: true }]);

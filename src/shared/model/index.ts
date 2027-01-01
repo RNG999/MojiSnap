@@ -31,7 +31,7 @@ export {
   type Wire,
   type WireMap,
 } from "./effect";
-export { matchKind, matchKindTo } from "./match";
+export { matchKind } from "./match";
 export { isKindOf, isRecordOf, parseKind, type KindGuards } from "./parse";
 export { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 export {

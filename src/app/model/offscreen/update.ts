@@ -1,4 +1,10 @@
-import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import {
+  jobCallNo,
+  withReply,
+  type BackgroundToOffscreenMsg,
+  type BackgroundToOffscreenResponses,
+  type Received,
+} from "../../../entities/messaging";
 import {
   clampRatio,
   isNonEmptyRect,
@@ -15,6 +21,8 @@ import type { OffscreenCmd } from "./cmd";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./ops";
 import type { OffscreenModel } from "./state";
+
+type FromBackground = Received<BackgroundToOffscreenMsg, BackgroundToOffscreenResponses>;
 
 const PROGRESS_THROTTLE_MS = 100;
 /** A cancel whose job never arrives is dropped once this many newer ones are kept. */
@@ -91,7 +99,7 @@ function startJob(
 }
 
 function replyCancelled(jobId: JobId): OffscreenCmd {
-  return { kind: "SendRunReply", jobId, response: { kind: "cancelled" } };
+  return { kind: "Reply", callNo: jobCallNo(jobId), response: { kind: "cancelled" } };
 }
 
 const MAX_DATA_URL_LENGTH = 40 * 1024 * 1024;
@@ -135,25 +143,27 @@ function cancelReceived(
 
 function updateFromBackground(
   model: OffscreenModel,
-  own: BackgroundToOffscreenMsg,
-  requestId: string,
+  own: FromBackground,
 ): Transition<OffscreenModel, OffscreenCmd> {
-  return matchKind(own, {
-    "ocr:warm": () => withCmds(model, [{ kind: "WarmOcrEngine" }]),
-    "ocr:cancel": ({ jobId }) => cancelReceived(model, jobId),
-    "ocr:run": ({ jobId, dataUrl, rect, scale, dir, tabId }) =>
+  return matchKind<FromBackground, Transition<OffscreenModel, OffscreenCmd>>(own, {
+    "ocr:warm": ({ callNo }) =>
+      withReply(withCmds(model, [{ kind: "WarmOcrEngine" }]), callNo, { ok: true }),
+    "ocr:cancel": ({ jobId, callNo }) =>
+      withReply(cancelReceived(model, jobId), callNo, { ok: true }),
+    "ocr:run": ({ jobId, dataUrl, rect, scale, dir, tabId, callNo }) =>
       dataUrl.startsWith("data:image/png;base64,") &&
       dataUrl.length <= MAX_DATA_URL_LENGTH &&
       isNonEmptyRect(rect)
         ? runRequested(model, { jobId, dataUrl, rect, scale, dir, tabId })
         : withCmds(model, [
             {
-              kind: "SendRunReply",
-              jobId,
+              kind: "Reply",
+              callNo,
               response: { kind: "error", error: "OCR 入力データが不正です" },
             },
           ]),
-    "clipboard:write": ({ text }) => withCmds(model, [{ kind: "WriteClipboard", requestId, text }]),
+    "clipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
   });
 }
 
@@ -162,7 +172,7 @@ export function updateOffscreen(
   msg: OffscreenMsg,
 ): Transition<OffscreenModel, OffscreenCmd> {
   return matchKind(msg, {
-    Background: ({ msg: own, requestId }) => updateFromBackground(model, own, requestId),
+    Background: ({ msg: own }) => updateFromBackground(model, own),
 
     ProgressEmitted: ({ status, progress, now }) =>
       handleProgressEmitted(model, status, progress, now),

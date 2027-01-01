@@ -1,3 +1,4 @@
+import { receivedContentToBackgroundMsg } from "../../../entities/messaging";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -42,8 +43,7 @@ function recording(
     AppendClip: answer("AppendClip", undefined),
     DeleteClip: answer("DeleteClip", undefined),
     ClearClips: answer("ClearClips", undefined),
-    SendCaptureReply: answer("SendCaptureReply", undefined),
-    SendCopyReply: answer("SendCopyReply", undefined),
+    Reply: answer("Reply", undefined),
   };
 }
 
@@ -71,6 +71,11 @@ async function run(cmd: BackgroundCmd, script: Scripted = {}) {
   return { trace: ops.map((op) => op.kind), ops, endMsg };
 }
 
+const writeCallNo = receivedContentToBackgroundMsg<"clipboard:write">(
+  { kind: "clipboard:write", text: "写し" },
+  "r1",
+).callNo;
+
 describe("backgroundCmdProgram", () => {
   it("captures, tells the tab, prepares the offscreen document and runs OCR, in that order", async () => {
     const response = { kind: "cancelled" } as const;
@@ -95,12 +100,12 @@ describe("backgroundCmdProgram", () => {
       jobId,
       response: { kind: "cancelled" },
     } as const;
-    expect((await run({ ...reply, clip: nothing() })).trace).toEqual(["SendCaptureReply"]);
+    expect((await run({ ...reply, clip: nothing() })).trace).toEqual(["Reply"]);
     const text = toNonEmptyText("認識テキスト");
     expect(text.kind).toBe("just");
     if (text.kind === "just") {
       const clip = just({ text: text.value, thumb: nothing() });
-      expect((await run({ ...reply, clip })).trace).toEqual(["AppendClip", "SendCaptureReply"]);
+      expect((await run({ ...reply, clip })).trace).toEqual(["AppendClip", "Reply"]);
     }
   });
 
@@ -167,17 +172,17 @@ describe("backgroundCmdProgram", () => {
   });
 
   it("always answers a clipboard request, with false when the document cannot be made", async () => {
-    const cmd: BackgroundCmd = { kind: "WriteClipboard", requestId: "r1", text: "写し" };
+    const cmd: BackgroundCmd = { kind: "WriteClipboard", callNo: writeCallNo, text: "写し" };
     const copied = await run(cmd);
     expect(copied.ops).toEqual([
       { kind: "EnsureOffscreen" },
       { kind: "WriteClipboardOffscreen", text: "写し" },
-      { kind: "SendCopyReply", requestId: "r1", ok: true },
+      { kind: "Reply", callNo: writeCallNo, response: { ok: true } },
     ]);
     const failed = await run(cmd, { EnsureOffscreen: err("no document") });
     expect(failed.ops).toEqual([
       { kind: "EnsureOffscreen" },
-      { kind: "SendCopyReply", requestId: "r1", ok: false },
+      { kind: "Reply", callNo: writeCallNo, response: { ok: false } },
     ]);
   });
 });

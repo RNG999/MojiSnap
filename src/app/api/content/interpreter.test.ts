@@ -36,6 +36,7 @@ function envWith(overrides: Partial<ContentEnv> = {}): ContentEnv {
     Math: { random: () => 0 },
     dom: { focusSearch: () => {}, blurActive: () => {}, scrollFocusedIntoView: () => {} },
     sleeps: new Map(),
+    pendingCalls: new Map(),
     ...overrides,
   };
 }

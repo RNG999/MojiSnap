@@ -1,7 +1,11 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asJobId, isNonEmptyRect, type JobId, type Rect } from "../../../shared/model";
-import type { BackgroundToOffscreenMsg } from "../../../entities/messaging";
+import {
+  jobCallNo,
+  receivedBackgroundToOffscreenMsg,
+  type BackgroundToOffscreenMsg,
+} from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./ops";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./state";
@@ -28,8 +32,7 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
 
 const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
   kind: "Background",
-  msg,
-  requestId: "r1",
+  msg: receivedBackgroundToOffscreenMsg(msg, "r1"),
 });
 
 const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
@@ -47,6 +50,11 @@ const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
 
 function waitingIds(model: OffscreenModel): readonly JobId[] {
   return model.queue.map((request) => request.jobId);
+}
+
+/** The jobs a run request is held for: the one running and those waiting. A job is a call, so two runs of one job at once would share a number. */
+function heldIds(model: OffscreenModel): readonly JobId[] {
+  return [...waitingIds(model), ...(model.active.kind === "running" ? [model.active.jobId] : [])];
 }
 
 describe("Offscreen update: invariants that hold after any sequence of messages", () => {
@@ -100,8 +108,8 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
             expect(nextModel.queue).toEqual([]);
           }
           for (const cmd of cmds) {
-            if (cmd.kind === "SendRunReply") {
-              expect(waitingIds(nextModel)).not.toContain(cmd.jobId);
+            if (cmd.kind === "Reply") {
+              expect(waitingIds(nextModel).map(jobCallNo)).not.toContain(cmd.callNo);
             }
           }
 
@@ -139,8 +147,8 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
             model,
             [
               {
-                kind: "SendRunReply",
-                jobId,
+                kind: "Reply",
+                callNo: jobCallNo(jobId),
                 response: { kind: "error", error: "OCR 入力データが不正です" },
               },
             ],
@@ -148,6 +156,34 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
         },
       ),
       { numRuns: 100 },
+    );
+  });
+
+  it("answers what background sent exactly once: at once, by a command that will, or by keeping the job", async () => {
+    const arbSent: fc.Arbitrary<BackgroundToOffscreenMsg> = fc.oneof(
+      fc.constant<BackgroundToOffscreenMsg>({ target: "offscreen", kind: "ocr:warm" }),
+      arbJobId.map((jobId) => ({ target: "offscreen", kind: "ocr:cancel", jobId }) as const),
+      fc.string().map((text) => ({ target: "offscreen", kind: "clipboard:write", text }) as const),
+      arbRequest.map((request) => ({ target: "offscreen", kind: "ocr:run", ...request }) as const),
+    );
+    await fc.assert(
+      fc.property(fc.array(arbOffscreenMsg, { maxLength: 20 }), arbSent, (msgs, sent) => {
+        const model = msgs.reduce<OffscreenModel>(
+          (acc, msg) => updateOffscreen(acc, msg)[0],
+          INITIAL_OFFSCREEN_MODEL,
+        );
+        const msg = receivedBackgroundToOffscreenMsg(sent, "probe");
+        fc.pre(msg.kind !== "ocr:run" || !heldIds(model).includes(msg.jobId));
+        const [next, cmds] = updateOffscreen(model, { kind: "Background", msg });
+        const answers = cmds.filter(
+          (cmd) =>
+            (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") && cmd.callNo === msg.callNo,
+        );
+        const kept = msg.kind === "ocr:run" && heldIds(next).includes(msg.jobId);
+
+        expect(answers.length + (kept ? 1 : 0)).toBe(1);
+      }),
+      { numRuns: 300 },
     );
   });
 });

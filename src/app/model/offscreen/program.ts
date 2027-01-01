@@ -1,4 +1,5 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
+import { jobCallNo } from "../../../entities/messaging";
 import {
   Effect,
   just,
@@ -78,18 +79,18 @@ function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJo
   return Effect.gen(function* () {
     const response = yield* recognizeRegion(request);
     yield* offscreenPerform({ kind: "ReleaseJob", jobId });
-    yield* offscreenPerform({ kind: "SendRunReply", jobId, response });
+    yield* offscreenPerform({ kind: "Reply", callNo: jobCallNo(jobId), response });
     return just({ kind: "JobFinished", jobId });
   });
 }
 
 function writeClipboard({
-  requestId,
+  callNo,
   text,
 }: Extract<OffscreenCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* offscreenPerform({ kind: "CopyText", text });
-    yield* offscreenPerform({ kind: "SendCopyReply", requestId, ok });
+    yield* offscreenPerform({ kind: "Reply", callNo, response: { ok } });
     return nothing();
   });
 }

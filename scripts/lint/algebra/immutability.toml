@@ -19,7 +19,7 @@ reason = "画素や配列を走査する for ループの添字と、暗い画�
 [[exceptions]]
 files = ["src/app/api/offscreen/interpreter.ts"]
 what = [".add()", ".delete()", ".set()"]
-reason = "実行中のジョブの切り出し画像と中断の印、返信先を、ジョブ ID ごとに登録し、ジョブが終わったら外す"
+reason = "実行中のジョブの切り出し画像と中断の印を、ジョブ ID ごとに登録し、ジョブが終わったら外す"
 
 [[exceptions]]
 files = ["src/shared/api/tea.ts"]
@@ -27,9 +27,9 @@ what = [".add()", ".delete()"]
 reason = "TEA のランタイムが、状態の購読者を登録し、解除時に外す"
 
 [[exceptions]]
-files = ["src/app/api/background/interpreter.ts"]
+files = ["src/app/api/calls.ts"]
 what = [".delete()", ".set()"]
-reason = "OCR の結果を待っている返信先を、ジョブ ID ごとに登録し、返信後に外す"
+reason = "返事を待っている呼び出しを番号ごとに登録し、返事を送ったら外す"
 
 [[exceptions]]
 files = ["src/app/api/content/interpreter.ts"]

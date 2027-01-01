@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { OcrResultResponse } from "../../../entities/ocr";
+import { jobCallNo } from "../../../entities/messaging";
 import { interpret } from "../../../shared/api";
 import { asJobId, err } from "../../../shared/model";
 import { offscreenPerform } from "../../model/offscreen/ops";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
-import {
-  offscreenHandlers,
-  registerCopyReply,
-  registerRunReply,
-  type OffscreenEnv,
-} from "./interpreter";
+import { acceptCall } from "../calls";
+import { offscreenHandlers, type OffscreenEnv } from "./interpreter";
 
 function emptyEnv(): OffscreenEnv {
   return {
@@ -17,8 +13,7 @@ function emptyEnv(): OffscreenEnv {
     reportProgress: () => {},
     cancelledJobs: new Set(),
     croppedImages: new Map(),
-    pendingRunReplies: new Map(),
-    pendingCopyReplies: new Map(),
+    pendingCalls: new Map(),
   };
 }
 
@@ -37,30 +32,39 @@ describe("offscreen commands on the real handlers", () => {
     expect(await cancelled()).toBe(false);
   });
 
-  it("answers the registered run request once", async () => {
+  it("answers a registered call once, refuses its number while it waits, and passes over one that is not waiting", async () => {
     const env = emptyEnv();
-    const replies: OcrResultResponse[] = [];
-    registerRunReply(env, jobId, (response) => replies.push(response));
-    const reply = offscreenCmdProgram({
-      kind: "SendRunReply",
-      jobId,
-      response: { kind: "cancelled" },
-    });
+    const replies: unknown[] = [];
+    const handedOn: string[] = [];
+    const callNo = jobCallNo(jobId);
+    const first = acceptCall(
+      env,
+      callNo,
+      (response) => replies.push(response),
+      () => handedOn.push("first"),
+    );
+    const second = acceptCall(
+      env,
+      callNo,
+      () => replies.push("taken over"),
+      () => handedOn.push("second"),
+    );
+    expect([first, second]).toEqual([true, false]);
+    expect(handedOn).toEqual(["first"]);
+    const reply = offscreenCmdProgram({ kind: "Reply", callNo, response: { kind: "cancelled" } });
 
     await interpret(reply, offscreenHandlers, env);
     await interpret(reply, offscreenHandlers, env);
     expect(replies).toEqual([{ kind: "cancelled" }]);
-  });
-
-  it("answers the registered copy request once", async () => {
-    const env = emptyEnv();
-    const replies: { readonly ok: boolean }[] = [];
-    registerCopyReply(env, "r1", (response) => replies.push(response));
-    const reply = offscreenPerform({ kind: "SendCopyReply", requestId: "r1", ok: true });
-
-    await interpret(reply, offscreenHandlers, env);
-    await interpret(reply, offscreenHandlers, env);
-    expect(replies).toEqual([{ ok: true }]);
+    expect(env.pendingCalls.size).toBe(0);
+    expect(
+      acceptCall(
+        env,
+        callNo,
+        () => undefined,
+        () => undefined,
+      ),
+    ).toBe(true);
   });
 
   it("fails to recognize a job whose image was never cropped", async () => {

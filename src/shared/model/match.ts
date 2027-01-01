@@ -18,20 +18,3 @@ export function matchKind<U extends Kinded, R>(
 ): R {
   return matchBy("kind", value, handlers);
 }
-
-/**
- * As matchKind, with a result whose type depends on the kind: `Results` gives it for each. This
- * is the induction principle of a coproduct, and matchKind its recursor (HoTT book, section 1.7).
- */
-export function matchKindTo<
-  U extends Kinded,
-  Results extends { readonly [K in U["kind"]]: unknown },
->(
-  value: U,
-  handlers: {
-    readonly [K in U["kind"]]: (variant: Extract<U, { readonly kind: K }>) => Results[K];
-  },
-): Results[U["kind"]] {
-  const fn = handlers[value.kind as U["kind"]] as (variant: U) => Results[U["kind"]];
-  return fn(value);
-}

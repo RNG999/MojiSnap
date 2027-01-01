@@ -1,3 +1,4 @@
+import { jobCallNo } from "../../../entities/messaging";
 import { Effect, fromMaybe, just, nothing, relayWire, type Maybe } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg } from "./msg";
@@ -70,7 +71,7 @@ function replyCapture({
     if (clip.kind === "just") {
       yield* backgroundPerform({ kind: "AppendClip", ...clip.value });
     }
-    yield* backgroundPerform({ kind: "SendCaptureReply", jobId, response });
+    yield* backgroundPerform({ kind: "Reply", callNo: jobCallNo(jobId), response });
     return nothing();
   });
 }
@@ -144,7 +145,7 @@ function warmOcr(): CmdProgram {
 }
 
 function writeClipboard({
-  requestId,
+  callNo,
   text,
 }: Extract<BackgroundCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
@@ -152,7 +153,7 @@ function writeClipboard({
     const ok = offscreen.ok
       ? yield* backgroundPerform({ kind: "WriteClipboardOffscreen", text })
       : false;
-    yield* backgroundPerform({ kind: "SendCopyReply", requestId, ok });
+    yield* backgroundPerform({ kind: "Reply", callNo, response: { ok } });
     return nothing();
   });
 }

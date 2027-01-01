@@ -1,4 +1,15 @@
 export {
+  jobCallNo,
+  withReply,
+  receivedBackgroundToContentMsg,
+  receivedBackgroundToOffscreenMsg,
+  receivedContentToBackgroundMsg,
+  receivedOffscreenToBackgroundMsg,
+  type CallNo,
+  type Received,
+  type Reply,
+} from "./model/call";
+export {
   parseBackgroundToContentMsg,
   parseBackgroundToContentResponse,
   parseBackgroundToOffscreenMsg,
@@ -13,7 +24,6 @@ export {
   type BackgroundToOffscreenResponses,
   type ContentToBackgroundMsg,
   type ContentToBackgroundResponses,
-  type Replying,
   type OffscreenToBackgroundMsg,
   type OffscreenToBackgroundResponses,
 } from "./model/messages";

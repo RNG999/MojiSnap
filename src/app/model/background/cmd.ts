@@ -1,3 +1,4 @@
+import type { CallNo } from "../../../entities/messaging";
 import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import type {
   CaptureScale,
@@ -37,4 +38,8 @@ export type BackgroundCmd =
     }
   | { readonly kind: "ToggleClipboardPanel"; readonly tab: Maybe<TabTarget> }
   | { readonly kind: "WarmOcr" }
-  | { readonly kind: "WriteClipboard"; readonly requestId: string; readonly text: string };
+  | {
+      readonly kind: "WriteClipboard";
+      readonly callNo: CallNo<{ readonly ok: boolean }>;
+      readonly text: string;
+    };

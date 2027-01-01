@@ -1,3 +1,4 @@
+import { receivedBackgroundToContentMsg } from "../../../entities/messaging";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
@@ -56,10 +57,19 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
 );
 
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
-  fc.constant<ContentMsg>({ kind: "Background", msg: { kind: "ocr:toggle" } }),
+  fc.constant<ContentMsg>({
+    kind: "Background",
+    msg: receivedBackgroundToContentMsg({ kind: "ocr:toggle" }, "r1"),
+  }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenOverlay" } }),
-  fc.constant<ContentMsg>({ kind: "Background", msg: { kind: "ocr:close" } }),
-  fc.constant<ContentMsg>({ kind: "Background", msg: { kind: "clipboard:toggle" } }),
+  fc.constant<ContentMsg>({
+    kind: "Background",
+    msg: receivedBackgroundToContentMsg({ kind: "ocr:close" }, "r1"),
+  }),
+  fc.constant<ContentMsg>({
+    kind: "Background",
+    msg: receivedBackgroundToContentMsg({ kind: "clipboard:toggle" }, "r1"),
+  }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "OpenClipboard" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "CloseClipboard" } }),
   arbDir.map((dir): ContentMsg => ({ kind: "Key", msg: { kind: "ChangeDir", dir } })),
@@ -133,7 +143,7 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     .map((p): ContentMsg => ({ kind: "CleanPaintReady", ...p })),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "Background",
-    msg: { kind: "ocr:captured", jobId },
+    msg: receivedBackgroundToContentMsg({ kind: "ocr:captured", jobId }, "r1"),
   })),
   fc
     .record({
@@ -141,7 +151,10 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
       status: fc.constantFrom("", "認識中..."),
       progress: fc.double({ min: -1, max: 2, noNaN: true }),
     })
-    .map((p): ContentMsg => ({ kind: "Background", msg: { kind: "ocr:progress", ...p } })),
+    .map((p): ContentMsg => ({
+      kind: "Background",
+      msg: receivedBackgroundToContentMsg({ kind: "ocr:progress", ...p }, "r1"),
+    })),
   fc
     .record({ jobId: arbJobId, response: arbOcrResponse })
     .map((p): ContentMsg => ({ kind: "OcrResponseReceived", ...p })),
