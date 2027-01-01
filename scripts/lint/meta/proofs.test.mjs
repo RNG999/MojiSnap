@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkProofSources, checkProofs } from "./proofs.mjs";
+import { checkProofSources, checkProofs, checkToolchain } from "./proofs.mjs";
 
 const library = (args, header = "@[default_target]\nlean_lib Authority") =>
   `import Lake\nopen Lake DSL\n\npackage proofs\n\n${header} where\n  moreLeanArgs := #[${args}]\n`;
@@ -16,6 +16,11 @@ const AXIOMS = {
 const proof = (code) => ({ rel: "Authority/Safety.lean", code });
 const named = (text) => [ROOT, AXIOMS, proof(`/-! ${text} -/\ntheorem safe : True := trivial\n`)];
 const errorsOf = (sources, packageCode = PACKAGE) => checkProofSources(sources, packageCode, RULES);
+const READ = "{{ read_file(path=config_root ~ '/scripts/lint/proofs/lean-toolchain') | trim }}";
+const tools = (version) => `[tools]
+lean = "${version}"
+node = "26"
+`;
 
 describe("meta/proofs.mjs", () => {
   it("the proofs in this repository pass", () => {
@@ -88,6 +93,19 @@ describe("meta/proofs.mjs", () => {
     ).toEqual([]);
     expect(errorsOf(named("effect/gone"))).toEqual([
       "scripts/lint/proofs/Authority/Safety.lean: names the rule effect/gone, which does not exist",
+    ]);
+  });
+
+  it("has the Lean that is installed read from what the proofs ask for", () => {
+    expect(checkToolchain("leanprover/lean4:v4.36.0\n", tools(READ))).toEqual([]);
+    expect(checkToolchain("leanprover/lean4:v4.36.0\n", tools("4.36.0"))).toEqual([
+      expect.stringContaining("must be read from scripts/lint/proofs/lean-toolchain"),
+    ]);
+    expect(checkToolchain("leanprover/lean4:v4.36.0\n", '[tools]\nnode = "26"\n')).toEqual([
+      expect.stringContaining("found no lean"),
+    ]);
+    expect(checkToolchain("stable\n", tools(READ))).toEqual([
+      expect.stringContaining("must be one line of the form leanprover/lean4:v<version>"),
     ]);
   });
 });

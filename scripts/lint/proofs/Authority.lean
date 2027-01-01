@@ -27,5 +27,12 @@ than its type declares (`Authority.capability_in_an_extra_field_acts`), so the p
 layer must also have no way to call what it was handed as data: algebra/casts and
 effect/callable.
 
+That claim is not proved. It is held to a table, routes.json: each way found so far of
+running a function that sits in data, with what stops it (the type checker, a rule,
+oxlint), each way run to show that it reaches the function. meta/routes compares the
+table with what the tools report. The ways marked open there run a function without a
+call being written (conversion to a string, a getter); no rule stops them, so for them
+the assumptions must hold of the values themselves.
+
 Not in this model: mutable state, exceptions, time, and the events a view is handed.
 -/

@@ -37,6 +37,14 @@ const UNTYPED_WHEN_EMPTY = new Set(["Map", "WeakMap"]);
 const UNTYPED_ALWAYS = "Array";
 const TYPEOF_OF_A_FUNCTION = "function";
 const FUNCTION_INTERFACE = "Function";
+/** Constraints that no function meets, so a type parameter under one cannot stand for a function. */
+const DATA_CONSTRAINTS = new Set([
+  "TSStringKeyword",
+  "TSNumberKeyword",
+  "TSBooleanKeyword",
+  "TSBigIntKeyword",
+  "TSLiteralType",
+]);
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 
@@ -87,6 +95,34 @@ function namesCallable(graph, rel, typeNode, seen) {
   return found;
 }
 
+function isDataConstraint(node) {
+  return node?.type === "TSUnionType"
+    ? node.types.every(isDataConstraint)
+    : DATA_CONSTRAINTS.has(node?.type);
+}
+
+/** Names of the type parameters in the file that a function type could be put in place of. */
+function openTypeParameters(program) {
+  const names = new Set();
+  walkAst(program, (node) => {
+    if (node.type === "TSTypeParameter" && !isDataConstraint(node.constraint)) {
+      names.add(node.name.name);
+    }
+  });
+  return names;
+}
+
+function namesAnyOf(typeNode, names) {
+  let found = false;
+  walkAst(typeNode, (inner) => {
+    found ||=
+      inner.type === "TSTypeReference" &&
+      inner.typeName?.type === "Identifier" &&
+      names.has(inner.typeName.name);
+  });
+  return found;
+}
+
 function memberName(node) {
   if (node.type === "MemberExpression") {
     return keyName(node);
@@ -117,7 +153,7 @@ function buildsUntyped(node) {
   );
 }
 
-function discoveries(graph, rel, node) {
+function discoveries(graph, rel, node, open) {
   const behind = reachesBehindTheType(node);
   if (behind !== undefined) {
     return [
@@ -162,6 +198,14 @@ function discoveries(graph, rel, node) {
       },
     ];
   }
+  if (node.type === "TSTypePredicate" && namesAnyOf(node.typeAnnotation, open)) {
+    return [
+      {
+        kind: "genericPredicate",
+        message: `${rel}: a pure layer must not declare a type predicate for a type parameter that a function type could stand for; inferred from an argument, it would let it call what it was handed as data (give the parameter a constraint such as "extends string")`,
+      },
+    ];
+  }
   if (
     CALLS.has(node.type) &&
     node.typeArguments &&
@@ -180,7 +224,7 @@ function discoveries(graph, rel, node) {
 /**
  * A pure layer is handed data, and a value typed as data cannot be called. The ways to make it
  * callable without a cast are asking at run time whether it is a function, a type predicate that
- * says so, and a generic one told so by a type argument. With none of them, a function hidden in
+ * says so, and a generic one told so by a type argument or by an argument. With none of them, a function hidden in
  * a field the type does not declare stays out of reach.
  */
 export function checkCallableDiscovery(parsedFiles) {
@@ -191,8 +235,9 @@ export function checkCallableDiscovery(parsedFiles) {
       continue;
     }
     const found = [];
+    const open = openTypeParameters(program);
     walkAst(program, (node) => {
-      found.push(...discoveries(graph, rel, node));
+      found.push(...discoveries(graph, rel, node, open));
     });
     reportWithExceptions(rel, found, errors);
   }

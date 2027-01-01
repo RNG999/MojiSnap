@@ -111,6 +111,8 @@
 - **型引数を書かない `perform(値)` は、関数を持つ型でも型検査を通る**が、操作の型が土台の型に推論されるので、handler を本当の型で書くと型エラーになる（確認）。`effect/inferred` で型引数を必須にした。
 
 - **暗黙の呼び出しは、純粋な層で止まらない**（ADsafety 9 節の例を、background のプログラムに書いて確認）。`` `${x}` ``、`String(x)`、`x + ""`、`JSON.stringify(x)`、`{ ...x }` は型検査も lint も通る。答えが `toString`・`toJSON`・getter を持つ値なら、純粋な層がそれと知らずに関数を走らせる。`x == 1` は oxlint（`eqeqeq`）が止める。引用符つき・計算された名前の `constructor`（`x["constructor"]`、分割代入）は `effect/callable` が止める。実行時に作った名前での読み出しは、型が `unknown` になるので呼べない。
+- **型引数を書かずに推論させる総称の型述語は、型検査を通る**（`isLike = <T,>(x: unknown, _like: T): x is T => true` に自分で作った関数を渡すと、`x` が呼べる型になる。実行して隠れた関数が走ることを確認）。型述語の本体を TypeScript は検査しない。`effect/callable` は、関数型を入れられる型引数についての型述語を禁じる（`extends string` などの制約があれば許す）。
+- **経路の表**（`scripts/lint/proofs/routes.json`、45 通り）。ADsafety 5.2 節の「通る例・通らない例で lint と仕様を突き合わせる」に当たる。`meta/routes` が、表と、型検査・自作 lint・oxlint の実際の報告と、型を消して実行した結果を毎回比べる。止め手のない 11 通り（文字列への変換、`JSON.stringify`、getter）は `open` と印をつけてある。
 
 ## この記録より前に読んだもの
 

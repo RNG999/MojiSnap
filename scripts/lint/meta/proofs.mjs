@@ -6,6 +6,10 @@ import { isRuleModule } from "./registration.mjs";
 const PROOFS_REL = "scripts/lint/proofs/";
 const BUILD_DIR = ".lake/";
 const PACKAGE_FILE = "lakefile.lean";
+const TOOLCHAIN_FILE = "lean-toolchain";
+const TOOLS_FILE = "mise.toml";
+const TOOLCHAIN_RE = /^leanprover\/lean4:v(\S+)\s*$/u;
+const TOOL_RE = /^lean = "(.+)"$/mu;
 const AXIOMS_MODULE = "AxiomsUsed";
 const REQUIRED_ARGS = ["-Dlinter.all=true", "-DwarningAsError=true"];
 const THEOREM_RE = /^\s*theorem\s+(\S+)/gmu;
@@ -103,6 +107,22 @@ function checkRulesExist(sources, rules) {
   );
 }
 
+export function checkToolchain(toolchain, tools) {
+  const errors = [];
+  if (!TOOLCHAIN_RE.test(toolchain)) {
+    errors.push(
+      `${PROOFS_REL}${TOOLCHAIN_FILE}: must be one line of the form leanprover/lean4:v<version>, which is what ${TOOLS_FILE} reads the version from`,
+    );
+  }
+  const installed = TOOL_RE.exec(tools)?.[1];
+  if (!installed?.includes(`read_file(path=config_root ~ '/${PROOFS_REL}${TOOLCHAIN_FILE}')`)) {
+    errors.push(
+      `${TOOLS_FILE}: the version of lean must be read from ${PROOFS_REL}${TOOLCHAIN_FILE}, so the proofs are built with the version they ask for (found ${installed ?? "no lean"})`,
+    );
+  }
+  return errors;
+}
+
 export function checkProofSources(sources, packageCode, rules) {
   const libraries = librariesOf(packageCode);
   return [
@@ -127,5 +147,11 @@ export function checkProofs() {
       .filter((file) => isRuleModule(relTo(ROOT_DIR, file)))
       .map((file) => relTo(LINT_DIR, file).slice(0, -".mjs".length)),
   );
-  return checkProofSources(sources, packageCode, rules);
+  return [
+    ...checkProofSources(sources, packageCode, rules),
+    ...checkToolchain(
+      fs.readFileSync(path.join(proofsDir, TOOLCHAIN_FILE), "utf8"),
+      fs.readFileSync(path.join(ROOT_DIR, TOOLS_FILE), "utf8"),
+    ),
+  ];
 }

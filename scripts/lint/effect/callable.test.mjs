@@ -73,9 +73,9 @@ describe("effect/callable.mjs", () => {
 
   it("forbids a pure layer to give a callable type as a type argument of a call", () => {
     for (const code of [
-      "declare function lie<T>(x: unknown): x is T; export const f = (x: unknown) => lie<() => void>(x);",
-      "type Go = () => void; declare function lie<T>(x: unknown): x is T; export const f = (x: unknown) => lie<Go>(x);",
-      "declare function lie<T>(x: unknown): x is T; export const f = (x: unknown) => lie<{ readonly go: () => void }>(x);",
+      "declare function lie<T>(x: unknown): T; export const f = (x: unknown) => lie<() => void>(x);",
+      "type Go = () => void; declare function lie<T>(x: unknown): T; export const f = (x: unknown) => lie<Go>(x);",
+      "declare function lie<T>(x: unknown): T; export const f = (x: unknown) => lie<{ readonly go: () => void }>(x);",
       "declare const Box: new <T>(x: unknown) => T; export const f = (x: unknown) => new Box<() => void>(x);",
       "declare function tag<T>(s: TemplateStringsArray): T; export const f = () => tag<() => void>``;",
     ]) {
@@ -88,6 +88,28 @@ describe("effect/callable.mjs", () => {
         "declare function pick<T>(x: unknown): T; export const f = (x: unknown) => pick<string>(x);",
       ),
     ).toEqual([]);
+  });
+
+  it("forbids a type predicate for a type parameter that a function type could stand for", () => {
+    for (const code of [
+      "export const f = <T,>(x: unknown, _like: T): x is T => true;",
+      "export function f<T>(x: unknown, _like: T): x is T { return true; }",
+      "export function f<T extends object>(x: unknown, _like: T): x is T { return true; }",
+      "export function f<T>(x: unknown, _like: T): x is readonly T[] { return true; }",
+      "export type Lie = <T>(x: unknown, like: T) => x is T;",
+      "export type Guards<R> = { readonly [K in keyof R]: (x: unknown) => x is R[K] };",
+    ]) {
+      expect(errorsIn(code), code).toEqual([
+        expect.stringContaining("type predicate for a type parameter"),
+      ]);
+    }
+    for (const code of [
+      "export function f<const T extends string>(x: unknown, y: T): x is T { return x === y; }",
+      'export function f<T extends number | "a">(x: unknown, y: T): x is T { return x === y; }',
+      "export function f<K extends string>(x: unknown, _keys: readonly K[]): x is { readonly [P in K]: number } { return true; }",
+    ]) {
+      expect(errorsIn(code), code).toEqual([]);
+    }
   });
 
   it("forbids the way to a function that every value has", () => {
