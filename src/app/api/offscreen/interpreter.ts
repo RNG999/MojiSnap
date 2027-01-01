@@ -1,4 +1,4 @@
-import { recognizeNdlOcr, warmNdlOcr } from "../../../features/ocr";
+import { recognizeNdlOcr, warmNdlOcr, type OcrHostEnv } from "../../../features/ocr";
 import { settle } from "../../../shared/api";
 import { err, type AsyncHandler, type JobId, type NeedsOf } from "../../../shared/model";
 import { offscreenToBackground } from "../../../entities/messaging";
@@ -14,6 +14,10 @@ interface NeedsCancels {
 
 interface NeedsImages {
   readonly croppedImages: Map<JobId, HTMLCanvasElement>;
+}
+
+interface NeedsOcrHost {
+  readonly ocrHost: OcrHostEnv;
 }
 
 interface NeedsProgress {
@@ -34,20 +38,27 @@ export const offscreenHandlers = {
     }),
   RecognizeText: (
     { jobId, dir },
-    { croppedImages, cancelledJobs, reportProgress }: NeedsImages & NeedsCancels & NeedsProgress,
+    {
+      croppedImages,
+      cancelledJobs,
+      reportProgress,
+      ocrHost,
+    }: NeedsImages & NeedsCancels & NeedsProgress & NeedsOcrHost,
   ) => {
     const canvas = croppedImages.get(jobId);
     return canvas === undefined
       ? err("切り出した画像がありません")
-      : settle(() => recognizeNdlOcr(canvas, dir, reportProgress, () => cancelledJobs.has(jobId)));
+      : settle(() =>
+          recognizeNdlOcr(canvas, dir, reportProgress, () => cancelledJobs.has(jobId), ocrHost),
+        );
   },
   CopyText: ({ text }) => copyInOffscreen(text),
   ReleaseJob: ({ jobId }, { croppedImages, cancelledJobs }: NeedsImages & NeedsCancels) => {
     croppedImages.delete(jobId);
     cancelledJobs.delete(jobId);
   },
-  WarmOcrEngine: () => {
-    void warmNdlOcr().catch(() => {});
+  WarmOcrEngine: (_op, { ocrHost }: NeedsOcrHost) => {
+    void warmNdlOcr(ocrHost).catch(() => {});
   },
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);

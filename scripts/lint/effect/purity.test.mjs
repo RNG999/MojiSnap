@@ -10,7 +10,7 @@ const LAYERS = [
   "src/widgets/x/ui/A.tsx",
 ];
 const [MODEL] = LAYERS;
-const GRANTED = "src/features/ocr/api/cache/opfs.ts";
+const GRANTED = "src/app/entrypoints/offscreen/index.ts";
 
 const errorsIn = (code, rel = MODEL) => checkEffectPurity([parseModule(rel, code)]);
 

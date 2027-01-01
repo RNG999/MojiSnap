@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadOpfsBytes, removeOpfsEntry } from "./opfs";
+import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
-const FETCH_ENV = { timeoutMs: 1_000 };
+function createFetchEnv(getDirectory: () => Promise<FileSystemDirectoryHandle>): FetchResourceEnv {
+  return {
+    timeoutMs: 1_000,
+    crypto: { subtle: { digest: () => Promise.reject(new Error("no digest is expected")) } },
+    navigator: { storage: { getDirectory } },
+  };
+}
+const FETCH_ENV = createFetchEnv(() => Promise.reject(new Error("no storage is expected")));
 const ignoreRatio = (): void => {};
 
 describe("model-cache (Handler security boundaries)", () => {
@@ -10,8 +17,12 @@ describe("model-cache (Handler security boundaries)", () => {
   });
 
   it("rejects path traversal and unsafe filenames", async () => {
-    await expect(removeOpfsEntry("../evil.onnx")).rejects.toThrow("不正なキャッシュファイル名");
-    await expect(removeOpfsEntry("dir/file.onnx")).rejects.toThrow("不正なキャッシュファイル名");
+    await expect(removeOpfsEntry("../evil.onnx", FETCH_ENV)).rejects.toThrow(
+      "不正なキャッシュファイル名",
+    );
+    await expect(removeOpfsEntry("dir/file.onnx", FETCH_ENV)).rejects.toThrow(
+      "不正なキャッシュファイル名",
+    );
     await expect(
       loadOpfsBytes(
         {
@@ -31,12 +42,9 @@ describe("model-cache (Handler security boundaries)", () => {
       getFileHandle: vi.fn().mockRejectedValue(new Error("not found")),
       removeEntry: vi.fn().mockResolvedValue(undefined),
     };
-    const mockStorage = {
-      getDirectory: vi.fn().mockResolvedValue({
-        getDirectoryHandle: vi.fn().mockResolvedValue(mockDir),
-      }),
-    };
-    vi.stubGlobal("navigator", { storage: mockStorage });
+    const getDirectory = vi.fn().mockResolvedValue({
+      getDirectoryHandle: vi.fn().mockResolvedValue(mockDir),
+    });
 
     await expect(
       loadOpfsBytes(
@@ -46,10 +54,10 @@ describe("model-cache (Handler security boundaries)", () => {
           sha256: "0".repeat(64),
         },
         ignoreRatio,
-        FETCH_ENV,
+        createFetchEnv(getDirectory),
       ),
     ).rejects.toThrow("取得に失敗しました");
+    expect(getDirectory).toHaveBeenCalledTimes(1);
     expect(fetchSpy).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 });

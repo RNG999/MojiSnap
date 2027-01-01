@@ -27,7 +27,7 @@ async function loadAndParseWithSelfHeal<T>(
   if (first.ok) {
     return first.value;
   }
-  await removeOpfsEntry(asset.file);
+  await removeOpfsEntry(asset.file, env);
   const second = parse(await loadOpfsText(asset, ignoreRatio, env));
   if (second.ok) {
     return second.value;

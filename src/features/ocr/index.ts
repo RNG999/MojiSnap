@@ -1,1 +1,1 @@
-export { recognizeNdlOcr, warmNdlOcr } from "./api/engine/runner";
+export { recognizeNdlOcr, warmNdlOcr, type OcrHostEnv } from "./api/engine/runner";

@@ -30,6 +30,12 @@ const offscreenEnv: OffscreenEnv = {
   },
   reportProgress: (status, progress) =>
     offscreenProgram.dispatch({ kind: "ProgressEmitted", status, progress, now: Date.now() }),
+  ocrHost: {
+    crypto: { subtle: { digest: (algorithm, data) => crypto.subtle.digest(algorithm, data) } },
+    navigator: { storage: { getDirectory: () => navigator.storage.getDirectory() } },
+    Date: { now: () => Date.now() },
+    setTimeout: (handler, ms) => setTimeout(handler, ms),
+  },
   cancelledJobs: new Set(),
   croppedImages: new Map(),
   pendingCalls: new Map(),
