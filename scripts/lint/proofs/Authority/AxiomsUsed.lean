@@ -1,5 +1,7 @@
 import Authority.PureLayer
+import Authority.CopiedAnswers
 import Authority.EachAssumptionIsNeeded
+import Authority.Interpreter
 
 /-! The axioms each theorem rests on. A theorem that comes to rest on another axiom, or
 on an unfinished proof, fails here. -/
@@ -39,3 +41,19 @@ on an unfinished proof, fails here. -/
 /-- info: 'Authority.function_in_an_answer_acts' does not depend on any axioms -/
 #guard_msgs in
 #print axioms Authority.function_in_an_answer_acts
+
+/-- info: 'Authority.Value.copyAsData_capabilityFree' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.Value.copyAsData_capabilityFree
+
+/-- info: 'Authority.Value.copyAsData_same' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.Value.copyAsData_same
+
+/-- info: 'Authority.pure_layer_has_no_authority_over_copied_answers' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.pure_layer_has_no_authority_over_copied_answers
+
+/-- info: 'Authority.evaluate_sound' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.evaluate_sound

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fromMaybe, fromUndefined, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
 
+const half = (n: number) => (n % 2 === 0 ? just(n / 2) : nothing<number>());
+
 describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
   it("supports just, nothing, maybe, fromMaybe, and Maybe.contains", () => {
     expect(fromUndefined(undefined)).toEqual(nothing());
@@ -41,5 +43,11 @@ describe("Maybe (Data.Maybe + Effect-style Maybe.gen / Maybe.contains)", () => {
     });
     expect(aborted).toEqual(nothing());
     expect(reachedAfterNothing).toBe(false);
+  });
+
+  it("Maybe.traverse gives every result in order, or nothing if one is missing", () => {
+    expect(Maybe.traverse([2, 4, 6], half)).toEqual(just([1, 2, 3]));
+    expect(Maybe.traverse([2, 3, 6], half)).toEqual(nothing());
+    expect(Maybe.traverse([], half)).toEqual(just([]));
   });
 });

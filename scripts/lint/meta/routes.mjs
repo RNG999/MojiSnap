@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
-import { transformWithOxc } from "vite";
 import { checkNoTypeCasts } from "../algebra/casts.mjs";
 import { checkImmutability } from "../algebra/immutability.mjs";
 import { checkNoThrow } from "../algebra/throw.mjs";
@@ -10,6 +8,7 @@ import { checkCallableDiscovery } from "../effect/callable.mjs";
 import { checkEffectPurity } from "../effect/purity.mjs";
 import { parseModule } from "../shared/ast.mjs";
 import { FEATURES_DIR, ROOT_DIR } from "../shared/files.mjs";
+import { HIDDEN_BY_DEFAULT, runRoute, valueHiding } from "../shared/routes.mjs";
 
 const TABLE_REL = "scripts/lint/proofs/routes.json";
 const WORK_DIR = path.join(ROOT_DIR, "node_modules/.cache/routes");
@@ -68,35 +67,10 @@ function toolsReporting(routes) {
   }));
 }
 
-/** A value that is data by its type, with functions where the type does not say. */
-function hiddenFunctions(ran, extra) {
-  const mark = (name, answer) => () => {
-    ran.push(name);
-    return answer;
-  };
-  const shot = {
-    get width() {
-      return mark("getter", 1)();
-    },
-    go: mark("go", 1),
-    toString: mark("toString", "shot"),
-    toJSON: mark("toJSON", 1),
-  };
-  if (!Object.hasOwn(shot, extra)) {
-    Reflect.set(shot, extra, (settle) => settle(mark(extra, 1)()));
-  }
-  return shot;
-}
-
 /** The hidden functions that the way runs, once its types are erased. */
-export async function functionsRunBy({ setup = "", code, runs }) {
+export async function functionsRunBy(route) {
   const ran = [];
-  const erased = await transformWithOxc(`(() => { ${setup}\n return (${code}); })()`, "route.ts");
-  try {
-    await vm.runInThisContext(erased.code)(hiddenFunctions(ran, runs));
-  } catch {
-    return ran;
-  }
+  await runRoute(route, valueHiding([...new Set([...HIDDEN_BY_DEFAULT, route.runs])], ran));
   return ran;
 }
 

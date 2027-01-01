@@ -1,0 +1,1861 @@
+[
+  { "term": ["number", 1], "value": 1, "events": [] },
+  { "term": ["capability", 0], "value": { "capability": 0 }, "events": [] },
+  { "term": ["function", ["number", 1]], "value": "function", "events": [] },
+  { "term": ["function", ["capability", 0]], "value": "function", "events": [] },
+  { "term": ["function", ["reference", 0]], "value": "function", "events": [] },
+  { "term": ["function", ["function", ["number", 1]]], "value": "function", "events": [] },
+  { "term": ["function", ["function", ["capability", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["function", ["reference", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["function", ["reference", 1]]], "value": "function", "events": [] },
+  { "term": ["function", ["first", ["number", 1]]], "value": "function", "events": [] },
+  { "term": ["function", ["second", ["number", 1]]], "value": "function", "events": [] },
+  { "term": ["function", ["perform", ["number", 1]]], "value": "function", "events": [] },
+  { "term": ["function", ["first", ["capability", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["second", ["capability", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["perform", ["capability", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["first", ["reference", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["second", ["reference", 0]]], "value": "function", "events": [] },
+  { "term": ["function", ["perform", ["reference", 0]]], "value": "function", "events": [] },
+  {
+    "term": ["function", ["apply", ["number", 1], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["number", 1], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["number", 1], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["number", 1], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["number", 1], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["number", 1], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["number", 1], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["number", 1], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["number", 1], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["capability", 0], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["capability", 0], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["capability", 0], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["capability", 0], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["capability", 0], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["capability", 0], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["capability", 0], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["capability", 0], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["capability", 0], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["reference", 0], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["reference", 0], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["reference", 0], ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["reference", 0], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["reference", 0], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["reference", 0], ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["apply", ["reference", 0], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["pair", ["reference", 0], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["function", ["call", ["reference", 0], ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  { "term": ["perform", ["number", 1]], "value": [1, 2], "events": [["handed", 1]] },
+  {
+    "term": ["perform", ["capability", 0]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["perform", ["function", ["number", 1]]],
+    "value": null,
+    "events": [["handed", "function"]]
+  },
+  {
+    "term": ["perform", ["function", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", "function"]]
+  },
+  {
+    "term": ["perform", ["function", ["reference", 0]]],
+    "value": null,
+    "events": [["handed", "function"]]
+  },
+  { "term": ["first", ["perform", ["number", 1]]], "value": 1, "events": [["handed", 1]] },
+  { "term": ["second", ["perform", ["number", 1]]], "value": 2, "events": [["handed", 1]] },
+  {
+    "term": ["perform", ["perform", ["number", 1]]],
+    "value": 1,
+    "events": [
+      ["handed", 1],
+      ["handed", [1, 2]]
+    ]
+  },
+  {
+    "term": ["perform", ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  { "term": ["first", ["pair", ["number", 1], ["number", 1]]], "value": 1, "events": [] },
+  { "term": ["second", ["pair", ["number", 1], ["number", 1]]], "value": 1, "events": [] },
+  {
+    "term": ["perform", ["pair", ["number", 1], ["number", 1]]],
+    "value": 1,
+    "events": [["handed", [1, 1]]]
+  },
+  { "term": ["first", ["pair", ["number", 1], ["capability", 0]]], "value": 1, "events": [] },
+  {
+    "term": ["second", ["pair", ["number", 1], ["capability", 0]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["perform", ["pair", ["number", 1], ["capability", 0]]],
+    "value": 1,
+    "events": [["handed", [1, { "capability": 0 }]]]
+  },
+  {
+    "term": ["first", ["pair", ["capability", 0], ["number", 1]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  { "term": ["second", ["pair", ["capability", 0], ["number", 1]]], "value": 1, "events": [] },
+  {
+    "term": ["perform", ["pair", ["capability", 0], ["number", 1]]],
+    "value": null,
+    "events": [["handed", [{ "capability": 0 }, 1]]]
+  },
+  {
+    "term": ["perform", ["call", ["capability", 0], ["number", 1]]],
+    "value": [1, 2],
+    "events": [
+      ["called", 0, 1],
+      ["handed", 1]
+    ]
+  },
+  {
+    "term": ["first", ["pair", ["capability", 0], ["capability", 0]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["second", ["pair", ["capability", 0], ["capability", 0]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["perform", ["pair", ["capability", 0], ["capability", 0]]],
+    "value": null,
+    "events": [["handed", [{ "capability": 0 }, { "capability": 0 }]]]
+  },
+  {
+    "term": ["perform", ["call", ["capability", 0], ["capability", 0]]],
+    "value": null,
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["handed", { "capability": 0 }]
+    ]
+  },
+  { "term": ["pair", ["number", 1], ["number", 1]], "value": [1, 1], "events": [] },
+  {
+    "term": ["pair", ["number", 1], ["capability", 0]],
+    "value": [1, { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["function", ["number", 1]]],
+    "value": [1, "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["function", ["capability", 0]]],
+    "value": [1, "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["function", ["reference", 0]]],
+    "value": [1, "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["perform", ["number", 1]]],
+    "value": [1, [1, 2]],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["number", 1], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["number", 1], ["pair", ["number", 1], ["number", 1]]],
+    "value": [1, [1, 1]],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["pair", ["number", 1], ["capability", 0]]],
+    "value": [1, [1, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["pair", ["capability", 0], ["number", 1]]],
+    "value": [1, [{ "capability": 0 }, 1]],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["call", ["capability", 0], ["number", 1]]],
+    "value": [1, 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["number", 1], ["pair", ["capability", 0], ["capability", 0]]],
+    "value": [1, [{ "capability": 0 }, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["pair", ["number", 1], ["call", ["capability", 0], ["capability", 0]]],
+    "value": [1, { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["number", 1]],
+    "value": [{ "capability": 0 }, 1],
+    "events": []
+  },
+  { "term": ["call", ["capability", 0], ["number", 1]], "value": 1, "events": [["called", 0, 1]] },
+  {
+    "term": ["pair", ["capability", 0], ["capability", 0]],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["capability", 0]],
+    "value": { "capability": 0 },
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["function", ["number", 1]]],
+    "value": [{ "capability": 0 }, "function"],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["function", ["number", 1]]],
+    "value": "function",
+    "events": [["called", 0, "function"]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["function", ["capability", 0]]],
+    "value": [{ "capability": 0 }, "function"],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["function", ["capability", 0]]],
+    "value": "function",
+    "events": [["called", 0, "function"]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["function", ["reference", 0]]],
+    "value": [{ "capability": 0 }, "function"],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["function", ["reference", 0]]],
+    "value": "function",
+    "events": [["called", 0, "function"]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["perform", ["number", 1]]],
+    "value": [{ "capability": 0 }, [1, 2]],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["call", ["capability", 0], ["perform", ["number", 1]]],
+    "value": [1, 2],
+    "events": [
+      ["handed", 1],
+      ["called", 0, [1, 2]]
+    ]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["call", ["capability", 0], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["pair", ["number", 1], ["number", 1]]],
+    "value": [{ "capability": 0 }, [1, 1]],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["pair", ["number", 1], ["number", 1]]],
+    "value": [1, 1],
+    "events": [["called", 0, [1, 1]]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["pair", ["number", 1], ["capability", 0]]],
+    "value": [{ "capability": 0 }, [1, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["pair", ["number", 1], ["capability", 0]]],
+    "value": [1, { "capability": 0 }],
+    "events": [["called", 0, [1, { "capability": 0 }]]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["pair", ["capability", 0], ["number", 1]]],
+    "value": [{ "capability": 0 }, [{ "capability": 0 }, 1]],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["pair", ["capability", 0], ["number", 1]]],
+    "value": [{ "capability": 0 }, 1],
+    "events": [["called", 0, [{ "capability": 0 }, 1]]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["call", ["capability", 0], ["number", 1]]],
+    "value": [{ "capability": 0 }, 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["call", ["capability", 0], ["call", ["capability", 0], ["number", 1]]],
+    "value": 1,
+    "events": [
+      ["called", 0, 1],
+      ["called", 0, 1]
+    ]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["pair", ["capability", 0], ["capability", 0]]],
+    "value": [{ "capability": 0 }, [{ "capability": 0 }, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["call", ["capability", 0], ["pair", ["capability", 0], ["capability", 0]]],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": [["called", 0, [{ "capability": 0 }, { "capability": 0 }]]]
+  },
+  {
+    "term": ["pair", ["capability", 0], ["call", ["capability", 0], ["capability", 0]]],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["call", ["capability", 0], ["call", ["capability", 0], ["capability", 0]]],
+    "value": { "capability": 0 },
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, { "capability": 0 }]
+    ]
+  },
+  { "term": ["apply", ["function", ["number", 1]], ["number", 1]], "value": 1, "events": [] },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["number", 1]],
+    "value": ["function", 1],
+    "events": []
+  },
+  { "term": ["apply", ["function", ["number", 1]], ["capability", 0]], "value": 1, "events": [] },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["capability", 0]],
+    "value": ["function", { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["function", ["number", 1]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["function", ["number", 1]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["function", ["capability", 0]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["function", ["capability", 0]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["function", ["reference", 0]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["function", ["reference", 0]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["perform", ["number", 1]]],
+    "value": 1,
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["perform", ["number", 1]]],
+    "value": ["function", [1, 2]],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["pair", ["number", 1], ["number", 1]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["pair", ["number", 1], ["number", 1]]],
+    "value": ["function", [1, 1]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": ["function", [1, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": ["function", [{ "capability": 0 }, 1]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["call", ["capability", 0], ["number", 1]]],
+    "value": 1,
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["call", ["capability", 0], ["number", 1]]],
+    "value": ["function", 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["pair", ["capability", 0], ["capability", 0]]],
+    "value": 1,
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["pair", ["capability", 0], ["capability", 0]]],
+    "value": ["function", [{ "capability": 0 }, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["number", 1]], ["call", ["capability", 0], ["capability", 0]]],
+    "value": 1,
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["function", ["number", 1]], ["call", ["capability", 0], ["capability", 0]]],
+    "value": ["function", { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["number", 1]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["number", 1]],
+    "value": ["function", 1],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["capability", 0]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["capability", 0]],
+    "value": ["function", { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["function", ["number", 1]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["function", ["number", 1]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["function", ["capability", 0]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["function", ["capability", 0]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["function", ["reference", 0]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["function", ["reference", 0]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["perform", ["number", 1]]],
+    "value": { "capability": 0 },
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["perform", ["number", 1]]],
+    "value": ["function", [1, 2]],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["pair", ["number", 1], ["number", 1]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["pair", ["number", 1], ["number", 1]]],
+    "value": ["function", [1, 1]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": ["function", [1, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": ["function", [{ "capability": 0 }, 1]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["capability", 0]], ["call", ["capability", 0], ["number", 1]]],
+    "value": { "capability": 0 },
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["function", ["capability", 0]], ["call", ["capability", 0], ["number", 1]]],
+    "value": ["function", 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "apply",
+      ["function", ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["function", ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": ["function", [{ "capability": 0 }, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": [
+      "apply",
+      ["function", ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": { "capability": 0 },
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["function", ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": ["function", { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  { "term": ["apply", ["function", ["reference", 0]], ["number", 1]], "value": 1, "events": [] },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["number", 1]],
+    "value": ["function", 1],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["capability", 0]],
+    "value": { "capability": 0 },
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["capability", 0]],
+    "value": ["function", { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["function", ["number", 1]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["function", ["number", 1]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["function", ["capability", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["function", ["capability", 0]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["function", ["reference", 0]]],
+    "value": "function",
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["function", ["reference", 0]]],
+    "value": ["function", "function"],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["perform", ["number", 1]]],
+    "value": [1, 2],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["perform", ["number", 1]]],
+    "value": ["function", [1, 2]],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["pair", ["number", 1], ["number", 1]]],
+    "value": [1, 1],
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["pair", ["number", 1], ["number", 1]]],
+    "value": ["function", [1, 1]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": [1, { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": ["function", [1, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": [{ "capability": 0 }, 1],
+    "events": []
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": ["function", [{ "capability": 0 }, 1]],
+    "events": []
+  },
+  {
+    "term": ["apply", ["function", ["reference", 0]], ["call", ["capability", 0], ["number", 1]]],
+    "value": 1,
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["function", ["reference", 0]], ["call", ["capability", 0], ["number", 1]]],
+    "value": ["function", 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "apply",
+      ["function", ["reference", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["function", ["reference", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": ["function", [{ "capability": 0 }, { "capability": 0 }]],
+    "events": []
+  },
+  {
+    "term": [
+      "apply",
+      ["function", ["reference", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": { "capability": 0 },
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["function", ["reference", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": ["function", { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["number", 1]],
+    "value": [[1, 2], 1],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["capability", 0]],
+    "value": [[1, 2], { "capability": 0 }],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["function", ["number", 1]]],
+    "value": [[1, 2], "function"],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["function", ["capability", 0]]],
+    "value": [[1, 2], "function"],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["function", ["reference", 0]]],
+    "value": [[1, 2], "function"],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["perform", ["number", 1]]],
+    "value": [
+      [1, 2],
+      [1, 2]
+    ],
+    "events": [
+      ["handed", 1],
+      ["handed", 1]
+    ]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [
+      ["handed", 1],
+      ["handed", { "capability": 0 }]
+    ]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["pair", ["number", 1], ["number", 1]]],
+    "value": [
+      [1, 2],
+      [1, 1]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": [
+      [1, 2],
+      [1, { "capability": 0 }]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": [
+      [1, 2],
+      [{ "capability": 0 }, 1]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["call", ["capability", 0], ["number", 1]]],
+    "value": [[1, 2], 1],
+    "events": [
+      ["handed", 1],
+      ["called", 0, 1]
+    ]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["pair", ["capability", 0], ["capability", 0]]],
+    "value": [
+      [1, 2],
+      [{ "capability": 0 }, { "capability": 0 }]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["perform", ["number", 1]], ["call", ["capability", 0], ["capability", 0]]],
+    "value": [[1, 2], { "capability": 0 }],
+    "events": [
+      ["handed", 1],
+      ["called", 0, { "capability": 0 }]
+    ]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["number", 1]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["capability", 0]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["function", ["number", 1]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["function", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["function", ["reference", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["perform", ["number", 1]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["pair", ["number", 1], ["number", 1]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["pair", ["number", 1], ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["pair", ["capability", 0], ["number", 1]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["perform", ["capability", 0]], ["call", ["capability", 0], ["number", 1]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["perform", ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["perform", ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["number", 1]],
+    "value": [[1, 1], 1],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["capability", 0]],
+    "value": [[1, 1], { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["function", ["number", 1]]],
+    "value": [[1, 1], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["function", ["capability", 0]]],
+    "value": [[1, 1], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["function", ["reference", 0]]],
+    "value": [[1, 1], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["perform", ["number", 1]]],
+    "value": [
+      [1, 1],
+      [1, 2]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["number", 1]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["number", 1]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [
+      [1, 1],
+      [1, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["number", 1]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [
+      [1, 1],
+      [1, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["number", 1]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [
+      [1, 1],
+      [{ "capability": 0 }, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["number", 1]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": [[1, 1], 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["number", 1]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [
+      [1, 1],
+      [{ "capability": 0 }, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["number", 1]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [[1, 1], { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["number", 1]],
+    "value": [[1, { "capability": 0 }], 1],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["capability", 0]],
+    "value": [[1, { "capability": 0 }], { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["function", ["number", 1]]],
+    "value": [[1, { "capability": 0 }], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["function", ["capability", 0]]],
+    "value": [[1, { "capability": 0 }], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["function", ["reference", 0]]],
+    "value": [[1, { "capability": 0 }], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["perform", ["number", 1]]],
+    "value": [
+      [1, { "capability": 0 }],
+      [1, 2]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["pair", ["number", 1], ["capability", 0]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["capability", 0]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [
+      [1, { "capability": 0 }],
+      [1, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["capability", 0]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [
+      [1, { "capability": 0 }],
+      [1, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["capability", 0]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [
+      [1, { "capability": 0 }],
+      [{ "capability": 0 }, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["capability", 0]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": [[1, { "capability": 0 }], 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [
+      [1, { "capability": 0 }],
+      [{ "capability": 0 }, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["number", 1], ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [[1, { "capability": 0 }], { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["number", 1]],
+    "value": [[{ "capability": 0 }, 1], 1],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["capability", 0]],
+    "value": [[{ "capability": 0 }, 1], { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["function", ["number", 1]]],
+    "value": [[{ "capability": 0 }, 1], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["function", ["capability", 0]]],
+    "value": [[{ "capability": 0 }, 1], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["function", ["reference", 0]]],
+    "value": [[{ "capability": 0 }, 1], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["perform", ["number", 1]]],
+    "value": [
+      [{ "capability": 0 }, 1],
+      [1, 2]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["number", 1]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["number", 1]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [
+      [{ "capability": 0 }, 1],
+      [1, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["number", 1]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [
+      [{ "capability": 0 }, 1],
+      [1, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["number", 1]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [
+      [{ "capability": 0 }, 1],
+      [{ "capability": 0 }, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["number", 1]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": [[{ "capability": 0 }, 1], 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["number", 1]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [
+      [{ "capability": 0 }, 1],
+      [{ "capability": 0 }, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["number", 1]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [[{ "capability": 0 }, 1], { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["number", 1]],
+    "value": [1, 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["capability", 0]],
+    "value": [1, { "capability": 0 }],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["function", ["number", 1]]],
+    "value": [1, "function"],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["function", ["capability", 0]]],
+    "value": [1, "function"],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["function", ["reference", 0]]],
+    "value": [1, "function"],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["perform", ["number", 1]]],
+    "value": [1, [1, 2]],
+    "events": [
+      ["called", 0, 1],
+      ["handed", 1]
+    ]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["number", 1]], ["perform", ["capability", 0]]],
+    "value": null,
+    "events": [
+      ["called", 0, 1],
+      ["handed", { "capability": 0 }]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["number", 1]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [1, [1, 1]],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["number", 1]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [1, [1, { "capability": 0 }]],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["number", 1]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [1, [{ "capability": 0 }, 1]],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["number", 1]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": [1, 1],
+    "events": [
+      ["called", 0, 1],
+      ["called", 0, 1]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["number", 1]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [1, [{ "capability": 0 }, { "capability": 0 }]],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["number", 1]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [1, { "capability": 0 }],
+    "events": [
+      ["called", 0, 1],
+      ["called", 0, { "capability": 0 }]
+    ]
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["capability", 0]], ["number", 1]],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], 1],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["capability", 0]], ["capability", 0]],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], { "capability": 0 }],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["capability", 0]], ["function", ["number", 1]]],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], "function"],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["function", ["capability", 0]]
+    ],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], "function"],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["function", ["reference", 0]]
+    ],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], "function"],
+    "events": []
+  },
+  {
+    "term": ["pair", ["pair", ["capability", 0], ["capability", 0]], ["perform", ["number", 1]]],
+    "value": [
+      [{ "capability": 0 }, { "capability": 0 }],
+      [1, 2]
+    ],
+    "events": [["handed", 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["perform", ["capability", 0]]
+    ],
+    "value": null,
+    "events": [["handed", { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [
+      [{ "capability": 0 }, { "capability": 0 }],
+      [1, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [
+      [{ "capability": 0 }, { "capability": 0 }],
+      [1, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [
+      [{ "capability": 0 }, { "capability": 0 }],
+      [{ "capability": 0 }, 1]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], 1],
+    "events": [["called", 0, 1]]
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [
+      [{ "capability": 0 }, { "capability": 0 }],
+      [{ "capability": 0 }, { "capability": 0 }]
+    ],
+    "events": []
+  },
+  {
+    "term": [
+      "pair",
+      ["pair", ["capability", 0], ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [[{ "capability": 0 }, { "capability": 0 }], { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["capability", 0]], ["number", 1]],
+    "value": [{ "capability": 0 }, 1],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["call", ["call", ["capability", 0], ["capability", 0]], ["number", 1]],
+    "value": 1,
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, 1]
+    ]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["capability", 0]], ["capability", 0]],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["call", ["call", ["capability", 0], ["capability", 0]], ["capability", 0]],
+    "value": { "capability": 0 },
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, { "capability": 0 }]
+    ]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["capability", 0]], ["function", ["number", 1]]],
+    "value": [{ "capability": 0 }, "function"],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": ["call", ["call", ["capability", 0], ["capability", 0]], ["function", ["number", 1]]],
+    "value": "function",
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, "function"]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["function", ["capability", 0]]
+    ],
+    "value": [{ "capability": 0 }, "function"],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["function", ["capability", 0]]
+    ],
+    "value": "function",
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, "function"]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["function", ["reference", 0]]
+    ],
+    "value": [{ "capability": 0 }, "function"],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["function", ["reference", 0]]
+    ],
+    "value": "function",
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, "function"]
+    ]
+  },
+  {
+    "term": ["pair", ["call", ["capability", 0], ["capability", 0]], ["perform", ["number", 1]]],
+    "value": [{ "capability": 0 }, [1, 2]],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["handed", 1]
+    ]
+  },
+  {
+    "term": ["call", ["call", ["capability", 0], ["capability", 0]], ["perform", ["number", 1]]],
+    "value": [1, 2],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["handed", 1],
+      ["called", 0, [1, 2]]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["perform", ["capability", 0]]
+    ],
+    "value": null,
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["handed", { "capability": 0 }]
+    ]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["perform", ["capability", 0]]
+    ],
+    "value": null,
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["handed", { "capability": 0 }]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [{ "capability": 0 }, [1, 1]],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["number", 1], ["number", 1]]
+    ],
+    "value": [1, 1],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, [1, 1]]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [{ "capability": 0 }, [1, { "capability": 0 }]],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["number", 1], ["capability", 0]]
+    ],
+    "value": [1, { "capability": 0 }],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, [1, { "capability": 0 }]]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [{ "capability": 0 }, [{ "capability": 0 }, 1]],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["capability", 0], ["number", 1]]
+    ],
+    "value": [{ "capability": 0 }, 1],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, [{ "capability": 0 }, 1]]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": [{ "capability": 0 }, 1],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, 1]
+    ]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["call", ["capability", 0], ["number", 1]]
+    ],
+    "value": 1,
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, 1],
+      ["called", 0, 1]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [{ "capability": 0 }, [{ "capability": 0 }, { "capability": 0 }]],
+    "events": [["called", 0, { "capability": 0 }]]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["pair", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, [{ "capability": 0 }, { "capability": 0 }]]
+    ]
+  },
+  {
+    "term": [
+      "pair",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": [{ "capability": 0 }, { "capability": 0 }],
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, { "capability": 0 }]
+    ]
+  },
+  {
+    "term": [
+      "call",
+      ["call", ["capability", 0], ["capability", 0]],
+      ["call", ["capability", 0], ["capability", 0]]
+    ],
+    "value": { "capability": 0 },
+    "events": [
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, { "capability": 0 }],
+      ["called", 0, { "capability": 0 }]
+    ]
+  },
+  {
+    "term": [
+      "apply",
+      [
+        "function",
+        [
+          "pair",
+          ["perform", ["reference", 0]],
+          ["perform", ["first", ["perform", ["reference", 0]]]]
+        ]
+      ],
+      ["number", 1]
+    ],
+    "value": [
+      [1, 2],
+      [1, 2]
+    ],
+    "events": [
+      ["handed", 1],
+      ["handed", 1],
+      ["handed", 1]
+    ]
+  },
+  {
+    "term": [
+      "first",
+      ["perform", ["pair", ["perform", ["number", 1]], ["perform", ["function", ["reference", 0]]]]]
+    ],
+    "value": null,
+    "events": [
+      ["handed", 1],
+      ["handed", "function"]
+    ]
+  },
+  {
+    "term": [
+      "apply",
+      [
+        "apply",
+        ["function", ["function", ["pair", ["reference", 1], ["perform", ["reference", 0]]]]],
+        ["perform", ["number", 1]]
+      ],
+      ["second", ["perform", ["number", 1]]]
+    ],
+    "value": [
+      [1, 2],
+      [2, 3]
+    ],
+    "events": [
+      ["handed", 1],
+      ["handed", 1],
+      ["handed", 2]
+    ]
+  }
+]

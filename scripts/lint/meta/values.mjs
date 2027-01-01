@@ -41,7 +41,9 @@ function importsOf(module) {
   const dir = path.dirname(module);
   const imports = readProgram(path.join(LINT_DIR, module))
     .body.filter((s) => s.type === "ImportDeclaration" && s.source.value.startsWith("."))
-    .map((s) => path.posix.normalize(path.posix.join(dir, s.source.value)));
+    .map((s) => path.posix.normalize(path.posix.join(dir, s.source.value)))
+    // Only lint modules are mutated; a test may also import what it holds the lint to.
+    .filter((imported) => !imported.startsWith(".."));
   importsByModule.set(module, imports);
   return imports;
 }

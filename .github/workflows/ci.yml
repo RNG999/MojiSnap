@@ -91,6 +91,32 @@ jobs:
       - name: Check docs and formatting
         run: pnpm run check:docs && pnpm run check:format
 
+  proofs:
+    name: Lean Proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the proofs that the structure lint rests on
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: scripts/lint/proofs
+          auto-config: "false"
+          build: "true"
+          use-github-cache: "false"
+
+      - name: Check that the saved runs of the model are the ones it gives now
+        working-directory: scripts/lint/proofs
+        run: |
+          lake exe conformance | jq -c . > .lake/conformance.json
+          jq -c . conformance.json | diff - .lake/conformance.json
+
   test:
     name: Unit & Property Tests
     runs-on: ubuntu-latest
@@ -255,7 +281,7 @@ jobs:
   release:
     name: GitHub Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [workflow-lint, static, test, fuzz, e2e, release-zip]
+    needs: [workflow-lint, static, proofs, test, fuzz, e2e, release-zip]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
