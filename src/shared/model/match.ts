@@ -1,4 +1,4 @@
-import type { Kinded } from "./effect";
+import type { Kinded } from "./signature";
 
 function matchBy<Tag extends string, U extends { readonly [P in Tag]: string }, R>(
   tag: Tag,

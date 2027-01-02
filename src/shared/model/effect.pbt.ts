@@ -14,10 +14,8 @@ import {
   type Clauses,
   type Effect,
   type OpCall,
-  type OpOf,
-  type OutcomeOf,
-  type SignatureOf,
 } from "./effect";
+import type { OpOf, OutcomeOf, SignatureOf } from "./signature";
 
 type SyncHandler<S extends SignatureOf<S>> = {
   readonly [K in keyof S & string]: (op: OpOf<S, K>) => OutcomeOf<S, K>;

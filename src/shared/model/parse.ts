@@ -1,5 +1,5 @@
 import { isRecord, isString } from "../lib/guard";
-import type { Kinded } from "./effect";
+import type { Kinded } from "./signature";
 import { just, nothing, type Maybe } from "./maybe";
 
 /** One guard per field of a variant, so that a field nobody checks does not compile. */
