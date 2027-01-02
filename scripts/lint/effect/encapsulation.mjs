@@ -3,6 +3,7 @@ import { createExceptionFilter } from "../shared/config.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 const FREER_TAGS = new Set(["pure", "impure"]);
+const OP_CALL_INSIDES = new Set(["unpack", "followedBy"]);
 
 function isFreerTagProperty(node) {
   return (
@@ -20,7 +21,7 @@ function isOpCallUnpack(node) {
     node.type === "MemberExpression" &&
     !node.computed &&
     node.property?.type === "Identifier" &&
-    node.property.name === "unpack"
+    OP_CALL_INSIDES.has(node.property.name)
   );
 }
 
@@ -36,8 +37,8 @@ export function checkFreerEncapsulation(parsedFiles) {
         });
       } else if (isOpCallUnpack(node)) {
         fileErrors.push({
-          kind: ".unpack",
-          message: `${rel}: taking an operation call apart with ".unpack" is forbidden (run the program with interpret)`,
+          kind: `.${node.property.name}`,
+          message: `${rel}: taking an operation call apart with ".${node.property.name}" is forbidden (run the program with interpret)`,
         });
       }
     });
