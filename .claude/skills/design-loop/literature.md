@@ -289,6 +289,7 @@
 - **「fallback」は失敗時の代替に読める。** 実際は確からしさが低いときの読み直しなので「reread」にした。`runSelectiveTtaProgram` → `rereadWhileUnsure`（`UntilConfident` だと、確かになるまで続くと読める。実際は手が尽きても終わる）。
 - **「Reading」は日本語の OCR では「読み（よみ）」に読める**という指摘があり、型の名前は `ModelPrediction` にした（`PrimaryResult` から）。
 - `WIDE_PAD` は「幅の広いモデル」と紛れるので `LOOSE_PAD`。`useNormalized` は同じ概念の別名だったので `normalizeContrast` に揃えた。`best` → `bestSoFar`。
+- **順番を表す語（`first`・`once`・`next`）で名前を作ると、概念が名前に入らない。** `runPrimaryCascadeProgram` を一度 `firstPrediction` にしたが、最大 3 回読んだ結果なので「最初の予測」ではない。上流（NDLOCR-Lite の `process_cascade`）の語に戻して `predictByCascade`。`runParseqStep` も一度 `readLineOnce` にしたが、回数は名前で言うことではないので `predictLine`。
 - `run…Program` の `run` は外した（返すのはプログラムの記述で、実行しない）。公開している `recognizeLineProgram` と `lineRecognitionWire` は、このコードの語（`…Program`、`Wire`）に沿っているので変えていない。
 - **直していない指摘**：操作の引数 `pad` は、機械学習では畳み込みや系列の詰め物を指す（ここでは切り出しの余白）。操作の形（`RunParseq`）の一部なので変えていない。
 

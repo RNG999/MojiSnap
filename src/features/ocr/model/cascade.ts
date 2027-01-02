@@ -46,7 +46,7 @@ function modelForLongerLineAfter(modelKey: ParseqModelKey, aspect: number): Mayb
   return nothing();
 }
 
-function readLineOnce(params: {
+function predictLine(params: {
   readonly modelKey: ParseqModelKey;
   readonly box: DetectedBox;
   readonly isVertical: boolean;
@@ -80,10 +80,10 @@ function firstModelFor(box: DetectedBox, aspect: number): ParseqModelKey {
 }
 
 /**
- * Reads the line with the model its shape calls for, and again with the next longer one while
- * the text fills the input.
+ * The cascade of NDLOCR-Lite: reads the line with the model of its length, and again with the
+ * next longer one while the text fills the input.
  */
-function firstPrediction(
+function predictByCascade(
   box: DetectedBox,
   isVertical: boolean,
   aspect: number,
@@ -92,7 +92,7 @@ function firstPrediction(
   const runModel = (
     modelKey: ParseqModelKey,
   ): ParseqEffect<Result<ParseqPrediction, OcrStepFailure>> =>
-    readLineOnce({
+    predictLine({
       modelKey,
       box,
       isVertical,
@@ -162,7 +162,7 @@ function rereadForLongerLine(params: LongerLineRereadParams): ParseqEffect<strin
     if (longerModel.kind === "nothing") {
       return bestSoFar.text;
     }
-    const longerResult = yield* readLineOnce({
+    const longerResult = yield* predictLine({
       modelKey: longerModel.value,
       box,
       isVertical,
@@ -185,12 +185,12 @@ function rereadWhileUnsure(
   isVertical: boolean,
   aspect: number,
   invertDark: boolean,
-  first: ModelPrediction,
+  cascaded: ModelPrediction,
 ): ParseqEffect<string> {
   return Effect.gen(function* () {
     // 1: コントラストを正規化して読み直す
-    const contrastResult = yield* readLineOnce({
-      modelKey: first.modelKey,
+    const contrastResult = yield* predictLine({
+      modelKey: cascaded.modelKey,
       box,
       isVertical,
       pad: DEFAULT_PAD,
@@ -198,15 +198,15 @@ function rereadWhileUnsure(
       normalizeContrast: true,
     });
     const normalizeContrast =
-      contrastResult.ok && isBetterPrediction(contrastResult.value, first.prediction);
-    const afterContrast = normalizeContrast ? contrastResult.value : first.prediction;
+      contrastResult.ok && isBetterPrediction(contrastResult.value, cascaded.prediction);
+    const afterContrast = normalizeContrast ? contrastResult.value : cascaded.prediction;
     if (!isLowConfidence(afterContrast)) {
       return afterContrast.text;
     }
 
     // 2: 余白を広げて切り出し、読み直す
-    const paddedResult = yield* readLineOnce({
-      modelKey: first.modelKey,
+    const paddedResult = yield* predictLine({
+      modelKey: cascaded.modelKey,
       box,
       isVertical,
       pad: LOOSE_PAD,
@@ -227,7 +227,7 @@ function rereadWhileUnsure(
       isVertical,
       aspect,
       invertDark,
-      modelKey: first.modelKey,
+      modelKey: cascaded.modelKey,
       bestSoFar: afterPad,
       normalizeContrast,
     });
@@ -242,14 +242,14 @@ export function recognizeLineProgram(
 ): ParseqEffect<Result<string, OcrStepFailure>> {
   const aspect = lineAspectRatio(box, isVertical);
   return Effect.gen(function* () {
-    const first = yield* firstPrediction(box, isVertical, aspect, invertDark);
-    if (!first.ok) {
-      return err(first.error);
+    const cascaded = yield* predictByCascade(box, isVertical, aspect, invertDark);
+    if (!cascaded.ok) {
+      return err(cascaded.error);
     }
-    if (!isLowConfidence(first.value.prediction)) {
-      return ok(first.value.prediction.text);
+    if (!isLowConfidence(cascaded.value.prediction)) {
+      return ok(cascaded.value.prediction.text);
     }
-    return ok(yield* rereadWhileUnsure(box, isVertical, aspect, invertDark, first.value));
+    return ok(yield* rereadWhileUnsure(box, isVertical, aspect, invertDark, cascaded.value));
   });
 }
 
