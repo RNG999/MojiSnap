@@ -41,6 +41,10 @@ export function createExceptionFilter(moduleUrl) {
   };
 }
 
+export function listExceptions(moduleUrl) {
+  return readRuleConfig(moduleUrl).config.exceptions ?? [];
+}
+
 let withheld;
 
 /**

@@ -189,6 +189,9 @@ function roleOf(parent, key) {
   if (parent?.type === "AssignmentExpression" && key === "left") {
     return "assign";
   }
+  if (parent?.type === "BinaryExpression" && parent.operator === "instanceof" && key === "right") {
+    return "instanceof";
+  }
   return parent?.type === "UnaryExpression" && parent.operator === "typeof" ? "typeof" : "value";
 }
 
@@ -201,7 +204,8 @@ function isPropertyNameSlot(parent, key) {
 /**
  * Every use of an unbound global, as its longest static access path: `window.chrome!["tabs"].query()`
  * is `["chrome", "tabs", "query"]` with role "call". The global object itself is `[]`.
- * Roles: call | assign | typeof | value ("value" means the reference escapes, e.g. an alias).
+ * Roles: call | assign | typeof | instanceof | value ("value" means the reference escapes, e.g. an
+ * alias).
  * `node` is the enclosing call expression for a call, else the reference.
  */
 export function collectGlobalUses(program) {

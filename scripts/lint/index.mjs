@@ -17,6 +17,7 @@ import { checkCallableDiscovery } from "./effect/callable.mjs";
 import { checkExternalTypes } from "./effect/externaltypes.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
+import { checkAmbientAuthority } from "./effect/ambient.mjs";
 import { checkInferredOperations } from "./effect/inferred.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
@@ -90,6 +91,7 @@ const errors = [
   ...checkChromeApiAllowlist(parsedFiles),
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
+  ...checkAmbientAuthority(parsedFiles),
   ...checkExternalTypes(parsedFiles),
   ...checkCallableDiscovery(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),
