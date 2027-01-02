@@ -92,11 +92,6 @@ what = ["Promise"]
 reason = "処理の合間に制御を返し、中断を受け付ける"
 
 [[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["Promise.reject"]
-reason = "中断された処理を、失敗した Promise として返す"
-
-[[exceptions]]
 files = ["src/app/entrypoints/background/index.ts"]
 what = ["Promise.resolve"]
 reason = "クリップボードへの書き込みを順に並べる列の、最初の 1 件を作る"

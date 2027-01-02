@@ -1,4 +1,5 @@
 import { interpret } from "./interpret";
+import { settle } from "./promise/settle";
 import {
   copyAsData,
   maybe,
@@ -9,6 +10,7 @@ import {
   type Kinded,
   type LawfulSignature,
   type Maybe,
+  type Result,
   type Transition,
 } from "../model";
 
@@ -18,7 +20,15 @@ export interface RunningProgram<Model, Msg> {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-/** Runs each command as the program `toProgram` gives for it, and dispatches the message it ends with. */
+/**
+ * Runs each command as the program `toProgram` gives for it, and dispatches the message it ends
+ * with. A handler that rejects stops the program where it is, as a signal does the user code of
+ * Ahman & Bauer, "Runners in Action", ESOP 2020, section 3.2; the program `whenKilled` gives for
+ * the command is then run in its place, once, as the `kill` clause of their `finally`. Every
+ * command has such a program, as their rule for `run` has a clause for every signal (section 4.3),
+ * so a run ends in one of the two (their Theorem 7). That program is run on the same handlers,
+ * and if it is stopped as well, nothing more is done.
+ */
 export function runCmdPrograms<
   Cmd extends Kinded,
   Msg extends Kinded,
@@ -26,13 +36,16 @@ export function runCmdPrograms<
   Env,
 >(
   toProgram: (cmd: Cmd) => Effect<S, Maybe<Msg>>,
+  whenKilled: (signal: string) => (cmd: Cmd) => Effect<S, Maybe<Msg>>,
   handlers: NoInfer<AsyncHandler<S, Env>>,
   env: Env,
 ): CmdRunner<Cmd, Msg> {
+  const run = (program: Effect<S, Maybe<Msg>>): Promise<Result<Maybe<Msg>, string>> =>
+    settle(() => interpret<S, Maybe<Msg>, Env>(program, handlers, env));
   return (cmd, dispatch) => {
-    void interpret<S, Maybe<Msg>, Env>(toProgram(cmd), handlers, env).then((endMsg) =>
-      maybe(endMsg, undefined, dispatch),
-    );
+    void run(toProgram(cmd))
+      .then((end) => (end.ok ? end : run(whenKilled(end.error)(cmd))))
+      .then((end) => (end.ok ? maybe(end.value, undefined, dispatch) : undefined));
   };
 }
 

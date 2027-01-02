@@ -55,13 +55,20 @@ Nothing here proves that the model and the code agree. They are run against each
 `Authority.evaluate` is the relation as a function (`Authority.evaluate_sound`), and the
 `conformance` program prints its runs on every term up to depth 3 and a few deeper ones.
 A test of the lint (shared/conformance) writes each term with the real `bind`,
-`perform` and `pure`, runs it with the real `interpret`, and compares events and value.
+`perform`, `pure` and `handle`, runs it with the real `interpret`, and compares events,
+value, and whether the run returned or ended.
+
+Of `handle`, the model has the clause that does not resume (`endWith`, and the `onEnd` of
+`handle`) and the return clause (`onReturn`). A clause that resumes once and last is a
+function called in place of `perform`, which the model has already. A clause that does
+something after it resumes is not in the model, and a clause that resumes more than once
+is forbidden (effect/resume).
 
 What is taken on trust:
 
 * that `Term` and `Evaluates` say what the TypeScript of a pure layer does: the model has
-  ten kinds of term, the pure layers use some fifty kinds of syntax, and the test above
-  covers the ten, as that test writes them;
+  twelve kinds of term, the pure layers use some fifty kinds of syntax, and the test above
+  covers the twelve, as that test writes them;
 * that `Value.copyAsData` says what `copyAsData` of src/shared/model/data.ts does
   (src/shared/model/data.test.ts and src/shared/model/data.pbt.ts hold it to "data alone,
   or refused");
@@ -70,5 +77,6 @@ What is taken on trust:
 * the handlers and entrypoints, which hold the capabilities and are not modelled;
 * Lean's kernel, and `propext` where `Authority.AxiomsUsed` lists it.
 
-Not in this model: mutable state, exceptions, time, and the events a view is handed.
+Not in this model: mutable state, a handler that throws or rejects, time, and the events a
+view is handed.
 -/

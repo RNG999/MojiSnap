@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../src/shared/api/interpret";
-import { bind, perform, pure } from "../../../src/shared/model/effect";
+import { bind, forwarded, handle, perform, pure } from "../../../src/shared/model/effect";
 import { modelRuns } from "./conformance.mjs";
 
 /**
- * Each term the model ran is written here with the real `bind`, `perform` and `pure`, run by
- * the real `interpret`, and must give the events and the value the model gave.
+ * Each term the model ran is written here with the real `bind`, `perform`, `pure` and `handle`,
+ * run by the real `interpret`, and must give the events and the value the model gave. A term
+ * that ends performs `End`, which no clause resumes; `interpret` is never handed it.
  */
 const RUNS = modelRuns();
 const REFUSED = JSON.parse("null");
@@ -31,7 +32,7 @@ function capabilityOf(world, name) {
 /** The right part is built after the left has run, as the model runs them in that order. */
 const both = (left, right, f) => bind(left, (a) => bind(right(), (b) => f(a, b)));
 
-function compile(world, [kind, first, second], bound) {
+function compile(world, [kind, first, second, third], bound) {
   const sub = (part) => compile(world, part, bound);
   const programs = {
     number: () => pure(first),
@@ -59,6 +60,12 @@ function compile(world, [kind, first, second], bound) {
         (f, a) => pure(f(a)),
       ),
     perform: () => bind(sub(first), (payload) => perform({ kind: "Ask", payload })),
+    end: () => bind(sub(first), (final) => perform({ kind: "End", final })),
+    handle: () =>
+      handle(sub(first), (returned) => compile(world, second, [returned, ...bound]), {
+        Ask: forwarded(),
+        End: ({ final }) => compile(world, third, [final, ...bound]),
+      }),
   };
   return programs[kind]();
 }
@@ -72,12 +79,14 @@ function outcomeOf(payload) {
 }
 
 describe("the interpreter runs as the Lean model of the pure layer says", () => {
-  it("has runs that end in a value and runs that end at a refused outcome", () => {
-    expect(RUNS.length).toBeGreaterThan(300);
+  it("has runs that return, runs that end, handled runs, and runs that stop at a refused outcome", () => {
+    expect(RUNS.length).toBeGreaterThan(800);
     expect(RUNS.some(({ value }) => value === REFUSED)).toBe(true);
+    expect(RUNS.filter(({ ended }) => ended).length).toBeGreaterThan(200);
+    expect(RUNS.filter(({ term: [kind] }) => kind === "handle").length).toBeGreaterThan(300);
   });
 
-  it.each(RUNS)("$term", async ({ term, value, events }) => {
+  it.each(RUNS)("$term", async ({ term, ended, value, events }) => {
     const world = { events: [], capabilities: new Map() };
     const handler = {
       Ask: ({ payload }) => {
@@ -85,11 +94,19 @@ describe("the interpreter runs as the Lean model of the pure layer says", () => 
         return outcomeOf(payload);
       },
     };
-    const running = interpret(compile(world, term, []), handler);
+    const whole = handle(compile(world, term, []), (returned) => pure({ ended: false, returned }), {
+      Ask: forwarded(),
+      End: ({ final }) => pure({ ended: true, returned: final }),
+    });
+    const running = interpret(whole, handler);
     if (value === REFUSED) {
       await expect(running).rejects.toThrow("is not data");
     } else {
-      expect(show(world, await running)).toEqual(value);
+      const outcome = await running;
+      expect({ ended: outcome.ended, value: show(world, outcome.returned) }).toEqual({
+        ended,
+        value,
+      });
     }
     expect(world.events).toEqual(events);
   });

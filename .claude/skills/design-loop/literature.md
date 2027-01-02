@@ -118,6 +118,79 @@
 - **Effect の値は組み立てた時点で純粋な部分が走る**（突き合わせで分かった）。`bind(left, () => …)` の外で右側のプログラムを先に作ると、その中の直接の呼び出しは左側の操作より先に起きる。純粋な層は capability を名指しできないので実害はないが、項を TypeScript に書き写すときは、右側を続きの中で作る必要がある。
 - **メッセージも境界で写す**。`startProgram` の `dispatch` は `update` に `copyAsData` の写しを渡す。`relayDispatch` は写さない：配線の `send` は包むだけ（react/wired）なので、包んだものが `dispatch` で写る。`relayDispatch` は view（純粋な層）が呼ぶので `shared/api` には置けない。データでないものを含むメッセージは例外になる。Lean 側は `a_step_has_no_authority_over_copied_messages`（模型がきれいなら、何が送られても次の模型とコマンドはきれい）。写していないのは、entrypoint や view が純粋な関数を直接呼ぶときの引数（検査関数に渡す生の値、view のイベント）。
 
+## 中断と後始末
+
+### Ahman・Bauer「Runners in Action」ESOP 2020（arXiv:1910.11629v2）
+
+- **確かめ方**：本文（`pdftotext`）。読んだ節：2.2、3.1、3.2、4.3 の `TyUser-Run` の説明、4.4、5 節の定理 7 とその前後。未読：1 節の後半、2.1、4.1〜4.2、5 節の前半（意味論の組み立て）、6 節以降（例、実装、関連研究）。
+- **2.2 節**：定義 2・命題 3。モナド `T` についての runner は、操作ごとの co-operation `A → T B`。自由モナドからの `T` へのモナド射と 1 対 1 に対応する。継続は末尾で 1 回だけ使われる。
+- **3.1 節**：runner 側の失敗は 2 種類。**例外**（`raise`）は user code が受け取れる。**合図**（`kill`）は受け取れず、状態を捨てる。前者は状態の理論との余積、後者はテンソル。
+- **3.2 節**：`using R @ V run M finally { return x @ c ↦ N, raise e @ c ↦ Ne, kill s ↦ Ns }`。co-operation が合図を送ると、user code の残りは飛ばされ、`kill` の節へ進む。操作の型を `A → B + E` に変えて例外を手で書く形も、同じ節で挙げている（毎回の場合分けが要る）。
+- **4.3 節**：`TyUser-Run` は、`finally` が起こりうる例外と合図を**すべて**受けることを求める。
+- **定理 7**：型の付いた `run` は finalisation を通る（計算木のどの枝も `finally` の節で終わる）。ただし外側の runner が合図を送る場合を除く。
+- **コードとの対応**（私の当てはめ）：handler の拒否が合図。`Result` を返す操作は「例外を手で書く形」。`runCmdPrograms` の `whenKilled` が `kill` の節で、コマンドの種類すべてについて表（`createWire`）で書く。`return` の節は、プログラムが返すメッセージそのもの。後始末のプログラムが止められた場合は、論文の「外側の runner の合図」に当たり、何もしない。**文献にない部分**：論文の合図は型に現れる（`S`）が、このコードの合図は文字列 1 種類で、どの handler が送りうるかは型に出ない。論文の runner は状態を `finally` に渡すが、このコードの handler の状態（環境の中の `Map` など）は渡さない。
+
+### 自分で確かめたこと
+
+- **handler が拒否すると、offscreen のジョブは終わらなかった**（変更前。本物の `updateOffscreen`・`offscreenCmdProgram`・`runCmdPrograms` に、`CropImage` が拒否する handler を当てて確認）。実行されたのは `CropImage` だけで、`ReleaseJob` も `Reply` も出ず、状態は `running` のまま、待ち行列の次のジョブは始まらず、拒否は誰にも拾われなかった。変更後は同じ場面で、解放・エラーの返事・次のジョブの開始まで進む（`src/app/model/offscreen/program.test.ts`）。
+- **`algebra/throw` は `Promise.reject` を見ていなかった。** `throw` の文だけを数えていたので、handler の `Promise.reject(…)` 2 か所と、`new Promise((resolve, reject) => …)` 1 か所は、例外の表に載らないまま通っていた。どちらも `reject` として数える形にした。関数を変数で渡す `new Promise(executor)` は中を見られないので、拒否するものとして数える。`async` 関数の中の `throw` は従来どおり `throw` として数えられる。**ふさいでいない経路**：拒否する Promise を返す外部の API を `await` せずにそのまま返す書き方。
+- **`interpret` の戻り値を `Result` に変える案は採らなかった。** テストと lint の見本で 60 か所あまりが `interpret` を呼び、handler の中で `interpret` を入れ子に呼ぶテスト（`RecognizeLine: (op) => interpret(pipelineWire(op), …)`）は、結果をそのまま操作の結果として返している。Lean の模型との突き合わせも `interpret` の戻り値を比べる。`settle(() => interpret(…))` で同じ型が得られるので、実行する 2 か所（`runCmdPrograms`、`recognizeNdlOcr`）で包む形にした。`interpret` を呼べるファイルは `effect/interpreter` が 2 つに限っている。
+
+## handler（継続を 1 回・末尾以外で使う）
+
+### Plotkin・Pretnar「Handling Algebraic Effects」LMCS 2013（arXiv:1312.1399）追記
+
+- **読んだ節**：1 節（1.1〜1.3）、3.3〜3.6。以前に読んだのは 2.1、4.2 の末尾、4.3 のあと。未読：2.2〜2.5、3.1〜3.2、4.1、5〜7 節。
+- **1.2 節**：`M handled with {raise_e ↦ N_e} to x. N(x)`。handler の節は新しいモデルを与え、処理の適用は自由モデルからの準同型で、返り値は `N` に送られる。**自由モデルから出る準同型はすべてこの形**なので、代数的にはこれが最も一般の処理構文。
+- **1.3 節**：等式のある理論では、どの解釈もモデルになるとは限らない（handler が正しいとは限らず、判定できないこともある）。
+- **3.3・3.4 節**：引数を持ち回る handler（出力の打ち切り、timeout）。**3.5 節**：例外で巻き戻す handler。
+- **コードとの対応**：`handle(program, onReturn, clauses)` が 1.2 節の構文。`bind` と `substFree` は、節が `resume` を末尾で 1 回呼ぶ場合。このコードの signature には等式がないので、どの節の表もモデルになる。
+
+### Yang・Paviotti・Wu・van den Berg・Schrijvers「Structured Handling of Scoped Effects」ESOP 2022（arXiv:2201.10287）
+
+- **確かめ方**：本文。読んだ節：1、2.1〜2.2、4.1 の末尾。未読：2.3 以降の大半、3 節、4.2〜、5 節（融合則）。
+- **2.1 節**：`catch` を操作にすると、`bind` との関係（`(catch r p) >>= k = catch (r >>= k) (p >>= k)`）が望む意味にならないので、代数的でない。**2.2 節**：`catch` を handler で書くと、範囲の構文と意味が 1 つになり、あとから別の意味に差し替えられない。
+- **4.1 節の末尾**：範囲を持つ操作は、操作の中にプログラムを入れる（signature が再帰する）形で代数的な操作として模倣できるが、意味論が複雑になる。
+- **このコードでは**：操作はデータだけ（lint）なので、操作の中にプログラムは入れない。範囲は handler を適用する場所で書く（`abortsAsError(…)`）。`catch` の意味を差し替える必要は、いまのところない。
+
+### ほかに読んだもの（対応づけだけで、実装には使っていない）
+
+- **Katsumata・Rivas・Uustalu「Interaction Laws of Monads and Comonads」（arXiv:1912.13477）**：読んだのは要旨、1 節の冒頭、4 節の runner の定義と見出し、R-residual runner の定義。runner は、状態モナドへのモナド射・余代数と同じもの。`T X × Y → R(X × Y)` は、`R` を Promise、`Y` を環境とした `interpret` の形（私の当てはめ）。未読：2〜3 節、5〜6 節。
+- **Ahman・Pretnar「Asynchronous Effects」追記**：2.2〜2.4 節（外から来る割り込み `↓ op` は計算の内側へ伝わり、`promise (op x ↦ M)` で受ける）、3.2 節の一部（割り込み handler は数学的には代数的な操作）、5.3 節の一部（取り消した計算は止まるだけで捨てられない）。
+- **van den Berg・Schrijvers「A Framework for Higher-Order Effects & Handlers」（arXiv:2302.01415）**：要旨、1 節、4.6 節の冒頭（`bracket` は既存のどの高階の効果にも当てはまらず、別の自由モナドを定義している）。未読：2〜3 節、4.1〜4.5、5 節以降。
+- **取得したが未読**：Bauer「What is algebraic about algebraic effects and handlers?」（arXiv:1807.05923）。**取得できていない**：Wu・Schrijvers・Hinze「Effect Handlers in Scope」、Bach Poulsen・van der Rest「Hefty Algebras」。
+
+### 自分で確かめたこと
+
+- **いまの `Effect` の上で、継続を 0 回・複数回呼ぶ handler が `as` なしで書ける。** 結果が `never` の操作（`Abort`）の節は `resume` を呼ばずに終わり、後ろの操作は実行されない。`resume` を 2 回呼ぶ節は、`Effect.gen` で書いたプログラムでも両方の続きをたどる（do 記法が本体を再実行するのは、このため）。別の種類の結果で `resume` を呼ぶと型エラー。法則は `src/shared/model/effect.pbt.ts`。
+- **`.unpack` を `effect.ts` の外で使うと `effect/encapsulation` が止める。** handler は `fold` の上に書いて `effect.ts` に置く。
+- **中断の判定を runner から配線へ移すと、例外の表が 4 つ消えた。** `CheckAbort` は runner の操作ではなくなり、配線が `ReadCancelled`・`ReadNow` を読んで `Abort` を出す。runner の `Promise.reject` 2 か所、`throw` の投げ直し、`Error.name` への代入がなくなり、`algebra/throw`（2 種）・`effect/purity`・`algebra/immutability` の例外が陳腐化として検出された。中断のテストは、環境を作らずに純粋な層で書ける（`src/features/ocr/model/pipeline.test.ts`）。
+- **`handle` という名前は、`effect/inferred` が「規則の知っている名前」として扱う。** 同じ名前の変数（`opfs.ts` のファイルハンドル）が「呼ばずに持ち回している」と報告されたので、変数の名前を変えた。
+- **`Lean` の模型には `handle` に当たる項がない。** 突き合わせ（`conformance`）は通るが、模型が扱うのは `bind`・`perform`・`pure` までで、節が継続を捨てる・複製する場合は模型の外。
+
+## 後始末を handler で書く
+
+新しく読んだ文献はない。Ahman・Bauer 3.2 節（`finally` の `return`・`raise`・`kill` の 3 つの節）と Plotkin・Pretnar 1.2 節を、すでに読んだ範囲で当てはめた。
+
+- **当てはめ**（私のもの）：offscreen のジョブの本体は、途中で終えるとき `EndJob`（結果は `never`）を出す。`finishingJob` は、本体の `return` と `EndJob` を同じ `finishJob`（解放・返事・`JobFinished`）へ送る handler。`return` の節と `raise` の節が同じ、という `finally`。`kill` の節は、これまでどおり `offscreenKilledProgram`（runner の側）。
+- **自分で確かめたこと**
+  - **本体がどこで終わっても、解放と返事は 1 回ずつ、最後に出る。** 任意の手順の列（途中に `EndJob` が何個あってもよい）で確かめた（`src/app/model/offscreen/program.pbt.ts`）。
+  - **外側の節が継続を 2 回呼ぶと、後始末は枝ごとに 1 回走る**（合計 2 回。`src/shared/model/effect.test.ts`）。「ちょうど 1 回」が成り立つのは、外側に継続を複製する handler がない間だけ。いまのコードに、継続を複数回呼ぶ handler はない。これを禁止する lint はない。
+  - **一部の操作だけを名指しして、残りをそのまま先へ送る `handle` は、型アサーションなしでは書けなかった。** `Clauses<Pick<E, H>, …>` を `op.kind` で引くところで型エラー（TS2536）。節の表は全操作を並べる形のまま。
+- **読んでいない**：継続を複数回呼ぶ handler と後始末の関係を直接扱う文献（見当は Leijen の技術報告だが、取得元がこの環境で許可されていない）。
+
+## 継続を高々 1 回にする lint と、模型の `handle`
+
+新しく読んだ文献はない。どちらも、すでに読んだ範囲（Plotkin・Pretnar 1.2 節、Maffeis ほかの定義 5）に当てはめた私の設計で、性質は自分で確かめた。
+
+- **`effect/resume`**：`handle` の節は、`forwarded()` か、その場に書いた関数。関数の第 2 引数（`resume`）は、本体に高々 1 回、呼び出しとして現れる。ループの中と、`bind` の継続でない関数の中は不可。節の表は、その場に書いたオブジェクト（スプレッドなし）。
+  - **ふさいだ例**（ルールのテストにある）：2 回呼ぶ、`bind(wire(op), resume)` のように渡す、`.call` や配列経由、5 種類のループ、`items.map((x) => resume(x))`、関数宣言の中、分割代入や残余引数で受ける、表を変数やスプレッドで渡す。
+  - **ふさいでいない例**：`resume` が返したプログラム自体を 2 回つなぐ書き方（`const rest = resume(x); bind(rest, () => rest)`）。`resume` は 1 回しか呼ばないので通る。`handle` を別名で呼ぶ経路は `effect/inferred` 頼み。
+- **模型**：項を 2 つ足した。`endWith`（結果のない操作。続きは走らない）と `handle body onReturn onEnd`。評価の結果は「返った」か「終わった」のどちらか。
+  - **証明したこと**：`pure_layer_has_no_authority` は、どちらの結果でも値が capability を持たず、出来事はすべて handler 経由、と言う。節のコードも「capability を名指ししない」の対象（`ambient_authority_in_a_clause_acts` が、その仮定が要ることを示す）。`nothing_runs_after_an_end` は、終わったあとの操作が handler に届かない例。
+  - **実物との突き合わせ**：895 本（うち `handle` を含むもの 378、終わるもの 283、拒否で止まるもの 108）を、本物の `handle`・`forwarded`・`interpret` で走らせて、出来事・値・「返った／終わった」が一致。
+  - **模型にないもの**：再開したあとに何かする節。複数回再開する節（lint で禁止）。handler の拒否。`handle` の列挙は、本体が深さ 2 まで、続きは 5 種類に限っている（全部の組は 38 万本になるため）。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

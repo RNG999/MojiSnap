@@ -24,7 +24,8 @@ def termsUpTo (bound : Nat) : Nat → List Term
     let pairs := inner.flatMap fun left => inner.map fun right => (left, right)
     [.number 1, .ambientCapability 0] ++ (List.range bound).map .reference
       ++ (termsUpTo (bound + 1) depth).map .function
-      ++ inner.flatMap (fun whole => [.first whole, .second whole, .perform whole])
+      ++ inner.flatMap (fun whole =>
+        [.first whole, .second whole, .perform whole, .endWith whole])
       ++ pairs.flatMap fun (left, right) =>
         [.apply left right, .pair left right, .callCapability left right]
 
@@ -39,6 +40,35 @@ def chosenTerms : List Term :=
     .apply (.apply (.function (.function (.pair (.reference 1) (.perform (.reference 0)))))
       (.perform (.number 1))) (.second (.perform (.number 1))) ]
 
+/-- What goes on after a handled body, over the one variable it binds: the value as it is,
+a number, another end, an operation, and a pair. -/
+def continuations : List Term :=
+  [.reference 0, .number 1, .endWith (.reference 0), .perform (.reference 0),
+    .pair (.reference 0) (.number 1)]
+
+/-- Every body up to depth 2, handled with each pair of `continuations`. -/
+def handledTerms : List Term :=
+  (termsUpTo 0 2).flatMap fun body =>
+    continuations.flatMap fun onReturn => continuations.map fun onEnd =>
+      .handle body onReturn onEnd
+
+/-- Handled programs deeper than `handledTerms` reaches: one inside another, an end inside
+a function that is applied later, an end that skips a capability and an operation, and a
+clause that ends again. -/
+def chosenHandledTerms : List Term :=
+  [ .handle (.handle (.pair (.perform (.number 1)) (.endWith (.number 1))) (.reference 0)
+      (.endWith (.pair (.reference 0) (.reference 0)))) (.number 1) (.perform (.reference 0)),
+    .handle (.apply (.function (.pair (.perform (.reference 0)) (.apply (.reference 0)
+      (.number 1)))) (.function (.endWith (.perform (.reference 0))))) (.reference 0)
+      (.pair (.reference 0) (.perform (.number 1))),
+    .handle (.callCapability (.ambientCapability 0) (.pair (.perform (.number 1))
+      (.endWith (.perform (.number 1))))) (.reference 0) (.second (.reference 0)),
+    .pair (.perform (.number 1)) (.handle (.perform (.endWith (.number 1)))
+      (.perform (.reference 0)) (.handle (.endWith (.reference 0)) (.number 1)
+        (.pair (.reference 0) (.reference 1)))),
+    .pair (.handle (.number 1) (.endWith (.perform (.reference 0))) (.number 1))
+      (.perform (.number 1)) ]
+
 /-- The term as JSON. -/
 def Term.toJson : Term → String
   | .reference index => s!"[\"reference\",{index}]"
@@ -51,6 +81,9 @@ def Term.toJson : Term → String
   | .second whole => s!"[\"second\",{whole.toJson}]"
   | .callCapability target argument => s!"[\"call\",{target.toJson},{argument.toJson}]"
   | .perform operation => s!"[\"perform\",{operation.toJson}]"
+  | .endWith final => s!"[\"end\",{final.toJson}]"
+  | .handle body onReturn onEnd =>
+    s!"[\"handle\",{body.toJson},{onReturn.toJson},{onEnd.toJson}]"
 
 /-- The value as JSON. A function is printed as the fact that it is one. -/
 def Value.toJson : Value → String
@@ -74,19 +107,25 @@ def untilRefused : List Event → List Event
   | [] => []
   | event :: later => if event.isRefused then [event] else event :: untilRefused later
 
-/-- One run as JSON: the term, the events of the real run, and its value, or `null` for
-the value when the real run ends at a refused outcome. `none` if the term does not run. -/
+/-- One run as JSON: the term, the events of the real run, whether the run ended (no
+handled program was around the end) or returned, and its value, or `null` for the value
+when the real run ends at a refused outcome. `none` if the term does not run. -/
 def caseJson (term : Term) : Option String :=
   match evaluate (outcomesCopied conformanceHandler) conformanceWorld 64 .empty term with
   | none => none
-  | some (value, events) =>
-    let value := if events.any Event.isRefused then "null" else value.toJson
+  | some (outcome, events) =>
+    let value := if events.any Event.isRefused then "null" else outcome.value.toJson
+    let ended := match outcome with
+      | .ended _ => "true"
+      | .returned _ => "false"
     let events := ",".intercalate ((untilRefused events).map Event.toJson)
-    some s!"\{\"term\":{term.toJson},\"value\":{value},\"events\":[{events}]}"
+    some s!"\{\"term\":{term.toJson},\"ended\":{ended},\"value\":{value},\"events\":[{events}]}"
 
 end Authority
 
 /-- Prints the runs. -/
 def main : IO Unit :=
-  let cases := (Authority.termsUpTo 0 3 ++ Authority.chosenTerms).filterMap Authority.caseJson
+  let terms := Authority.termsUpTo 0 3 ++ Authority.chosenTerms ++ Authority.handledTerms
+    ++ Authority.chosenHandledTerms
+  let cases := terms.filterMap Authority.caseJson
   IO.println s!"[\n{",\n".intercalate cases}\n]"

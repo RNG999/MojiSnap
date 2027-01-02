@@ -63,8 +63,9 @@ theorem pure_layer_has_no_authority_over_copied_outcomes
     {handler : Value → Value} {capabilityResult : Nat → Value → Value}
     (givenIsCapabilityFree : environment.CapabilityFree)
     (codeNamesNoCapability : term.NamesNoCapability)
-    (run : Evaluates (outcomesCopied handler) capabilityResult environment term value events) :
-    value.CapabilityFree ∧ AllThroughHandler events := by
+    (run : Evaluates (outcomesCopied handler) capabilityResult environment term outcome
+      events) :
+    outcome.value.CapabilityFree ∧ AllThroughHandler events := by
   refine pure_layer_has_no_authority ?_ givenIsCapabilityFree codeNamesNoCapability run
   intro operation _
   unfold outcomesCopied
@@ -84,8 +85,8 @@ theorem a_step_has_no_authority_over_copied_messages
     (copied : message.copyAsData = some copy)
     (updateNamesNoCapability : update.NamesNoCapability)
     (run : Evaluates (outcomesCopied handler) capabilityResult
-      (.bind copy (.bind model .empty)) update value events) :
-    value.CapabilityFree ∧ AllThroughHandler events :=
+      (.bind copy (.bind model .empty)) update outcome events) :
+    outcome.value.CapabilityFree ∧ AllThroughHandler events :=
   pure_layer_has_no_authority_over_copied_outcomes
     (.bind (Value.copyAsData_capabilityFree copied) (.bind modelIsCapabilityFree .empty))
     updateNamesNoCapability run

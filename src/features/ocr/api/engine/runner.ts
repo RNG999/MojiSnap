@@ -1,7 +1,7 @@
-import { interpret } from "../../../../shared/api";
+import { interpret, settle } from "../../../../shared/api";
 
 import type { DirMode } from "../../../../entities/ocr";
-import type { NeedsOf } from "../../../../shared/model";
+import { err, type NeedsOf, type Result } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCallback } from "../../model/types";
 import { DEFAULT_FETCH_TIMEOUT_MS, type FetchResourceEnv } from "../cache/opfs";
@@ -10,8 +10,6 @@ import { createVocabCache, ensureVocab } from "../cache/vocab";
 import { createScratchCanvases } from "../image/canvas";
 import { createSessionCache, loadSession } from "../ort/session";
 import { ortOcrHandlers, type OcrRuntimeEnv } from "./interpreter";
-
-const DEFAULT_JOB_TIMEOUT_MS = 90_000;
 
 /** 先読みは画面に出さないので、進み具合は伝えない。 */
 function ignoreProgress(): void {}
@@ -64,12 +62,11 @@ export async function recognizeNdlOcr(
   onProgress: ProgressCallback,
   isCancelled: () => boolean,
   host: OcrHostEnv,
-): Promise<string> {
+): Promise<Result<string, string>> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
   const env: NeedsOf<typeof ortOcrHandlers> = {
     canvas,
     fetchEnv: { ...host, timeoutMs: DEFAULT_FETCH_TIMEOUT_MS },
-    deadlineAt: host.Date.now() + DEFAULT_JOB_TIMEOUT_MS,
     Date: host.Date,
     setTimeout: host.setTimeout,
     document: host.document,
@@ -81,9 +78,6 @@ export async function recognizeNdlOcr(
     onProgress,
     isCancelled,
   };
-  const result = await interpret(program, ortOcrHandlers, env);
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
-  return result.value;
+  const run = await settle(() => interpret(program, ortOcrHandlers, env));
+  return run.ok ? run.value : err(run.error);
 }

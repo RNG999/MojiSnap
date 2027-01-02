@@ -1,4 +1,4 @@
-import { receivedMsg, contentToBackground } from "../../../entities/messaging";
+import { jobCallNo, receivedMsg, contentToBackground } from "../../../entities/messaging";
 import { assert, describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../../../shared/model";
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundOp, BackgroundSignature } from "./signature";
-import { backgroundCmdProgram } from "./program";
+import { backgroundCmdProgram, backgroundKilledProgram } from "./program";
 import { isOwnSender } from "../../../shared/api";
 
 const ownSender = { id: "x" };
@@ -195,5 +195,42 @@ describe("backgroundCmdProgram", () => {
       { kind: "EnsureOffscreen" },
       { kind: "Reply", callNo: writeCallNo, response: { ok: false } },
     ]);
+  });
+});
+
+async function runKilled(cmd: BackgroundCmd) {
+  const ops: BackgroundOp[] = [];
+  const program = backgroundKilledProgram("handler broke")(cmd);
+  return { ops, endMsg: await interpret(program, recording({}, ops), undefined) };
+}
+
+describe("backgroundKilledProgram", () => {
+  it("ends a killed capture as a failed one, with the signal as its error", async () => {
+    const { ops, endMsg } = await runKilled(captureCmd());
+    expect(ops).toEqual([]);
+    expect(endMsg).toEqual(just({ kind: "CaptureFailed", jobId, error: "handler broke" }));
+  });
+
+  it("still replies with the response of a capture whose clip could not be kept", async () => {
+    const response = { kind: "cancelled" } as const;
+    const { ops, endMsg } = await runKilled({
+      kind: "ReplyCapture",
+      jobId,
+      response,
+      clip: nothing(),
+    });
+    expect(ops).toEqual([{ kind: "Reply", callNo: jobCallNo(jobId), response }]);
+    expect(endMsg).toEqual(nothing());
+  });
+
+  it("replies to a killed clipboard write that it did not work", async () => {
+    const { ops } = await runKilled({ kind: "WriteClipboard", callNo: writeCallNo, text: "写し" });
+    expect(ops).toEqual([{ kind: "Reply", callNo: writeCallNo, response: { ok: false } }]);
+  });
+
+  it("does nothing for a command that holds no job and no call", async () => {
+    const { ops, endMsg } = await runKilled({ kind: "WarmOcrEngine" });
+    expect(ops).toEqual([]);
+    expect(endMsg).toEqual(nothing());
   });
 });
