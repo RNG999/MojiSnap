@@ -7,7 +7,7 @@ import {
   SAMPLE_PARAGRAPHS,
   STYLE_TOKENS,
 } from "../../../shared/config";
-import { fromUndefined, just, NOOP, nothing } from "../../../shared/lib";
+import { toMaybe, just, NOOP, nothing } from "../../../shared/lib";
 import {
   BrowserFrame,
   ClipPanel,
@@ -77,7 +77,7 @@ export function PromoVideo() {
         visible
         selectedIds={demoSelectedIds}
         previewId={state.showPreview ? just(SAMPLE_CLIPS[2].id) : nothing()}
-        batchCopiedChars={fromUndefined(state.batchCopiedChars ?? undefined)}
+        batchCopiedChars={toMaybe(state.batchCopiedChars ?? undefined)}
         onChangeCopySep={NOOP}
         onCancelJob={NOOP}
         onDeleteItem={NOOP}
