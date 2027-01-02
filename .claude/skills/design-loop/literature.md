@@ -281,6 +281,17 @@
 - **名前の読み合わせ**（中身を知らないエージェントに、名前・型・置き場所だけを読ませた）で食い違ったもの：`MAY_COME_NEXT_TIME`（主語がなく、次の依頼のことに読める）→ `RETRYABLE`、`Loaded`・`LoadedSession`（成功した状態の名前に読める）→ `LoadResult`・`SessionResult`、`step`（インタプリタの 1 手に読める）→ `settleStep`、`Download`（引数の束なのにダウンロードそのものに読める）→ `DownloadNeeds`、`ASSET_UNAVAILABLE`（エラーコードに読める）→ `ASSET_UNAVAILABLE_MESSAGES`、`replyToFailure`（返信を送る動作に読める）→ `failureReply`、`downloadAndVerify`（取得元を順に試すことが名前にない）→ `downloadFromSources`。
 - 同じ読み合わせで、取得の理由の名前も直した：`unreachable`（「到達しないコード」の語と重なる）→ `fetchFailed`、`timedOut`（`OcrFailure` の種類と同じ語で、ジョブ全体の時間切れと紛れる）→ `fetchTimedOut`、`corrupted`（「壊れた」と読めるが、確かめているのは SHA-256 の不一致だけで、差し替えや改ざんも含む）→ `hashMismatch`。
 
+## `cascade.ts` の名前の読み合わせ（PR #74 のあとの周）
+
+新しく読んだ文献はない。改名だけの周。中身を知らないエージェントに、名前・型・置き場所だけを読ませて直した。
+
+- **「wider model」は機械学習では「チャンネル数が多いモデル」を指す**（Wide ResNet など）。ここで違うのは入力の横幅で、長い行のためのもの。`nextFallbackModel` → `modelForLongerLineAfter`、`runWiderFallbackProgram` → `rereadForLongerLine`、`WiderFallbackParams` → `LongerLineRereadParams`。
+- **「fallback」は失敗時の代替に読める。** 実際は確からしさが低いときの読み直しなので「reread」にした。`runSelectiveTtaProgram` → `rereadWhileUnsure`（`UntilConfident` だと、確かになるまで続くと読める。実際は手が尽きても終わる）。
+- **「Reading」は日本語の OCR では「読み（よみ）」に読める**という指摘があり、型の名前は `ModelPrediction` にした（`PrimaryResult` から）。
+- `WIDE_PAD` は「幅の広いモデル」と紛れるので `LOOSE_PAD`。`useNormalized` は同じ概念の別名だったので `normalizeContrast` に揃えた。`best` → `bestSoFar`。
+- `run…Program` の `run` は外した（返すのはプログラムの記述で、実行しない）。公開している `recognizeLineProgram` と `lineRecognitionWire` は、このコードの語（`…Program`、`Wire`）に沿っているので変えていない。
+- **直していない指摘**：操作の引数 `pad` は、機械学習では畳み込みや系列の詰め物を指す（ここでは切り出しの余白）。操作の形（`RunParseq`）の一部なので変えていない。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。
