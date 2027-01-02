@@ -113,9 +113,9 @@ export function buildOcrPipelineProgram(
 
 /** Whether a source that gave no asset may give it when asked again; other bytes stay other bytes. */
 const RETRYABLE: Readonly<Record<AssetFailureReason, boolean>> = {
-  timedOut: true,
+  fetchTimedOut: true,
   corrupted: false,
-  unreachable: true,
+  fetchFailed: true,
 };
 
 /**

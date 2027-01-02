@@ -279,7 +279,7 @@
 - **やり直しは認識のプログラムの中（`retryingOnce`）に置く。** offscreen のジョブ側で `RecognizeText` を 2 回出すと、90 秒の期限は認識 1 回ごとに取り直されるので、ジョブ全体では 180 秒まで延びる。期限を決めた `ReadNow` の内側でやり直せば、2 回とも同じ期限で切れる。
 - **期限は取得の途中では切れない。** `CheckAbort` は手順の合間にだけあり、`EnsureVocab` の中の fetch（1 取得元 30 秒）は止めない。これはやり直しの前からの性質。
 - **名前の読み合わせ**（中身を知らないエージェントに、名前・型・置き場所だけを読ませた）で食い違ったもの：`MAY_COME_NEXT_TIME`（主語がなく、次の依頼のことに読める）→ `RETRYABLE`、`Loaded`・`LoadedSession`（成功した状態の名前に読める）→ `LoadResult`・`SessionResult`、`step`（インタプリタの 1 手に読める）→ `settleStep`、`Download`（引数の束なのにダウンロードそのものに読める）→ `DownloadNeeds`、`ASSET_UNAVAILABLE`（エラーコードに読める）→ `ASSET_UNAVAILABLE_MESSAGES`、`replyToFailure`（返信を送る動作に読める）→ `failureReply`、`downloadAndVerify`（取得元を順に試すことが名前にない）→ `downloadFromSources`。
-- **直していない指摘**：理由の `unreachable` は「到達しないコード」の語と重なる。`timedOut` は `OcrFailure` の種類（ジョブ全体）と取得の理由（1 回の取得）の 2 か所にある。どちらも公開される型の名前なので、変えるなら決めてもらう。
+- 同じ読み合わせで、取得の理由の名前も直した：`unreachable`（「到達しないコード」の語と重なる）→ `fetchFailed`、`timedOut`（`OcrFailure` の種類と同じ語で、ジョブ全体の時間切れと紛れる）→ `fetchTimedOut`。
 
 ## この記録より前に読んだもの
 

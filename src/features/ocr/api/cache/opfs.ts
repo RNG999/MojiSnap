@@ -173,7 +173,7 @@ async function acceptPart(
     return err("corrupted");
   }
   if (!hasMoveMethod(partHandle)) {
-    return err("unreachable");
+    return err("fetchFailed");
   }
   await partHandle.move(asset.file);
   return ok(buf);
@@ -187,19 +187,19 @@ async function downloadTo(
 ): Promise<DownloadResult> {
   const response = await env.fetchAsset(url, env.timeoutMs);
   if (!response.ok) {
-    return err("unreachable");
+    return err("fetchFailed");
   }
   const partHandle = await dir.getFileHandle(partName, { create: true });
   return (await writePart(response, partHandle, onProgress))
     ? acceptPart(partHandle, asset, env)
-    : err("unreachable");
+    : err("fetchFailed");
 }
 
 /** One source: its bytes, or why not. Whatever it wrote is removed unless it became the asset. */
 async function downloadFrom(url: AssetUrl, download: DownloadNeeds): Promise<DownloadResult> {
   const partName = `${download.asset.file}.part`;
   const downloaded = await downloadTo(partName, url, download).catch(
-    (thrown: unknown): DownloadResult => err(isTimeout(thrown) ? "timedOut" : "unreachable"),
+    (thrown: unknown): DownloadResult => err(isTimeout(thrown) ? "fetchTimedOut" : "fetchFailed"),
   );
   if (!downloaded.ok) {
     await download.dir.removeEntry(partName).catch(() => {});
@@ -251,7 +251,7 @@ export async function loadOpfsBytes(
   const promise = downloadFromSources(
     { dir, asset, onProgress, env },
     asset.urls,
-    "unreachable",
+    "fetchFailed",
   ).finally(() => {
     env.downloads.delete(asset.file);
   });

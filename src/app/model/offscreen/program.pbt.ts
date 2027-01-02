@@ -35,7 +35,7 @@ const arbFailure: fc.Arbitrary<OcrFailure> = fc.oneof(
   fc.constant<OcrFailure>({ kind: "timedOut" }),
   fc.string().map((message): OcrFailure => ({ kind: "failed", message })),
   fc
-    .constantFrom<AssetFailureReason>("timedOut", "corrupted", "unreachable")
+    .constantFrom<AssetFailureReason>("fetchTimedOut", "corrupted", "fetchFailed")
     .map((reason): OcrFailure => ({ kind: "assetUnavailable", file: "deim.onnx", reason })),
 );
 

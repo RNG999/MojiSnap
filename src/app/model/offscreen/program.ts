@@ -38,10 +38,10 @@ const endJob = (response: OcrResultResponse): JobEffect<never> =>
 const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞って再度お試しください";
 
 const ASSET_UNAVAILABLE_MESSAGES: Readonly<Record<AssetFailureReason, (file: string) => string>> = {
-  timedOut: (file) =>
+  fetchTimedOut: (file) =>
     `モデル・設定（${file}）の取得がタイムアウトしました。ネットワーク接続を確認してください`,
   corrupted: (file) => `アセット（${file}）の SHA-256 整合性検証に失敗しました`,
-  unreachable: (file) =>
+  fetchFailed: (file) =>
     `モデル・設定（${file}）の取得に失敗しました。ネットワーク接続を確認してください`,
 };
 

@@ -212,7 +212,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
   });
 
   it("tries once more when an asset was too slow or absent, and ends with what the second try gives", async () => {
-    for (const reason of ["timedOut", "unreachable"] as const) {
+    for (const reason of ["fetchTimedOut", "fetchFailed"] as const) {
       const recovered = await runWith({ vocab: [unavailable(reason)] });
       expect(recovered.result).toEqual(ok("行"));
       expect(recovered.performed.filter((kind) => kind === "EnsureVocab")).toHaveLength(2);
@@ -232,11 +232,11 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
   });
 
   it("does not try again a job that was cancelled or ran out of time during the first try", async () => {
-    const cancelled = await runWith({ vocab: [unavailable("timedOut")], cancelledFrom: 1 });
+    const cancelled = await runWith({ vocab: [unavailable("fetchTimedOut")], cancelledFrom: 1 });
     expect(cancelled.result).toEqual(err({ kind: "cancelled" }));
     expect(cancelled.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
 
-    const late = await runWith({ vocab: [unavailable("unreachable")], clock: [1_000, 91_001] });
+    const late = await runWith({ vocab: [unavailable("fetchFailed")], clock: [1_000, 91_001] });
     expect(late.result).toEqual(err({ kind: "timedOut" }));
     expect(late.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
   });

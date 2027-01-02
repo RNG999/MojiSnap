@@ -85,7 +85,7 @@ const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, OcrStepFailure>> = fc
     err({ kind: "failed", message: "parseq-err" }),
   ),
   fc.constant<Result<ParseqPrediction, OcrStepFailure>>(
-    err({ kind: "assetUnavailable", file: "parseq.onnx", reason: "timedOut" }),
+    err({ kind: "assetUnavailable", file: "parseq.onnx", reason: "fetchTimedOut" }),
   ),
 );
 

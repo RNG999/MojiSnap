@@ -50,7 +50,7 @@ describe("ortOcrHandlers", () => {
     const { fetchEnv, removeEntry } = storage(() => Promise.reject(new Error("refused")));
     const env = { vocab: createVocabCache(), fetchEnv };
     expect(await interpret(ensureVocab, ortOcrHandlers, env)).toEqual(
-      err({ kind: "assetUnavailable", file: NDLOCR_ASSETS.ndlYaml.file, reason: "unreachable" }),
+      err({ kind: "assetUnavailable", file: NDLOCR_ASSETS.ndlYaml.file, reason: "fetchFailed" }),
     );
     expect(removeEntry.mock.calls).toEqual(
       NDLOCR_ASSETS.ndlYaml.urls.map(() => [`${NDLOCR_ASSETS.ndlYaml.file}.part`]),

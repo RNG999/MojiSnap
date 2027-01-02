@@ -159,7 +159,7 @@ describe("loadSession", () => {
     const unavailable = err({
       kind: "assetUnavailable",
       file: NDLOCR_ASSETS.deim.file,
-      reason: "timedOut",
+      reason: "fetchTimedOut",
     });
 
     expect(await loadSession("deim", "モデル", ignoreProgress, empty)).toEqual(unavailable);

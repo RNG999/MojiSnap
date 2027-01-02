@@ -96,7 +96,7 @@ async function run(cmd: OffscreenCmd, script: Scripted = {}) {
 const finished = just({ kind: "JobFinished", jobId });
 
 /** The last thing done for a job whose recognition could not fetch an asset, for that reason. */
-async function replyTo(reason: "timedOut" | "corrupted" | "unreachable") {
+async function replyTo(reason: "fetchTimedOut" | "corrupted" | "fetchFailed") {
   const { ops, trace } = await run(runCmd(), {
     RecognizeText: err({ kind: "assetUnavailable", file: "deim.onnx", reason }),
   });
@@ -171,7 +171,7 @@ describe("offscreenCmdProgram", () => {
   });
 
   it("words an asset that could not be fetched by why: too slow, other bytes, or none", async () => {
-    expect(await replyTo("timedOut")).toMatchObject({
+    expect(await replyTo("fetchTimedOut")).toMatchObject({
       response: {
         kind: "error",
         error:
@@ -184,7 +184,7 @@ describe("offscreenCmdProgram", () => {
         error: "アセット（deim.onnx）の SHA-256 整合性検証に失敗しました",
       },
     });
-    expect(await replyTo("unreachable")).toMatchObject({
+    expect(await replyTo("fetchFailed")).toMatchObject({
       response: {
         kind: "error",
         error: "モデル・設定（deim.onnx）の取得に失敗しました。ネットワーク接続を確認してください",
