@@ -102,6 +102,6 @@ describe("offscreen commands on the real handlers", () => {
       offscreenHandlers,
       emptyEnv(),
     );
-    expect(recognized).toEqual(err("切り出した画像がありません"));
+    expect(recognized).toEqual(err({ kind: "failed", message: "切り出した画像がありません" }));
   });
 });

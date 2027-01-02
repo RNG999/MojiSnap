@@ -1,4 +1,4 @@
-import type { OcrResultResponse } from "../../../entities/ocr";
+import type { OcrFailure, OcrResultResponse } from "../../../entities/ocr";
 import { jobCallNo } from "../../../entities/messaging";
 import {
   bind,
@@ -6,6 +6,7 @@ import {
   forwarded,
   handle,
   just,
+  matchKind,
   nothing,
   createWire,
   performedWith,
@@ -34,6 +35,16 @@ type CmdProgram = OffscreenEffect<Maybe<OffscreenMsg>>;
 
 const endJob = (response: OcrResultResponse): JobEffect<never> =>
   jobPerform({ kind: "EndJob", response });
+
+const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞って再度お試しください";
+
+/** The reply a job ends with when its recognition gave no text. */
+const replyToFailure = (failure: OcrFailure): OcrResultResponse =>
+  matchKind(failure, {
+    cancelled: () => CANCELLED,
+    timedOut: () => ({ kind: "error", error: TIMED_OUT }),
+    failed: ({ message }) => ({ kind: "error", error: message }),
+  });
 
 /** The value of a result, or the end of the job with its error. */
 function valueOrEnd<A>(result: Result<A, string>): JobEffect<A> {
@@ -69,7 +80,9 @@ function recognizeRegion({
     }
     const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, dir });
     yield* endIfCancelled;
-    const text = toNonEmptyText(yield* valueOrEnd(recognized));
+    const text = toNonEmptyText(
+      recognized.ok ? recognized.value : yield* endJob(replyToFailure(recognized.error)),
+    );
     if (text.kind === "nothing") {
       return { kind: "ok", text: "", copied: false, thumb: nothing() };
     }
@@ -91,10 +104,8 @@ function finishJob(jobId: JobId, response: OcrResultResponse): CmdProgram {
  * its `EndJob` lead to the same `finishJob`, as the clauses of a `finally` do (Ahman & Bauer,
  * "Runners in Action", ESOP 2020, section 3.2). A body a handler stops is finished by
  * `offscreenKilledProgram`.
- *
- * @visibleForTesting
  */
-export function finishingJob(jobId: JobId, body: JobEffect<OcrResultResponse>): CmdProgram {
+function finishingJob(jobId: JobId, body: JobEffect<OcrResultResponse>): CmdProgram {
   const finish = (response: OcrResultResponse): CmdProgram => finishJob(jobId, response);
   const resumed = forwarded<OffscreenSignature, Maybe<OffscreenMsg>>();
   return handle<JobSignature, OffscreenSignature, OcrResultResponse, Maybe<OffscreenMsg>>(

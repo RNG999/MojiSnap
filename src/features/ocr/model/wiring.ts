@@ -9,6 +9,7 @@ import {
   type Result,
   type Wire,
 } from "../../../shared/model";
+import type { OcrFailure } from "../../../entities/ocr";
 import { lineRecognitionWire } from "./cascade";
 import {
   abortablePerform,
@@ -57,23 +58,23 @@ export function pipelineWire(deadlineAt: number): Wire<PipelineSignature, Aborta
   });
 }
 
-const ABORT_MESSAGES: Readonly<Record<AbortReason, string>> = {
-  cancelled: "cancelled",
-  timedOut: "OCR処理がタイムアウトしました。範囲を絞って再度お試しください",
+const ABORT_FAILURES: Readonly<Record<AbortReason, OcrFailure>> = {
+  cancelled: { kind: "cancelled" },
+  timedOut: { kind: "timedOut" },
 };
 
 /**
  * Handles `Abort` as an exception is handled: its clause does not resume, so the rest of the
- * program is dropped and the run ends with the reason as its error (Plotkin & Pretnar, "Handling
+ * program is dropped and the run ends with the reason as its failure (Plotkin & Pretnar, "Handling
  * Algebraic Effects", LMCS 2013, section 1.2). What is left performs the runtime's operations alone.
  */
-export function abortsAsError<A>(
+export function abortsAsFailure<A>(
   program: AbortableOcrEffect<Result<A, string>>,
-): OcrEffect<Result<A, string>> {
-  const resumed = forwarded<OcrSignature, Result<A, string>>();
-  return handle<AbortableOcrSignature, OcrSignature, Result<A, string>, Result<A, string>>(
+): OcrEffect<Result<A, OcrFailure>> {
+  const resumed = forwarded<OcrSignature, Result<A, OcrFailure>>();
+  return handle<AbortableOcrSignature, OcrSignature, Result<A, string>, Result<A, OcrFailure>>(
     program,
-    pure,
+    (end) => pure(end.ok ? end : err({ kind: "failed", message: end.error })),
     {
       DetectDarkBackground: resumed,
       HasVisibleContent: resumed,
@@ -84,7 +85,7 @@ export function abortsAsError<A>(
       YieldFrame: resumed,
       ReadCancelled: resumed,
       ReadNow: resumed,
-      Abort: ({ reason }) => pure(err(ABORT_MESSAGES[reason])),
+      Abort: ({ reason }) => pure(err(ABORT_FAILURES[reason])),
     },
   );
 }

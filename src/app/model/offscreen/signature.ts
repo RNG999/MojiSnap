@@ -1,4 +1,4 @@
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { DirMode, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
 import {
   perform,
   type CaptureScale,
@@ -42,7 +42,7 @@ interface OwnSignature {
   };
   readonly RecognizeText: {
     readonly in: { readonly jobId: JobId; readonly dir: DirMode };
-    readonly out: Result<string, string>;
+    readonly out: Result<string, OcrFailure>;
   };
   readonly CopyText: { readonly in: { readonly text: string }; readonly out: boolean };
   readonly ReleaseJob: { readonly in: { readonly jobId: JobId }; readonly out: undefined };

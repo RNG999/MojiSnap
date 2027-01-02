@@ -1,3 +1,4 @@
+import type { OcrFailure } from "../../../entities/ocr";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
@@ -14,9 +15,13 @@ import type { DirMode } from "../../../entities/ocr";
 import type { OcrSignature, PipelineSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
 import type { DetectedBox, ParseqPrediction } from "./types";
-import { abortsAsError, pipelineWire } from "./wiring";
+import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const NO_DEADLINE = Number.POSITIVE_INFINITY;
+
+/** A failure as the line's own error: these runs are never cancelled and never late. */
+const asLineResult = (end: Result<string, OcrFailure>): Result<string, string> =>
+  end.ok ? end : err(end.error.kind === "failed" ? end.error.message : end.error.kind);
 
 interface Scenario {
   readonly dir: DirMode;
@@ -180,7 +185,9 @@ function composePipelineHandler(
     EnsureVocab: ocrHandler.EnsureVocab,
     DetectLines: ocrHandler.DetectLines,
     RecognizeLine: (op) =>
-      interpret(abortsAsError(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined),
+      interpret(abortsAsFailure(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined).then(
+        asLineResult,
+      ),
     ReportProgress: ocrHandler.ReportProgress,
     YieldFrame: ocrHandler.YieldFrame,
     CheckAbort: async () => {
@@ -199,13 +206,13 @@ describe("pipelineWire fusion law & EffSpec contract PBT", () => {
         const right = createTracedOcrHandler(scenario);
 
         const lhs = await interpret(
-          abortsAsError(substFree(pipelineWire(NO_DEADLINE), prog)),
+          abortsAsFailure(substFree(pipelineWire(NO_DEADLINE), prog)),
           left.handler,
           undefined,
         );
         const rhs = await interpret(prog, composePipelineHandler(right.handler), undefined);
 
-        expect(lhs).toEqual(rhs);
+        expect(asLineResult(lhs)).toEqual(rhs);
         expect(left.trace).toEqual(right.trace);
         expect(left.contractViolations).toEqual([]);
         expect(right.contractViolations).toEqual([]);

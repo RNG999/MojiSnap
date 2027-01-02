@@ -1,6 +1,6 @@
 import { interpret, settle } from "../../../../shared/api";
 
-import type { DirMode } from "../../../../entities/ocr";
+import type { DirMode, OcrFailure } from "../../../../entities/ocr";
 import { err, type NeedsOf, type Result } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCallback } from "../../model/types";
@@ -62,7 +62,7 @@ export async function recognizeNdlOcr(
   onProgress: ProgressCallback,
   isCancelled: () => boolean,
   host: OcrHostEnv,
-): Promise<Result<string, string>> {
+): Promise<Result<string, OcrFailure>> {
   const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
   const env: NeedsOf<typeof ortOcrHandlers> = {
     canvas,
@@ -79,5 +79,5 @@ export async function recognizeNdlOcr(
     isCancelled,
   };
   const run = await settle(() => interpret(program, ortOcrHandlers, env));
-  return run.ok ? run.value : err(run.error);
+  return run.ok ? run.value : err({ kind: "failed", message: run.error });
 }

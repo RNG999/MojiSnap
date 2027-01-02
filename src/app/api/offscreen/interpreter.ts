@@ -54,7 +54,7 @@ export const offscreenHandlers = {
   ) => {
     const canvas = croppedImages.get(jobId);
     return canvas === undefined
-      ? err("切り出した画像がありません")
+      ? err({ kind: "failed", message: "切り出した画像がありません" })
       : recognizeNdlOcr(canvas, dir, reportProgress, () => cancelledJobs.has(jobId), ocrHost);
   },
   CopyText: ({ text }, { document }: NeedsCopyDocument) => copyInOffscreen(text, { document }),

@@ -1,38 +1,56 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { jobCallNo } from "../../../entities/messaging";
+import type { OcrFailure } from "../../../entities/ocr";
 import { interpret } from "../../../shared/api";
-import { asJobId, bind, just, nothing, ok, pure, type AsyncHandler } from "../../../shared/model";
-import type { OcrResultResponse } from "../../../entities/ocr";
-import { finishingJob } from "./program";
-import { jobPerform, type JobEffect, type OffscreenOp, type OffscreenSignature } from "./signature";
+import {
+  asJobId,
+  err,
+  isNonEmptyRect,
+  just,
+  nothing,
+  ok,
+  type AsyncHandler,
+  type Maybe,
+  type Result,
+  type SafeImageDataUrl,
+} from "../../../shared/model";
+import type { OffscreenCmd } from "./cmd";
+import { offscreenCmdProgram } from "./program";
+import type { OffscreenOp, OffscreenSignature } from "./signature";
 
 const jobId = asJobId("job-1");
+const rect = { x: 0, y: 0, width: 10, height: 10 };
 
-type Step =
-  | { readonly kind: "copy"; readonly text: string }
-  | { readonly kind: "end"; readonly error: string };
-
-const arbStep: fc.Arbitrary<Step> = fc.oneof(
-  { weight: 4, arbitrary: fc.record({ kind: fc.constant("copy"), text: fc.string() }) },
-  { weight: 1, arbitrary: fc.record({ kind: fc.constant("end"), error: fc.string() }) },
-);
-
-/** A body that performs its steps in order and returns `last`, unless one of them ends the job. */
-function bodyOf(steps: readonly Step[], last: OcrResultResponse): JobEffect<OcrResultResponse> {
-  return steps.reduceRight<JobEffect<OcrResultResponse>>(
-    (rest, step) =>
-      step.kind === "copy"
-        ? bind(jobPerform({ kind: "CopyText", text: step.text }), () => rest)
-        : bind(
-            jobPerform({ kind: "EndJob", response: { kind: "error", error: step.error } }),
-            () => rest,
-          ),
-    pure(last),
-  );
+/** What the handlers give one run of a job: each read of the cancel mark, and each step's outcome. */
+interface Script {
+  readonly cancelled: readonly boolean[];
+  readonly cropped: Result<Maybe<SafeImageDataUrl>, string>;
+  readonly recognized: Result<string, OcrFailure>;
+  readonly copied: boolean;
 }
 
-function recording(ops: OffscreenOp[]): AsyncHandler<OffscreenSignature> {
+const arbFailure: fc.Arbitrary<OcrFailure> = fc.oneof(
+  fc.constant<OcrFailure>({ kind: "cancelled" }),
+  fc.constant<OcrFailure>({ kind: "timedOut" }),
+  fc.string().map((message): OcrFailure => ({ kind: "failed", message })),
+);
+
+const arbScript: fc.Arbitrary<Script> = fc.record({
+  cancelled: fc.array(fc.boolean(), { maxLength: 3 }),
+  cropped: fc.oneof(
+    fc.constant(ok(nothing())),
+    fc.string().map((error) => err(error)),
+  ),
+  recognized: fc.oneof(
+    fc.string().map((text) => ok(text)),
+    arbFailure.map((why) => err(why)),
+  ),
+  copied: fc.boolean(),
+});
+
+function scripted(script: Script, ops: OffscreenOp[]): AsyncHandler<OffscreenSignature> {
+  const reads = { cancelled: 0 };
   const note =
     <T>(outcome: T) =>
     (op: OffscreenOp) => {
@@ -41,44 +59,73 @@ function recording(ops: OffscreenOp[]): AsyncHandler<OffscreenSignature> {
     };
   return {
     "ocr:progress": note(undefined),
-    ReadJobCancelled: note(false),
+    ReadJobCancelled: () => {
+      reads.cancelled += 1;
+      return script.cancelled[reads.cancelled - 1] ?? false;
+    },
     CancelJob: note(undefined),
-    CropImage: note(ok(nothing())),
-    RecognizeText: note(ok("")),
-    CopyText: note(true),
+    CropImage: note(script.cropped),
+    RecognizeText: note(script.recognized),
+    CopyText: note(script.copied),
     ReleaseJob: note(undefined),
     WarmOcrEngine: note(undefined),
     Reply: note(undefined),
   };
 }
 
-describe("finishingJob (PBT)", () => {
-  it("performs the body up to where it ends, then releases and replies once, with what the body ended with", async () => {
+function runCmd(): OffscreenCmd {
+  if (!isNonEmptyRect(rect)) {
+    throw new Error("the sample rect must have an area");
+  }
+  return {
+    kind: "RunOcrJob",
+    request: {
+      jobId,
+      tabId: 4,
+      dataUrl: "data:image/png;base64,AA==",
+      rect,
+      scale: { kind: "viewport", size: { width: 800, height: 600 } },
+      dir: "auto",
+    },
+  };
+}
+
+describe("offscreenCmdProgram (PBT)", () => {
+  it("releases the job and replies once, last, and ends the job, wherever its body ends", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.array(arbStep, { maxLength: 8 }), fc.string(), async (steps, text) => {
-        const last: OcrResultResponse = { kind: "ok", text, copied: true, thumb: nothing() };
+      fc.asyncProperty(arbScript, async (script) => {
         const ops: OffscreenOp[] = [];
         const end = await interpret(
-          finishingJob(jobId, bodyOf(steps, last)),
-          recording(ops),
+          offscreenCmdProgram(runCmd()),
+          scripted(script, ops),
           undefined,
         );
-
-        const endAt = steps.findIndex((step) => step.kind === "end");
-        const before = endAt === -1 ? steps : steps.slice(0, endAt);
-        const ended = steps[endAt];
-        const response: OcrResultResponse =
-          ended?.kind === "end" ? { kind: "error", error: ended.error } : last;
+        const kinds = ops.map((op) => op.kind);
+        const [release, reply] = ops.slice(-2);
 
         expect(end).toEqual(just({ kind: "JobFinished", jobId }));
-        expect(ops).toEqual([
-          ...before.map((step) => ({
-            kind: "CopyText",
-            text: step.kind === "copy" ? step.text : "",
-          })),
-          { kind: "ReleaseJob", jobId },
-          { kind: "Reply", callNo: jobCallNo(jobId), response },
-        ]);
+        expect(release).toEqual({ kind: "ReleaseJob", jobId });
+        expect(reply).toMatchObject({ kind: "Reply", callNo: jobCallNo(jobId) });
+        expect(kinds.filter((kind) => kind === "ReleaseJob")).toHaveLength(1);
+        expect(kinds.filter((kind) => kind === "Reply")).toHaveLength(1);
+      }),
+    );
+  });
+
+  it("replies cancelled exactly when a read of the mark, or the recognition, said so before any other end", async () => {
+    await fc.assert(
+      fc.asyncProperty(arbScript, async (script) => {
+        const ops: OffscreenOp[] = [];
+        await interpret(offscreenCmdProgram(runCmd()), scripted(script, ops), undefined);
+        const [first = false, second = false, third = false] = script.cancelled;
+        const recognitionCancelled =
+          !script.recognized.ok && script.recognized.error.kind === "cancelled";
+        const cancelled = first || second || (script.cropped.ok && (third || recognitionCancelled));
+        expect(ops.at(-1)).toMatchObject({
+          response: cancelled
+            ? { kind: "cancelled" }
+            : { kind: expect.not.stringMatching("cancelled") },
+        });
       }),
     );
   });
