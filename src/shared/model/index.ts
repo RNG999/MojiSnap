@@ -19,6 +19,7 @@ export {
   composeWire,
   createWire,
   Effect,
+  undeferred,
   bind,
   handle,
   perform,

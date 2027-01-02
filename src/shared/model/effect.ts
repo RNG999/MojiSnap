@@ -100,9 +100,23 @@ interface Segments<S extends SignatureOf<S>, A, B> {
   ) => R;
 }
 
-export type Effect<S extends SignatureOf<S>, A> =
+/**
+ * A program not yet run: calling `started` runs it one step on, to a program that may itself be
+ * deferred. Running on is a loop (`undeferred`), so programs deferred inside one another take no
+ * stack.
+ */
+interface Deferred<S extends SignatureOf<S>, A> extends Bindable<S, A> {
+  readonly tag: "deferred";
+  readonly started: () => Effect<S, A>;
+  readonly followedBy: <B>(rest: Segments<S, A, B>) => Effect<S, B>;
+}
+
+/** A program whose first step shows: a value, or an operation with the rest behind it. */
+type Undeferred<S extends SignatureOf<S>, A> =
   | ({ readonly tag: "pure"; readonly value: A } & Bindable<S, A>)
   | OpCall<S, A>;
+
+export type Effect<S extends SignatureOf<S>, A> = Undeferred<S, A> | Deferred<S, A>;
 
 function* outcomeOf<S extends SignatureOf<S>, A>(
   effect: Effect<S, A>,
@@ -111,7 +125,7 @@ function* outcomeOf<S extends SignatureOf<S>, A>(
 }
 
 export function pure<S extends SignatureOf<S>, A>(value: A): Effect<S, A> {
-  const node: Effect<S, A> = {
+  const node: Undeferred<S, A> = {
     tag: "pure",
     value,
     [Symbol.iterator]: () => outcomeOf(node),
@@ -160,10 +174,10 @@ function advancedOnce<S extends SignatureOf<S>, B>(pending: Pending<S, B>): Appl
       <Y>(first: Segments<S, X, Y>, rest: Segments<S, Y, B>) =>
         first.unpack<AppliedOrPending<S, B>>(
           (segment) => {
-            const started = segment(x);
-            return started.tag === "pure"
-              ? { tag: "pending", pending: pendingOn<S, Y, B>(rest, started.value) }
-              : { tag: "applied", effect: started.followedBy(rest) };
+            const next = segment(x);
+            return next.tag === "pure"
+              ? { tag: "pending", pending: pendingOn<S, Y, B>(rest, next.value) }
+              : { tag: "applied", effect: next.followedBy(rest) };
           },
           <Z>(head: Segments<S, X, Z>, middle: Segments<S, Z, Y>) => ({
             tag: "pending",
@@ -183,6 +197,31 @@ function applied<S extends SignatureOf<S>, A, B>(segments: Segments<S, A, B>, a:
     reached = advancedOnce<S, B>(reached.pending);
   }
   return reached.effect;
+}
+
+function deferred<S extends SignatureOf<S>, X, A>(
+  toRun: () => Effect<S, X>,
+  segments: Segments<S, X, A>,
+): Effect<S, A> {
+  const node: Deferred<S, A> = {
+    tag: "deferred",
+    started: () => {
+      const run = toRun();
+      return run.tag === "pure" ? applied<S, X, A>(segments, run.value) : run.followedBy(segments);
+    },
+    followedBy: <B>(rest: Segments<S, A, B>) =>
+      deferred<S, X, B>(toRun, joined<S, X, A, B>(segments, rest)),
+    [Symbol.iterator]: () => outcomeOf<S, A>(node),
+  };
+  return node;
+}
+
+export function undeferred<S extends SignatureOf<S>, A>(program: Effect<S, A>): Undeferred<S, A> {
+  let reached = program;
+  while (reached.tag === "deferred") {
+    reached = reached.started();
+  }
+  return reached;
 }
 
 function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
@@ -218,9 +257,10 @@ function fold<S extends SignatureOf<S>, A, R>(
   onPure: (value: A) => R,
   onOp: OnOp<S, R>,
 ): R {
-  return program.tag === "pure"
-    ? onPure(program.value)
-    : program.unpack((op, cont) =>
+  const reached = undeferred<S, A>(program);
+  return reached.tag === "pure"
+    ? onPure(reached.value)
+    : reached.unpack((op, cont) =>
         onOp(op, (outcome) => fold<S, A, R>(cont(outcome), onPure, onOp)),
       );
 }
@@ -336,7 +376,9 @@ function oldestFirst(outcomes: Outcomes): readonly unknown[] {
 }
 
 /**
- * Do-notation: the tree a block stands for, flattened with `bind`. A generator can only run
+ * Do-notation: the tree a block stands for, flattened with `bind`. `gen` does not run the block;
+ * the first look into the program does (`undeferred`, so `fold` and `interpret`), and a block that
+ * yields to itself nests no calls. A generator can only run
  * forward once, but a continuation is a function and may be called again. The first call of a
  * continuation runs the generator on; a later one runs `body` again from the start with the
  * outcomes so far. The two reach the same place as long as `body` is pure
@@ -369,8 +411,13 @@ function gen<S extends SignatureOf<S>, A>(
       return effectAt(rerun, reached, given);
     });
   };
-  const running = body();
-  return effectAt(running, running.next(), []);
+  return deferred<S, A, A>(
+    () => {
+      const running = body();
+      return effectAt(running, running.next(), []);
+    },
+    oneSegment<S, A, A>((value) => pure(value)),
+  );
 }
 
 export const Effect = { gen } as const;
