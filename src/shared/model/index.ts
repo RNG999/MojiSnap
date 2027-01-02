@@ -20,7 +20,6 @@ export {
   createWire,
   Effect,
   bind,
-  forwarded,
   handle,
   perform,
   pure,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../src/shared/api/interpret";
-import { bind, forwarded, handle, perform, pure } from "../../../src/shared/model/effect";
+import { bind, handle, perform, pure } from "../../../src/shared/model/effect";
 import { modelRuns } from "./conformance.mjs";
 
 /**
- * Each term the model ran is written here with the real `bind`, `perform`, `pure` and `handle`,
+ * Each term the model ran is written here with the real `bind`, `perform`, `pure`, and `handle`,
  * run by the real `interpret`, and must give the events and the value the model gave. A term
  * that ends performs `End`, which no clause resumes; `interpret` is never handed it.
  */
@@ -63,7 +63,6 @@ function compile(world, [kind, first, second, third], bound) {
     end: () => bind(sub(first), (final) => perform({ kind: "End", final })),
     handle: () =>
       handle(sub(first), (returned) => compile(world, second, [returned, ...bound]), {
-        Ask: forwarded(),
         End: ({ final }) => compile(world, third, [final, ...bound]),
       }),
   };
@@ -95,7 +94,6 @@ describe("the interpreter runs as the Lean model of the pure layer says", () => 
       },
     };
     const whole = handle(compile(world, term, []), (returned) => pure({ ended: false, returned }), {
-      Ask: forwarded(),
       End: ({ final }) => pure({ ended: true, returned: final }),
     });
     const running = interpret(whole, handler);

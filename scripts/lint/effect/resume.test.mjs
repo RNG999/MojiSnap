@@ -7,7 +7,7 @@ const errorsOf = (code) => checkResumedOnce([parseModule(MODEL, code)]);
 const clause = (text) => `handle(program, pure, { Inc: ${text} });`;
 
 describe("effect/resume.mjs", () => {
-  it("allows a clause that does not resume, resumes once, or forwards", () => {
+  it("allows a clause that does not resume or resumes once", () => {
     for (const text of [
       "() => pure(0)",
       "(op) => pure(op.n)",
@@ -17,12 +17,9 @@ describe("effect/resume.mjs", () => {
       "function (op, resume) { return resume(op.n); }",
       "(op, resume) => bind(wire(op), (outcome) => resume(outcome))",
       "(op, resume) => bind(a, (x) => bind(b, (y) => resume(x + y)))",
-      "forwarded()",
-      "forwarded<S, number>()",
     ]) {
       expect(errorsOf(clause(text)), text).toEqual([]);
     }
-    expect(errorsOf(`const resumed = forwarded<S, B>(); ${clause("resumed")}`)).toEqual([]);
   });
 
   it("reports a clause that names resume more than once", () => {
@@ -80,14 +77,11 @@ describe("effect/resume.mjs", () => {
   });
 
   it("reports a clause that is not written where it can be read", () => {
-    for (const text of ["clauseFor(1)", "other", "cond ? a : b"]) {
+    for (const text of ["clauseFor(1)", "other", "cond ? a : b", "forwarded()"]) {
       expect(errorsOf(clause(text)), text).toEqual([
-        `${MODEL}: the clause of handle for "Inc" must be an inline function or forwarded() (a clause resumes at most once)`,
+        `${MODEL}: the clause of handle for "Inc" must be an inline function (a clause resumes at most once)`,
       ]);
     }
-    // a name counts as forwarded only where this module binds it to forwarded()
-    expect(errorsOf(`const resumed = other(); ${clause("resumed")}`)).toHaveLength(1);
-    expect(errorsOf(`const other = forwarded(); ${clause("resumed")}`)).toHaveLength(1);
   });
 
   it("reports a resume that is not a plain second parameter", () => {
@@ -107,14 +101,14 @@ describe("effect/resume.mjs", () => {
       `${MODEL}: the clauses of handle must be written inline as an object (a table made elsewhere cannot be checked)`,
     ]);
     expect(errorsOf("handle(program, pure);")).toHaveLength(1);
-    expect(errorsOf("handle(program, pure, { ...base, Inc: forwarded() });")).toEqual([
+    expect(errorsOf("handle(program, pure, { ...base, Inc: () => pure(0) });")).toEqual([
       `${MODEL}: the clauses of handle must be listed one by one, without a spread`,
     ]);
     expect(
       errorsOf('handle(program, pure, { "ocr:progress": (op, k) => twice(k, k), Inc: other });'),
     ).toEqual([
       `${MODEL}: the clause of handle for "ocr:progress" names k 2 times (a clause resumes at most once)`,
-      `${MODEL}: the clause of handle for "Inc" must be an inline function or forwarded() (a clause resumes at most once)`,
+      `${MODEL}: the clause of handle for "Inc" must be an inline function (a clause resumes at most once)`,
     ]);
   });
 

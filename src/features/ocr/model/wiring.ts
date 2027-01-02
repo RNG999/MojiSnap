@@ -3,7 +3,6 @@ import {
   createWire,
   Effect,
   err,
-  forwarded,
   handle,
   pure,
   type Result,
@@ -71,21 +70,13 @@ const ABORT_FAILURES: Readonly<Record<AbortReason, OcrFailure>> = {
 export function abortsAsFailure<A>(
   program: AbortableOcrEffect<Result<A, string>>,
 ): OcrEffect<Result<A, OcrFailure>> {
-  const resumed = forwarded<OcrSignature, Result<A, OcrFailure>>();
-  return handle<AbortableOcrSignature, OcrSignature, Result<A, string>, Result<A, OcrFailure>>(
-    program,
-    (end) => pure(end.ok ? end : err({ kind: "failed", message: end.error })),
-    {
-      DetectDarkBackground: resumed,
-      HasVisibleContent: resumed,
-      EnsureVocab: resumed,
-      DetectLines: resumed,
-      RunParseq: resumed,
-      ReportProgress: resumed,
-      YieldFrame: resumed,
-      ReadCancelled: resumed,
-      ReadNow: resumed,
-      Abort: ({ reason }) => pure(err(ABORT_FAILURES[reason])),
-    },
-  );
+  return handle<
+    AbortableOcrSignature,
+    "Abort",
+    OcrSignature,
+    Result<A, string>,
+    Result<A, OcrFailure>
+  >(program, (end) => pure(end.ok ? end : err({ kind: "failed", message: end.error })), {
+    Abort: ({ reason }) => pure(err(ABORT_FAILURES[reason])),
+  });
 }

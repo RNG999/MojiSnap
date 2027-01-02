@@ -3,7 +3,6 @@ import { jobCallNo } from "../../../entities/messaging";
 import {
   bind,
   Effect,
-  forwarded,
   handle,
   just,
   matchKind,
@@ -107,20 +106,10 @@ function finishJob(jobId: JobId, response: OcrResultResponse): CmdProgram {
  */
 function finishingJob(jobId: JobId, body: JobEffect<OcrResultResponse>): CmdProgram {
   const finish = (response: OcrResultResponse): CmdProgram => finishJob(jobId, response);
-  const resumed = forwarded<OffscreenSignature, Maybe<OffscreenMsg>>();
-  return handle<JobSignature, OffscreenSignature, OcrResultResponse, Maybe<OffscreenMsg>>(
+  return handle<JobSignature, "EndJob", OffscreenSignature, OcrResultResponse, Maybe<OffscreenMsg>>(
     body,
     finish,
     {
-      "ocr:progress": resumed,
-      ReadJobCancelled: resumed,
-      CancelJob: resumed,
-      CropImage: resumed,
-      RecognizeText: resumed,
-      CopyText: resumed,
-      ReleaseJob: resumed,
-      WarmOcrEngine: resumed,
-      Reply: resumed,
       EndJob: ({ response }) => finish(response),
     },
   );

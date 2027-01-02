@@ -1,7 +1,6 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 
 const HANDLE = "handle";
-const FORWARDED = "forwarded";
 const BIND = "bind";
 const LOOPS = new Set([
   "ForStatement",
@@ -17,17 +16,6 @@ function isCallOf(node, name) {
     node.callee?.type === "Identifier" &&
     node.callee.name === name
   );
-}
-
-/** The names a module gives to `forwarded()`, the clause that resumes once, last. */
-function forwardedNames(program) {
-  const names = new Set();
-  walkAst(program, (node) => {
-    if (node.type === "VariableDeclarator" && isCallOf(node.init, FORWARDED)) {
-      names.add(node.id?.name);
-    }
-  });
-  return names;
 }
 
 /** Every use of `name` under `node`: the nodes above it, outermost first, each with its parent. */
@@ -70,12 +58,9 @@ function repeated({ above, parent }, name) {
   return escapes ? "is called in a function that is not the continuation of a bind" : undefined;
 }
 
-function clauseError(clause, forwarded) {
-  if (isCallOf(clause, FORWARDED) || (clause.type === "Identifier" && forwarded.has(clause.name))) {
-    return undefined;
-  }
+function clauseError(clause) {
   if (!FUNCTION_NODES.has(clause.type)) {
-    return "must be an inline function or forwarded()";
+    return "must be an inline function";
   }
   const [, resume, ...more] = clause.params;
   if (resume === undefined) {
@@ -100,7 +85,6 @@ function clauseError(clause, forwarded) {
 export function checkResumedOnce(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    const forwarded = forwardedNames(program);
     walkAst(program, (node) => {
       if (!isCallOf(node, HANDLE)) {
         return;
@@ -117,7 +101,7 @@ export function checkResumedOnce(parsedFiles) {
           errors.push(`${rel}: the clauses of handle must be listed one by one, without a spread`);
           continue;
         }
-        const why = clauseError(property.value, forwarded);
+        const why = clauseError(property.value);
         if (why !== undefined) {
           const kind = property.key?.name ?? property.key?.value;
           errors.push(
