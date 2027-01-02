@@ -1,5 +1,6 @@
 import { settle } from "../../../../shared/api";
-import type { AsyncHandler } from "../../../../shared/model";
+import type { OcrStepFailure } from "../../../../entities/ocr";
+import { err, type AsyncHandler, type Result } from "../../../../shared/model";
 import { detectDarkBackground, type CanvasEnv } from "../image/canvas";
 import { hasVisibleCanvasContrast } from "../image/visibility";
 import type { OcrSignature } from "../../model/signature";
@@ -28,22 +29,30 @@ export interface OcrRuntimeEnv {
 type Needs<Key extends keyof OcrRuntimeEnv> = Pick<OcrRuntimeEnv, Key>;
 type SessionNeeds = "fetchEnv" | "ort" | "wasm" | "document" | "scratch" | "sessions" | "vocab";
 
+/**
+ * Runs one step. A failure the step foresaw comes back as it is; a rejection, which is one it did
+ * not foresee, comes back as `failed` with its message.
+ */
+async function settleStep<T>(
+  task: () => Promise<Result<T, OcrStepFailure>>,
+): Promise<Result<T, OcrStepFailure>> {
+  const settled = await settle(task);
+  return settled.ok ? settled.value : err({ kind: "failed", message: settled.error });
+}
+
 export const ortOcrHandlers = {
   DetectDarkBackground: (_op, { canvas, ...env }: Needs<"canvas" | "document" | "scratch">) =>
     detectDarkBackground(canvas, env),
   HasVisibleContent: (_op, { canvas, ...env }: Needs<"canvas" | "document" | "scratch">) =>
     hasVisibleCanvasContrast(canvas, env),
   EnsureVocab: (_op, { vocab, fetchEnv }: Needs<"vocab" | "fetchEnv">) =>
-    settle(async () => {
-      await ensureVocab(vocab, fetchEnv);
-      return undefined;
-    }),
+    settleStep(() => ensureVocab(vocab, fetchEnv)),
   DetectLines: (
     { invertDark },
     { canvas, onProgress, ...env }: Needs<"canvas" | "onProgress" | SessionNeeds>,
-  ) => settle(() => detectLines(canvas, invertDark, onProgress, env)),
+  ) => settleStep(() => detectLines(canvas, invertDark, onProgress, env)),
   RunParseq: (op, { canvas, onProgress, ...env }: Needs<"canvas" | "onProgress" | SessionNeeds>) =>
-    settle(() =>
+    settleStep(() =>
       runParseqInference({
         sourceCanvas: canvas,
         modelKey: op.modelKey,

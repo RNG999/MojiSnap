@@ -23,12 +23,7 @@ reason = "許可していない取得元を、fetch を呼ぶ前に失敗とし�
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["throw"]
-reason = "不正なファイル名を、ディスクに触る前に失敗として投げる。すべての取得元が失敗したら、最後の失敗の種類から作った文言を投げる（呼び出し側は Promise の拒否として受ける）"
-
-[[exceptions]]
-files = ["src/features/ocr/api/cache/vocab.ts"]
-what = ["throw"]
-reason = "Result の失敗を、呼び出し元が catch する例外に戻す"
+reason = "不正なファイル名を、ディスクに触る前に失敗として投げる（設定の誤りで、起こると見込む失敗ではない）"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/parseq.ts"]

@@ -1,4 +1,4 @@
-import type { OcrFailure } from "../../../entities/ocr";
+import type { AssetFailureReason, OcrFailure, OcrStepFailure } from "../../../entities/ocr";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -16,17 +16,29 @@ import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const NO_DEADLINE = Number.POSITIVE_INFINITY;
 
-/** A failure as the line's own error: these runs are never cancelled and never late. */
-const asLineResult = (end: Result<string, OcrFailure>): Result<string, string> =>
-  end.ok ? end : err(end.error.kind === "failed" ? end.error.message : end.error.kind);
+/** A failure as the line's own: these runs are never cancelled and never late. */
+function asLineResult(end: Result<string, OcrFailure>): Result<string, OcrStepFailure> {
+  if (end.ok) {
+    return end;
+  }
+  const failure = end.error;
+  return failure.kind === "failed" || failure.kind === "assetUnavailable"
+    ? err(failure)
+    : err({ kind: "failed", message: failure.kind });
+}
+
+const unavailable = (reason: AssetFailureReason): Result<undefined, OcrStepFailure> =>
+  err({ kind: "assetUnavailable", file: "NDLmoji.yaml", reason });
 
 /** Runs the whole program on one detected line; `cancelledFrom` and `clock` script the two reads. */
 async function runWith(script: {
   readonly cancelledFrom?: number;
   readonly clock?: readonly number[];
+  /** One outcome per EnsureVocab, in order; the vocabulary is there once they run out. */
+  readonly vocab?: readonly Result<undefined, OcrStepFailure>[];
 }) {
   const performed: string[] = [];
-  const reads = { cancelled: 0, now: 0 };
+  const reads = { cancelled: 0, now: 0, vocab: 0 };
   const note =
     <T>(kind: string, outcome: T) =>
     async () => {
@@ -38,7 +50,11 @@ async function runWith(script: {
     {
       DetectDarkBackground: note("DetectDarkBackground", false),
       HasVisibleContent: note("HasVisibleContent", true),
-      EnsureVocab: note("EnsureVocab", ok(undefined)),
+      EnsureVocab: async () => {
+        performed.push("EnsureVocab");
+        reads.vocab += 1;
+        return script.vocab?.[reads.vocab - 1] ?? ok(undefined);
+      },
       DetectLines: note("DetectLines", ok([])),
       RunParseq: note(
         "RunParseq",
@@ -187,6 +203,42 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
     );
     expect(result).toEqual(ok(""));
     expect(parseqCalls).toBe(0);
+  });
+
+  it("ends with the failure of the step that failed, kind and all, and performs nothing more", async () => {
+    const { result, performed } = await runWith({ vocab: [unavailable("hashMismatch")] });
+    expect(result).toEqual(unavailable("hashMismatch"));
+    expect(performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
+  });
+
+  it("tries once more when an asset was too slow or absent, and ends with what the second try gives", async () => {
+    for (const reason of ["fetchTimedOut", "fetchFailed"] as const) {
+      const recovered = await runWith({ vocab: [unavailable(reason)] });
+      expect(recovered.result).toEqual(ok("行"));
+      expect(recovered.performed.filter((kind) => kind === "EnsureVocab")).toHaveLength(2);
+
+      const twice = await runWith({ vocab: [unavailable(reason), unavailable("hashMismatch")] });
+      expect(twice.result).toEqual(unavailable("hashMismatch"));
+
+      const never = await runWith({ vocab: [unavailable(reason), unavailable(reason)] });
+      expect(never.result).toEqual(unavailable(reason));
+      expect(never.performed).toEqual([
+        "DetectDarkBackground",
+        "EnsureVocab",
+        "DetectDarkBackground",
+        "EnsureVocab",
+      ]);
+    }
+  });
+
+  it("does not try again a job that was cancelled or ran out of time during the first try", async () => {
+    const cancelled = await runWith({ vocab: [unavailable("fetchTimedOut")], cancelledFrom: 1 });
+    expect(cancelled.result).toEqual(err({ kind: "cancelled" }));
+    expect(cancelled.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
+
+    const late = await runWith({ vocab: [unavailable("fetchFailed")], clock: [1_000, 91_001] });
+    expect(late.result).toEqual(err({ kind: "timedOut" }));
+    expect(late.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
   });
 
   it("runs to the end when the job is neither cancelled nor late", async () => {

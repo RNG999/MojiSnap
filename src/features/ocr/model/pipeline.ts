@@ -10,7 +10,12 @@ import {
 } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
-import type { DirMode, OcrFailure } from "../../../entities/ocr";
+import type {
+  AssetFailureReason,
+  DirMode,
+  OcrFailure,
+  OcrStepFailure,
+} from "../../../entities/ocr";
 import { ocrPerform, pipelinePerform, type OcrEffect, type PipelineEffect } from "./signature";
 import type { DetectedBox, OrderedLine, RecognizedLine } from "./types";
 import { abortsAsFailure, pipelineWire } from "./wiring";
@@ -38,7 +43,7 @@ function recognizeLinesSequentially(
   index: number,
   invertDark: boolean,
   acc: readonly RecognizedLine[],
-): PipelineEffect<Result<readonly RecognizedLine[], string>> {
+): PipelineEffect<Result<readonly RecognizedLine[], OcrStepFailure>> {
   const line = ordered[index];
   if (!line) {
     return pure(ok(acc));
@@ -76,7 +81,7 @@ export function buildOcrPipelineProgram(
   dirMode: DirMode,
   imageWidth: number,
   imageHeight: number,
-): PipelineEffect<Result<string, string>> {
+): PipelineEffect<Result<string, OcrStepFailure>> {
   return Effect.gen(function* () {
     const invertDark = yield* pipelinePerform({ kind: "DetectDarkBackground" });
     const vocab = yield* pipelinePerform({ kind: "EnsureVocab" });
@@ -106,12 +111,33 @@ export function buildOcrPipelineProgram(
   });
 }
 
+/** Whether a source that gave no asset may give it when asked again; other bytes stay other bytes. */
+const RETRYABLE: Readonly<Record<AssetFailureReason, boolean>> = {
+  fetchTimedOut: true,
+  hashMismatch: false,
+  fetchFailed: true,
+};
+
+/**
+ * Tries once more when a model or a vocabulary did not arrive and may arrive the next time. The
+ * second try is the job's too: it starts at a point where the job lets itself be ended.
+ */
+function retryingOnce<A>(
+  attempt: PipelineEffect<Result<A, OcrStepFailure>>,
+): PipelineEffect<Result<A, OcrStepFailure>> {
+  return bind(attempt, (end) =>
+    !end.ok && end.error.kind === "assetUnavailable" && RETRYABLE[end.error.reason]
+      ? bind(pipelinePerform({ kind: "CheckAbort" }), () => attempt)
+      : pure(end),
+  );
+}
+
 export function recognizeOcrProgram(
   dirMode: DirMode,
   imageWidth: number,
   imageHeight: number,
 ): OcrEffect<Result<string, OcrFailure>> {
-  const pipeline = buildOcrPipelineProgram(dirMode, imageWidth, imageHeight);
+  const pipeline = retryingOnce(buildOcrPipelineProgram(dirMode, imageWidth, imageHeight));
   return bind(ocrPerform({ kind: "ReadNow" }), (startedAt) =>
     abortsAsFailure(substFree(pipelineWire(startedAt + JOB_TIMEOUT_MS), pipeline)),
   );

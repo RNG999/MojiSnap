@@ -104,12 +104,12 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
     const rErr = await interpret(
       recognizeLineProgram(createBox(120, 20), false, false),
       {
-        RunParseq: async () => err("model load failed"),
+        RunParseq: async () => err({ kind: "failed", message: "model load failed" }),
         CheckAbort: async () => undefined,
       },
       undefined,
     );
-    expect(rErr).toEqual(err("model load failed"));
+    expect(rErr).toEqual(err({ kind: "failed", message: "model load failed" }));
   });
 
   it("starts from the model the detector predicts, whatever the shape of the line", async () => {
@@ -130,7 +130,9 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
       {
         RunParseq: async ({ modelKey }) => {
           callsOffline.push(modelKey);
-          return modelKey === "parseq30" ? ok(pred(long25)) : err("offline");
+          return modelKey === "parseq30"
+            ? ok(pred(long25))
+            : err({ kind: "failed", message: "offline" });
         },
         CheckAbort: async () => undefined,
       },

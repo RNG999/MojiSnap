@@ -95,6 +95,15 @@ async function run(cmd: OffscreenCmd, script: Scripted = {}) {
 
 const finished = just({ kind: "JobFinished", jobId });
 
+/** The last thing done for a job whose recognition could not fetch an asset, for that reason. */
+async function replyTo(reason: "fetchTimedOut" | "hashMismatch" | "fetchFailed") {
+  const { ops, trace } = await run(runCmd(), {
+    RecognizeText: err({ kind: "assetUnavailable", file: "deim.onnx", reason }),
+  });
+  expect(trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
+  return ops.at(-1);
+}
+
 describe("offscreenCmdProgram", () => {
   it("crops, recognizes, copies, releases the job and replies, in that order", async () => {
     const { trace, ops, endMsg } = await run(runCmd());
@@ -159,6 +168,28 @@ describe("offscreenCmdProgram", () => {
       },
     });
     expect(late.endMsg).toEqual(finished);
+  });
+
+  it("words an asset that could not be fetched by why: too slow, other bytes, or none", async () => {
+    expect(await replyTo("fetchTimedOut")).toMatchObject({
+      response: {
+        kind: "error",
+        error:
+          "モデル・設定（deim.onnx）の取得がタイムアウトしました。ネットワーク接続を確認してください",
+      },
+    });
+    expect(await replyTo("hashMismatch")).toMatchObject({
+      response: {
+        kind: "error",
+        error: "アセット（deim.onnx）の SHA-256 整合性検証に失敗しました",
+      },
+    });
+    expect(await replyTo("fetchFailed")).toMatchObject({
+      response: {
+        kind: "error",
+        error: "モデル・設定（deim.onnx）の取得に失敗しました。ネットワーク接続を確認してください",
+      },
+    });
   });
 
   it("replies cancelled as soon as the job is seen cancelled, whatever the step gave", async () => {

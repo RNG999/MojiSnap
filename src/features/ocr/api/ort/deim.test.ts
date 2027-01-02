@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { just, nothing } from "../../../../shared/model";
+import { just, nothing, ok } from "../../../../shared/model";
 import { createVocabCache } from "../cache/vocab";
 import { createScratchCanvases } from "../image/canvas";
 import { detectLines } from "./deim";
@@ -91,9 +91,10 @@ describe("detectLines", () => {
     expect(feeds.orig_target_sizes).toEqual(
       tensor("int64", new BigInt64Array([400n, 400n]), [1, 2]),
     );
-    expect(found.map(({ x1, y1, x2, y2, className }) => ({ x1, y1, x2, y2, className }))).toEqual([
-      { x1: 10, y1: 20, x2: 210, y2: 50, className: just("line_main") },
-    ]);
+    expect(found).toMatchObject(
+      ok([{ x1: 10, y1: 20, x2: 210, y2: 50, className: just("line_main") }]),
+    );
+    expect(found.ok && found.value.length).toBe(1);
   });
 
   it("drops a box whose pixels have no contrast", async () => {
@@ -103,7 +104,7 @@ describe("detectLines", () => {
       run: () => Promise.resolve(OUTPUTS),
     };
     const flat = createEnv(session, just(new Map([[1, "line_main"]])), true);
-    expect(await detectLines(createCanvas(400, 200), false, ignoreProgress, flat)).toEqual([]);
+    expect(await detectLines(createCanvas(400, 200), false, ignoreProgress, flat)).toEqual(ok([]));
   });
 
   it("feeds only the image to a model that takes one input", async () => {
@@ -121,7 +122,7 @@ describe("detectLines", () => {
     const canvas = createCanvas(400, 200);
     const unused = vi.fn();
     const noInput = { inputNames: [], outputNames: [], run: unused };
-    expect(await detectLines(canvas, false, ignoreProgress, createEnv(noInput))).toEqual([]);
+    expect(await detectLines(canvas, false, ignoreProgress, createEnv(noInput))).toEqual(ok([]));
     expect(unused).not.toHaveBeenCalled();
 
     const { scores: _scores, ...withoutScores } = OUTPUTS;
@@ -130,7 +131,7 @@ describe("detectLines", () => {
       outputNames: [],
       run: () => Promise.resolve(withoutScores),
     };
-    expect(await detectLines(canvas, false, ignoreProgress, createEnv(partial))).toEqual([]);
+    expect(await detectLines(canvas, false, ignoreProgress, createEnv(partial))).toEqual(ok([]));
 
     const complete = {
       inputNames: ["images"],
@@ -139,6 +140,6 @@ describe("detectLines", () => {
     };
     expect(
       await detectLines(canvas, false, ignoreProgress, createEnv(complete, nothing())),
-    ).toEqual([]);
+    ).toEqual(ok([]));
   });
 });

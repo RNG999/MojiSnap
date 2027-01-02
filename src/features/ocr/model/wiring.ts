@@ -8,7 +8,7 @@ import {
   type Result,
   type Wire,
 } from "../../../shared/model";
-import type { OcrFailure } from "../../../entities/ocr";
+import type { OcrFailure, OcrStepFailure } from "../../../entities/ocr";
 import { lineRecognitionWire } from "./cascade";
 import {
   abortablePerform,
@@ -68,15 +68,15 @@ const ABORT_FAILURES: Readonly<Record<AbortReason, OcrFailure>> = {
  * Algebraic Effects", LMCS 2013, section 1.2). What is left performs the runtime's operations alone.
  */
 export function abortsAsFailure<A>(
-  program: AbortableOcrEffect<Result<A, string>>,
+  program: AbortableOcrEffect<Result<A, OcrStepFailure>>,
 ): OcrEffect<Result<A, OcrFailure>> {
   return handle<
     AbortableOcrSignature,
     "Abort",
     OcrSignature,
-    Result<A, string>,
+    Result<A, OcrStepFailure>,
     Result<A, OcrFailure>
-  >(program, (end) => pure(end.ok ? end : err({ kind: "failed", message: end.error })), {
+  >(program, (end) => pure(end), {
     Abort: ({ reason }) => pure(err(ABORT_FAILURES[reason])),
   });
 }

@@ -5,6 +5,7 @@ import {
   type Effect,
   type Result,
 } from "../../../shared/model";
+import type { OcrStepFailure } from "../../../entities/ocr";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
 /** 下位ランタイム（ONNX / Canvas / OPFS）が提供する外部エフェクト */
@@ -13,11 +14,11 @@ export interface OcrSignature {
   readonly HasVisibleContent: { readonly in: Record<never, never>; readonly out: boolean };
   readonly EnsureVocab: {
     readonly in: Record<never, never>;
-    readonly out: Result<undefined, string>;
+    readonly out: Result<undefined, OcrStepFailure>;
   };
   readonly DetectLines: {
     readonly in: { readonly invertDark: boolean };
-    readonly out: Result<readonly DetectedBox[], string>;
+    readonly out: Result<readonly DetectedBox[], OcrStepFailure>;
   };
   readonly RunParseq: {
     readonly in: {
@@ -28,7 +29,7 @@ export interface OcrSignature {
       readonly invertDark: boolean;
       readonly normalizeContrast: boolean;
     };
-    readonly out: Result<ParseqPrediction, string>;
+    readonly out: Result<ParseqPrediction, OcrStepFailure>;
   };
   readonly ReportProgress: {
     readonly in: { readonly status: string; readonly progress: number };
@@ -96,7 +97,7 @@ export interface RecognizeLineSignature {
       readonly isVertical: boolean;
       readonly invertDark: boolean;
     };
-    readonly out: Result<string, string>;
+    readonly out: Result<string, OcrStepFailure>;
   };
 }
 

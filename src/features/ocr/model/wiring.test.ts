@@ -1,4 +1,4 @@
-import type { OcrFailure } from "../../../entities/ocr";
+import type { OcrFailure, OcrStepFailure } from "../../../entities/ocr";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
@@ -16,9 +16,16 @@ import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const NO_DEADLINE = Number.POSITIVE_INFINITY;
 
-/** A failure as the line's own error: these runs are never cancelled and never late. */
-const asLineResult = (end: Result<string, OcrFailure>): Result<string, string> =>
-  end.ok ? end : err(end.error.kind === "failed" ? end.error.message : end.error.kind);
+/** A failure as the line's own: these runs are never cancelled and never late. */
+function asLineResult(end: Result<string, OcrFailure>): Result<string, OcrStepFailure> {
+  if (end.ok) {
+    return end;
+  }
+  const failure = end.error;
+  return failure.kind === "failed" || failure.kind === "assetUnavailable"
+    ? err(failure)
+    : err({ kind: "failed", message: failure.kind });
+}
 
 describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
