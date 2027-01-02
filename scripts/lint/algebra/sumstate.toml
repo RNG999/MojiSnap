@@ -10,7 +10,7 @@ what = ["ClipCardProps"]
 reason = "フォーカス・プレビュー・削除中・コピー済みは別々の状態から決まり、同時に成り立つ"
 
 [[allow]]
-what = ["OcrSignature", "RecognizeLineSignature", "WiderFallbackParams"]
+what = ["OcrSignature", "ParseqParams", "RecognizeLineSignature", "WiderFallbackParams"]
 reason = "縦書きか・明暗を反転するか・コントラストを正規化するかは、行ごとに別々に決まる認識の設定"
 
 [[allow]]

@@ -225,12 +225,15 @@
 - **`opfs.ts` の取得処理**：取得元 1 つの試行を `Result<ArrayBuffer, DownloadFailure>` を返す関数にし、取得元の列は再帰でたどる。`let` が 3 つ（ハッシュの 16 進、読み込み済みのバイト数、最後の失敗）と、途中の `throw` 5 つがなくなり、`algebra/immutability` の `let` の例外が陳腐化として検出された。残る `throw` は 2 つ（不正なファイル名、全部の取得元が失敗したとき）。
 - **書き直しの前後で同じテストを走らせた。** 新しく書いた 14 件のうち 13 件は前の実装でも通る。違いは 1 つ：失敗した取得元の書きかけファイルを消す回数が、2 回から 1 回になった（結果は同じ）。
 
-## 取得の失敗を `Result` で返すか（PR #72 の周）
+## 取得の失敗を値で返す（PR #72 のあとの周）
 
 新しく読んだ文献はない。自分で確かめたこと：
 
-- **`loadOpfsBytes` を `Result` に揃えても、`catch` は 1 つも減らない。** この経路の拒否を受ける場所は 4 つ（`ortOcrHandlers` の `settle` 3 つと、`warmNdlOcr` の呼び出し側の `catch`）。同じ経路には、拒否しうるブラウザ・ONNX Runtime の呼び出しが 16 ある（OPFS のディレクトリ取得、ファイル移動、セッション作成、推論など）ので、`settle` は残る。減るのは `throw` 2 つ（`opfs.ts` の全取得元の失敗、`vocab.ts` の解析の失敗）で、代わりに `session.ts`・`deim.ts`・`parseq.ts` に分岐が増える。見送った。拒否を `Result` に変える場所は handler の `settle` 1 段、という今の分担のままにする。
-- `downloadTo` は、書き込み（`writePart`）と検証して移す（`acceptPart`）に分けた。動作は同じ（テスト 14 件は変更なしで通る）。
+- **前の周の「`Result` に揃えても `catch` は減らない」は、見送りの理由にならなかった。** 数えるべきは `catch` の数ではなく、見込んだ失敗と見込んでいない失敗が型で分かれるかどうか。`Promise` の拒否には型が付かないので、`loadOpfsBytes` の戻り値 `Promise<ArrayBuffer>` は失敗することも種類も言わず、`opfs.ts` の中で付けた種類は投げた時点で文言になっていた。
+- **いまの分担**：見込んだ失敗（どの取得元からも取れない）は `Result<_, AssetFailure>` で `opfs.ts` → `vocab.ts`・`session.ts` → `deim.ts`・`parseq.ts` → handler → `OcrFailure` → 返信の文言、と値のまま届く。見込んでいない拒否（ブラウザ・ONNX Runtime）は handler の `step` が 1 か所で `failed` に変える。`throw` は 3 つから 1 つ（不正なファイル名。設定の誤り）になり、`vocab.ts` の `throw` の例外は陳腐化として検出された。
+- **効果のシグネチャから届く型に `Extract` は書けない**（`effect/externaltypes` が止める）。`OcrFailure` から部分を切り出すのではなく、小さい型（`AssetFailure`、`OcrStepFailure`）を先に定義して和にする。
+- **`end.ok || end.error.kind === …` では判別できない。** `||` の右側で `end` は絞られても、式全体の結果の型は絞られない。`if (end.ok) return end;` と分けて書く。
+- **動作の違い**：語彙ファイルを取得できなかったとき、キャッシュの削除と取り直しをしなくなった（前は解析の失敗と同じ扱いで、消してもう一度取りに行っていた。取れていないので消すものがない）。文言は同じ。
 
 ## この記録より前に読んだもの
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { err } from "../../../../shared/model";
 import type { OcrAssetSpec } from "../../config/assets";
 import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
@@ -99,7 +100,9 @@ describe("model-cache (Handler security boundaries)", () => {
         ignoreRatio,
         createFetchEnv(getDirectory, fetchAsset),
       ),
-    ).rejects.toThrow("取得に失敗しました");
+    ).resolves.toEqual(
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "unreachable" }),
+    );
     expect(getDirectory).toHaveBeenCalledTimes(1);
     expect(fetchAsset.mock.calls).toEqual([
       ["https://lab.ndl.go.jp/a.onnx", 1_000],
@@ -121,7 +124,7 @@ describe("model-cache (Handler security boundaries)", () => {
     const { getDirectory } = emptyCache();
     await expect(
       loadOpfsBytes(asset, ignoreRatio, createFetchEnv(getDirectory, fetchAsset)),
-    ).rejects.toThrow("モデル・設定（model.onnx）の取得がタイムアウトしました");
+    ).resolves.toEqual(err({ kind: "assetUnavailable", file: "model.onnx", reason: "timedOut" }));
   });
 
   it("says the asset failed its check when the last source gave other bytes, and keeps none of them", async () => {
@@ -137,8 +140,8 @@ describe("model-cache (Handler security boundaries)", () => {
       ...createFetchEnv(getDirectory, fetchAsset),
       crypto: { subtle: { digest: () => Promise.resolve(new ArrayBuffer(32)) } },
     };
-    await expect(loadOpfsBytes(asset, ignoreRatio, env)).rejects.toThrow(
-      "アセット（model.onnx）の SHA-256 整合性検証に失敗しました",
+    await expect(loadOpfsBytes(asset, ignoreRatio, env)).resolves.toEqual(
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "corrupted" }),
     );
     expect(fetchAsset).toHaveBeenCalledTimes(2);
     expect(removeEntry).toHaveBeenCalledWith("model.onnx.part");
@@ -152,7 +155,9 @@ describe("model-cache (Handler security boundaries)", () => {
     const { getDirectory } = emptyCache();
     await expect(
       loadOpfsBytes(asset, ignoreRatio, createFetchEnv(getDirectory, fetchAsset)),
-    ).rejects.toThrow("モデル・設定（model.onnx）の取得に失敗しました");
+    ).resolves.toEqual(
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "unreachable" }),
+    );
   });
 
   it("moves a download that passes its check into the cache, and tries no other source", async () => {
@@ -161,7 +166,7 @@ describe("model-cache (Handler security boundaries)", () => {
     const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
     const ratios: number[] = [];
     const bytes = await loadOpfsBytes({ ...asset, sha256: MATCHING }, (r) => ratios.push(r), env);
-    expect(bytes.byteLength).toBe(4);
+    expect(bytes.ok && bytes.value.byteLength).toBe(4);
     expect(fetchAsset).toHaveBeenCalledTimes(1);
     expect(move).toHaveBeenCalledWith("model.onnx");
     expect(removeEntry).not.toHaveBeenCalled();
@@ -204,8 +209,8 @@ describe("model-cache (Handler security boundaries)", () => {
     const fetchAsset = vi.fn().mockResolvedValue(wholeResponse(String(80 * 1024 * 1024 + 1)));
     const { getDirectory, writes, move } = emptyCache();
     const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
-    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).rejects.toThrow(
-      "取得に失敗しました",
+    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).resolves.toEqual(
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "unreachable" }),
     );
     expect(writes).not.toHaveBeenCalled();
     expect(move).not.toHaveBeenCalled();
@@ -222,8 +227,8 @@ describe("model-cache (Handler security boundaries)", () => {
       ...createFetchEnv(getDirectory, vi.fn().mockResolvedValue(response)),
       crypto: zeroDigest,
     };
-    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).rejects.toThrow(
-      "取得に失敗しました",
+    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).resolves.toEqual(
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "unreachable" }),
     );
     expect(cancel).toHaveBeenCalledTimes(2);
     expect(writes).not.toHaveBeenCalled();
@@ -236,8 +241,8 @@ describe("model-cache (Handler security boundaries)", () => {
       Promise.reject(new Error("disk full")),
     );
     const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
-    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).rejects.toThrow(
-      "取得に失敗しました",
+    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).resolves.toEqual(
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "unreachable" }),
     );
     expect(abort).toHaveBeenCalledTimes(2);
     expect(removeEntry.mock.calls).toEqual([["model.onnx.part"], ["model.onnx.part"]]);

@@ -1,4 +1,4 @@
-import type { OcrFailure } from "../../../entities/ocr";
+import type { OcrFailure, OcrStepFailure } from "../../../entities/ocr";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
@@ -19,9 +19,16 @@ import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const NO_DEADLINE = Number.POSITIVE_INFINITY;
 
-/** A failure as the line's own error: these runs are never cancelled and never late. */
-const asLineResult = (end: Result<string, OcrFailure>): Result<string, string> =>
-  end.ok ? end : err(end.error.kind === "failed" ? end.error.message : end.error.kind);
+/** A failure as the line's own: these runs are never cancelled and never late. */
+function asLineResult(end: Result<string, OcrFailure>): Result<string, OcrStepFailure> {
+  if (end.ok) {
+    return end;
+  }
+  const failure = end.error;
+  return failure.kind === "failed" || failure.kind === "assetUnavailable"
+    ? err(failure)
+    : err({ kind: "failed", message: failure.kind });
+}
 
 interface Scenario {
   readonly dir: DirMode;
@@ -32,7 +39,7 @@ interface Scenario {
   readonly vocabOk: boolean;
   readonly detectOk: boolean;
   readonly boxes: readonly DetectedBox[];
-  readonly predictions: readonly Result<ParseqPrediction, string>[];
+  readonly predictions: readonly Result<ParseqPrediction, OcrStepFailure>[];
 }
 
 const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
@@ -59,7 +66,7 @@ const arbBox: fc.Arbitrary<DetectedBox> = fc
     firstModel: nothing(),
   }));
 
-const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, string>> = fc.oneof(
+const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, OcrStepFailure>> = fc.oneof(
   fc
     .record({
       text: fc.constantFrom("", "あいう", "縦書", "OCR123"),
@@ -67,14 +74,19 @@ const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, string>> = fc.oneof(
       min: fc.double({ min: 0.1, max: 1, noNaN: true }),
     })
     .map(({ text, geo, min }) =>
-      ok<ParseqPrediction, string>({
+      ok<ParseqPrediction, OcrStepFailure>({
         text,
         geoMeanProb: clampRatio(geo),
         minProb: clampRatio(Math.min(geo, min)),
         charCount: text.length,
       }),
     ),
-  fc.constant<Result<ParseqPrediction, string>>(err("parseq-err")),
+  fc.constant<Result<ParseqPrediction, OcrStepFailure>>(
+    err({ kind: "failed", message: "parseq-err" }),
+  ),
+  fc.constant<Result<ParseqPrediction, OcrStepFailure>>(
+    err({ kind: "assetUnavailable", file: "parseq.onnx", reason: "timedOut" }),
+  ),
 );
 
 const arbScenario: fc.Arbitrary<Scenario> = fc.record({
@@ -134,7 +146,7 @@ function createTracedOcrHandler(scenario: Scenario): {
         state.vocabReady = true;
         return ok(undefined);
       }
-      return err("vocab-failed");
+      return err({ kind: "failed", message: "vocab-failed" });
     },
     DetectLines: async (op) => {
       trace.push(`DetectLines:${String(op.invertDark)}`);
@@ -145,7 +157,7 @@ function createTracedOcrHandler(scenario: Scenario): {
         state.linesDetected = true;
         return ok(scenario.boxes);
       }
-      return err("detect-failed");
+      return err({ kind: "failed", message: "detect-failed" });
     },
     RunParseq: async (op) => {
       trace.push(`RunParseq:${op.modelKey}:${String(op.pad)}:${String(op.normalizeContrast)}`);
@@ -157,7 +169,7 @@ function createTracedOcrHandler(scenario: Scenario): {
       }
       const index = state.callIndex % scenario.predictions.length;
       state.callIndex += 1;
-      return scenario.predictions[index] ?? err("no-pred");
+      return scenario.predictions[index] ?? err({ kind: "failed", message: "no-pred" });
     },
     ReportProgress: async (op) => {
       trace.push(`ReportProgress:${op.progress.toFixed(4)}`);

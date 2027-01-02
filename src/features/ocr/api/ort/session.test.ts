@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { err, ok } from "../../../../shared/model";
 import { NDLOCR_ASSETS } from "../../config/assets";
 import type { ModelKey } from "../../model/types";
 import { createSessionCache, loadSession, type OrtSession, type SessionEnv } from "./session";
@@ -59,8 +60,8 @@ describe("loadSession", () => {
     const { env, ortEnv } = createCachedEnv("deim", create);
     const progress = vi.fn();
 
-    expect(await loadSession("deim", "モデル", progress, env)).toBe(session);
-    expect(await loadSession("deim", "モデル", progress, env)).toBe(session);
+    expect(await loadSession("deim", "モデル", progress, env)).toEqual(ok(session));
+    expect(await loadSession("deim", "モデル", progress, env)).toEqual(ok(session));
 
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0]?.[1]).toEqual({
@@ -82,8 +83,9 @@ describe("loadSession", () => {
     const first = await loadSession("deim", "モデル", ignoreProgress, env);
     const second = await loadSession("deim", "モデル", ignoreProgress, other);
 
-    expect(second).not.toBe(first);
-    expect(await loadSession("deim", "モデル", ignoreProgress, env)).toBe(first);
+    expect(second.ok && first.ok && second.value !== first.value).toBe(true);
+    const again = await loadSession("deim", "モデル", ignoreProgress, env);
+    expect(again.ok && first.ok && again.value === first.value).toBe(true);
     expect(create).toHaveBeenCalledTimes(2);
   });
 
@@ -97,7 +99,7 @@ describe("loadSession", () => {
       loadSession("deim", "モデル", ignoreProgress, env),
     ]);
 
-    expect(loaded).toEqual([session, session]);
+    expect(loaded).toEqual([ok(session), ok(session)]);
     expect(create).toHaveBeenCalledTimes(1);
   });
 
@@ -110,7 +112,7 @@ describe("loadSession", () => {
     const { env, removeEntry } = createCachedEnv("deim", create);
     const progress = vi.fn();
 
-    expect(await loadSession("deim", "モデル", progress, env)).toBe(session);
+    expect(await loadSession("deim", "モデル", progress, env)).toEqual(ok(session));
 
     expect(create).toHaveBeenCalledTimes(2);
     expect(removeEntry.mock.calls).toEqual([[NDLOCR_ASSETS.deim.file]]);
@@ -129,7 +131,41 @@ describe("loadSession", () => {
     await expect(loadSession("deim", "モデル", ignoreProgress, env)).rejects.toThrow(
       "still broken",
     );
-    expect(await loadSession("deim", "モデル", ignoreProgress, env)).toBe(session);
+    expect(await loadSession("deim", "モデル", ignoreProgress, env)).toEqual(ok(session));
     expect(create).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives a model that no source has as that failure, creates nothing, and tries again when asked again", async () => {
+    const create = vi.fn();
+    const { env } = createCachedEnv("deim", create);
+    const fetchAsset = vi.fn().mockRejectedValue(new DOMException("too slow", "TimeoutError"));
+    const empty = {
+      ...env,
+      fetchEnv: {
+        ...env.fetchEnv,
+        fetchAsset,
+        navigator: {
+          storage: {
+            getDirectory: vi.fn().mockResolvedValue({
+              getDirectoryHandle: vi.fn().mockResolvedValue({
+                getFileHandle: () => Promise.reject(new Error("not found")),
+                removeEntry: () => Promise.resolve(),
+              }),
+            }),
+          },
+        },
+      },
+    };
+    const unavailable = err({
+      kind: "assetUnavailable",
+      file: NDLOCR_ASSETS.deim.file,
+      reason: "timedOut",
+    });
+
+    expect(await loadSession("deim", "モデル", ignoreProgress, empty)).toEqual(unavailable);
+    expect(await loadSession("deim", "モデル", ignoreProgress, empty)).toEqual(unavailable);
+
+    expect(create).not.toHaveBeenCalled();
+    expect(fetchAsset).toHaveBeenCalledTimes(2 * NDLOCR_ASSETS.deim.urls.length);
   });
 });

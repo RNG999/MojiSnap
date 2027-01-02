@@ -1,5 +1,6 @@
 import { settle } from "../../../../shared/api";
 import { err, just, nothing, ok, type Maybe, type Result } from "../../../../shared/model";
+import type { AssetFailure, AssetFailureReason } from "../../../../entities/ocr";
 import type { AssetUrl, OcrAssetSpec } from "../../config/assets";
 import type { FetchAsset } from "./hosts";
 
@@ -19,7 +20,7 @@ export interface FetchResourceEnv {
   readonly navigator: {
     readonly storage: { readonly getDirectory: () => Promise<FileSystemDirectoryHandle> };
   };
-  readonly downloads: Map<string, Promise<ArrayBuffer>>;
+  readonly downloads: Map<string, Promise<Loaded>>;
 }
 
 type MovableFileHandle = FileSystemFileHandle & {
@@ -121,17 +122,6 @@ async function writeStream(
   return true;
 }
 
-/** Why the last source tried gave no asset. */
-type DownloadFailure = "timedOut" | "corrupted" | "unreachable";
-
-const FAILURE_MESSAGES: Readonly<Record<DownloadFailure, (fileName: string) => string>> = {
-  timedOut: (fileName) =>
-    `モデル・設定（${fileName}）の取得がタイムアウトしました。ネットワーク接続を確認してください`,
-  corrupted: (fileName) => `アセット（${fileName}）の SHA-256 整合性検証に失敗しました`,
-  unreachable: (fileName) =>
-    `モデル・設定（${fileName}）の取得に失敗しました。ネットワーク接続を確認してください`,
-};
-
 const isTimeout = (thrown: unknown): boolean =>
   thrown instanceof DOMException && thrown.name === "TimeoutError";
 
@@ -139,7 +129,10 @@ function hasMoveMethod(fileHandle: FileSystemFileHandle): fileHandle is MovableF
   return "move" in fileHandle && typeof fileHandle.move === "function";
 }
 
-type Downloaded = Result<ArrayBuffer, DownloadFailure>;
+type Downloaded = Result<ArrayBuffer, AssetFailureReason>;
+
+/** The bytes of an asset, or why no source gave them. */
+export type Loaded = Result<ArrayBuffer, AssetFailure>;
 
 /** What a download of one asset needs, whichever source it is tried from. */
 interface Download {
@@ -214,18 +207,18 @@ async function downloadFrom(url: AssetUrl, download: Download): Promise<Download
   return downloaded;
 }
 
-/** Tries the sources in order; when none gives the asset, fails with why the last one did not. */
+/** Tries the sources in order; when none gives the asset, says why the last one did not. */
 async function downloadAndVerify(
   download: Download,
   urls: readonly AssetUrl[],
-  lastFailure: DownloadFailure,
-): Promise<ArrayBuffer> {
+  lastFailure: AssetFailureReason,
+): Promise<Loaded> {
   const [url, ...later] = urls;
   if (url === undefined) {
-    throw new Error(FAILURE_MESSAGES[lastFailure](download.asset.file));
+    return err({ kind: "assetUnavailable", file: download.asset.file, reason: lastFailure });
   }
   const downloaded = await downloadFrom(url, download);
-  return downloaded.ok ? downloaded.value : downloadAndVerify(download, later, downloaded.error);
+  return downloaded.ok ? downloaded : downloadAndVerify(download, later, downloaded.error);
 }
 
 export async function removeOpfsEntry(fileName: string, env: FetchResourceEnv): Promise<void> {
@@ -242,12 +235,12 @@ export async function loadOpfsBytes(
   asset: OcrAssetSpec,
   onProgress: (ratio: number) => void,
   env: FetchResourceEnv,
-): Promise<ArrayBuffer> {
+): Promise<Loaded> {
   assertSafeFileName(asset.file);
   const dir = await openCacheDir(env);
   const cached = await readVerifiedCache(dir, asset, env);
   if (cached.kind === "just") {
-    return cached.value;
+    return ok(cached.value);
   }
 
   const existing = env.downloads.get(asset.file);
@@ -270,7 +263,7 @@ export async function loadOpfsText(
   asset: OcrAssetSpec,
   onProgress: (ratio: number) => void,
   env: FetchResourceEnv,
-): Promise<string> {
-  const buf = await loadOpfsBytes(asset, onProgress, env);
-  return new TextDecoder("utf-8").decode(buf);
+): Promise<Result<string, AssetFailure>> {
+  const loaded = await loadOpfsBytes(asset, onProgress, env);
+  return loaded.ok ? ok(new TextDecoder("utf-8").decode(loaded.value)) : loaded;
 }

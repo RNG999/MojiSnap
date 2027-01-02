@@ -1,7 +1,10 @@
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import type { ModelKey, ProgressCallback } from "../../model/types";
 import { decideWasmThreadCount, type WasmThreadFacts } from "../../lib/wasm/threads";
-import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "../cache/opfs";
+import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv, type Loaded } from "../cache/opfs";
+import type { AssetFailure } from "../../../../entities/ocr";
+import { settle } from "../../../../shared/api";
+import { ok, type Result } from "../../../../shared/model";
 
 export interface OrtTensor {
   readonly data: Float32Array | BigInt64Array;
@@ -37,9 +40,12 @@ export interface OrtGlobal {
   };
 }
 
+/** A session ready to run, or why its model could not be fetched. */
+export type LoadedSession = Result<OrtSession, AssetFailure>;
+
 export interface SessionCache {
   readonly loaded: Map<ModelKey, OrtSession>;
-  readonly loading: Map<ModelKey, Promise<OrtSession>>;
+  readonly loading: Map<ModelKey, Promise<LoadedSession>>;
 }
 
 export function createSessionCache(): SessionCache {
@@ -74,8 +80,8 @@ async function createSessionWithSelfHeal(
   label: string,
   onProgress: ProgressCallback,
   { ort, fetchEnv: env }: SessionEnv,
-): Promise<OrtSession> {
-  const loadBytes = (): Promise<ArrayBuffer> =>
+): Promise<LoadedSession> {
+  const loadBytes = (): Promise<Loaded> =>
     loadOpfsBytes(
       asset,
       (p) => {
@@ -84,22 +90,28 @@ async function createSessionWithSelfHeal(
       env,
     );
 
+  const create = (bytes: ArrayBuffer): Promise<OrtSession> =>
+    ort.InferenceSession.create(new Uint8Array(bytes), {
+      executionProviders: ["wasm"],
+      graphOptimizationLevel: "all",
+    });
+
   const bytes = await loadBytes();
-  onProgress(`${label}を初期化中...`, 0);
-  try {
-    return await ort.InferenceSession.create(new Uint8Array(bytes), {
-      executionProviders: ["wasm"],
-      graphOptimizationLevel: "all",
-    });
-  } catch {
-    await removeOpfsEntry(asset.file, env);
-    const freshBytes = await loadBytes();
-    onProgress(`${label}を再初期化中...`, 0);
-    return await ort.InferenceSession.create(new Uint8Array(freshBytes), {
-      executionProviders: ["wasm"],
-      graphOptimizationLevel: "all",
-    });
+  if (!bytes.ok) {
+    return bytes;
   }
+  onProgress(`${label}を初期化中...`, 0);
+  const first = await settle(() => create(bytes.value));
+  if (first.ok) {
+    return first;
+  }
+  await removeOpfsEntry(asset.file, env);
+  const freshBytes = await loadBytes();
+  if (!freshBytes.ok) {
+    return freshBytes;
+  }
+  onProgress(`${label}を再初期化中...`, 0);
+  return ok(await create(freshBytes.value));
 }
 
 export async function loadSession(
@@ -107,21 +119,23 @@ export async function loadSession(
   label: string,
   onProgress: ProgressCallback,
   env: SessionEnv,
-): Promise<OrtSession> {
+): Promise<LoadedSession> {
   const { loaded, loading } = env.sessions;
   const cached = loaded.get(key);
   if (cached) {
-    return cached;
+    return ok(cached);
   }
   const pending = loading.get(key);
   if (pending) {
     return await pending;
   }
 
-  const promise = (async (): Promise<OrtSession> => {
+  const promise = (async (): Promise<LoadedSession> => {
     configureOrt(env);
     const session = await createSessionWithSelfHeal(NDLOCR_ASSETS[key], label, onProgress, env);
-    loaded.set(key, session);
+    if (session.ok) {
+      loaded.set(key, session.value);
+    }
     return session;
   })().finally(() => {
     loading.delete(key);

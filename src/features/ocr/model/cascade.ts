@@ -9,6 +9,7 @@ import {
   type Maybe,
   type Result,
 } from "../../../shared/model";
+import type { OcrStepFailure } from "../../../entities/ocr";
 import { isBetterPrediction, isLowConfidence } from "../lib/parseq/decoder";
 import {
   parseqPerform,
@@ -49,7 +50,7 @@ function runParseqStep(params: {
   readonly pad: number;
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
-}): ParseqEffect<Result<ParseqPrediction, string>> {
+}): ParseqEffect<Result<ParseqPrediction, OcrStepFailure>> {
   return Effect.gen(function* () {
     yield* parseqPerform({ kind: "CheckAbort" });
     return yield* parseqPerform({ kind: "RunParseq", ...params });
@@ -59,7 +60,7 @@ function runParseqStep(params: {
 function okPrimary(
   prediction: ParseqPrediction,
   modelKey: ParseqModelKey,
-): Result<PrimaryResult, string> {
+): Result<PrimaryResult, OcrStepFailure> {
   return ok({ prediction, modelKey });
 }
 
@@ -80,8 +81,10 @@ function runPrimaryCascadeProgram(
   isVertical: boolean,
   aspect: number,
   invertDark: boolean,
-): ParseqEffect<Result<PrimaryResult, string>> {
-  const runModel = (modelKey: ParseqModelKey): ParseqEffect<Result<ParseqPrediction, string>> =>
+): ParseqEffect<Result<PrimaryResult, OcrStepFailure>> {
+  const runModel = (
+    modelKey: ParseqModelKey,
+  ): ParseqEffect<Result<ParseqPrediction, OcrStepFailure>> =>
     runParseqStep({
       modelKey,
       box,
@@ -224,7 +227,7 @@ export function recognizeLineProgram(
   box: DetectedBox,
   isVertical: boolean,
   invertDark: boolean,
-): ParseqEffect<Result<string, string>> {
+): ParseqEffect<Result<string, OcrStepFailure>> {
   const aspect = lineAspectRatio(box, isVertical);
   return Effect.gen(function* () {
     const primaryResult = yield* runPrimaryCascadeProgram(box, isVertical, aspect, invertDark);

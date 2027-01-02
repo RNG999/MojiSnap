@@ -10,7 +10,7 @@ import {
 } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
-import type { DirMode, OcrFailure } from "../../../entities/ocr";
+import type { DirMode, OcrFailure, OcrStepFailure } from "../../../entities/ocr";
 import { ocrPerform, pipelinePerform, type OcrEffect, type PipelineEffect } from "./signature";
 import type { DetectedBox, OrderedLine, RecognizedLine } from "./types";
 import { abortsAsFailure, pipelineWire } from "./wiring";
@@ -38,7 +38,7 @@ function recognizeLinesSequentially(
   index: number,
   invertDark: boolean,
   acc: readonly RecognizedLine[],
-): PipelineEffect<Result<readonly RecognizedLine[], string>> {
+): PipelineEffect<Result<readonly RecognizedLine[], OcrStepFailure>> {
   const line = ordered[index];
   if (!line) {
     return pure(ok(acc));
@@ -76,7 +76,7 @@ export function buildOcrPipelineProgram(
   dirMode: DirMode,
   imageWidth: number,
   imageHeight: number,
-): PipelineEffect<Result<string, string>> {
+): PipelineEffect<Result<string, OcrStepFailure>> {
   return Effect.gen(function* () {
     const invertDark = yield* pipelinePerform({ kind: "DetectDarkBackground" });
     const vocab = yield* pipelinePerform({ kind: "EnsureVocab" });
