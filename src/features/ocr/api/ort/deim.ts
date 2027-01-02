@@ -1,16 +1,7 @@
-import {
-  asDevicePx,
-  fromMaybe,
-  toMaybe,
-  just,
-  Maybe,
-  maybe,
-  nothing,
-  scaleDeviceToModel,
-} from "../../../../shared/model";
-import { IMAGENET_MEAN, IMAGENET_STD, LINE_CLASS_NAMES } from "../../config/assets";
+import { asDevicePx, fromMaybe, Maybe, maybe, scaleDeviceToModel } from "../../../../shared/model";
+import { IMAGENET_MEAN, IMAGENET_STD } from "../../config/assets";
 import { nms } from "../../lib/deim/nms";
-import { isVisibleBoxSize } from "../../lib/image/box";
+import { extractDetectedBoxes, pickDeimOutputs } from "../../lib/deim/outputs";
 import type { DetectedBox, ProgressCallback } from "../../model/types";
 import { getClassNames } from "../cache/vocab";
 import { getCtx2d, type CanvasEnv } from "../image/canvas";
@@ -20,78 +11,11 @@ import {
   extractInputHW,
   getInputMeta,
   loadSession,
-  type OrtSession,
   type SessionEnv,
   type OrtTensor,
 } from "./session";
 
 const MAX_DETECTED_LINES = 200;
-
-interface PickedDeimOutputs {
-  readonly labelsTensor: OrtTensor;
-  readonly boxesTensor: OrtTensor;
-  readonly scoresTensor: OrtTensor;
-}
-
-interface FoundDeimOutputs {
-  readonly labelsTensor: Maybe<OrtTensor>;
-  readonly boxesTensor: Maybe<OrtTensor>;
-  readonly scoresTensor: Maybe<OrtTensor>;
-}
-
-const NO_OUTPUTS: FoundDeimOutputs = {
-  labelsTensor: nothing(),
-  boxesTensor: nothing(),
-  scoresTensor: nothing(),
-};
-
-function placeByName(found: FoundDeimOutputs, name: string, t: OrtTensor): FoundDeimOutputs {
-  const lname = name.toLowerCase();
-  if (lname.includes("label") || lname.includes("class")) {
-    return { ...found, labelsTensor: just(t) };
-  }
-  if (lname.includes("box")) {
-    return { ...found, boxesTensor: just(t) };
-  }
-  if (lname.includes("score") || lname.includes("conf")) {
-    return { ...found, scoresTensor: just(t) };
-  }
-  return found;
-}
-
-const LABEL_TENSOR_TYPES: ReadonlySet<string> = new Set(["int64", "int32"]);
-
-function placeByShape(found: FoundDeimOutputs, t: OrtTensor): FoundDeimOutputs {
-  if (found.boxesTensor.kind === "nothing" && t.dims[t.dims.length - 1] === 4) {
-    return { ...found, boxesTensor: just(t) };
-  }
-  if (found.labelsTensor.kind === "nothing" && LABEL_TENSOR_TYPES.has(t.type)) {
-    return { ...found, labelsTensor: just(t) };
-  }
-  if (found.scoresTensor.kind === "nothing" && t.type === "float32") {
-    return { ...found, scoresTensor: just(t) };
-  }
-  return found;
-}
-
-function pickDeimOutputs(
-  session: OrtSession,
-  outputs: Record<string, OrtTensor>,
-): Maybe<PickedDeimOutputs> {
-  const present = session.outputNames.flatMap((name) => {
-    const t = outputs[name];
-    return t ? [{ name, t }] : [];
-  });
-  const byName = present.reduce((found, { name, t }) => placeByName(found, name, t), NO_OUTPUTS);
-  const found = present.reduce((acc, { t }) => placeByShape(acc, t), byName);
-  return Maybe.gen(function* () {
-    return {
-      labelsTensor: yield* Maybe.unwrap(found.labelsTensor),
-      boxesTensor: yield* Maybe.unwrap(found.boxesTensor),
-      scoresTensor: yield* Maybe.unwrap(found.scoresTensor),
-    };
-  });
-}
 
 function buildDeimTensor(
   sourceCanvas: HTMLCanvasElement,
@@ -126,63 +50,6 @@ function buildDeimTensor(
     tensorData[2 * planeSize + i] = (b / 255 - IMAGENET_MEAN[2]) / IMAGENET_STD[2];
   }
   return tensorData;
-}
-
-function isLine(name: string): boolean {
-  return (LINE_CLASS_NAMES.has(name) || name.startsWith("line_")) && !name.includes("ruby");
-}
-
-function collectLineClassIds(classNames: ReadonlyMap<number, string>): Set<number> {
-  return new Set([...classNames.entries()].filter(([, name]) => isLine(name)).map(([id]) => id));
-}
-
-function extractDetectedBoxes(
-  resolved: PickedDeimOutputs,
-  classNames: ReadonlyMap<number, string>,
-  srcW: number,
-  srcH: number,
-): DetectedBox[] {
-  const labels = resolved.labelsTensor.data;
-  const boxes = resolved.boxesTensor.data;
-  const scores = resolved.scoresTensor.data;
-  const lineClassIds = collectLineClassIds(classNames);
-  const detected: DetectedBox[] = [];
-
-  for (let i = 0; i < scores.length; i++) {
-    const score = Number(scores[i]);
-    if (score < 0.35) {
-      continue;
-    }
-
-    const classId = Number(labels[i]) - 1;
-    if (lineClassIds.size > 0 && !lineClassIds.has(classId)) {
-      continue;
-    }
-
-    const x1 = Math.max(0, Math.min(srcW, Number(boxes[i * 4])));
-    const y1 = Math.max(0, Math.min(srcH, Number(boxes[i * 4 + 1])));
-    const x2 = Math.max(0, Math.min(srcW, Number(boxes[i * 4 + 2])));
-    const y2 = Math.max(0, Math.min(srcH, Number(boxes[i * 4 + 3])));
-    const w = x2 - x1;
-    const h = y2 - y1;
-    if (!isVisibleBoxSize(w, h)) {
-      continue;
-    }
-
-    detected.push({
-      x1,
-      y1,
-      x2,
-      y2,
-      w,
-      h,
-      cx: (x1 + x2) * 0.5,
-      cy: (y1 + y2) * 0.5,
-      score,
-      className: toMaybe(classNames.get(classId)),
-    });
-  }
-  return detected;
 }
 
 export async function detectLines(
@@ -224,7 +91,7 @@ export async function detectLines(
   const outputs = await session.run(feeds);
   return fromMaybe(
     Maybe.gen(function* () {
-      const resolved = yield* Maybe.unwrap(pickDeimOutputs(session, outputs));
+      const resolved = yield* Maybe.unwrap(pickDeimOutputs(session.outputNames, outputs));
       const classNames = yield* Maybe.unwrap(getClassNames());
       const detected = extractDetectedBoxes(
         resolved,
