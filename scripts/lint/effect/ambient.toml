@@ -8,7 +8,7 @@ what = ["Promise", "async"]
 reason = "結果を待つだけで、引数の外を読まない"
 
 [[allow]]
-what = ["Readonly", "ReadonlyArray", "ReadonlySet"]
+what = ["Readonly", "ReadonlySet"]
 reason = "この型で注釈したモジュール最上位の値は、型が書き込みを止めるので、状態ではなく定数"
 
 [[allow]]
