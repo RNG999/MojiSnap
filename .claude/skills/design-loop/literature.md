@@ -168,6 +168,17 @@
 - **`handle` という名前は、`effect/inferred` が「規則の知っている名前」として扱う。** 同じ名前の変数（`opfs.ts` のファイルハンドル）が「呼ばずに持ち回している」と報告されたので、変数の名前を変えた。
 - **`Lean` の模型には `handle` に当たる項がない。** 突き合わせ（`conformance`）は通るが、模型が扱うのは `bind`・`perform`・`pure` までで、節が継続を捨てる・複製する場合は模型の外。
 
+## 後始末を handler で書く
+
+新しく読んだ文献はない。Ahman・Bauer 3.2 節（`finally` の `return`・`raise`・`kill` の 3 つの節）と Plotkin・Pretnar 1.2 節を、すでに読んだ範囲で当てはめた。
+
+- **当てはめ**（私のもの）：offscreen のジョブの本体は、途中で終えるとき `EndJob`（結果は `never`）を出す。`finishingJob` は、本体の `return` と `EndJob` を同じ `finishJob`（解放・返事・`JobFinished`）へ送る handler。`return` の節と `raise` の節が同じ、という `finally`。`kill` の節は、これまでどおり `offscreenKilledProgram`（runner の側）。
+- **自分で確かめたこと**
+  - **本体がどこで終わっても、解放と返事は 1 回ずつ、最後に出る。** 任意の手順の列（途中に `EndJob` が何個あってもよい）で確かめた（`src/app/model/offscreen/program.pbt.ts`）。
+  - **外側の節が継続を 2 回呼ぶと、後始末は枝ごとに 1 回走る**（合計 2 回。`src/shared/model/effect.test.ts`）。「ちょうど 1 回」が成り立つのは、外側に継続を複製する handler がない間だけ。いまのコードに、継続を複数回呼ぶ handler はない。これを禁止する lint はない。
+  - **一部の操作だけを名指しして、残りをそのまま先へ送る `handle` は、型アサーションなしでは書けなかった。** `Clauses<Pick<E, H>, …>` を `op.kind` で引くところで型エラー（TS2536）。節の表は全操作を並べる形のまま。
+- **読んでいない**：継続を複数回呼ぶ handler と後始末の関係を直接扱う文献（見当は Leijen の技術報告だが、取得元がこの環境で許可されていない）。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

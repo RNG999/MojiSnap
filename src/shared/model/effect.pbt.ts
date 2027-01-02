@@ -11,6 +11,7 @@ import {
   perform,
   pure,
   substFree,
+  type Clauses,
   type Effect,
   type OpCall,
   type OpOf,
@@ -79,6 +80,36 @@ const stepSub = (x: number) =>
   bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y - 3));
 
 const stepPlusFive = (x: number) => perform<SigA, "Inc">({ kind: "Inc", n: x + 5 });
+
+interface SigRaise {
+  readonly Raise: { readonly in: { readonly code: number }; readonly out: never };
+}
+interface SigChoose {
+  readonly Choose: { readonly in: Record<never, never>; readonly out: boolean };
+}
+type SigUser = SigA & SigRaise & SigChoose;
+
+const inc = (n: number) => perform<SigUser, "Inc">({ kind: "Inc", n });
+
+/** A program that raises at `raiseAt`, if that is one of its three steps. */
+const raising = (start: number, raiseAt: number): Effect<SigUser, number> =>
+  Do.gen(function* () {
+    const a = raiseAt === 0 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: 0 }) : start;
+    const b = yield* inc(a);
+    const c = raiseAt === 1 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: b }) : b;
+    const d = yield* inc(c);
+    return raiseAt === 2 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: d }) : d;
+  });
+
+/** Raise as an exception: its clause does not resume. Choose is answered with `choice`. */
+type Caught<A> = { readonly raised: number } | { readonly returned: A };
+const catching = <A>(choice: boolean): Clauses<SigUser, SigA, Caught<A>> => ({
+  Inc: forwarded(),
+  Raise: ({ code }) => pure({ raised: code }),
+  Choose: (_op, resume) => resume(choice),
+});
+const caught = <A>(program: Effect<SigUser, A>, choice: boolean): Effect<SigA, Caught<A>> =>
+  handle(program, (returned) => pure({ returned }), catching(choice));
 
 describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
   it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", async () => {
@@ -198,42 +229,6 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  interface SigRaise {
-    readonly Raise: { readonly in: { readonly code: number }; readonly out: never };
-  }
-  interface SigChoose {
-    readonly Choose: { readonly in: Record<never, never>; readonly out: boolean };
-  }
-  type SigUser = SigA & SigRaise & SigChoose;
-
-  const inc = (n: number) => perform<SigUser, "Inc">({ kind: "Inc", n });
-
-  /** A program that raises at `raiseAt`, if that is one of its three steps. */
-  const raising = (start: number, raiseAt: number): Effect<SigUser, number> =>
-    Do.gen(function* () {
-      const a =
-        raiseAt === 0 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: 0 }) : start;
-      const b = yield* inc(a);
-      const c = raiseAt === 1 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: b }) : b;
-      const d = yield* inc(c);
-      return raiseAt === 2 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: d }) : d;
-    });
-
-  /** Raise as an exception: its clause does not resume. Choose is answered with `choice`. */
-  const caught = <A>(
-    program: Effect<SigUser, A>,
-    choice: boolean,
-  ): Effect<SigA, { readonly raised: number } | { readonly returned: A }> =>
-    handle<SigUser, SigA, A, { readonly raised: number } | { readonly returned: A }>(
-      program,
-      (returned) => pure({ returned }),
-      {
-        Inc: forwarded(),
-        Raise: ({ code }) => pure({ raised: code }),
-        Choose: (_op, resume) => resume(choice),
-      },
-    );
-
   it("handle is the homomorphism its clauses induce: it sends return to onReturn, an operation to its clause, and commutes with bind", async () => {
     await fc.assert(
       fc.property(
@@ -252,16 +247,11 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
 
           // homomorphism: handle (bind m k) == handle m with onReturn = a => handle (k a)
           const whole = caught(bind(program, then), choice);
-          const inSteps = handle<
-            SigUser,
-            SigA,
-            number,
-            { readonly raised: number } | { readonly returned: number }
-          >(program, (a) => caught(then(a), choice), {
-            Inc: forwarded(),
-            Raise: ({ code }) => pure({ raised: code }),
-            Choose: (_op, resume) => resume(choice),
-          });
+          const inSteps = handle<SigUser, SigA, number, Caught<number>>(
+            program,
+            (a) => caught(then(a), choice),
+            catching(choice),
+          );
           expect(interpretSync(whole, handlerA)).toEqual(interpretSync(inSteps, handlerA));
 
           // a clause that does not resume ends the run with what it gives, whatever follows

@@ -1,4 +1,4 @@
-import type { DirMode } from "../../../entities/ocr";
+import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
 import {
   perform,
   type CaptureScale,
@@ -64,4 +64,23 @@ export function offscreenPerform<K extends keyof OffscreenSignature>(
   op: OpOf<OffscreenSignature, K>,
 ): OffscreenEffect<OutcomeOf<OffscreenSignature, K>> {
   return perform<OffscreenSignature, K>(op);
+}
+
+/**
+ * Ends a job's body where it is, with the response the job then has: nothing is an outcome of
+ * `EndJob`, so nothing resumes it. It is handled in this layer, and is no operation of the runtime.
+ */
+export interface JobEndSignature {
+  readonly EndJob: { readonly in: { readonly response: OcrResultResponse }; readonly out: never };
+}
+
+/** What the body of a job performs: the runtime's operations, and ending early. */
+export type JobSignature = OffscreenSignature & JobEndSignature;
+
+export type JobEffect<A> = Effect<JobSignature, A>;
+
+export function jobPerform<K extends keyof JobSignature>(
+  op: OpOf<JobSignature, K>,
+): JobEffect<OutcomeOf<JobSignature, K>> {
+  return perform<JobSignature, K>(op);
 }

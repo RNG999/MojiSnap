@@ -3,6 +3,8 @@ import { jobCallNo } from "../../../entities/messaging";
 import {
   bind,
   Effect,
+  forwarded,
+  handle,
   just,
   nothing,
   createWire,
@@ -11,11 +13,15 @@ import {
   toNonEmptyText,
   type JobId,
   type Maybe,
+  type Result,
 } from "../../../shared/model";
 import type { OffscreenCmd, OffscreenCmdSignature } from "./cmd";
 import type { OffscreenMsg } from "./msg";
 import {
+  jobPerform,
   offscreenPerform,
+  type JobEffect,
+  type JobSignature,
   type OcrRunRequest,
   type OffscreenEffect,
   type OffscreenSignature,
@@ -26,6 +32,14 @@ const CANCELLED: OcrResultResponse = { kind: "cancelled" };
 
 type CmdProgram = OffscreenEffect<Maybe<OffscreenMsg>>;
 
+const endJob = (response: OcrResultResponse): JobEffect<never> =>
+  jobPerform({ kind: "EndJob", response });
+
+/** The value of a result, or the end of the job with its error. */
+function valueOrEnd<A>(result: Result<A, string>): JobEffect<A> {
+  return result.ok ? pure(result.value) : endJob({ kind: "error", error: result.error });
+}
+
 function recognizeRegion({
   jobId,
   dataUrl,
@@ -33,22 +47,17 @@ function recognizeRegion({
   scale,
   dir,
   tabId,
-}: OcrRunRequest): OffscreenEffect<OcrResultResponse> {
-  const cancelled = offscreenPerform({ kind: "ReadJobCancelled", jobId });
+}: OcrRunRequest): JobEffect<OcrResultResponse> {
+  const endIfCancelled = bind(jobPerform({ kind: "ReadJobCancelled", jobId }), (cancelled) =>
+    cancelled ? endJob(CANCELLED) : pure<JobSignature, undefined>(undefined),
+  );
   return Effect.gen(function* () {
-    if (yield* cancelled) {
-      return CANCELLED;
-    }
-    const cropped = yield* offscreenPerform({ kind: "CropImage", jobId, dataUrl, rect, scale });
-    if (yield* cancelled) {
-      return CANCELLED;
-    }
-    if (!cropped.ok) {
-      return { kind: "error", error: cropped.error };
-    }
-    const thumb = cropped.value;
+    yield* endIfCancelled;
+    const cropped = yield* jobPerform({ kind: "CropImage", jobId, dataUrl, rect, scale });
+    yield* endIfCancelled;
+    const thumb = yield* valueOrEnd(cropped);
     if (thumb.kind === "just") {
-      yield* offscreenPerform({
+      yield* jobPerform({
         target: "background",
         kind: "ocr:progress",
         jobId,
@@ -58,18 +67,13 @@ function recognizeRegion({
         thumb,
       });
     }
-    const recognized = yield* offscreenPerform({ kind: "RecognizeText", jobId, dir });
-    if (yield* cancelled) {
-      return CANCELLED;
-    }
-    if (!recognized.ok) {
-      return { kind: "error", error: recognized.error };
-    }
-    const text = toNonEmptyText(recognized.value);
+    const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, dir });
+    yield* endIfCancelled;
+    const text = toNonEmptyText(yield* valueOrEnd(recognized));
     if (text.kind === "nothing") {
       return { kind: "ok", text: "", copied: false, thumb: nothing() };
     }
-    const copied = yield* offscreenPerform({ kind: "CopyText", text: text.value });
+    const copied = yield* jobPerform({ kind: "CopyText", text: text.value });
     return { kind: "ok", text: text.value, copied, thumb };
   });
 }
@@ -82,8 +86,37 @@ function finishJob(jobId: JobId, response: OcrResultResponse): CmdProgram {
   });
 }
 
+/**
+ * Runs a job's body and then finishes the job, once, wherever the body ends: its `return` and
+ * its `EndJob` lead to the same `finishJob`, as the clauses of a `finally` do (Ahman & Bauer,
+ * "Runners in Action", ESOP 2020, section 3.2). A body a handler stops is finished by
+ * `offscreenKilledProgram`.
+ *
+ * @visibleForTesting
+ */
+export function finishingJob(jobId: JobId, body: JobEffect<OcrResultResponse>): CmdProgram {
+  const finish = (response: OcrResultResponse): CmdProgram => finishJob(jobId, response);
+  const resumed = forwarded<OffscreenSignature, Maybe<OffscreenMsg>>();
+  return handle<JobSignature, OffscreenSignature, OcrResultResponse, Maybe<OffscreenMsg>>(
+    body,
+    finish,
+    {
+      "ocr:progress": resumed,
+      ReadJobCancelled: resumed,
+      CancelJob: resumed,
+      CropImage: resumed,
+      RecognizeText: resumed,
+      CopyText: resumed,
+      ReleaseJob: resumed,
+      WarmOcrEngine: resumed,
+      Reply: resumed,
+      EndJob: ({ response }) => finish(response),
+    },
+  );
+}
+
 function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJob" }>): CmdProgram {
-  return bind(recognizeRegion(request), (response) => finishJob(request.jobId, response));
+  return finishingJob(request.jobId, recognizeRegion(request));
 }
 
 function writeClipboard({
