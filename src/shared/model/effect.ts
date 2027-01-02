@@ -133,41 +133,43 @@ function joined<S extends SignatureOf<S>, A, X, B>(
 }
 
 /** Segments and what they are yet to be applied to: the type between the two is packed away. */
-interface Pending<S extends SignatureOf<S>, B> {
+interface Unapplied<S extends SignatureOf<S>, B> {
   readonly unpack: <R>(on: <X>(segments: Segments<S, X, B>, x: X) => R) => R;
 }
 
-function pendingOn<S extends SignatureOf<S>, X, B>(
+function unappliedTo<S extends SignatureOf<S>, X, B>(
   segments: Segments<S, X, B>,
   x: X,
-): Pending<S, B> {
+): Unapplied<S, B> {
   return { unpack: (on) => on(segments, x) };
 }
 
-type AppliedOrPending<S extends SignatureOf<S>, B> =
+type AppliedOrUnapplied<S extends SignatureOf<S>, B> =
   | { readonly tag: "applied"; readonly effect: Effect<S, B> }
-  | { readonly tag: "pending"; readonly pending: Pending<S, B> };
+  | { readonly tag: "unapplied"; readonly unapplied: Unapplied<S, B> };
 
 /**
  * One step of applying segments: the first segment is applied, and the rest follow what it gives
  * as they are, none of them composed (`qApp` of Kiselyov & Ishii 2015, section 3.1). Segments
  * that lean left are turned to lean right, which denotes the same composition.
  */
-function advancedOnce<S extends SignatureOf<S>, B>(pending: Pending<S, B>): AppliedOrPending<S, B> {
-  return pending.unpack(<X>(segments: Segments<S, X, B>, x: X): AppliedOrPending<S, B> =>
-    segments.unpack<AppliedOrPending<S, B>>(
+function advancedOnce<S extends SignatureOf<S>, B>(
+  unapplied: Unapplied<S, B>,
+): AppliedOrUnapplied<S, B> {
+  return unapplied.unpack(<X>(segments: Segments<S, X, B>, x: X): AppliedOrUnapplied<S, B> =>
+    segments.unpack<AppliedOrUnapplied<S, B>>(
       (segment) => ({ tag: "applied", effect: segment(x) }),
       <Y>(first: Segments<S, X, Y>, rest: Segments<S, Y, B>) =>
-        first.unpack<AppliedOrPending<S, B>>(
+        first.unpack<AppliedOrUnapplied<S, B>>(
           (segment) => {
-            const started = segment(x);
-            return started.tag === "pure"
-              ? { tag: "pending", pending: pendingOn<S, Y, B>(rest, started.value) }
-              : { tag: "applied", effect: started.continuedBy(rest) };
+            const inner = segment(x);
+            return inner.tag === "pure"
+              ? { tag: "unapplied", unapplied: unappliedTo<S, Y, B>(rest, inner.value) }
+              : { tag: "applied", effect: inner.continuedBy(rest) };
           },
           <Z>(head: Segments<S, X, Z>, middle: Segments<S, Z, Y>) => ({
-            tag: "pending",
-            pending: pendingOn<S, X, B>(
+            tag: "unapplied",
+            unapplied: unappliedTo<S, X, B>(
               joined<S, X, Z, B>(head, joined<S, Z, Y, B>(middle, rest)),
               x,
             ),
@@ -178,11 +180,11 @@ function advancedOnce<S extends SignatureOf<S>, B>(pending: Pending<S, B>): Appl
 }
 
 function applied<S extends SignatureOf<S>, A, B>(segments: Segments<S, A, B>, a: A): Effect<S, B> {
-  let reached = advancedOnce<S, B>(pendingOn<S, A, B>(segments, a));
-  while (reached.tag === "pending") {
-    reached = advancedOnce<S, B>(reached.pending);
+  let progress = advancedOnce<S, B>(unappliedTo<S, A, B>(segments, a));
+  while (progress.tag === "unapplied") {
+    progress = advancedOnce<S, B>(progress.unapplied);
   }
-  return reached.effect;
+  return progress.effect;
 }
 
 function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
