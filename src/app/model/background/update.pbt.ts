@@ -81,7 +81,7 @@ const arbRequest: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   arbTab.map((tab): BackgroundMsg => ({ kind: "OverlayToggleRequested", tab })),
   arbTab.map((tab): BackgroundMsg => ({ kind: "ClipboardToggleRequested", tab })),
   fc.constant(fromContent({ kind: "ocr:warm" })),
-  fc.constant(fromContent({ kind: "clipboard:write", text: "写し" })),
+  fc.constant(fromContent({ kind: "systemClipboard:write", text: "写し" })),
   fc.constant(fromContent({ kind: "clips:delete", id: asClipId("clip-1") })),
   fc.constant(fromContent({ kind: "clips:clear" })),
 );
@@ -134,7 +134,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
 
 /** Whether the command replies to the call: a reply, or a flow that ends in one. */
 function repliesTo(cmd: BackgroundCmd, callNo: string): boolean {
-  if (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") {
+  if (cmd.kind === "Reply" || cmd.kind === "WriteSystemClipboard") {
     return cmd.callNo === callNo;
   }
   return (

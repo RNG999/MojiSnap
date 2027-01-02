@@ -227,13 +227,13 @@ describe("background commands on the real handlers", () => {
     const responses: unknown[] = [];
     const { callNo } = receivedMsg(
       contentToBackground,
-      { kind: "clipboard:write", text: "写し" },
+      { kind: "systemClipboard:write", text: "写し" },
       "r1",
       OWN,
     );
     const reply = (response: unknown): void => void responses.push(response);
     acceptCall(env, callNo, reply, () => undefined);
-    const cmd = { kind: "WriteClipboard", callNo, text: "写し" } as const;
+    const cmd = { kind: "WriteSystemClipboard", callNo, text: "写し" } as const;
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     expect(responses).toEqual([{ ok: true }]);

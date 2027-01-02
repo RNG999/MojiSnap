@@ -183,8 +183,8 @@ describe("updateOffscreen transitions", () => {
     expect(
       updateOffscreen(
         INITIAL_OFFSCREEN_MODEL,
-        told({ target: "offscreen", kind: "clipboard:write", text: "コピー" }),
+        told({ target: "offscreen", kind: "systemClipboard:write", text: "コピー" }),
       )[1],
-    ).toEqual([{ kind: "WriteClipboard", callNo: "request:r1", text: "コピー" }]);
+    ).toEqual([{ kind: "WriteSystemClipboard", callNo: "request:r1", text: "コピー" }]);
   });
 });

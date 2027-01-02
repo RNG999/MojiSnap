@@ -222,8 +222,8 @@ function updateFromContent(
               clip: nothing(),
             },
           ]),
-    "clipboard:write": ({ text, callNo }) =>
-      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
+    "systemClipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteSystemClipboard", callNo, text }]),
     "clips:delete": ({ id, callNo }) =>
       withReply(withCmds(model, [{ kind: "DeleteClip", id }]), callNo, { ok: true }),
     "clips:clear": ({ callNo }) =>

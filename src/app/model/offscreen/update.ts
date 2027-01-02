@@ -158,8 +158,8 @@ function updateFromBackground(
               response: { kind: "error", error: "OCR 入力データが不正です" },
             },
           ]),
-    "clipboard:write": ({ text, callNo }) =>
-      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
+    "systemClipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteSystemClipboard", callNo, text }]),
   });
 }
 

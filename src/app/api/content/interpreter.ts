@@ -116,7 +116,7 @@ export const contentHandlers = {
   }),
   ReadNow: (_op, { Date }: Clock) => Date.now(),
   "ocr:capture": askBackground,
-  "clipboard:write": askBackground,
+  "systemClipboard:write": askBackground,
   "ocr:warm": tellBackground,
   "ocr:cancel": tellBackground,
   "clips:delete": tellBackground,

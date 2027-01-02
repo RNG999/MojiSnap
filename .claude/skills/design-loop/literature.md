@@ -299,6 +299,7 @@
 
 - **直した 4 件**：`"ocr:toggle"`・`"ocr:close"` → `"overlay:toggle"`・`"overlay:close"`（背景側は同じものを `ToggleOverlay` と呼んでいた）。`"ocr:captured"` → `"ocr:screenshotTaken"`（撮影直後の通知で、ジョブの完了ではない）。切り抜きの `focus` → `cursor`（DOM のフォーカスを持つのは検索欄だけ。`.focus()` を呼ぶ箇所は 1 つ）。ランタイム間の `…Msg` → `…Request`（TEA の `Msg` と同じ語だった）。
 - **読み合わせの案をそのまま採らなかった例**：保存した切り抜きの一覧を `ClipDrawer` に改める案は、画面の文言（「クリップボード」）と manifest のコマンド名（`open_clipboard`。利用者のショートカット設定が結び付いている）に反する。指摘が当たっていても、案の語は、画面・manifest・上流にある語と照らしてから採る。
+- `clipboard` は、少数派の OS 側を改めた：`"clipboard:write"` → `"systemClipboard:write"`、`WriteClipboard` → `WriteSystemClipboard`。機能の名前（保存した切り抜きの一覧）は画面どおり「クリップボード」のまま。
 - **読ませ方**：コメントと import を除いた宣言を 1 ファイルにまとめ、そのファイルだけを読ませる。報告は「読めなかった名前」「別の定着した意味がある名前」「同じ語が 2 つを指す・2 つの語が同じものを指す」「手順の位置や詰め物で作った名前」の 4 分類で、悪い順に並べさせる。
 
 ## この記録より前に読んだもの

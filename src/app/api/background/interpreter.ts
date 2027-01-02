@@ -53,7 +53,7 @@ export const backgroundHandlers = {
       return undefined;
     }),
   "ocr:run": askOffscreen,
-  "clipboard:write": askOffscreen,
+  "systemClipboard:write": askOffscreen,
   "ocr:cancel": tellOffscreen,
   "ocr:warm": tellOffscreen,
   "overlay:toggle": askTab,

@@ -45,7 +45,7 @@ interface OwnCmdSignature {
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly WarmOcrEngine: { readonly in: Record<never, never>; readonly out: Maybe<BackgroundMsg> };
-  readonly WriteClipboard: {
+  readonly WriteSystemClipboard: {
     readonly in: { readonly callNo: CallNo<{ readonly ok: boolean }>; readonly text: string };
     readonly out: Maybe<BackgroundMsg>;
   };

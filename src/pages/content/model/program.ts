@@ -102,7 +102,7 @@ function copyText(text: string): ContentEffect<boolean> {
     if (yield* contentPerform({ kind: "CopyText", text })) {
       return true;
     }
-    const asked = yield* contentPerform({ kind: "clipboard:write", text });
+    const asked = yield* contentPerform({ kind: "systemClipboard:write", text });
     return asked.ok && maybe(asked.value, false, (response) => response.ok);
   });
 }

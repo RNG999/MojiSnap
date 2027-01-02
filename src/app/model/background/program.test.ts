@@ -48,7 +48,7 @@ function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<Backgrou
     "ocr:run": scriptedOr("ocr:run", ok(nothing())),
     "ocr:cancel": scriptedOr("ocr:cancel", undefined),
     "ocr:warm": scriptedOr("ocr:warm", undefined),
-    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: true }))),
+    "systemClipboard:write": scriptedOr("systemClipboard:write", ok(just({ ok: true }))),
     AppendClip: scriptedOr("AppendClip", undefined),
     DeleteClip: scriptedOr("DeleteClip", undefined),
     ClearClips: scriptedOr("ClearClips", undefined),
@@ -82,7 +82,7 @@ async function run(cmd: BackgroundCmd, script: Scripted = {}) {
 
 const writeCallNo = receivedMsg(
   contentToBackground,
-  { kind: "clipboard:write", text: "写し" },
+  { kind: "systemClipboard:write", text: "写し" },
   "r1",
   OWN,
 ).callNo;
@@ -192,11 +192,11 @@ describe("backgroundCmdProgram", () => {
   });
 
   it("always replies to a clipboard request, with false when the document cannot be made", async () => {
-    const cmd: BackgroundCmd = { kind: "WriteClipboard", callNo: writeCallNo, text: "写し" };
+    const cmd: BackgroundCmd = { kind: "WriteSystemClipboard", callNo: writeCallNo, text: "写し" };
     const copied = await run(cmd);
     expect(copied.ops).toEqual([
       { kind: "EnsureOffscreen" },
-      { kind: "clipboard:write", target: "offscreen", text: "写し" },
+      { kind: "systemClipboard:write", target: "offscreen", text: "写し" },
       { kind: "Reply", callNo: writeCallNo, response: { ok: true } },
     ]);
     const failed = await run(cmd, { EnsureOffscreen: err("no document") });
@@ -233,7 +233,11 @@ describe("backgroundKilledProgram", () => {
   });
 
   it("replies to a killed clipboard write that it did not work", async () => {
-    const { ops } = await runKilled({ kind: "WriteClipboard", callNo: writeCallNo, text: "写し" });
+    const { ops } = await runKilled({
+      kind: "WriteSystemClipboard",
+      callNo: writeCallNo,
+      text: "写し",
+    });
     expect(ops).toEqual([{ kind: "Reply", callNo: writeCallNo, response: { ok: false } }]);
   });
 
