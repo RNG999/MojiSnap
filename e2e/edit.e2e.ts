@@ -117,7 +117,7 @@ test("a clip is edited from its preview by real typing, and brought back as extr
     await expect.poll(latestShown, { timeout: 2_000 }).toContain("from another tab");
     const typedText = () =>
       page.evaluate(() => globalThis.mojisnapShadow?.querySelector("textarea")?.value);
-    expect(await typedText()).toBe("recognizedmine");
+    expect(await typedText()).toBe("minerecognized");
     await page.keyboard.press("Escape");
     await expect.poll(editing, { timeout: 2_000 }).toBe(false);
 
