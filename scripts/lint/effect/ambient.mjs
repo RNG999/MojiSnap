@@ -32,7 +32,7 @@ function makesCollection(node) {
  * A regular expression with `g` or `y` keeps where it last matched in `lastIndex`, and the next
  * `exec` starts there (ECMAScript, RegExpBuiltinExec). Flags that cannot be read count as those.
  */
-function keepsLastIndex(node) {
+function isStatefulRegExp(node) {
   if (node?.type === "Literal" && node.regex) {
     return /[gy]/u.test(node.regex.flags);
   }
@@ -46,7 +46,7 @@ function keepsLastIndex(node) {
 function makesState(node, makers) {
   return (
     makesCollection(node) ||
-    keepsLastIndex(node) ||
+    isStatefulRegExp(node) ||
     (node?.type === "CallExpression" && makers.has(node.callee?.name))
   );
 }
@@ -149,7 +149,7 @@ export function moduleState(program, writable) {
   return [
     ...stateful,
     ...writesThroughModuleNames(program),
-    ...handsModuleNamesToWriters(program, writable.writers),
+    ...handsModuleValuesToWriters(program, writable.writers),
   ];
 }
 
@@ -158,7 +158,7 @@ export function moduleState(program, writable) {
  * one with writable ones (TypeScript Handbook, Object Types, "readonly Properties"), so a function
  * that writes through a parameter would write to what the module holds.
  */
-function handsModuleNamesToWriters(program, writers) {
+function handsModuleValuesToWriters(program, writers) {
   const byArgument = new Map(collectBindingUses(program).map((use) => [unwrapExpr(use.node), use]));
   const handed = [];
   walkAst(program, (node) => {
