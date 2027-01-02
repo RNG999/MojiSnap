@@ -4,8 +4,13 @@ import { vars } from "../tokens.css";
 
 export const togglePadVar = createVar();
 
+// The highlight is one n-th of the track, so every item has to be one n-th too: equal columns
+// as wide as the widest label. Flex items would each be at least as wide as their own label.
 const trackBase = style({
   position: "relative",
+  display: "grid",
+  gridAutoFlow: "column",
+  gridAutoColumns: "1fr",
   borderRadius: vars.radius.md,
   background: vars.color.tint.base,
   padding: togglePadVar,
@@ -15,7 +20,6 @@ export const trackMd = style([
   trackBase,
   {
     flex: 1,
-    display: "flex",
     vars: { [togglePadVar]: "3px" },
   },
 ]);
@@ -23,7 +27,6 @@ export const trackMd = style([
 export const trackSm = style([
   trackBase,
   {
-    display: "flex",
     width: "100%",
     vars: { [togglePadVar]: "2px" },
   },
@@ -47,7 +50,6 @@ export const thumb = style({
 const itemBase = style({
   position: "relative",
   zIndex: 1,
-  flex: 1,
   borderRadius: vars.radius.sm,
   fontWeight: 600,
   whiteSpace: "nowrap",

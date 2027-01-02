@@ -114,6 +114,19 @@ test("a clip is edited from its preview by real typing, and brought back as extr
     const latestText = () =>
       page.evaluate(() => globalThis.mojisnapShadow?.textContent?.includes("recognized elsewhere"));
     await expect.poll(latestText, { timeout: 2_000 }).toBe(true);
+    // The highlight sits exactly under the chosen label, though the two labels differ in length.
+    const highlightOffset = () =>
+      page.evaluate(() => {
+        const chosen = globalThis.mojisnapShadow?.querySelector('button[aria-label="表示: 最新"]');
+        const highlight = chosen?.parentElement?.firstElementChild;
+        if (!chosen || !highlight) {
+          return Number.NaN;
+        }
+        const a = chosen.getBoundingClientRect();
+        const b = highlight.getBoundingClientRect();
+        return Math.abs(a.left - b.left) + Math.abs(a.width - b.width);
+      });
+    await expect.poll(highlightOffset, { timeout: 2_000 }).toBeLessThan(0.5);
     expect(await clickInShadow(page, "表示: 編集中")).toBe(true);
     const typedText = () =>
       page.evaluate(() => globalThis.mojisnapShadow?.querySelector("textarea")?.value);
