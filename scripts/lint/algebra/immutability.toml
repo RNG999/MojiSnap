@@ -142,6 +142,6 @@ what = ["mutable property"]
 reason = "書き込んで設定する ONNX Runtime の ort.env の型と、セッション生成に渡すオプションの型"
 
 [[exceptions]]
-files = ["src/features/ocr/api/ort/deim.ts", "src/features/ocr/lib/parseq/decoder.ts"]
+files = ["src/features/ocr/lib/parseq/decoder.ts"]
 what = ["push"]
-reason = "検出結果と認識した文字を、ループで配列に集める"
+reason = "認識した文字を、ループで配列に集める"
