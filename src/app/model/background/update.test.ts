@@ -14,7 +14,7 @@ import {
   type NonEmptyRect,
 } from "../../../shared/model";
 import {
-  type ContentToBackgroundMsg,
+  type ContentToBackgroundRequest,
   receivedMsg,
   contentToBackground,
   offscreenToBackground,
@@ -41,12 +41,11 @@ function withArea(rect: Rect): NonEmptyRect {
 
 const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
-function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
-  return {
-    kind: "Content",
-    msg: receivedMsg(contentToBackground, msg, "r1", OWN),
-    from: { tabId, windowId: just(1) },
-  };
+type ContentRequest = ContentToBackgroundRequest;
+
+function fromContent(request: ContentRequest, tabId: Maybe<number> = just(1)): BackgroundMsg {
+  const msg = receivedMsg(contentToBackground, request, "r1", OWN);
+  return { kind: "Content", msg, from: { tabId, windowId: just(1) } };
 }
 
 const CONFIRMED = { kind: "Reply", callNo: "request:r1", response: { ok: true } };

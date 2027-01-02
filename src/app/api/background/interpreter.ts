@@ -56,10 +56,10 @@ export const backgroundHandlers = {
   "clipboard:write": askOffscreen,
   "ocr:cancel": tellOffscreen,
   "ocr:warm": tellOffscreen,
-  "ocr:toggle": askTab,
-  "ocr:close": tellTab,
+  "overlay:toggle": askTab,
+  "overlay:close": tellTab,
   "clipboard:toggle": tellTab,
-  "ocr:captured": tellTab,
+  "ocr:screenshotTaken": tellTab,
   "ocr:progress": tellTab,
   AppendClip: ({ text, thumb }, env: ClipNeeds) =>
     appendClip(env, text, thumb).then(

@@ -28,7 +28,7 @@ describe("algebra/sumstate.mjs", () => {
   it("accepts sums, a single boolean, the listed types and a signature whose operations each give a boolean", () => {
     for (const code of [
       'type State = { readonly kind: "closed" } | { readonly kind: "overlay"; readonly open: boolean };',
-      "interface ClipCardProps { readonly isFocused: boolean; readonly isCopied: boolean; }",
+      "interface ClipCardProps { readonly isAtCursor: boolean; readonly isCopied: boolean; }",
       "interface XSignature { readonly Ask: { readonly in: Record<never, never>; readonly out: boolean }; readonly Tell: { readonly in: Record<never, never>; readonly out: boolean }; }",
     ]) {
       expect(errorsIn(code), code).toEqual([]);

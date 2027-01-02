@@ -26,7 +26,7 @@ interface OwnCmdSignature {
     readonly in: { readonly text: string };
     readonly out: Maybe<ContentMsg>;
   };
-  readonly ScrollFocusedClipIntoView: {
+  readonly ScrollToClipAtCursorAfter: {
     readonly in: { readonly delayMs: number };
     readonly out: Maybe<ContentMsg>;
   };

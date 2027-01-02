@@ -1,7 +1,7 @@
 import {
   type CallNo,
   type ContentToBackgroundSignature,
-  type OffscreenToBackgroundMsg,
+  type OffscreenToBackgroundRequest,
   type Received,
   withReply,
 } from "../../../entities/messaging";
@@ -112,7 +112,7 @@ function handleCaptureRequested(
 
 function handleProgressReported(
   model: BackgroundModel,
-  msg: OffscreenToBackgroundMsg,
+  msg: OffscreenToBackgroundRequest,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[msg.jobId];
   if (!job || job.cancelled) {

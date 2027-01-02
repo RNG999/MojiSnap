@@ -198,7 +198,7 @@ describe("background commands on the real handlers", () => {
           ...base.chrome.tabs,
           sendMessage: async (tabId, message) => {
             sent.push([tabId, message]);
-            return { ok: true, open: message.kind === "ocr:toggle" };
+            return { ok: true, open: message.kind === "overlay:toggle" };
           },
         },
       },
@@ -213,8 +213,8 @@ describe("background commands on the real handlers", () => {
       env,
     );
     expect(sent).toEqual([
-      [1, { kind: "ocr:close", tabId: 1 }],
-      [2, { kind: "ocr:toggle", tabId: 2 }],
+      [1, { kind: "overlay:close", tabId: 1 }],
+      [2, { kind: "overlay:toggle", tabId: 2 }],
     ]);
     expect(endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
   });

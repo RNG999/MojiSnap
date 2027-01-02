@@ -44,7 +44,7 @@ interface OwnSignature {
   readonly FocusClipboardSearch: { readonly in: Record<never, never>; readonly out: undefined };
   readonly BlurClipboardSearch: { readonly in: Record<never, never>; readonly out: undefined };
   readonly ReadReducedMotion: { readonly in: Record<never, never>; readonly out: boolean };
-  readonly ScrollFocusedClip: {
+  readonly ScrollToClipAtCursor: {
     readonly in: { readonly behavior: "auto" | "smooth" };
     readonly out: undefined;
   };

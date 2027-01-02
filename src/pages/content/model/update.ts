@@ -5,7 +5,7 @@ import {
   commitDeleteClip,
   markSelectedClipsCopied,
   markClipCopied,
-  reconcileFocusedId,
+  reconcileCursorId,
 } from "./clipboard";
 import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
@@ -41,11 +41,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
           model.panel.kind === "clipboard"
             ? {
                 ...model.panel,
-                focusedId: reconcileFocusedId(
-                  items,
-                  model.panel.searchQuery,
-                  model.panel.focusedId,
-                ),
+                cursorId: reconcileCursorId(items, model.panel.searchQuery, model.panel.cursorId),
               }
             : model.panel,
       }),

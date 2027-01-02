@@ -21,10 +21,10 @@ import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../../pages/content
 import { keydownToMsg } from "../../../pages/content";
 import { updateContent } from "../../../pages/content";
 import {
-  parseMsg,
+  parseRequest,
   backgroundToContent,
   receivedMsg,
-  type ContentToBackgroundMsg,
+  type ContentToBackgroundRequest,
 } from "../../../entities/messaging";
 import { ContentApp } from "../../../pages/content";
 
@@ -34,8 +34,8 @@ const platform = {
       get id() {
         return chrome.runtime.id;
       },
-      sendMessage: (message: ContentToBackgroundMsg) =>
-        chrome.runtime.sendMessage<ContentToBackgroundMsg, unknown>(message),
+      sendMessage: (message: ContentToBackgroundRequest) =>
+        chrome.runtime.sendMessage<ContentToBackgroundRequest, unknown>(message),
     },
     storage: {
       local: {
@@ -87,7 +87,7 @@ function bindSubscriptions(
     if (!isOwnSender(sender, platform.chrome.runtime)) {
       return false;
     }
-    return matchKind(parseMsg(backgroundToContent, raw), {
+    return matchKind(parseRequest(backgroundToContent, raw), {
       just: ({ value }) => {
         const msg = receivedMsg(backgroundToContent, value, crypto.randomUUID(), sender);
         return acceptCall(calls, msg.callNo, sendResponse, () => {

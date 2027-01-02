@@ -34,7 +34,7 @@ function envWith(overrides: Partial<ContentEnv> = {}): ContentEnv {
     crypto: { randomUUID: () => "job-1" },
     Date: { now: () => 0 },
     Math: { random: () => 0 },
-    dom: { focusSearch: () => {}, blurActive: () => {}, scrollFocusedIntoView: () => {} },
+    dom: { focusSearch: () => {}, blurActive: () => {}, scrollClipAtCursorIntoView: () => {} },
     sleeps: new Map(),
     pendingCalls: new Map(),
     ...overrides,
@@ -102,15 +102,15 @@ describe("content commands on the real handlers", () => {
   it("runs the DOM commands through the handles of the environment", async () => {
     const focusSearch = vi.fn();
     const blurActive = vi.fn();
-    const scrollFocusedIntoView = vi.fn();
-    const env = envWith({ dom: { focusSearch, blurActive, scrollFocusedIntoView } });
+    const scrollClipAtCursorIntoView = vi.fn();
+    const env = envWith({ dom: { focusSearch, blurActive, scrollClipAtCursorIntoView } });
 
     await run({ kind: "FocusClipboardSearch" }, env);
     await run({ kind: "BlurClipboardSearch" }, env);
-    await run({ kind: "ScrollFocusedClipIntoView", delayMs: 0 }, env);
+    await run({ kind: "ScrollToClipAtCursorAfter", delayMs: 0 }, env);
     expect(focusSearch).toHaveBeenCalledTimes(1);
     expect(blurActive).toHaveBeenCalledTimes(1);
-    expect(scrollFocusedIntoView).toHaveBeenCalledWith("smooth");
+    expect(scrollClipAtCursorIntoView).toHaveBeenCalledWith("smooth");
   });
 
   it("reads storage, the viewport and ids from the environment it is given", async () => {

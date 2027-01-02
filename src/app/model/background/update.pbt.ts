@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { assert, describe, expect, it } from "vitest";
 import {
-  type ContentToBackgroundMsg,
+  type ContentToBackgroundRequest,
   jobCallNo,
   receivedMsg,
   contentToBackground,
@@ -66,7 +66,7 @@ const arbTab = arbMaybeTabId.map((tabId) =>
 );
 
 function fromContent(
-  msg: ContentToBackgroundMsg,
+  msg: ContentToBackgroundRequest,
   from: ContentSender = { tabId: just(1), windowId: just(1) },
 ): BackgroundMsg {
   return {

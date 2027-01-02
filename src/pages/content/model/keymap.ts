@@ -48,10 +48,10 @@ function clipboardNavKeyToMsg(
   isEditing: boolean,
 ): Maybe<ContentMsg> {
   if (key === "ArrowDown") {
-    return just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } });
+    return just({ kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } });
   }
   if (key === "ArrowUp") {
-    return just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: -1 } });
+    return just({ kind: "Key", msg: { kind: "MoveClipCursor", delta: -1 } });
   }
   if (key === "Enter") {
     if (isEditing) {
@@ -60,8 +60,8 @@ function clipboardNavKeyToMsg(
     if (panel.selectedIds.length > 0) {
       return just({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } });
     }
-    return panel.focusedId.kind === "just"
-      ? just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "copy" } })
+    return panel.cursorId.kind === "just"
+      ? just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "copy" } })
       : nothing();
   }
   return nothing();
@@ -91,12 +91,12 @@ function clipboardKeyToMsg(
   if (nav.kind === "just" || isEditing) {
     return nav;
   }
-  if (key === " " && panel.focusedId.kind === "just") {
-    return just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "select" } });
+  if (key === " " && panel.cursorId.kind === "just") {
+    return just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "select" } });
   }
   const lower = key.toLowerCase();
-  if (lower === "p" && panel.focusedId.kind === "just") {
-    return just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "preview" } });
+  if (lower === "p" && panel.cursorId.kind === "just") {
+    return just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "preview" } });
   }
   if (lower === "s") {
     return just({ kind: "Clipboard", msg: { kind: "StartOcr" } });

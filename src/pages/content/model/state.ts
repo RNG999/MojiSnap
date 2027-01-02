@@ -29,7 +29,7 @@ export interface OverlayPanelState {
 export interface ClipboardPanelState {
   readonly kind: "clipboard";
   readonly searchQuery: string;
-  readonly focusedId: Maybe<ClipId>;
+  readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
   readonly removingIds: readonly ClipId[];
@@ -70,7 +70,7 @@ export const INITIAL_OVERLAY_PANEL: OverlayPanelState = {
 export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
   kind: "clipboard",
   searchQuery: "",
-  focusedId: nothing(),
+  cursorId: nothing(),
   selectedIds: [],
   previewId: nothing(),
   removingIds: [],

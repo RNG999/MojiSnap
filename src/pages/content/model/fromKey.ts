@@ -1,10 +1,10 @@
 import { matchKind, type Transition } from "../../../shared/model";
 import {
-  activateFocusedClip,
+  activateClipAtCursor,
   blurClipboardSearch,
   confirmClipboardSearch,
   focusClipboardSearch,
-  moveClipFocus,
+  moveClipCursor,
 } from "./clipboard";
 import type { ContentCmd } from "./cmd";
 import type { KeyMsg } from "./msg";
@@ -19,8 +19,8 @@ export function updateFromKey(
     BlurClipboardSearch: () => blurClipboardSearch(model),
     FocusClipboardSearch: () => focusClipboardSearch(model),
     ConfirmClipboardSearch: () => confirmClipboardSearch(model),
-    MoveClipFocus: ({ delta }) => moveClipFocus(model, delta),
-    ActivateFocusedClip: ({ mode }) => activateFocusedClip(model, mode),
+    MoveClipCursor: ({ delta }) => moveClipCursor(model, delta),
+    ActivateClipAtCursor: ({ mode }) => activateClipAtCursor(model, mode),
     CancelLatestActiveJob: () => handleCancelLatestActiveJob(model),
   });
 }

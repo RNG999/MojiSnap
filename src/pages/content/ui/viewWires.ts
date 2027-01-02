@@ -41,7 +41,7 @@ export const clipboardWire: ViewWire<
     now: model.now,
     visible: true,
     searchQuery: panel.searchQuery,
-    focusedId: panel.focusedId,
+    cursorId: panel.cursorId,
     selectedIds: panel.selectedIds,
     previewId: panel.previewId,
     removingIds: panel.removingIds,

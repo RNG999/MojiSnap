@@ -138,7 +138,7 @@ function dispatchAfter({ delayMs, scope, msg }: CmdOf<"DispatchAfter">): CmdProg
 const SCROLL_SCOPE = "scroll";
 
 /** A later request replaces a waiting one. Reduced motion scrolls at once, without animation. */
-function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView">): CmdProgram {
+function scrollToClipAtCursorAfter({ delayMs }: CmdOf<"ScrollToClipAtCursorAfter">): CmdProgram {
   return Effect.gen(function* () {
     yield* contentPerform({ kind: "CancelSleeps", scope: SCROLL_SCOPE });
     const reduced = yield* contentPerform({ kind: "ReadReducedMotion" });
@@ -148,7 +148,7 @@ function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView
         return nothing();
       }
     }
-    yield* contentPerform({ kind: "ScrollFocusedClip", behavior: reduced ? "auto" : "smooth" });
+    yield* contentPerform({ kind: "ScrollToClipAtCursor", behavior: reduced ? "auto" : "smooth" });
     return nothing();
   });
 }
@@ -182,7 +182,7 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   CopyClip: copyClip,
   CopySelectedClips: copySelectedClips,
   DispatchAfter: dispatchAfter,
-  ScrollFocusedClipIntoView: scrollFocusedClipIntoView,
+  ScrollToClipAtCursorAfter: scrollToClipAtCursorAfter,
   WatchClock: watchClock,
   BlurClipboardSearch: performed,
   CancelSleeps: performed,
@@ -216,7 +216,7 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
     CopyClip: ended,
     CopySelectedClips: ended,
     DispatchAfter: ended,
-    ScrollFocusedClipIntoView: ended,
+    ScrollToClipAtCursorAfter: ended,
     WatchClock: ended,
     BlurClipboardSearch: ended,
     CancelSleeps: ended,

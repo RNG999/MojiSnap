@@ -8,9 +8,9 @@ import type { ToastMsg } from "../../../widgets/toast/index.model";
 
 export type KeyMsg =
   | { readonly kind: "BlurClipboardSearch" }
-  | { readonly kind: "MoveClipFocus"; readonly delta: -1 | 1 }
+  | { readonly kind: "MoveClipCursor"; readonly delta: -1 | 1 }
   | { readonly kind: "ConfirmClipboardSearch" }
-  | { readonly kind: "ActivateFocusedClip"; readonly mode: "copy" | "preview" | "select" }
+  | { readonly kind: "ActivateClipAtCursor"; readonly mode: "copy" | "preview" | "select" }
   | { readonly kind: "FocusClipboardSearch" }
   | { readonly kind: "CancelLatestActiveJob" };
 

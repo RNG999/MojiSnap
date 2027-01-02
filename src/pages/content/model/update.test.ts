@@ -50,7 +50,7 @@ describe("TEA updateContent", () => {
   it("opens, toggles, and closes overlay and clipboard panels", () => {
     const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "overlay:toggle" }, "r1", OWN),
     });
     expect(opened.panel.kind).toBe("overlay");
     expect(openCmds).toEqual([
@@ -60,7 +60,7 @@ describe("TEA updateContent", () => {
 
     const [toggledOff, offCmds] = updateContent(opened, {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "overlay:toggle" }, "r1", OWN),
     });
     expect(toggledOff.panel.kind).toBe("closed");
     expect(offCmds).toEqual([
@@ -76,13 +76,13 @@ describe("TEA updateContent", () => {
 
     const [closedOverlay] = updateContent(explicitOpen, {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
     });
     expect(closedOverlay.panel.kind).toBe("closed");
     expect(
       updateContent(INITIAL_CONTENT_MODEL, {
         kind: "Background",
-        msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1", OWN),
+        msg: receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
       })[0],
     ).toBe(INITIAL_CONTENT_MODEL);
 
@@ -200,7 +200,7 @@ describe("TEA updateContent", () => {
     expect(s2Cmds.some((c) => c.kind === "CaptureAndRunOcr")).toBe(true);
     const [s3] = updateContent(s2, {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "ocr:captured", jobId: j1 }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "ocr:screenshotTaken", jobId: j1 }, "r1", OWN),
     });
     const [s4] = updateContent(s3, {
       kind: "Background",

@@ -4,7 +4,7 @@ import {
   jobCallNo,
   receivedMsg,
   backgroundToOffscreen,
-  type BackgroundToOffscreenMsg,
+  type BackgroundToOffscreenRequest,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
@@ -34,7 +34,7 @@ function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
   };
 }
 
-const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
+const told = (msg: BackgroundToOffscreenRequest): OffscreenMsg => ({
   kind: "Background",
   msg: receivedMsg(backgroundToOffscreen, msg, "r1", OWN),
 });

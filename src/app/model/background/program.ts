@@ -38,7 +38,7 @@ function captureFlow({
     if (!shot.ok) {
       return failed(shot.error);
     }
-    yield* backgroundPerform({ kind: "ocr:captured", tabId, jobId });
+    yield* backgroundPerform({ kind: "ocr:screenshotTaken", tabId, jobId });
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     if (!offscreen.ok) {
       return failed(offscreen.error);
@@ -109,9 +109,9 @@ function toggleOverlay({
     }
     const tabId = target.value;
     if (previous.kind === "just" && previous.value !== tabId) {
-      yield* backgroundPerform({ kind: "ocr:close", tabId: previous.value });
+      yield* backgroundPerform({ kind: "overlay:close", tabId: previous.value });
     }
-    const toggled = yield* backgroundPerform({ kind: "ocr:toggle", tabId });
+    const toggled = yield* backgroundPerform({ kind: "overlay:toggle", tabId });
     const open = toggled.ok && maybe(toggled.value, false, (response) => response.open);
     return just({ kind: "OverlayToggled", tabId, open });
   });

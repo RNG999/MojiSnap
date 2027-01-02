@@ -7,10 +7,10 @@ import {
   type OffscreenEnv,
 } from "../../api/offscreen/interpreter";
 import {
-  parseMsg,
+  parseRequest,
   backgroundToOffscreen,
   receivedMsg,
-  type OffscreenToBackgroundMsg,
+  type OffscreenToBackgroundRequest,
 } from "../../../entities/messaging";
 import { offscreenCmdProgram, offscreenKilledProgram } from "../../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
@@ -38,7 +38,7 @@ const offscreenEnv: OffscreenEnv = {
         return chrome.runtime.id;
       },
       sendMessage: (message) =>
-        chrome.runtime.sendMessage<OffscreenToBackgroundMsg, unknown>(message),
+        chrome.runtime.sendMessage<OffscreenToBackgroundRequest, unknown>(message),
     },
   },
   reportProgress: (status, progress) =>
@@ -74,7 +74,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
   if (!isOwnSender(sender, offscreenEnv.chrome.runtime)) {
     return false;
   }
-  return matchKind(parseMsg(backgroundToOffscreen, raw), {
+  return matchKind(parseRequest(backgroundToOffscreen, raw), {
     just: ({ value }) => {
       const msg = receivedMsg(backgroundToOffscreen, value, createId(idSource), sender);
       return acceptCall(offscreenEnv, msg.callNo, sendResponse, () => {

@@ -5,7 +5,7 @@ import {
   jobCallNo,
   receivedMsg,
   backgroundToOffscreen,
-  type BackgroundToOffscreenMsg,
+  type BackgroundToOffscreenRequest,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
@@ -36,7 +36,7 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
     dir: "auto",
   }));
 
-const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
+const told = (msg: BackgroundToOffscreenRequest): OffscreenMsg => ({
   kind: "Background",
   msg: receivedMsg(backgroundToOffscreen, msg, "r1", OWN),
 });
@@ -166,8 +166,8 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
   });
 
   it("replies to what background sent exactly once: at once, by a command that will, or by keeping the job", async () => {
-    const arbSent: fc.Arbitrary<BackgroundToOffscreenMsg> = fc.oneof(
-      fc.constant<BackgroundToOffscreenMsg>({ target: "offscreen", kind: "ocr:warm" }),
+    const arbSent: fc.Arbitrary<BackgroundToOffscreenRequest> = fc.oneof(
+      fc.constant<BackgroundToOffscreenRequest>({ target: "offscreen", kind: "ocr:warm" }),
       arbJobId.map((jobId) => ({ target: "offscreen", kind: "ocr:cancel", jobId }) as const),
       fc.string().map((text) => ({ target: "offscreen", kind: "clipboard:write", text }) as const),
       arbRequest.map((request) => ({ target: "offscreen", kind: "ocr:run", ...request }) as const),

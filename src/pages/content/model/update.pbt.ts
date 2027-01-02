@@ -64,12 +64,12 @@ const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
 const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constant<ContentMsg>({
     kind: "Background",
-    msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
+    msg: receivedMsg(backgroundToContent, { kind: "overlay:toggle" }, "r1", OWN),
   }),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "StartOcr" } }),
   fc.constant<ContentMsg>({
     kind: "Background",
-    msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1", OWN),
+    msg: receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
   }),
   fc.constant<ContentMsg>({
     kind: "Background",
@@ -114,13 +114,13 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "FocusClipboardSearch" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "BlurClipboardSearch" } }),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ConfirmClipboardSearch" } }),
-  arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "FocusClip", id } })),
+  arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "SetClipCursor", id } })),
   fc
     .constantFrom<-1 | 1>(-1, 1)
-    .map((delta): ContentMsg => ({ kind: "Key", msg: { kind: "MoveClipFocus", delta } })),
+    .map((delta): ContentMsg => ({ kind: "Key", msg: { kind: "MoveClipCursor", delta } })),
   fc
     .constantFrom<"copy" | "preview" | "select">("copy", "preview", "select")
-    .map((mode): ContentMsg => ({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode } })),
+    .map((mode): ContentMsg => ({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode } })),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "ToggleSelect", id } })),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClearSelection" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "TogglePreview", id } })),
@@ -148,7 +148,7 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     .map((p): ContentMsg => ({ kind: "CleanPaintReady", ...p })),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "Background",
-    msg: receivedMsg(backgroundToContent, { kind: "ocr:captured", jobId }, "r1", OWN),
+    msg: receivedMsg(backgroundToContent, { kind: "ocr:screenshotTaken", jobId }, "r1", OWN),
   })),
   fc
     .record({
@@ -196,7 +196,7 @@ function assertClipboardAndToastInvariants(model: ContentModel): void {
 }
 
 const FOCUS_RECONCILING_MSGS = new Set<string>([
-  "MoveClipFocus",
+  "MoveClipCursor",
   "ConfirmClipboardSearch",
   "DeleteClipCommitted",
   "ChangeSearch",
@@ -213,11 +213,11 @@ function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): voi
       msg.kind === "Clipboard" || msg.kind === "Key" ? msg.msg.kind : msg.kind,
     ) &&
     nextModel.panel.kind === "clipboard" &&
-    nextModel.panel.focusedId.kind === "just"
+    nextModel.panel.cursorId.kind === "just"
   ) {
     const visible = getVisibleClips(nextModel.clips, nextModel.panel.searchQuery);
-    const focused = nextModel.panel.focusedId.value;
-    expect(visible.some((item) => item.id === focused)).toBe(true);
+    const atCursor = nextModel.panel.cursorId.value;
+    expect(visible.some((item) => item.id === atCursor)).toBe(true);
   }
 }
 

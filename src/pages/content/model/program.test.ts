@@ -51,7 +51,7 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
     FocusClipboardSearch: scriptedOr("FocusClipboardSearch", undefined),
     BlurClipboardSearch: scriptedOr("BlurClipboardSearch", undefined),
     ReadReducedMotion: scriptedOr("ReadReducedMotion", false),
-    ScrollFocusedClip: scriptedOr("ScrollFocusedClip", undefined),
+    ScrollToClipAtCursor: scriptedOr("ScrollToClipAtCursor", undefined),
     Reply: scriptedOr("Reply", undefined),
   };
 }
@@ -212,12 +212,12 @@ describe("contentCmdProgram", () => {
   });
 
   it("scrolls after the delay, replacing a waiting scroll, and gives way to a later one", async () => {
-    const cmd: ContentCmd = { kind: "ScrollFocusedClipIntoView", delayMs: 120 };
+    const cmd: ContentCmd = { kind: "ScrollToClipAtCursorAfter", delayMs: 120 };
     expect((await run(cmd)).trace).toEqual([
       { kind: "CancelSleeps", scope: "scroll" },
       { kind: "ReadReducedMotion" },
       { kind: "Sleep", ms: 120, scope: "scroll" },
-      { kind: "ScrollFocusedClip", behavior: "smooth" },
+      { kind: "ScrollToClipAtCursor", behavior: "smooth" },
     ]);
     expect((await run(cmd, { Sleep: "cancelled" })).kinds).toEqual([
       "CancelSleeps",
@@ -227,12 +227,12 @@ describe("contentCmdProgram", () => {
   });
 
   it("scrolls at once without animation under reduced motion, and at once with no delay", async () => {
-    const delayed: ContentCmd = { kind: "ScrollFocusedClipIntoView", delayMs: 120 };
+    const delayed: ContentCmd = { kind: "ScrollToClipAtCursorAfter", delayMs: 120 };
     expect((await run(delayed, { ReadReducedMotion: true })).trace.slice(2)).toEqual([
-      { kind: "ScrollFocusedClip", behavior: "auto" },
+      { kind: "ScrollToClipAtCursor", behavior: "auto" },
     ]);
-    expect((await run({ kind: "ScrollFocusedClipIntoView", delayMs: 0 })).trace.slice(2)).toEqual([
-      { kind: "ScrollFocusedClip", behavior: "smooth" },
+    expect((await run({ kind: "ScrollToClipAtCursorAfter", delayMs: 0 })).trace.slice(2)).toEqual([
+      { kind: "ScrollToClipAtCursor", behavior: "smooth" },
     ]);
   });
 });

@@ -36,7 +36,7 @@ interface MotionPreference {
 export interface ContentDomHandles {
   readonly focusSearch: () => void;
   readonly blurActive: () => void;
-  readonly scrollFocusedIntoView: (behavior: ScrollBehavior) => void;
+  readonly scrollClipAtCursorIntoView: (behavior: ScrollBehavior) => void;
 }
 
 export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
@@ -49,8 +49,8 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
         shadow.activeElement.blur();
       }
     },
-    scrollFocusedIntoView: (behavior) => {
-      shadow.querySelector<HTMLElement>('[data-focused="true"]')?.scrollIntoView({
+    scrollClipAtCursorIntoView: (behavior) => {
+      shadow.querySelector<HTMLElement>('[data-cursor="true"]')?.scrollIntoView({
         block: "nearest",
         behavior,
       });
@@ -148,10 +148,10 @@ export const contentHandlers = {
   },
   ReadReducedMotion: (_op, { window }: NeedsWindow<MotionPreference>) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  ScrollFocusedClip: ({ behavior }, { window, dom }: NeedsWindow<Timers> & NeedsDom) =>
+  ScrollToClipAtCursor: ({ behavior }, { window, dom }: NeedsWindow<Timers> & NeedsDom) =>
     new Promise<undefined>((resolve) => {
       window.requestAnimationFrame(() => {
-        dom.scrollFocusedIntoView(behavior);
+        dom.scrollClipAtCursorIntoView(behavior);
         resolve(undefined);
       });
     }),

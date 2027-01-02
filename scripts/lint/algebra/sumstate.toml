@@ -3,7 +3,7 @@
 
 [[allow]]
 what = ["BackgroundToContentSignature"]
-reason = "ocr:toggle の返事。受け取れたか（ok）と、そのあとオーバーレイが開いているか（open）は別のこと"
+reason = "overlay:toggle の返事。受け取れたか（ok）と、そのあとオーバーレイが開いているか（open）は別のこと"
 
 [[allow]]
 what = ["ClipCardProps"]
