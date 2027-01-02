@@ -12,10 +12,10 @@ describe("effect/encapsulation.mjs", () => {
     expect(checkFreerEncapsulation([badCont]).length).toBeGreaterThan(0);
     const badSegments = parseModule(
       "src/entities/x/model/d.ts",
-      "const longer = call.followedBy(more);",
+      "const longer = call.continuedBy(more);",
     );
     expect(checkFreerEncapsulation([badSegments])).toEqual([
-      expect.stringContaining('".followedBy" is forbidden'),
+      expect.stringContaining('".continuedBy" is forbidden'),
     ]);
     expect(checkFreerEncapsulation([good])).toEqual([]);
   });

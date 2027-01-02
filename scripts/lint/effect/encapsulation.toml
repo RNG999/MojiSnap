@@ -1,8 +1,8 @@
-# Effect の生のノード（tag / .unpack / .followedBy）を直接扱ってよいファイル。
+# Effect の生のノード（tag / .unpack / .continuedBy）を直接扱ってよいファイル。
 
 [[exceptions]]
 files = ["src/shared/model/effect.ts"]
-what = [".followedBy"]
+what = [".continuedBy"]
 reason = "操作の呼び出しの継続に、区切りを足す関数（bind）の定義元"
 
 [[exceptions]]

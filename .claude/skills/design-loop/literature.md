@@ -279,7 +279,8 @@
 - **確かめ方**：本文。今回読んだのは 2.6 節、3.1 節、3.3 節の前半。未読：3.2、4〜9 節。参照先の van der Ploeg・Kiselyov「Reflection without Remorse」（Haskell 2014）は取得したが未読。
 - **2.6 節**：`bind` は左の引数をたどるので、左に重なった `bind` は連結の左結合と同じく遅く、n 回の要求で O(n²)。
 - **3.1 節**：継続を関数に合成せず、型のそろった列（`FTCQueue`）として持つ。`bind` は列の右に足すだけ。`qApp` は先頭を適用し、残りはそのまま後ろに付ける。「先頭の適用が定数時間なら、`qApp` は平均で定数時間」。
-- **このコードでは**：`Segments`・`applied`・`followedBy` がそれぞれ `FTCQueue`・`qApp`・`Impure u (q |> k)`。論文にないのは、向きを直す処理をループにしたこと（Haskell は再帰で足りる）と、型の等しさを関数で包んで表したこと。
+- **このコードでは**：`Segments`・`applied`・`continuedBy` がそれぞれ `FTCQueue`・`qApp`・`Impure u (q |> k)`。論文にないのは、向きを直す処理をループにしたこと（Haskell は再帰で足りる）と、型の等しさを関数で包んで表したこと。
+- **`continuedBy` は自前の名前。** 論文はこの操作を演算子（`|>`・`><`）と `bind'` で書き、語の名前を付けていない。最初は `followedBy` としたが、Arrow（Kotlin）・cats（Scala）・Bow（Swift）の `followedBy` は「1 つ目の結果を捨てて順に実行する」（Haskell の `>>`）で、意味が逆になるのでやめた（ライブラリの分は検索結果の要約で、文書の本文は未確認）。
 
 ## 名前の付け方
 

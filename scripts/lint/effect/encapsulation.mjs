@@ -3,7 +3,7 @@ import { createExceptionFilter } from "../shared/config.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 const FREER_TAGS = new Set(["pure", "impure"]);
-const OP_CALL_INSIDES = new Set(["unpack", "followedBy"]);
+const OP_CALL_INSIDES = new Set(["unpack", "continuedBy"]);
 
 function isFreerTagProperty(node) {
   return (
