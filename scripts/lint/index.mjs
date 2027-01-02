@@ -7,6 +7,7 @@ import { checkNoSwitch } from "./algebra/switch.mjs";
 import { checkNoThrow } from "./algebra/throw.mjs";
 import { checkRightAssocFlatMap } from "./effect/assoc.mjs";
 import { checkNoRecursionInGen, checkReplayableGen } from "./effect/replay.mjs";
+import { checkResumedOnce } from "./effect/resume.mjs";
 import { checkHandlerBoundary } from "./effect/boundary.mjs";
 import { checkTypedChannels } from "./effect/channels.mjs";
 import { checkNoDiscardedEffects } from "./effect/discard.mjs";
@@ -103,6 +104,7 @@ const errors = [
   ...checkRightAssocFlatMap(parsedFiles),
   ...checkReplayableGen(parsedFiles),
   ...checkNoRecursionInGen(parsedFiles),
+  ...checkResumedOnce(parsedFiles),
   ...checkInterpreterBoundary(parsedFiles),
   ...checkContentEntrypointBoundary(parsedFiles),
   ...checkEntrypointImports(parsedFiles),
