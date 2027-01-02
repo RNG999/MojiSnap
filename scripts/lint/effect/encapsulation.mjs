@@ -2,7 +2,8 @@ import { walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter } from "../shared/config.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
-const FREER_TAGS = new Set(["pure", "impure"]);
+const FREER_TAGS = new Set(["pure", "impure", "deferred"]);
+const NODE_INSIDES = new Set(["unpack", "continuedBy", "started"]);
 
 function isFreerTagProperty(node) {
   return (
@@ -15,12 +16,12 @@ function isFreerTagProperty(node) {
   );
 }
 
-function isOpCallUnpack(node) {
+function isNodeInside(node) {
   return (
     node.type === "MemberExpression" &&
     !node.computed &&
     node.property?.type === "Identifier" &&
-    node.property.name === "unpack"
+    NODE_INSIDES.has(node.property.name)
   );
 }
 
@@ -32,12 +33,12 @@ export function checkFreerEncapsulation(parsedFiles) {
       if (isFreerTagProperty(node)) {
         fileErrors.push({
           kind: "tag",
-          message: `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / bind)`,
+          message: `${rel}: raw Freer tag "${node.value.value}" construction is forbidden (use pure / perform / bind / Effect.gen)`,
         });
-      } else if (isOpCallUnpack(node)) {
+      } else if (isNodeInside(node)) {
         fileErrors.push({
-          kind: ".unpack",
-          message: `${rel}: taking an operation call apart with ".unpack" is forbidden (run the program with interpret)`,
+          kind: `.${node.property.name}`,
+          message: `${rel}: reaching inside a program with ".${node.property.name}" is forbidden (run the program with interpret)`,
         });
       }
     });

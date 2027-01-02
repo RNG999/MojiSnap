@@ -24,7 +24,7 @@ What makes each assumption of `Notation.unfoldByReplay_nil_eq_unfold` true of th
            outcomes, it yields the same programs. effect/replay keeps a body from rebinding,
            and effect/purity from reading what could differ between two runs
 * `start`  a run of the body from its start: `gen` of src/shared/model/effect.ts calls the
-           body anew for each replay
+           body anew each time the program is started, and for each replay
 * `depth`  any depth; a body that never returns is seen as far as one looks
 
 What is taken on trust:
@@ -32,7 +32,7 @@ What is taken on trust:
 * that a body is such a machine at all: the model has no state shared between two runs of a
   body, and no generator that is run while it is running;
 * that flattening with `bind` is a function of the tree: the model stops at the tree, and
-  src/shared/model/effect.pbt.ts holds `gen` to the chain of `bind` it stands for;
+  src/shared/model/effect.gen.pbt.ts holds `gen` to the chain of `bind` it stands for;
 * Lean's kernel, with `propext` and `Quot.sound` where `Notation.AxiomsUsed` lists them.
 
 Not in this model: that a generator can be run forward only once. A `gen` that holds its

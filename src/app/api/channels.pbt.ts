@@ -23,6 +23,7 @@ import {
 } from "../../pages/content";
 import type { RuntimeMessaging } from "../../shared/api";
 import {
+  undeferred,
   asJobId,
   just,
   maybe,
@@ -116,10 +117,12 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     outcomes: Outcomes<S>,
   ) {
     const own = { model: initial, tell };
-    const run = async (program: Effect<S, Maybe<Msg>>): Promise<void> =>
-      program.tag === "impure"
-        ? run(await afterOp(program, outcomes))
-        : maybe(program.value, undefined, tell);
+    const run = async (program: Effect<S, Maybe<Msg>>): Promise<void> => {
+      const reached = undeferred(program);
+      return reached.tag === "impure"
+        ? run(await afterOp(reached, outcomes))
+        : maybe(reached.value, undefined, tell);
+    };
     function tell(msg: Msg): void {
       const [next, cmds] = update(own.model, msg);
       own.model = next;

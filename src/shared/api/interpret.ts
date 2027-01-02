@@ -1,4 +1,5 @@
 import {
+  undeferred,
   copyAsData,
   type AsyncHandler,
   type Effect,
@@ -16,14 +17,14 @@ export async function interpret<S extends LawfulSignature<S>, A, Env>(
   handlers: NoInfer<AsyncHandler<S, Env>>,
   env: Env,
 ): Promise<NonPromise<A>> {
-  let current: Effect<S, NonPromise<A>> = program;
+  let current = undeferred(program);
   while (current.tag === "impure") {
     current = await current.unpack(async (op, cont) => {
       const outcome = copyAsData(await handlers[op.kind](op, env));
       if (outcome.kind === "nothing") {
         throw new Error(`the outcome of ${op.kind} is not data`);
       }
-      return cont(outcome.value);
+      return undeferred(cont(outcome.value));
     });
   }
   return current.value;

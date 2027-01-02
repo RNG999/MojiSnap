@@ -38,6 +38,6 @@ what = ["HTMLButtonElement", "react:MouseEvent"]
 reason = "クリックのイベントを、そのまま呼び出し元のハンドラに渡す"
 
 [[exceptions]]
-files = ["src/shared/model/effect.ts"]
+files = ["src/shared/model/signature.ts"]
 what = ["Promise", "PromiseLike"]
 reason = "非同期の handler の型と、Promise を返すプログラムを型で拒む条件に使う（interpret）"

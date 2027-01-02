@@ -5,6 +5,7 @@ import {
   composeWire,
   createWire,
   Effect as Do,
+  undeferred,
   bind,
   handle,
   perform,
@@ -13,10 +14,8 @@ import {
   type Clauses,
   type Effect,
   type OpCall,
-  type OpOf,
-  type OutcomeOf,
-  type SignatureOf,
 } from "./effect";
+import type { OpOf, OutcomeOf, SignatureOf } from "./signature";
 
 type SyncHandler<S extends SignatureOf<S>> = {
   readonly [K in keyof S & string]: (op: OpOf<S, K>) => OutcomeOf<S, K>;
@@ -33,9 +32,9 @@ function interpretSync<S extends SignatureOf<S>, A>(
   program: Effect<S, A>,
   handler: SyncHandler<S>,
 ): A {
-  let step: Effect<S, A> = program;
+  let step = undeferred(program);
   while (step.tag === "impure") {
-    step = stepSync(step, handler);
+    step = undeferred(stepSync(step, handler));
   }
   return step.value;
 }

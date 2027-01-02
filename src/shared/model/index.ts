@@ -19,25 +19,28 @@ export {
   composeWire,
   createWire,
   Effect,
+  undeferred,
   bind,
   handle,
   perform,
   pure,
   performedWith,
   substFree,
-  type OpOf,
   type PerformedAs,
-  type OutcomeOf,
-  type SignatureOf,
-  type AsyncHandler,
   type Clauses,
-  type Kinded,
   type OpCall,
-  type LawfulSignature,
-  type NonPromise,
   type Wire,
   type WireMap,
 } from "./effect";
+export type {
+  AsyncHandler,
+  Kinded,
+  LawfulSignature,
+  NonPromise,
+  OpOf,
+  OutcomeOf,
+  SignatureOf,
+} from "./signature";
 export { matchKind } from "./match";
 export { isKindOf, isRecordOf, parseKind, type KindGuards } from "./parse";
 export { fromMaybe, toMaybe, isMaybeOf, just, Maybe, maybe, nothing } from "./maybe";
