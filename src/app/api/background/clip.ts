@@ -1,7 +1,7 @@
 import {
-  editClipText,
+  replaceClipText,
   parseClipItems,
-  revertClipText,
+  revertClipTextToExtracted,
   toStoredClipItems,
   type ClipItem,
 } from "../../../entities/clip";
@@ -69,12 +69,12 @@ export function clearClips(env: ClipStore): Promise<void> {
 
 export function editClip(env: ClipStore, id: ClipId, text: string): Promise<void> {
   return enqueueClipWrite(env, (list) =>
-    list.map((item) => (item.id === id ? editClipText(item, text) : item)),
+    list.map((item) => (item.id === id ? replaceClipText(item, text) : item)),
   );
 }
 
-export function revertClip(env: ClipStore, id: ClipId): Promise<void> {
+export function revertStoredClipToExtracted(env: ClipStore, id: ClipId): Promise<void> {
   return enqueueClipWrite(env, (list) =>
-    list.map((item) => (item.id === id ? revertClipText(item) : item)),
+    list.map((item) => (item.id === id ? revertClipTextToExtracted(item) : item)),
   );
 }

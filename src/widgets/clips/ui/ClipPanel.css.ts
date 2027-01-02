@@ -110,6 +110,7 @@ export const head = style({
   alignItems: "center",
   justifyContent: "space-between",
   gap: "8px",
+  minHeight: "49px",
   padding: "10px 12px 10px 14px",
   borderBottom: `1px solid ${vars.color.border.subtle}`,
 });
@@ -721,29 +722,49 @@ export const editText = style([
   {
     width: "100%",
     resize: "none",
-    border: `1px solid ${vars.color.border.subtle}`,
+    border: "1px solid transparent",
+    outline: "none",
     fontFamily: "inherit",
     color: vars.color.text.primary,
+    transition: transitions([["border-color", "fast"]]),
     ":focus": {
-      outline: `2px solid ${vars.color.accent.focus}`,
-      outlineOffset: "-1px",
+      borderColor: vars.color.accent.focus,
     },
   },
 ]);
 
 export const editedMark = style({
+  padding: "2px 7px 1px",
+  borderRadius: vars.radius.full,
+  border: `1px solid ${vars.color.border.base}`,
   fontSize: vars.font.size.xs,
+  lineHeight: 1.3,
   color: vars.color.text.muted,
+  whiteSpace: "nowrap",
 });
 
-export const iconBtnDisabled = style([
-  iconBtn,
+export const editFoot = style({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "flex-end",
+  gap: "8px",
+  padding: "10px 12px",
+  borderTop: `1px solid ${vars.color.border.subtle}`,
+  background: vars.color.tint.subtle,
+});
+
+export const editHint = style({
+  marginRight: "auto",
+  fontSize: vars.font.size.xs,
+  color: vars.color.text.subtle,
+  userSelect: "none",
+});
+
+export const saveBtn = style([
+  batchCopyBtn,
   {
-    opacity: 0.4,
-    cursor: "default",
-    ":hover": {
-      backgroundColor: "transparent",
-      color: vars.color.text.muted,
-    },
+    width: "auto",
+    padding: "7px 16px",
   },
 ]);

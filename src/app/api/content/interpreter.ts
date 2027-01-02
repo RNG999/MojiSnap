@@ -121,7 +121,7 @@ export const contentHandlers = {
   "ocr:cancel": tellBackground,
   "clips:delete": tellBackground,
   "clips:edit": tellBackground,
-  "clips:revert": tellBackground,
+  "clips:revertToExtracted": tellBackground,
   "clips:clear": tellBackground,
   CopyText: ({ text }, page: ClipboardPage) => copyOnPage(page, text),
   Sleep: ({ ms, scope }, { window, sleeps }: NeedsWindow<Timers> & NeedsSleeps) =>

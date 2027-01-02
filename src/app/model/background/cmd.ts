@@ -60,7 +60,7 @@ export type BackgroundCmdSignature = OwnCmdSignature &
     | "ClearClips"
     | "DeleteClip"
     | "EditClip"
-    | "RevertClip"
+    | "RevertClipToExtracted"
     | "ocr:progress"
     | "SaveRunningJobs",
     Maybe<BackgroundMsg>

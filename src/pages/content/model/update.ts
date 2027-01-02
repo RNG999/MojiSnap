@@ -8,7 +8,7 @@ import {
   reconcileCursorId,
 } from "./clipPanel";
 import { clockTicked, watchClockOnOpen } from "./clock";
-import { dropStaleEditDraft } from "./clipEdit";
+import { dropEditDraftWithoutPreview } from "./clipEdit";
 import type { ContentCmd } from "./cmd";
 import { updateFromBackground } from "./fromBackground";
 import { updateFromKey } from "./fromKey";
@@ -41,7 +41,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
         panel:
           model.panel.kind === "clips"
             ? {
-                ...dropStaleEditDraft(items, model.panel),
+                ...dropEditDraftWithoutPreview(items, model.panel),
                 cursorId: reconcileCursorId(items, model.panel.searchQuery, model.panel.cursorId),
               }
             : model.panel,

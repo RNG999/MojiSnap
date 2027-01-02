@@ -52,7 +52,7 @@ function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<Backgrou
     AppendClip: scriptedOr("AppendClip", undefined),
     DeleteClip: scriptedOr("DeleteClip", undefined),
     EditClip: scriptedOr("EditClip", undefined),
-    RevertClip: scriptedOr("RevertClip", undefined),
+    RevertClipToExtracted: scriptedOr("RevertClipToExtracted", undefined),
     ClearClips: scriptedOr("ClearClips", undefined),
     Reply: scriptedOr("Reply", undefined),
   };

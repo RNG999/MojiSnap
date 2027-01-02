@@ -4,7 +4,14 @@ import type { BackgroundSignature } from "../../model/background/signature";
 import { backgroundToOffscreen } from "../../../entities/messaging";
 import { replyToCall, type NeedsCalls } from "../calls";
 import { askChannel, tellChannel } from "../channels";
-import { appendClip, clearClips, deleteClip, editClip, revertClip, type ClipNeeds } from "./clip";
+import {
+  appendClip,
+  clearClips,
+  deleteClip,
+  editClip,
+  revertStoredClipToExtracted,
+  type ClipNeeds,
+} from "./clip";
 import { ensureOffscreenDocument, type OffscreenNeeds } from "./offscreen";
 import { saveRunningJobs, type SessionNeeds } from "./session";
 import { readActiveTab, type TabQuery } from "./tab";
@@ -68,7 +75,8 @@ export const backgroundHandlers = {
     ),
   DeleteClip: ({ id }, env: ClipNeeds) => deleteClip(env, id).then(() => undefined),
   EditClip: ({ id, text }, env: ClipNeeds) => editClip(env, id, text).then(() => undefined),
-  RevertClip: ({ id }, env: ClipNeeds) => revertClip(env, id).then(() => undefined),
+  RevertClipToExtracted: ({ id }, env: ClipNeeds) =>
+    revertStoredClipToExtracted(env, id).then(() => undefined),
   ClearClips: (_op, env: ClipNeeds) => clearClips(env).then(() => undefined),
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);

@@ -9,9 +9,9 @@ export {
 } from "./lib/search";
 export { formatSnippetParts, type SnippetParts } from "./lib/snippet";
 export {
-  editClipText,
+  replaceClipText,
   parseClipItems,
-  revertClipText,
+  revertClipTextToExtracted,
   toStoredClipItems,
   type ClipItem,
 } from "./model/clip";

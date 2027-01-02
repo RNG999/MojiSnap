@@ -55,7 +55,7 @@ export interface ContentToBackgroundSignature {
     readonly in: { readonly id: ClipId; readonly text: string };
     readonly out: Ack;
   };
-  readonly "clips:revert": { readonly in: { readonly id: ClipId }; readonly out: Ack };
+  readonly "clips:revertToExtracted": { readonly in: { readonly id: ClipId }; readonly out: Ack };
   readonly "clips:clear": { readonly in: Record<never, never>; readonly out: Ack };
 }
 
@@ -202,7 +202,7 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
     "clipboard:write": { text: isString },
     "clips:delete": { id: isClipId },
     "clips:edit": { id: isClipId, text: isString },
-    "clips:revert": { id: isClipId },
+    "clips:revertToExtracted": { id: isClipId },
     "clips:clear": {},
   },
   responses: {
@@ -212,7 +212,7 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
     "clipboard:write": isAck,
     "clips:delete": isAck,
     "clips:edit": isAck,
-    "clips:revert": isAck,
+    "clips:revertToExtracted": isAck,
     "clips:clear": isAck,
   },
   jobKinds: ["ocr:capture"],

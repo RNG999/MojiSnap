@@ -340,6 +340,19 @@
 - **一括置換の落とし穴**：`Clipboard` を含む外の名前に当たった（lucide のアイコン `ClipboardList`、DOM の `ClipboardEvent`、OS 側のファイル `./clipboard`、型 `ClipboardPage`）。型検査で全部出たが、置換の前に「外から来る名前」を除外の一覧にしておく。
 - **`check` が見ていない場所**：`promo/` は `typecheck:promo` でしか型検査されず、CI にも `check` にも入っていない。PR #75 の `DirMode` → `WritingMode` で promo の import が壊れていた（この周で直した）。`src` の公開される名前を変えるときは `promo/` も grep する。
 
+## 切り抜きの文字列の編集と「抽出時に戻す」（PR #77 のあとの周）
+
+新しく読んだ文献はない。機能追加の周。決めてもらったこと：保存・取り消しボタンで確定する／確認なしですぐ戻す／空では保存できない。
+
+- **形**：`ClipItem` に `extractedText: Maybe<string>` を足した。`just` なのは「いまの `text` が抽出時と違うあいだ」だけ（抽出時と同じ文字列に編集し直すと `nothing` に戻る）。何回編集しても、戻る先は抽出時の 1 つ。
+- **法則（PBT）**：何回編集しても `revertClipTextToExtracted` で元の切り抜きに等しくなる／`extractedText` が `just` ⇔ `text` が抽出時と違う／編集が変えるのは `text` と `extractedText` だけ／戻すのは冪等。保存形は、編集機能より前の形（項目なし）を「未編集」として読む。
+- **経路**：削除と同じ。画面（`SaveEdit`）→ `"clips:edit"` → 背景の `EditClip` → 保存の直列キュー。画面は返事を待たずに自分の model を先に書き換える。空の文字列は、画面（保存ボタンが押せない）と背景（`ok: false` で何もしない）の両方で止める。
+- **編集中のキー**：下書きがあるあいだ、パネルのキー操作（矢印・Enter・Space・p・s・/）は全部やめて、Esc（取り消し）と修飾キーつき Enter（保存）だけを拾う。これをしないと、入力欄で矢印や Enter が奪われる。e2e で実際に「p s/」と改行を打って確かめた。
+- **不変条件**：下書きがあるなら、プレビュー中の切り抜きが一覧にある。プレビューを動かす遷移（切り替え・閉じる・削除・ほかのタブでの削除）は下書きを捨てる。更新の PBT に入れた。
+- **lint に言われたこと**：生の `<textarea>` は不可（`shared/ui` に `TextArea` を作り、例外の表に足す）／省略可能な項目は不可（保存形も `Maybe` のまま持つ。JSON にそのまま入る）／`kind` の比較と、空の枝を持つ JSX の三項は不可（`maybe`・`when`）。
+- **名前の読み合わせで直したもの**：`revert…` だけだと「1 つ前に戻す（undo）」と読めるので、`…ToExtracted` を付けた（`"clips:revertToExtracted"`、`RevertClipToExtracted`）。`dropStaleEditDraft` → `dropEditDraftWithoutPreview`。`editClipText` → `replaceClipText`（画面の「編集中」と紛れる）。
+- **残したもの**：`extractedText` は名前だけでは「常に入っている」と読める。型（`Maybe`）とコメントで補っている。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

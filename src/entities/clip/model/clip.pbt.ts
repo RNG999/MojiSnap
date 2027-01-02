@@ -2,9 +2,9 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isClipId, nothing, toSafeImageDataUrl } from "../../../shared/model";
 import {
-  editClipText,
+  replaceClipText,
   parseClipItems,
-  revertClipText,
+  revertClipTextToExtracted,
   toStoredClipItems,
   type ClipItem,
 } from "./clip";
@@ -31,7 +31,7 @@ const arbExtractedClip: fc.Arbitrary<ClipItem> = fc.record({
 /** Every clip is a recognized one, edited some number of times. */
 const arbClipItem: fc.Arbitrary<ClipItem> = fc
   .tuple(arbExtractedClip, fc.array(arbText, { maxLength: 3 }))
-  .map(([item, edits]) => edits.reduce(editClipText, item));
+  .map(([item, edits]) => edits.reduce(replaceClipText, item));
 
 const storedWithId = (id: unknown): unknown => [{ id, text: "t", thumb: "", createdAt: 1 }];
 
@@ -71,15 +71,15 @@ describe("parseClipItems and toStoredClipItems", () => {
   });
 });
 
-describe("editClipText and revertClipText", () => {
+describe("replaceClipText and revertClipTextToExtracted", () => {
   it("bring back the recognized text after any edits, and keep it only while the text differs", async () => {
     await fc.assert(
       fc.property(arbExtractedClip, fc.array(arbText, { maxLength: 4 }), (item, edits) => {
-        const edited = edits.reduce(editClipText, item);
-        expect(revertClipText(edited).text).toBe(item.text);
-        expect(revertClipText(edited)).toEqual(item);
+        const edited = edits.reduce(replaceClipText, item);
+        expect(revertClipTextToExtracted(edited).text).toBe(item.text);
+        expect(revertClipTextToExtracted(edited)).toEqual(item);
         expect(edited.extractedText.kind === "just").toBe(edited.text !== item.text);
-        expect(editClipText(edited, item.text)).toEqual(item);
+        expect(replaceClipText(edited, item.text)).toEqual(item);
       }),
       { numRuns: 100 },
     );
@@ -88,11 +88,13 @@ describe("editClipText and revertClipText", () => {
   it("change nothing but the text and what is kept of the recognized one", async () => {
     await fc.assert(
       fc.property(arbClipItem, arbText, (item, text) => {
-        const { text: editedText, extractedText: _kept, ...rest } = editClipText(item, text);
+        const { text: editedText, extractedText: _kept, ...rest } = replaceClipText(item, text);
         const { text: _text, extractedText: _was, ...before } = item;
         expect(editedText).toBe(text);
         expect(rest).toEqual(before);
-        expect(revertClipText(revertClipText(item))).toEqual(revertClipText(item));
+        expect(revertClipTextToExtracted(revertClipTextToExtracted(item))).toEqual(
+          revertClipTextToExtracted(item),
+        );
       }),
       { numRuns: 100 },
     );

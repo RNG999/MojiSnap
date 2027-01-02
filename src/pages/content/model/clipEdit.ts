@@ -1,4 +1,4 @@
-import { editClipText, revertClipText, type ClipItem } from "../../../entities/clip";
+import { replaceClipText, revertClipTextToExtracted, type ClipItem } from "../../../entities/clip";
 import {
   just,
   maybe,
@@ -37,7 +37,7 @@ function previewedClip(model: ContentModel, panel: ClipPanelState): Maybe<ClipIt
 }
 
 /** The draft is kept only while the clip it replaces is the one previewed. */
-export function dropStaleEditDraft(
+export function dropEditDraftWithoutPreview(
   clips: readonly ClipItem[],
   panel: ClipPanelState,
 ): ClipPanelState {
@@ -83,7 +83,7 @@ export function saveClipEdit(model: ContentModel): ContentTransition {
     const closed: ClipPanelState = { ...panel, editDraft: nothing() };
     return text === item.value.text
       ? noCmd({ ...model, panel: closed })
-      : withCmds({ ...withClipReplaced(model, editClipText(item.value, text)), panel: closed }, [
+      : withCmds({ ...withClipReplaced(model, replaceClipText(item.value, text)), panel: closed }, [
           { kind: "clips:edit", id: item.value.id, text },
         ]);
   });
@@ -94,11 +94,11 @@ export function revertClipToExtracted(model: ContentModel, id: ClipId): ContentT
   if (item.kind === "nothing" || item.value.extractedText.kind === "nothing") {
     return noCmd(model);
   }
-  const reverted = withClipReplaced(model, revertClipText(item.value));
+  const reverted = withClipReplaced(model, revertClipTextToExtracted(item.value));
   return withCmds(
     reverted.panel.kind === "clips"
       ? { ...reverted, panel: { ...reverted.panel, editDraft: nothing() } }
       : reverted,
-    [{ kind: "clips:revert", id }],
+    [{ kind: "clips:revertToExtracted", id }],
   );
 }

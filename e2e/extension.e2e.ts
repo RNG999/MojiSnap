@@ -262,6 +262,60 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       });
     await expect.poll(isClipPanelVisible, { timeout: 3_000 }).toBe(true);
 
+    // Invariant 3b: a clip is edited from its preview by real typing, and brought back as extracted
+    const clickInShadow = (label: string) =>
+      page.evaluate((ariaLabel) => {
+        const shadow = globalThis.mojisnapShadow;
+        const button = shadow?.querySelector<HTMLElement>(`button[aria-label="${ariaLabel}"]`);
+        button?.click();
+        return button !== null && button !== undefined;
+      }, label);
+    const previewState = () =>
+      page.evaluate(() => {
+        const shadow = globalThis.mojisnapShadow;
+        const area = shadow?.querySelector("textarea");
+        return {
+          editing: area !== null && area !== undefined,
+          focused: area !== null && area !== undefined && shadow?.activeElement === area,
+          text: shadow?.textContent ?? "",
+        };
+      });
+    const sentOfKind = (kind: string) =>
+      page.evaluate(
+        (wanted) =>
+          globalThis.mojisnapSentMsgs.filter(
+            (m) => typeof m === "object" && m !== null && "kind" in m && m.kind === wanted,
+          ),
+        kind,
+      );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("p");
+    await expect.poll(() => clickInShadow("編集"), { timeout: 2_000 }).toBe(true);
+    await expect.poll(async () => (await previewState()).focused, { timeout: 2_000 }).toBe(true);
+    await page.keyboard.press("End");
+    await page.keyboard.type(" p s/");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("2");
+    expect((await previewState()).editing).toBe(true);
+    await page.keyboard.press("Control+Enter");
+    await expect.poll(async () => (await previewState()).editing, { timeout: 2_000 }).toBe(false);
+    const edits = await sentOfKind("clips:edit");
+    expect(edits).toHaveLength(1);
+    expect(edits[0]).toMatchObject({ text: expect.stringMatching(/^サンプル[12] p s\/\n2$/) });
+    expect((await previewState()).text).toContain("編集済み");
+    expect(await clickInShadow("抽出時に戻す")).toBe(true);
+    await expect
+      .poll(async () => (await previewState()).text.includes("編集済み"), { timeout: 2_000 })
+      .toBe(false);
+    expect(await sentOfKind("clips:revertToExtracted")).toHaveLength(1);
+    expect(await clickInShadow("編集")).toBe(true);
+    await expect.poll(async () => (await previewState()).editing, { timeout: 2_000 }).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await previewState()).editing, { timeout: 2_000 }).toBe(false);
+    expect(await sentOfKind("clips:edit")).toHaveLength(1);
+    await page.keyboard.press("Escape");
+    expect(await isClipPanelVisible()).toBe(true);
+
     // Invariant 4: Keyboard Space selects a clip card (revealing batch footer & sepThumb), and Escape closes the panel
     const selectedByKeyboard = await page.evaluate(() => {
       const shadow = globalThis.mojisnapShadow;

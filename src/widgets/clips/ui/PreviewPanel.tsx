@@ -65,28 +65,29 @@ function ViewButtons({ item, isCopied, dispatch }: Shown & { readonly isCopied: 
   );
 }
 
-function EditButtons({
+function EditFooter({
   canSave,
   dispatch,
 }: Pick<Shown, "dispatch"> & { readonly canSave: boolean }) {
   return (
-    <div className={styles.headRight}>
+    <div className={styles.editFoot}>
+      <span className={styles.editHint}>Ctrl + Enter で保存</span>
+      <Button
+        title="編集を取り消す (Esc)"
+        aria-label="取り消し"
+        onClick={() => dispatch({ kind: "CancelEdit" })}
+        className={styles.clearSelBtn}
+      >
+        取り消し
+      </Button>
       <Button
         title="保存 (Ctrl+Enter)"
         aria-label="保存"
         disabled={!canSave}
         onClick={() => dispatch({ kind: "SaveEdit" })}
-        className={canSave ? styles.iconBtn : styles.iconBtnDisabled}
+        className={styles.saveBtn}
       >
-        <Icon icon={Check} size={16} stroke="bold" />
-      </Button>
-      <Button
-        title="編集を取り消す (Esc)"
-        aria-label="取り消し"
-        onClick={() => dispatch({ kind: "CancelEdit" })}
-        className={styles.iconBtn}
-      >
-        <Icon icon={X} size={16} />
+        保存
       </Button>
     </div>
   );
@@ -141,9 +142,7 @@ export function PreviewPanel({
         {maybe<string, ReactNode>(
           editDraft,
           <ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />,
-          (draft) => (
-            <EditButtons canSave={draft.length > 0} dispatch={dispatch} />
-          ),
+          () => undefined,
         )}
       </div>
 
@@ -168,6 +167,9 @@ export function PreviewPanel({
           ),
         )}
       </div>
+      {maybe<string, ReactNode>(editDraft, undefined, (draft) => (
+        <EditFooter canSave={draft.length > 0} dispatch={dispatch} />
+      ))}
     </div>
   );
 }

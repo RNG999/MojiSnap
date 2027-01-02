@@ -83,6 +83,8 @@ const arbRequest: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   fc.constant(fromContent({ kind: "ocr:warm" })),
   fc.constant(fromContent({ kind: "clipboard:write", text: "写し" })),
   fc.constant(fromContent({ kind: "clips:delete", id: asClipId("clip-1") })),
+  fc.constant(fromContent({ kind: "clips:edit", id: asClipId("clip-1"), text: "t" })),
+  fc.constant(fromContent({ kind: "clips:revertToExtracted", id: asClipId("clip-1") })),
   fc.constant(fromContent({ kind: "clips:clear" })),
 );
 

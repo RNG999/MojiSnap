@@ -26,13 +26,13 @@ function extractedTextOf(item: ClipItem): string {
 }
 
 /** The clip with its text replaced; the recognized text is kept so that it can be brought back. */
-export function editClipText(item: ClipItem, text: string): ClipItem {
+export function replaceClipText(item: ClipItem, text: string): ClipItem {
   const extracted = extractedTextOf(item);
   return { ...item, text, extractedText: text === extracted ? nothing() : just(extracted) };
 }
 
 /** The clip with the text the recognition gave. */
-export function revertClipText(item: ClipItem): ClipItem {
+export function revertClipTextToExtracted(item: ClipItem): ClipItem {
   return { ...item, text: extractedTextOf(item), extractedText: nothing() };
 }
 
