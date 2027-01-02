@@ -24,6 +24,12 @@ inductive Term where
   | callCapability : Term → Term → Term
   /-- Handing an operation to the handler and going on with its outcome. -/
   | perform : Term → Term
+  /-- Performing the operation that ends the handled program around it: nothing is its
+  outcome, so nothing goes on after it. -/
+  | endWith : Term → Term
+  /-- Handling a program: where `body` returns, `onReturn` goes on with its value, and where
+  it ends, `onEnd` goes on with what it ended with. Each of the two binds one variable. -/
+  | handle : Term → Term → Term → Term
 
 /-- The code names no capability. -/
 def Term.NamesNoCapability : Term → Prop
@@ -37,5 +43,8 @@ def Term.NamesNoCapability : Term → Prop
   | .second whole => whole.NamesNoCapability
   | .callCapability target argument => target.NamesNoCapability ∧ argument.NamesNoCapability
   | .perform operation => operation.NamesNoCapability
+  | .endWith final => final.NamesNoCapability
+  | .handle body onReturn onEnd =>
+    body.NamesNoCapability ∧ onReturn.NamesNoCapability ∧ onEnd.NamesNoCapability
 
 end Authority

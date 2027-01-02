@@ -7,6 +7,7 @@ import {
   createWire,
   maybe,
   performedWith,
+  pure,
   type Maybe,
 } from "../../../shared/model";
 import type { BackgroundCmd, BackgroundCmdSignature } from "./cmd";
@@ -172,3 +173,23 @@ export const backgroundCmdProgram: (cmd: BackgroundCmd) => CmdProgram = createWi
   SaveRunningJobs: performed,
   Reply: performed,
 });
+
+const ended = (): CmdProgram => pure(nothing());
+
+/** What is run in place of a command's program when a handler stopped it: the job or the call it held is still ended. */
+export const backgroundKilledProgram = (signal: string): ((cmd: BackgroundCmd) => CmdProgram) =>
+  createWire<BackgroundCmdSignature, BackgroundSignature>({
+    RunCaptureFlow: ({ jobId }) => pure(just({ kind: "CaptureFailed", jobId, error: signal })),
+    ReplyCapture: ({ jobId, response }) =>
+      performed({ kind: "Reply", callNo: jobCallNo(jobId), response }),
+    WriteClipboard: ({ callNo }) => performed({ kind: "Reply", callNo, response: { ok: false } }),
+    ToggleOverlay: ended,
+    ToggleClipboard: ended,
+    WarmOcrEngine: ended,
+    "ocr:cancel": ended,
+    ClearClips: ended,
+    DeleteClip: ended,
+    "ocr:progress": ended,
+    SaveRunningJobs: ended,
+    Reply: ended,
+  });

@@ -11,9 +11,11 @@ import {
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
 import type { DirMode } from "../../../entities/ocr";
-import { pipelinePerform, type OcrEffect, type PipelineEffect } from "./signature";
+import { ocrPerform, pipelinePerform, type OcrEffect, type PipelineEffect } from "./signature";
 import type { DetectedBox, OrderedLine, RecognizedLine } from "./types";
-import { pipelineWire } from "./wiring";
+import { abortsAsError, pipelineWire } from "./wiring";
+
+const JOB_TIMEOUT_MS = 90_000;
 
 function createFullImageBox(width: number, height: number): DetectedBox {
   return {
@@ -109,5 +111,8 @@ export function recognizeOcrProgram(
   imageWidth: number,
   imageHeight: number,
 ): OcrEffect<Result<string, string>> {
-  return substFree(pipelineWire, buildOcrPipelineProgram(dirMode, imageWidth, imageHeight));
+  const pipeline = buildOcrPipelineProgram(dirMode, imageWidth, imageHeight);
+  return bind(ocrPerform({ kind: "ReadNow" }), (startedAt) =>
+    abortsAsError(substFree(pipelineWire(startedAt + JOB_TIMEOUT_MS), pipeline)),
+  );
 }

@@ -42,6 +42,14 @@ on an unfinished proof, fails here. -/
 #guard_msgs in
 #print axioms Authority.function_in_an_outcome_acts
 
+/-- info: 'Authority.ambient_authority_in_a_clause_acts' does not depend on any axioms -/
+#guard_msgs in
+#print axioms Authority.ambient_authority_in_a_clause_acts
+
+/-- info: 'Authority.nothing_runs_after_an_end' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms Authority.nothing_runs_after_an_end
+
 /-- info: 'Authority.Value.copyAsData_capabilityFree' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms Authority.Value.copyAsData_capabilityFree

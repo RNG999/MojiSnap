@@ -40,6 +40,10 @@ what = ["effect/replay.mjs: const"]
 reason = "Effect.gen のブロックで使ってよい宣言の種類。再生されるブロックに再代入できる束縛を置かない（ルールの定義）"
 
 [[allow]]
+what = ["effect/resume.mjs: forwarded"]
+reason = "継続を末尾で 1 回呼ぶと分かっている節の名前。中身は effect.ts にあり、ほかの節は 1 つずつ検査する（ルールの定義）"
+
+[[allow]]
 what = ["effect/unused.mjs: kind"]
 reason = "判別共用体のタグ名（ルールの定義）"
 
@@ -155,7 +159,7 @@ what = [
 reason = "トークンの置き場所（vars とそれを作る関数）と、テンプレート内の語の区切り方・2 つ目以降の数え方（ルールの定義）"
 
 [[allow]]
-what = ["test/update.mjs: .pbt.ts", "test/wire.mjs: .pbt.ts", "test/wire.mjs: .test.ts"]
+what = ["test/update.mjs: .pbt.ts", "test/wire.mjs: .test.ts"]
 reason = "必ず置かせるテストファイルの名前。無効にすると要求を満たせなくなるだけで、許可ではない"
 
 [[allow]]

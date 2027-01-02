@@ -1,4 +1,9 @@
-# throw を書いてよいファイル。
+# throw を書いてよいファイルと、Promise を拒否（reject）してよいファイル。
+
+[[exceptions]]
+files = ["src/app/api/offscreen/canvas.ts"]
+what = ["reject"]
+reason = "画像の読み込みの失敗を、イベントから Promise の拒否に変える。OCR ジョブの catch がエラー応答に変える"
 
 [[exceptions]]
 files = ["src/app/api/background/offscreen.ts"]
@@ -21,14 +26,9 @@ what = ["throw"]
 reason = "アセット取得の失敗（ファイル名・サイズ・HTTP・SHA-256 の検証、書き込み、ファイル移動）を投げて次の取得元に進み、すべて失敗したら最後の失敗を投げる"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/vocab.ts", "src/features/ocr/api/engine/runner.ts"]
+files = ["src/features/ocr/api/cache/vocab.ts"]
 what = ["throw"]
 reason = "Result の失敗を、呼び出し元が catch する例外に戻す"
-
-[[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["throw"]
-reason = "中断だけは Result にせず投げ直し、呼び出し元にキャンセルとして扱わせる"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/parseq.ts"]

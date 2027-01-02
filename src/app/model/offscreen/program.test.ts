@@ -1,6 +1,6 @@
-import { assert, describe, expect, it } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 import { jobCallNo, receivedMsg, backgroundToOffscreen } from "../../../entities/messaging";
-import { interpret } from "../../../shared/api";
+import { interpret, runCmdPrograms, startProgram } from "../../../shared/api";
 import {
   asJobId,
   err,
@@ -15,7 +15,9 @@ import {
 } from "../../../shared/model";
 import type { OffscreenCmd } from "./cmd";
 import type { OffscreenOp, OffscreenSignature } from "./signature";
-import { offscreenCmdProgram } from "./program";
+import { offscreenCmdProgram, offscreenKilledProgram } from "./program";
+import { INITIAL_OFFSCREEN_MODEL } from "./state";
+import { updateOffscreen } from "./update";
 import { isOwnSender } from "../../../shared/api";
 
 const ownSender = { id: "x" };
@@ -178,5 +180,89 @@ describe("offscreenCmdProgram", () => {
     const { trace, endMsg } = await run({ kind: "CancelJob", jobId });
     expect(trace).toEqual(["CancelJob"]);
     expect(endMsg).toEqual(nothing());
+  });
+});
+
+async function runKilled(cmd: OffscreenCmd) {
+  const ops: OffscreenOp[] = [];
+  const program = offscreenKilledProgram("handler broke")(cmd);
+  return { ops, endMsg: await interpret(program, recording({}, ops), undefined) };
+}
+
+describe("offscreenKilledProgram", () => {
+  it("releases a killed job, replies with the signal as its error, and ends the job", async () => {
+    const { ops, endMsg } = await runKilled(runCmd());
+    expect(ops).toEqual([
+      { kind: "ReleaseJob", jobId },
+      {
+        kind: "Reply",
+        callNo: jobCallNo(jobId),
+        response: { kind: "error", error: "handler broke" },
+      },
+    ]);
+    expect(endMsg).toEqual(finished);
+  });
+
+  it("replies to a killed clipboard write that it did not work", async () => {
+    const { ops, endMsg } = await runKilled({
+      kind: "WriteClipboard",
+      callNo: writeCallNo,
+      text: "コピー",
+    });
+    expect(ops).toEqual([{ kind: "Reply", callNo: writeCallNo, response: { ok: false } }]);
+    expect(endMsg).toEqual(nothing());
+  });
+
+  it("does nothing for a command that holds no job and no call", async () => {
+    const { ops, endMsg } = await runKilled({ kind: "CancelJob", jobId });
+    expect(ops).toEqual([]);
+    expect(endMsg).toEqual(nothing());
+  });
+});
+
+describe("a job whose handler rejects", () => {
+  it("is released and answered with an error, and the next job in the queue starts", async () => {
+    const ops: OffscreenOp[] = [];
+    const broken: AsyncHandler<OffscreenSignature> = {
+      ...recording({}, ops),
+      CropImage: (op) => {
+        ops.push(op);
+        return op.jobId === jobId ? Promise.reject(new Error("crop broke")) : ok(nothing());
+      },
+    };
+    const first = runCmd();
+    const nextJobId = asJobId("job-2");
+    const program = startProgram({
+      init: [
+        {
+          ...INITIAL_OFFSCREEN_MODEL,
+          active: {
+            kind: "running",
+            jobId,
+            tabId: 4,
+            lastProgressSentAt: 0,
+            lastProgressStatus: nothing(),
+          },
+          queue: first.kind === "RunOcrJob" ? [{ ...first.request, jobId: nextJobId }] : [],
+        },
+        [first],
+      ],
+      update: updateOffscreen,
+      run: runCmdPrograms(offscreenCmdProgram, offscreenKilledProgram, broken, undefined),
+    });
+
+    await vi.waitFor(() => expect(program.getState().active).toEqual({ kind: "idle" }), {
+      interval: 1,
+    });
+    expect(ops.map((op) => (op.kind === "Reply" ? op.response : op.kind))).toEqual([
+      "CropImage",
+      "ReleaseJob",
+      { kind: "error", error: "crop broke" },
+      "CropImage",
+      "RecognizeText",
+      "CopyText",
+      "ReleaseJob",
+      { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+    ]);
   });
 });
