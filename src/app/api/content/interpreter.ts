@@ -36,7 +36,7 @@ interface MotionPreference {
 export interface ContentDomHandles {
   readonly focusSearch: () => void;
   readonly blurActive: () => void;
-  readonly scrollFocusedIntoView: (behavior: ScrollBehavior) => void;
+  readonly scrollClipAtCursorIntoView: (behavior: ScrollBehavior) => void;
 }
 
 export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
@@ -49,8 +49,8 @@ export function createShadowDomHandles(shadow: ShadowRoot): ContentDomHandles {
         shadow.activeElement.blur();
       }
     },
-    scrollFocusedIntoView: (behavior) => {
-      shadow.querySelector<HTMLElement>('[data-focused="true"]')?.scrollIntoView({
+    scrollClipAtCursorIntoView: (behavior) => {
+      shadow.querySelector<HTMLElement>('[data-cursor="true"]')?.scrollIntoView({
         block: "nearest",
         behavior,
       });
@@ -94,14 +94,14 @@ const askBackground = askChannel(contentToBackground);
 const tellBackground = tellChannel(contentToBackground);
 
 export const contentHandlers = {
-  ReadLocalStorage: ({ keys }, { chrome }: NeedsChrome<StorageAreas>) =>
+  ReadLocalExtensionStorage: ({ keys }, { chrome }: NeedsChrome<StorageAreas>) =>
     safeStorageLocalGet(chrome, [...keys]),
-  ReadSessionStorage: ({ key }, { chrome }: NeedsChrome<StorageAreas>) =>
+  ReadSessionExtensionStorage: ({ key }, { chrome }: NeedsChrome<StorageAreas>) =>
     safeStorageSessionGet(chrome, key),
-  WriteLocalStorage: ({ items }, { chrome }: NeedsChrome<StorageAreas>) => {
+  WriteLocalExtensionStorage: ({ items }, { chrome }: NeedsChrome<StorageAreas>) => {
     safeStorageLocalSet(chrome, items);
   },
-  WaitForFrame: ({ withinMs }, { window }: NeedsWindow<Timers>) =>
+  WaitForAnimationFrame: ({ withinMs }, { window }: NeedsWindow<Timers>) =>
     new Promise<"arrived" | "timedOut">((resolve) => {
       const timer = window.setTimeout(() => resolve("timedOut"), withinMs);
       window.requestAnimationFrame(() => {
@@ -116,7 +116,7 @@ export const contentHandlers = {
   }),
   ReadNow: (_op, { Date }: Clock) => Date.now(),
   "ocr:capture": askBackground,
-  "clipboard:write": askBackground,
+  "systemClipboard:write": askBackground,
   "ocr:warm": tellBackground,
   "ocr:cancel": tellBackground,
   "clips:delete": tellBackground,
@@ -148,10 +148,10 @@ export const contentHandlers = {
   },
   ReadReducedMotion: (_op, { window }: NeedsWindow<MotionPreference>) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  ScrollFocusedClip: ({ behavior }, { window, dom }: NeedsWindow<Timers> & NeedsDom) =>
+  ScrollToClipAtCursor: ({ behavior }, { window, dom }: NeedsWindow<Timers> & NeedsDom) =>
     new Promise<undefined>((resolve) => {
       window.requestAnimationFrame(() => {
-        dom.scrollFocusedIntoView(behavior);
+        dom.scrollClipAtCursorIntoView(behavior);
         resolve(undefined);
       });
     }),

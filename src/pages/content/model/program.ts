@@ -1,5 +1,5 @@
 import { isCopySepId, parseClipItems } from "../../../entities/clip";
-import { isDirMode, parseRunningJobs } from "../../../entities/ocr";
+import { isWritingMode, parseRunningJobs } from "../../../entities/ocr";
 import {
   COPY_SEP_STORAGE_KEY,
   CLIP_STORAGE_KEY,
@@ -32,23 +32,23 @@ function hydrateStorage(): CmdProgram {
   return Effect.gen(function* () {
     const local = fromMaybe(
       yield* contentPerform({
-        kind: "ReadLocalStorage",
+        kind: "ReadLocalExtensionStorage",
         keys: [SETTINGS_STORAGE_KEY, CLIP_STORAGE_KEY, COPY_SEP_STORAGE_KEY],
       }),
       NO_ITEMS,
     );
     const session = fromMaybe(
-      yield* contentPerform({ kind: "ReadSessionStorage", key: RUNNING_JOBS_STORAGE_KEY }),
+      yield* contentPerform({ kind: "ReadSessionExtensionStorage", key: RUNNING_JOBS_STORAGE_KEY }),
       NO_ITEMS,
     );
     const settings = local[SETTINGS_STORAGE_KEY];
-    const dir = isRecord(settings) ? settings["dir"] : undefined;
+    const writingMode = isRecord(settings) ? settings["dir"] : undefined;
     const copySepId = local[COPY_SEP_STORAGE_KEY];
     const clips = local[CLIP_STORAGE_KEY];
     const runningJobs = session[RUNNING_JOBS_STORAGE_KEY];
     return just({
       kind: "StorageHydrated",
-      dir: isDirMode(dir) ? just(dir) : nothing(),
+      writingMode: isWritingMode(writingMode) ? just(writingMode) : nothing(),
       copySepId: isCopySepId(copySepId) ? just(copySepId) : nothing(),
       clips: isArray(clips) ? just(parseClipItems(clips)) : nothing(),
       runningJobs: isArray(runningJobs) ? just(parseRunningJobs(runningJobs)) : nothing(),
@@ -61,22 +61,25 @@ const PAINT_SETTLE_MS = 16;
 const PAINT_SCOPE = "paint";
 
 /** Two frames and a short settle; a frame that does not come in time ends the wait at once. */
-function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdProgram {
+function waitForRepaintWithoutExtensionUi({
+  rect,
+  overlapsToast,
+}: CmdOf<"WaitForRepaintWithoutExtensionUi">): CmdProgram {
   return Effect.gen(function* () {
-    const first = yield* contentPerform({ kind: "WaitForFrame", withinMs: FRAME_WAIT_MS });
+    const first = yield* contentPerform({ kind: "WaitForAnimationFrame", withinMs: FRAME_WAIT_MS });
     const second =
       first === "arrived"
-        ? yield* contentPerform({ kind: "WaitForFrame", withinMs: FRAME_WAIT_MS })
+        ? yield* contentPerform({ kind: "WaitForAnimationFrame", withinMs: FRAME_WAIT_MS })
         : first;
     if (second === "arrived") {
       yield* contentPerform({ kind: "Sleep", ms: PAINT_SETTLE_MS, scope: PAINT_SCOPE });
     }
     const jobId = yield* contentPerform({ kind: "CreateJobId" });
-    return just({ kind: "CleanPaintReady", jobId, rect, overlapsToast });
+    return just({ kind: "RepaintedWithoutExtensionUi", jobId, rect, overlapsToast });
   });
 }
 
-function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdProgram {
+function captureAndRunOcr({ jobId, rect, writingMode }: CmdOf<"CaptureAndRunOcr">): CmdProgram {
   return Effect.gen(function* () {
     const size = yield* contentPerform({ kind: "ReadViewportSize" });
     const asked = yield* contentPerform({
@@ -84,10 +87,10 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
       jobId,
       rect,
       scale: { kind: "viewport", size },
-      dir,
+      writingMode,
     });
     if (asked.ok) {
-      return just({ kind: "OcrResponseReceived", jobId, response: asked.value });
+      return just({ kind: "OcrReplyReceived", jobId, response: asked.value });
     }
     const message = asked.error.contextInvalidated
       ? "拡張機能が更新されました。ページを再読み込みしてください"
@@ -102,7 +105,7 @@ function copyText(text: string): ContentEffect<boolean> {
     if (yield* contentPerform({ kind: "CopyText", text })) {
       return true;
     }
-    const asked = yield* contentPerform({ kind: "clipboard:write", text });
+    const asked = yield* contentPerform({ kind: "systemClipboard:write", text });
     return asked.ok && maybe(asked.value, false, (response) => response.ok);
   });
 }
@@ -138,7 +141,7 @@ function dispatchAfter({ delayMs, scope, msg }: CmdOf<"DispatchAfter">): CmdProg
 const SCROLL_SCOPE = "scroll";
 
 /** A later request replaces a waiting one. Reduced motion scrolls at once, without animation. */
-function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView">): CmdProgram {
+function scrollToClipAtCursorAfter({ delayMs }: CmdOf<"ScrollToClipAtCursorAfter">): CmdProgram {
   return Effect.gen(function* () {
     yield* contentPerform({ kind: "CancelSleeps", scope: SCROLL_SCOPE });
     const reduced = yield* contentPerform({ kind: "ReadReducedMotion" });
@@ -148,7 +151,7 @@ function scrollFocusedClipIntoView({ delayMs }: CmdOf<"ScrollFocusedClipIntoView
         return nothing();
       }
     }
-    yield* contentPerform({ kind: "ScrollFocusedClip", behavior: reduced ? "auto" : "smooth" });
+    yield* contentPerform({ kind: "ScrollToClipAtCursor", behavior: reduced ? "auto" : "smooth" });
     return nothing();
   });
 }
@@ -176,13 +179,13 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   ContentSignature
 >({
   HydrateStorage: hydrateStorage,
-  WaitCleanPaint: waitCleanPaint,
+  WaitForRepaintWithoutExtensionUi: waitForRepaintWithoutExtensionUi,
   CaptureAndRunOcr: captureAndRunOcr,
   CopyTextFallback: copyTextFallback,
   CopyClip: copyClip,
   CopySelectedClips: copySelectedClips,
   DispatchAfter: dispatchAfter,
-  ScrollFocusedClipIntoView: scrollFocusedClipIntoView,
+  ScrollToClipAtCursorAfter: scrollToClipAtCursorAfter,
   WatchClock: watchClock,
   BlurClipboardSearch: performed,
   CancelSleeps: performed,
@@ -191,7 +194,7 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   "ocr:cancel": performed,
   "clips:delete": performed,
   "clips:clear": performed,
-  WriteLocalStorage: performed,
+  WriteLocalExtensionStorage: performed,
   Reply: performed,
 });
 
@@ -206,7 +209,7 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
   createWire<ContentCmdSignature, ContentSignature>({
     CaptureAndRunOcr: ({ jobId }) =>
       pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
-    WaitCleanPaint: () =>
+    WaitForRepaintWithoutExtensionUi: () =>
       bind(contentPerform({ kind: "CreateJobId" }), (jobId) =>
         pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
       ),
@@ -216,7 +219,7 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
     CopyClip: ended,
     CopySelectedClips: ended,
     DispatchAfter: ended,
-    ScrollFocusedClipIntoView: ended,
+    ScrollToClipAtCursorAfter: ended,
     WatchClock: ended,
     BlurClipboardSearch: ended,
     CancelSleeps: ended,
@@ -225,6 +228,6 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
     "ocr:cancel": ended,
     "clips:delete": ended,
     "clips:clear": ended,
-    WriteLocalStorage: ended,
+    WriteLocalExtensionStorage: ended,
     Reply: ended,
   });

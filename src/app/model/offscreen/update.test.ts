@@ -4,7 +4,7 @@ import {
   jobCallNo,
   receivedMsg,
   backgroundToOffscreen,
-  type BackgroundToOffscreenMsg,
+  type BackgroundToOffscreenRequest,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
@@ -30,11 +30,11 @@ function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
     dataUrl: "data:image/png;base64,AA==",
     rect,
     scale: { kind: "viewport", size: { width: 800, height: 600 } },
-    dir: "auto",
+    writingMode: "auto",
   };
 }
 
-const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
+const told = (msg: BackgroundToOffscreenRequest): OffscreenMsg => ({
   kind: "Background",
   msg: receivedMsg(backgroundToOffscreen, msg, "r1", OWN),
 });
@@ -183,8 +183,8 @@ describe("updateOffscreen transitions", () => {
     expect(
       updateOffscreen(
         INITIAL_OFFSCREEN_MODEL,
-        told({ target: "offscreen", kind: "clipboard:write", text: "コピー" }),
+        told({ target: "offscreen", kind: "systemClipboard:write", text: "コピー" }),
       )[1],
-    ).toEqual([{ kind: "WriteClipboard", callNo: "request:r1", text: "コピー" }]);
+    ).toEqual([{ kind: "WriteSystemClipboard", callNo: "request:r1", text: "コピー" }]);
   });
 });

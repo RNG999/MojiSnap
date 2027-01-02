@@ -61,7 +61,7 @@ describe("content overlay transitions", () => {
     expect(mOk.toastHiddenForCapture).toBe(false);
     expect(cOk).toEqual([
       {
-        kind: "WaitCleanPaint",
+        kind: "WaitForRepaintWithoutExtensionUi",
         rect: { x: 200, y: 150, width: 10, height: 10 },
         overlapsToast: false,
       },
@@ -75,7 +75,7 @@ describe("content overlay transitions", () => {
     expect(m2.toastHiddenForCapture).toBe(true);
     expect(cmds).toEqual([
       {
-        kind: "WaitCleanPaint",
+        kind: "WaitForRepaintWithoutExtensionUi",
         rect: { x: 1050, y: 720, width: 150, height: 70 },
         overlapsToast: true,
       },
@@ -94,7 +94,7 @@ describe("content overlay transitions", () => {
     const [, cmdsMany] = overlayPointerUp(m3, 1050, 650);
     expect(cmdsMany).toEqual([
       {
-        kind: "WaitCleanPaint",
+        kind: "WaitForRepaintWithoutExtensionUi",
         rect: { x: 1010, y: 600, width: 40, height: 50 },
         overlapsToast: true,
       },

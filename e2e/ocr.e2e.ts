@@ -93,7 +93,7 @@ function runOcrViaOffscreen(
   payload: {
     readonly jobId: string;
     readonly dataUrl: string;
-    readonly dir: "auto" | "h" | "v";
+    readonly writingMode: "auto" | "h" | "v";
     readonly rect: {
       readonly x: number;
       readonly y: number;
@@ -111,7 +111,7 @@ function runOcrViaOffscreen(
         dataUrl: p.dataUrl,
         rect: p.rect,
         scale: { kind: "viewport", size: p.viewport },
-        dir: p.dir,
+        writingMode: p.writingMode,
         tabId: 1,
       }),
     { ...payload, viewport: VIEWPORT },
@@ -177,10 +177,10 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
       const reply = await runOcrViaOffscreen(sw, {
         jobId: `e2e-${c.id}`,
         dataUrl: `data:image/png;base64,${png.toString("base64")}`,
-        dir: c.dir,
+        writingMode: c.writingMode,
         rect: c.rect ?? { x: 0, y: 0, width: 800, height: 500 },
       });
-      expect(reply.kind, `${c.id} failed: ${reply.error ?? ""}`).toBe("ok");
+      expect(reply.kind, `${c.id} failed: ${reply.error ?? ""}`).toBe("recognized");
       results.set(c.id, reply);
     }
 
@@ -195,14 +195,14 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
     const noArea = await runOcrViaOffscreen(sw, {
       jobId: "e2e-no-area",
       dataUrl: shot,
-      dir: "auto",
+      writingMode: "auto",
       rect: { x: 0, y: 0, width: 0, height: 500 },
     });
     expect(noArea).toEqual({ kind: "error", error: "OCR 入力データが不正です" });
     const noJobId = await runOcrViaOffscreen(sw, {
       jobId: "",
       dataUrl: shot,
-      dir: "auto",
+      writingMode: "auto",
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
     expect(noJobId).toBeUndefined();
@@ -221,7 +221,7 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
     const alphaReply = await runOcrViaOffscreen(sw, {
       jobId: "e2e-secret-alpha",
       dataUrl: `data:image/png;base64,${(await page.screenshot({ type: "png" })).toString("base64")}`,
-      dir: "h",
+      writingMode: "h",
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
     const reqsAlpha = externalReqs.slice(beforeAlpha);
@@ -231,13 +231,13 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
     const betaReply = await runOcrViaOffscreen(sw, {
       jobId: "e2e-secret-beta",
       dataUrl: `data:image/png;base64,${(await page.screenshot({ type: "png" })).toString("base64")}`,
-      dir: "h",
+      writingMode: "h",
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
     const reqsBeta = externalReqs.slice(beforeBeta);
 
-    expect(alphaReply.kind).toBe("ok");
-    expect(betaReply.kind).toBe("ok");
+    expect(alphaReply.kind).toBe("recognized");
+    expect(betaReply.kind).toBe("recognized");
     expect(alphaReply.text).not.toBe(betaReply.text);
     expect(reqsAlpha).toEqual([]);
     expect(reqsBeta).toEqual([]);
@@ -260,10 +260,10 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
       const hiReply = await runOcrViaOffscreen(sw, {
         jobId: "e2e-dpr2",
         dataUrl: `data:image/png;base64,${hiPng.toString("base64")}`,
-        dir: "auto",
+        writingMode: "auto",
         rect: { x: 0, y: 0, width: 800, height: 500 },
       });
-      expect(hiReply.kind).toBe("ok");
+      expect(hiReply.kind).toBe("recognized");
       expect(hiReply.text).toBe(results.get("dark-theme")?.text);
     } finally {
       await hiDpiContext.close();
@@ -299,11 +299,11 @@ test("the lab.ndl.go.jp mirror fallback reads the same text as the primary GitHu
     const reply = await runOcrViaOffscreen(sw, {
       jobId: "e2e-mirror-fallback",
       dataUrl,
-      dir: "auto",
+      writingMode: "auto",
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
 
-    expect(reply.kind, `mirror fallback failed: ${reply.error ?? ""}`).toBe("ok");
+    expect(reply.kind, `mirror fallback failed: ${reply.error ?? ""}`).toBe("recognized");
     expect(reply.text).toBe("ダーク背景テスト");
     expect(blockedPrimary.length).toBeGreaterThanOrEqual(2);
     expect(fallbackHits.length).toBeGreaterThanOrEqual(2);

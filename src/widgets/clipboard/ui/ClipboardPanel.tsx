@@ -31,7 +31,7 @@ export interface ClipboardPanelProps {
   readonly now: number;
   readonly visible: boolean;
   readonly searchQuery: string;
-  readonly focusedId: Maybe<ClipId>;
+  readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
   readonly removingIds: readonly ClipId[];
@@ -108,7 +108,7 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
     now,
     visible,
     searchQuery,
-    focusedId,
+    cursorId,
     selectedIds,
     previewId,
     removingIds,
@@ -166,7 +166,7 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
             view={listView}
             now={now}
             orderMap={orderMap}
-            focusedId={focusedId}
+            cursorId={cursorId}
             previewItemId={previewItemId}
             removingSet={removingSet}
             copiedId={copiedId}

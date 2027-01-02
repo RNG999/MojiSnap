@@ -146,11 +146,11 @@ function updateFromBackground(
       withReply(withCmds(model, [{ kind: "WarmOcrEngine" }]), callNo, { ok: true }),
     "ocr:cancel": ({ jobId, callNo }) =>
       withReply(cancelReceived(model, jobId), callNo, { ok: true }),
-    "ocr:run": ({ jobId, dataUrl, rect, scale, dir, tabId, callNo }) =>
+    "ocr:run": ({ jobId, dataUrl, rect, scale, writingMode, tabId, callNo }) =>
       dataUrl.startsWith("data:image/png;base64,") &&
       dataUrl.length <= MAX_DATA_URL_LENGTH &&
       isNonEmptyRect(rect)
-        ? runRequested(model, { jobId, dataUrl, rect, scale, dir, tabId })
+        ? runRequested(model, { jobId, dataUrl, rect, scale, writingMode, tabId })
         : withCmds(model, [
             {
               kind: "Reply",
@@ -158,8 +158,8 @@ function updateFromBackground(
               response: { kind: "error", error: "OCR 入力データが不正です" },
             },
           ]),
-    "clipboard:write": ({ text, callNo }) =>
-      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
+    "systemClipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteSystemClipboard", callNo, text }]),
   });
 }
 

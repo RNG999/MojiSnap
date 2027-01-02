@@ -86,7 +86,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
         jobId: "e2e-refused-capture",
         rect: { x: 0, y: 0, width: 0, height: 10 },
         scale,
-        dir: "auto",
+        writingMode: "auto",
       },
     );
     expect(refusedCapture).toEqual({ kind: "error", error: "選択範囲が不正です" });
@@ -97,7 +97,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       dataUrl: "data:image/jpeg;base64,AA==",
       rect: { x: 0, y: 0, width: 10, height: 10 },
       scale,
-      dir: "auto",
+      writingMode: "auto",
       tabId: 1,
     });
     expect(refusedRun).toEqual({ kind: "error", error: "OCR 入力データが不正です" });
@@ -190,7 +190,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     const sendMsg = (msg: unknown) => page.evaluate((m) => globalThis.mojisnapSend(m), msg);
 
-    expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: true });
+    expect(await sendMsg({ kind: "overlay:toggle" })).toEqual({ ok: true, open: true });
     await page.mouse.move(100, 100);
     await page.mouse.down();
     await page.mouse.move(220, 220);
@@ -198,7 +198,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     await page.waitForTimeout(120);
 
     // Re-open overlay while OCR progress toast ("OCRを準備中...") is active
-    expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: true });
+    expect(await sendMsg({ kind: "overlay:toggle" })).toEqual({ ok: true, open: true });
     await page.waitForTimeout(260);
 
     // Invariant 1: Toast never overlaps closed dock pill (CSS Anchor Positioning)
@@ -250,7 +250,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     expect(panelInvariant.toastAbovePanel).toBe(true);
     expect(panelInvariant.thumbAligned).toBe(true);
 
-    expect(await sendMsg({ kind: "ocr:toggle" })).toEqual({ ok: true, open: false });
+    expect(await sendMsg({ kind: "overlay:toggle" })).toEqual({ ok: true, open: false });
     expect(await sendMsg({ kind: "clipboard:toggle" })).toEqual({ ok: true });
 
     // Invariant 3: Clipboard panel transitions to opacity 1 (polled: the transition's end depends on load)

@@ -5,7 +5,7 @@ import {
   jobCallNo,
   receivedMsg,
   backgroundToOffscreen,
-  type BackgroundToOffscreenMsg,
+  type BackgroundToOffscreenRequest,
 } from "../../../entities/messaging";
 import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
@@ -33,10 +33,10 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
     ...p,
     dataUrl: "data:image/png;base64,AA==",
     scale: { kind: "viewport", size: { width: 800, height: 600 } },
-    dir: "auto",
+    writingMode: "auto",
   }));
 
-const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
+const told = (msg: BackgroundToOffscreenRequest): OffscreenMsg => ({
   kind: "Background",
   msg: receivedMsg(backgroundToOffscreen, msg, "r1", OWN),
 });
@@ -166,10 +166,12 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
   });
 
   it("replies to what background sent exactly once: at once, by a command that will, or by keeping the job", async () => {
-    const arbSent: fc.Arbitrary<BackgroundToOffscreenMsg> = fc.oneof(
-      fc.constant<BackgroundToOffscreenMsg>({ target: "offscreen", kind: "ocr:warm" }),
+    const arbSent: fc.Arbitrary<BackgroundToOffscreenRequest> = fc.oneof(
+      fc.constant<BackgroundToOffscreenRequest>({ target: "offscreen", kind: "ocr:warm" }),
       arbJobId.map((jobId) => ({ target: "offscreen", kind: "ocr:cancel", jobId }) as const),
-      fc.string().map((text) => ({ target: "offscreen", kind: "clipboard:write", text }) as const),
+      fc
+        .string()
+        .map((text) => ({ target: "offscreen", kind: "systemClipboard:write", text }) as const),
       arbRequest.map((request) => ({ target: "offscreen", kind: "ocr:run", ...request }) as const),
     );
     await fc.assert(
@@ -183,7 +185,8 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
         const [next, cmds] = updateOffscreen(model, { kind: "Background", msg });
         const replies = cmds.filter(
           (cmd) =>
-            (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") && cmd.callNo === msg.callNo,
+            (cmd.kind === "Reply" || cmd.kind === "WriteSystemClipboard") &&
+            cmd.callNo === msg.callNo,
         );
         const kept = msg.kind === "ocr:run" && heldIds(next).includes(msg.jobId);
 

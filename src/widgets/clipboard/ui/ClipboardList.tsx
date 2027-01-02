@@ -35,7 +35,7 @@ interface ClipboardListProps {
   readonly view: ClipboardListView;
   readonly now: number;
   readonly orderMap: ReadonlyMap<ClipId, number>;
-  readonly focusedId: Maybe<ClipId>;
+  readonly cursorId: Maybe<ClipId>;
   readonly previewItemId: Maybe<ClipId>;
   readonly removingSet: ReadonlySet<ClipId>;
   readonly copiedId: Maybe<ClipId>;
@@ -46,7 +46,7 @@ export function ClipboardList({
   view,
   now,
   orderMap,
-  focusedId,
+  cursorId,
   previewItemId,
   removingSet,
   copiedId,
@@ -74,7 +74,7 @@ export function ClipboardList({
             item={item}
             now={now}
             order={orderMap.get(item.id) ?? 0}
-            isFocused={Maybe.elem(focusedId, item.id)}
+            isAtCursor={Maybe.elem(cursorId, item.id)}
             isPreviewing={Maybe.elem(previewItemId, item.id)}
             isRemoving={removingSet.has(item.id)}
             isCopied={Maybe.elem(copiedId, item.id)}

@@ -6,10 +6,10 @@ const MODEL = "src/entities/x/model/a.ts";
 
 describe("effect/discard.mjs", () => {
   it("catches standalone discarded Freer calls, allows returned/bound calls", () => {
-    const bad = parseModule("src/entities/x/model/a.ts", 'ocrPerform({ kind: "CheckAbort" });');
+    const bad = parseModule("src/entities/x/model/a.ts", 'ocrPerform({ kind: "AbortPoint" });');
     const good = parseModule(
       "src/entities/x/model/b.ts",
-      'export const p = () => ocrPerform({ kind: "CheckAbort" });',
+      'export const p = () => ocrPerform({ kind: "AbortPoint" });',
     );
     expect(checkNoDiscardedEffects([bad]).length).toBe(1);
     expect(checkNoDiscardedEffects([good])).toEqual([]);

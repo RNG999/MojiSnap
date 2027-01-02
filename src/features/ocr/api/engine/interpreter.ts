@@ -68,7 +68,7 @@ export const ortOcrHandlers = {
   ReportProgress: ({ status, progress }, { onProgress }: Needs<"onProgress">) => {
     onProgress(status, progress);
   },
-  YieldFrame: (_op, { setTimeout }: Needs<"setTimeout">) =>
+  YieldToEventLoop: (_op, { setTimeout }: Needs<"setTimeout">) =>
     new Promise<undefined>((resolve) => {
       setTimeout(() => resolve(undefined), 0);
     }),

@@ -17,7 +17,7 @@ export interface ClipboardScene {
 
 export const overlayWire: ViewWire<OverlayScene, ContentMsg, SelectionOverlayProps, OverlayMsg> = {
   show: ({ model, panel }) => ({
-    dir: model.dir,
+    writingMode: model.writingMode,
     clipCount: model.clips.length,
     panelOpen: panel.panelOpen,
     dragging: panel.drag.kind === "dragging",
@@ -41,7 +41,7 @@ export const clipboardWire: ViewWire<
     now: model.now,
     visible: true,
     searchQuery: panel.searchQuery,
-    focusedId: panel.focusedId,
+    cursorId: panel.cursorId,
     selectedIds: panel.selectedIds,
     previewId: panel.previewId,
     removingIds: panel.removingIds,

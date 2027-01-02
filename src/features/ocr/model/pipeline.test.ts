@@ -66,7 +66,7 @@ async function runWith(script: {
         }),
       ),
       ReportProgress: note("ReportProgress", undefined),
-      YieldFrame: note("YieldFrame", undefined),
+      YieldToEventLoop: note("YieldToEventLoop", undefined),
       ReadCancelled: async () => {
         reads.cancelled += 1;
         return reads.cancelled >= (script.cancelledFrom ?? Number.POSITIVE_INFINITY);
@@ -107,8 +107,8 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
           ]),
         RecognizeLine: async () => ok("抽象エフェクト経由の行"),
         ReportProgress: async () => undefined,
-        YieldFrame: async () => undefined,
-        CheckAbort: async () => undefined,
+        YieldToEventLoop: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -144,7 +144,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
           charCount: 6,
         }),
       ReportProgress: async () => undefined,
-      YieldFrame: async () => undefined,
+      YieldToEventLoop: async () => undefined,
       ReadCancelled: async () => false,
       ReadNow: async () => 0,
     };
@@ -167,8 +167,8 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
             asLineResult,
           ),
         ReportProgress: ocrHandler.ReportProgress,
-        YieldFrame: ocrHandler.YieldFrame,
-        CheckAbort: async () => undefined,
+        YieldToEventLoop: ocrHandler.YieldToEventLoop,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -195,7 +195,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
           });
         },
         ReportProgress: async () => undefined,
-        YieldFrame: async () => undefined,
+        YieldToEventLoop: async () => undefined,
         ReadCancelled: async () => false,
         ReadNow: async () => 0,
       },
@@ -258,7 +258,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       "DetectDarkBackground",
       "EnsureVocab",
       "ReportProgress",
-      "YieldFrame",
+      "YieldToEventLoop",
       "DetectLines",
     ]);
   });

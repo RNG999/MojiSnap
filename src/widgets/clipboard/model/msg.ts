@@ -12,7 +12,7 @@ export type ClipboardMsg =
   | { readonly kind: "ClearSearch" }
   | { readonly kind: "ToggleSelect"; readonly id: ClipId }
   | { readonly kind: "ClearSelection" }
-  | { readonly kind: "FocusClip"; readonly id: ClipId }
+  | { readonly kind: "SetClipCursor"; readonly id: ClipId }
   | { readonly kind: "TogglePreview"; readonly id: ClipId }
   | { readonly kind: "ClosePreview" }
   | { readonly kind: "CopyClip"; readonly item: ClipItem }

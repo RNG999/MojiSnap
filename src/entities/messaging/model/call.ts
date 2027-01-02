@@ -1,4 +1,4 @@
-import type { OcrResultResponse } from "../../ocr/@x/messaging";
+import type { OcrReply } from "../../ocr/@x/messaging";
 import {
   isJobId,
   type JobId,
@@ -55,8 +55,8 @@ export function withReply<Model, Cmd extends Kinded, Response>(
   return [model, [...cmds, { kind: "Reply", callNo, response }]];
 }
 
-export function jobCallNo(jobId: JobId): CallNo<OcrResultResponse> {
-  return `job:${jobId}` as CallNo<OcrResultResponse>;
+export function jobCallNo(jobId: JobId): CallNo<OcrReply> {
+  return `job:${jobId}` as CallNo<OcrReply>;
 }
 
 /**

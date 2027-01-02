@@ -1,4 +1,4 @@
-import type { AssetFailureReason, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
+import type { AssetFailureReason, OcrFailure, OcrReply } from "../../../entities/ocr";
 import { jobCallNo } from "../../../entities/messaging";
 import {
   bind,
@@ -28,12 +28,11 @@ import {
 } from "./signature";
 
 const THUMBNAIL_STATUS = "レイアウト解析中...";
-const CANCELLED: OcrResultResponse = { kind: "cancelled" };
+const CANCELLED: OcrReply = { kind: "cancelled" };
 
 type CmdProgram = OffscreenEffect<Maybe<OffscreenMsg>>;
 
-const endJob = (response: OcrResultResponse): JobEffect<never> =>
-  jobPerform({ kind: "EndJob", response });
+const endJob = (response: OcrReply): JobEffect<never> => jobPerform({ kind: "EndJob", response });
 
 const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞って再度お試しください";
 
@@ -46,7 +45,7 @@ const ASSET_UNAVAILABLE_MESSAGES: Readonly<Record<AssetFailureReason, (file: str
 };
 
 /** The reply a job ends with when its recognition gave no text. */
-const failureReply = (failure: OcrFailure): OcrResultResponse =>
+const failureReply = (failure: OcrFailure): OcrReply =>
   matchKind(failure, {
     cancelled: () => CANCELLED,
     timedOut: () => ({ kind: "error", error: TIMED_OUT }),
@@ -67,9 +66,9 @@ function recognizeRegion({
   dataUrl,
   rect,
   scale,
-  dir,
+  writingMode,
   tabId,
-}: OcrRunRequest): JobEffect<OcrResultResponse> {
+}: OcrRunRequest): JobEffect<OcrReply> {
   const endIfCancelled = bind(jobPerform({ kind: "ReadJobCancelled", jobId }), (cancelled) =>
     cancelled ? endJob(CANCELLED) : pure<JobSignature, undefined>(undefined),
   );
@@ -89,20 +88,20 @@ function recognizeRegion({
         thumb,
       });
     }
-    const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, dir });
+    const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, writingMode });
     yield* endIfCancelled;
     const text = toNonEmptyText(
       recognized.ok ? recognized.value : yield* endJob(failureReply(recognized.error)),
     );
     if (text.kind === "nothing") {
-      return { kind: "ok", text: "", copied: false, thumb: nothing() };
+      return { kind: "recognized", text: "", copied: false, thumb: nothing() };
     }
     const copied = yield* jobPerform({ kind: "CopyText", text: text.value });
-    return { kind: "ok", text: text.value, copied, thumb };
+    return { kind: "recognized", text: text.value, copied, thumb };
   });
 }
 
-function finishJob(jobId: JobId, response: OcrResultResponse): CmdProgram {
+function finishJob(jobId: JobId, response: OcrReply): CmdProgram {
   return Effect.gen(function* () {
     yield* offscreenPerform({ kind: "ReleaseJob", jobId });
     yield* offscreenPerform({ kind: "Reply", callNo: jobCallNo(jobId), response });
@@ -116,9 +115,9 @@ function finishJob(jobId: JobId, response: OcrResultResponse): CmdProgram {
  * "Runners in Action", ESOP 2020, section 3.2). A body a handler stops is finished by
  * `offscreenKilledProgram`.
  */
-function finishingJob(jobId: JobId, body: JobEffect<OcrResultResponse>): CmdProgram {
-  const finish = (response: OcrResultResponse): CmdProgram => finishJob(jobId, response);
-  return handle<JobSignature, "EndJob", OffscreenSignature, OcrResultResponse, Maybe<OffscreenMsg>>(
+function finishingJob(jobId: JobId, body: JobEffect<OcrReply>): CmdProgram {
+  const finish = (response: OcrReply): CmdProgram => finishJob(jobId, response);
+  return handle<JobSignature, "EndJob", OffscreenSignature, OcrReply, Maybe<OffscreenMsg>>(
     body,
     finish,
     {
@@ -131,10 +130,10 @@ function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJo
   return finishingJob(request.jobId, recognizeRegion(request));
 }
 
-function writeClipboard({
+function writeSystemClipboard({
   callNo,
   text,
-}: Extract<OffscreenCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
+}: Extract<OffscreenCmd, { readonly kind: "WriteSystemClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* offscreenPerform({ kind: "CopyText", text });
     yield* offscreenPerform({ kind: "Reply", callNo, response: { ok } });
@@ -149,7 +148,7 @@ export const offscreenCmdProgram: (cmd: OffscreenCmd) => CmdProgram = createWire
   OffscreenSignature
 >({
   RunOcrJob: runOcrJob,
-  WriteClipboard: writeClipboard,
+  WriteSystemClipboard: writeSystemClipboard,
   CancelJob: performed,
   Reply: performed,
   "ocr:progress": performed,
@@ -162,7 +161,8 @@ const ended = (): CmdProgram => pure(nothing());
 export const offscreenKilledProgram = (signal: string): ((cmd: OffscreenCmd) => CmdProgram) =>
   createWire<OffscreenCmdSignature, OffscreenSignature>({
     RunOcrJob: ({ request }) => finishJob(request.jobId, { kind: "error", error: signal }),
-    WriteClipboard: ({ callNo }) => performed({ kind: "Reply", callNo, response: { ok: false } }),
+    WriteSystemClipboard: ({ callNo }) =>
+      performed({ kind: "Reply", callNo, response: { ok: false } }),
     CancelJob: ended,
     Reply: ended,
     "ocr:progress": ended,

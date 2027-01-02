@@ -1,9 +1,4 @@
-import {
-  isDirMode,
-  isOcrResultResponse,
-  type DirMode,
-  type OcrResultResponse,
-} from "../../ocr/@x/messaging";
+import { isWritingMode, isOcrReply, type WritingMode, type OcrReply } from "../../ocr/@x/messaging";
 import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../../shared/lib/guard";
 import {
   isCaptureScale,
@@ -50,32 +45,32 @@ export interface ContentToBackgroundSignature {
       readonly jobId: JobId;
       readonly rect: Rect;
       readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly writingMode: WritingMode;
     };
-    readonly out: OcrResultResponse;
+    readonly out: OcrReply;
   };
-  readonly "clipboard:write": { readonly in: { readonly text: string }; readonly out: Ack };
+  readonly "systemClipboard:write": { readonly in: { readonly text: string }; readonly out: Ack };
   readonly "clips:delete": { readonly in: { readonly id: ClipId }; readonly out: Ack };
   readonly "clips:clear": { readonly in: Record<never, never>; readonly out: Ack };
 }
 
-export type ContentToBackgroundMsg = OpOf<ContentToBackgroundSignature>;
+export type ContentToBackgroundRequest = OpOf<ContentToBackgroundSignature>;
 
 export interface BackgroundToContentSignature {
-  readonly "ocr:toggle": {
+  readonly "overlay:toggle": {
     readonly in: Record<never, never>;
     readonly out: { readonly ok: boolean; readonly open: boolean };
   };
-  readonly "ocr:close": { readonly in: Record<never, never>; readonly out: Ack };
+  readonly "overlay:close": { readonly in: Record<never, never>; readonly out: Ack };
   readonly "clipboard:toggle": { readonly in: Record<never, never>; readonly out: Ack };
-  readonly "ocr:captured": { readonly in: { readonly jobId: JobId }; readonly out: Ack };
+  readonly "ocr:screenshotTaken": { readonly in: { readonly jobId: JobId }; readonly out: Ack };
   readonly "ocr:progress": {
     readonly in: { readonly jobId: JobId; readonly status: string; readonly progress: number };
     readonly out: Ack;
   };
 }
 
-export type BackgroundToContentMsg = OpOf<BackgroundToContentSignature>;
+export type BackgroundToContentRequest = OpOf<BackgroundToContentSignature>;
 
 interface ToOffscreen {
   readonly target: "offscreen";
@@ -93,18 +88,18 @@ export interface BackgroundToOffscreenSignature {
       readonly dataUrl: string;
       readonly rect: Rect;
       readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly writingMode: WritingMode;
       readonly tabId: number;
     };
-    readonly out: OcrResultResponse;
+    readonly out: OcrReply;
   };
-  readonly "clipboard:write": {
+  readonly "systemClipboard:write": {
     readonly in: ToOffscreen & { readonly text: string };
     readonly out: Ack;
   };
 }
 
-export type BackgroundToOffscreenMsg = OpOf<BackgroundToOffscreenSignature>;
+export type BackgroundToOffscreenRequest = OpOf<BackgroundToOffscreenSignature>;
 
 export interface OffscreenToBackgroundSignature {
   readonly "ocr:progress": {
@@ -120,12 +115,12 @@ export interface OffscreenToBackgroundSignature {
   };
 }
 
-export type OffscreenToBackgroundMsg = OpOf<OffscreenToBackgroundSignature>;
+export type OffscreenToBackgroundRequest = OpOf<OffscreenToBackgroundSignature>;
 
 type JobKind<S> = {
   readonly [K in keyof S & string]: S[K] extends {
     readonly in: { readonly jobId: JobId };
-    readonly out: OcrResultResponse;
+    readonly out: OcrReply;
   }
     ? K
     : never;
@@ -136,7 +131,7 @@ const channelMade: unique symbol = Symbol("channel");
 interface ChannelTables<S extends SignatureOf<S>, From extends keyof SenderFrom> {
   /** Where its messages come from; receiving one takes a sender checked to be that. */
   readonly from: From;
-  readonly msgs: KindGuards<OpOf<S>>;
+  readonly requests: KindGuards<OpOf<S>>;
   readonly responses: {
     readonly [K in keyof S & string]: (raw: unknown) => raw is OutcomeOf<S, K>;
   };
@@ -190,19 +185,24 @@ const toOffscreen = isLiteral("offscreen");
 
 export const contentToBackground = createChannel<ContentToBackgroundSignature, "extension">({
   from: "extension",
-  msgs: {
+  requests: {
     "ocr:warm": {},
     "ocr:cancel": { jobId: isJobId },
-    "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
-    "clipboard:write": { text: isString },
+    "ocr:capture": {
+      jobId: isJobId,
+      rect: isRect,
+      scale: isCaptureScale,
+      writingMode: isWritingMode,
+    },
+    "systemClipboard:write": { text: isString },
     "clips:delete": { id: isClipId },
     "clips:clear": {},
   },
   responses: {
     "ocr:warm": isAck,
     "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
-    "ocr:capture": isOcrResultResponse,
-    "clipboard:write": isAck,
+    "ocr:capture": isOcrReply,
+    "systemClipboard:write": isAck,
     "clips:delete": isAck,
     "clips:clear": isAck,
   },
@@ -211,18 +211,18 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
 
 export const backgroundToContent = createChannel<BackgroundToContentSignature, "extension">({
   from: "extension",
-  msgs: {
-    "ocr:toggle": {},
-    "ocr:close": {},
+  requests: {
+    "overlay:toggle": {},
+    "overlay:close": {},
     "clipboard:toggle": {},
-    "ocr:captured": { jobId: isJobId },
+    "ocr:screenshotTaken": { jobId: isJobId },
     "ocr:progress": { jobId: isJobId, status: isString, progress: isFiniteNumber },
   },
   responses: {
-    "ocr:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
-    "ocr:close": isAck,
+    "overlay:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
+    "overlay:close": isAck,
     "clipboard:toggle": isAck,
-    "ocr:captured": isAck,
+    "ocr:screenshotTaken": isAck,
     "ocr:progress": isAck,
   },
   jobKinds: [],
@@ -230,7 +230,7 @@ export const backgroundToContent = createChannel<BackgroundToContentSignature, "
 
 export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignature, "extension">({
   from: "extension",
-  msgs: {
+  requests: {
     "ocr:warm": { target: toOffscreen },
     "ocr:cancel": { target: toOffscreen, jobId: isJobId },
     "ocr:run": {
@@ -239,23 +239,23 @@ export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignatur
       dataUrl: isString,
       rect: isRect,
       scale: isCaptureScale,
-      dir: isDirMode,
+      writingMode: isWritingMode,
       tabId: isFiniteNumber,
     },
-    "clipboard:write": { target: toOffscreen, text: isString },
+    "systemClipboard:write": { target: toOffscreen, text: isString },
   },
   responses: {
     "ocr:warm": isAck,
     "ocr:cancel": isAck,
-    "ocr:run": isOcrResultResponse,
-    "clipboard:write": isAck,
+    "ocr:run": isOcrReply,
+    "systemClipboard:write": isAck,
   },
   jobKinds: ["ocr:run"],
 });
 
 export const offscreenToBackground = createChannel<OffscreenToBackgroundSignature, "offscreen">({
   from: "offscreen",
-  msgs: {
+  requests: {
     "ocr:progress": {
       target: isLiteral("background"),
       jobId: isJobId,
@@ -269,11 +269,11 @@ export const offscreenToBackground = createChannel<OffscreenToBackgroundSignatur
   jobKinds: [],
 });
 
-export function parseMsg<S extends SignatureOf<S>>(
+export function parseRequest<S extends SignatureOf<S>>(
   channel: Channel<S>,
   raw: unknown,
 ): Maybe<OpOf<S>> {
-  return parseKind<OpOf<S>>(raw, channel.msgs);
+  return parseKind<OpOf<S>>(raw, channel.requests);
 }
 
 export function parseResponse<S extends SignatureOf<S>, K extends keyof S & string>(

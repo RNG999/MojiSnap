@@ -11,7 +11,7 @@ interface ClipCardProps {
   readonly item: ClipItem;
   readonly now: number;
   readonly order: number;
-  readonly isFocused: boolean;
+  readonly isAtCursor: boolean;
   readonly isPreviewing: boolean;
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
@@ -93,7 +93,7 @@ export function ClipCard({
   item,
   now,
   order,
-  isFocused,
+  isAtCursor,
   isPreviewing,
   isRemoving,
   isCopied,
@@ -105,20 +105,20 @@ export function ClipCard({
   const cardClass = [
     styles.item,
     isSelected ? styles.itemSelected : "",
-    isFocused ? styles.itemFocused : "",
+    isAtCursor ? styles.itemAtCursor : "",
     isRemoving ? styles.itemRemoving : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div className={cardClass} data-focused={isFocused ? "true" : undefined}>
+    <div className={cardClass} data-cursor={isAtCursor ? "true" : undefined}>
       <div
         role="button"
         tabIndex={0}
         aria-label="クリップにフォーカス"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => dispatch({ kind: "FocusClip", id: item.id })}
+        onClick={() => dispatch({ kind: "SetClipCursor", id: item.id })}
         onDoubleClick={() => dispatch({ kind: "TogglePreview", id: item.id })}
         onKeyDown={(e) => {
           if (e.key === " ") {
@@ -158,7 +158,7 @@ export function ClipCard({
         <div className={styles.itemBody}>
           <div
             className={
-              isFocused || isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip
+              isAtCursor || isSelected ? `${styles.snip} ${styles.snipSelected}` : styles.snip
             }
           >
             {renderSnippet(snippet)}
@@ -171,7 +171,7 @@ export function ClipCard({
         <ClipCardActions
           dispatch={dispatch}
           item={item}
-          visible={isFocused || isSelected || isPreviewing || isCopied}
+          visible={isAtCursor || isSelected || isPreviewing || isCopied}
           isPreviewing={isPreviewing}
           isCopied={isCopied}
         />

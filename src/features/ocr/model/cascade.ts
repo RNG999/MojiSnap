@@ -19,13 +19,15 @@ import {
 } from "./signature";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
-interface PrimaryResult {
+/** What a model read in a line, and which model it was. */
+interface ModelPrediction {
   readonly prediction: ParseqPrediction;
   readonly modelKey: ParseqModelKey;
 }
 
 const DEFAULT_PAD = 2;
-const WIDE_PAD = 5;
+/** The margin of a crop that is read again because the usual one may have cut the text. */
+const LOOSE_PAD = 5;
 
 function lineAspectRatio(box: DetectedBox, isVertical: boolean): number {
   const length = isVertical ? box.h : box.w;
@@ -33,7 +35,8 @@ function lineAspectRatio(box: DetectedBox, isVertical: boolean): number {
   return length / Math.max(1, thickness);
 }
 
-function nextFallbackModel(modelKey: ParseqModelKey, aspect: number): Maybe<ParseqModelKey> {
+/** The model with the next longer input, when the line is long enough for it to help. */
+function modelForLongerLineAfter(modelKey: ParseqModelKey, aspect: number): Maybe<ParseqModelKey> {
   if (modelKey === "parseq30" && aspect >= 5) {
     return just("parseq50");
   }
@@ -43,7 +46,7 @@ function nextFallbackModel(modelKey: ParseqModelKey, aspect: number): Maybe<Pars
   return nothing();
 }
 
-function runParseqStep(params: {
+function predictLine(params: {
   readonly modelKey: ParseqModelKey;
   readonly box: DetectedBox;
   readonly isVertical: boolean;
@@ -52,15 +55,15 @@ function runParseqStep(params: {
   readonly normalizeContrast: boolean;
 }): ParseqEffect<Result<ParseqPrediction, OcrStepFailure>> {
   return Effect.gen(function* () {
-    yield* parseqPerform({ kind: "CheckAbort" });
+    yield* parseqPerform({ kind: "AbortPoint" });
     return yield* parseqPerform({ kind: "RunParseq", ...params });
   });
 }
 
-function okPrimary(
+function predictedBy(
   prediction: ParseqPrediction,
   modelKey: ParseqModelKey,
-): Result<PrimaryResult, OcrStepFailure> {
+): Result<ModelPrediction, OcrStepFailure> {
   return ok({ prediction, modelKey });
 }
 
@@ -76,16 +79,20 @@ function firstModelFor(box: DetectedBox, aspect: number): ParseqModelKey {
   return fromMaybe(box.firstModel, modelForAspect(aspect));
 }
 
-function runPrimaryCascadeProgram(
+/**
+ * The cascade of NDLOCR-Lite: reads the line with the model of its length, and again with the
+ * next longer one while the text fills the input.
+ */
+function predictByCascade(
   box: DetectedBox,
   isVertical: boolean,
   aspect: number,
   invertDark: boolean,
-): ParseqEffect<Result<PrimaryResult, OcrStepFailure>> {
+): ParseqEffect<Result<ModelPrediction, OcrStepFailure>> {
   const runModel = (
     modelKey: ParseqModelKey,
   ): ParseqEffect<Result<ParseqPrediction, OcrStepFailure>> =>
-    runParseqStep({
+    predictLine({
       modelKey,
       box,
       isVertical,
@@ -98,7 +105,7 @@ function runPrimaryCascadeProgram(
   return Effect.gen(function* () {
     if (first === "parseq100") {
       const result = yield* runModel("parseq100");
-      return result.ok ? okPrimary(result.value, "parseq100") : err(result.error);
+      return result.ok ? predictedBy(result.value, "parseq100") : err(result.error);
     }
 
     if (first === "parseq50") {
@@ -107,13 +114,13 @@ function runPrimaryCascadeProgram(
         return err(result50.error);
       }
       if (result50.value.charCount < 45) {
-        return okPrimary(result50.value, "parseq50");
+        return predictedBy(result50.value, "parseq50");
       }
       // 上位モデル取得失敗（オフライン等）は一次結果へ graceful degradation
       const result100 = yield* runModel("parseq100");
       return result100.ok
-        ? okPrimary(result100.value, "parseq100")
-        : okPrimary(result50.value, "parseq50");
+        ? predictedBy(result100.value, "parseq100")
+        : predictedBy(result50.value, "parseq50");
     }
 
     const result30 = yield* runModel("parseq30");
@@ -121,85 +128,90 @@ function runPrimaryCascadeProgram(
       return err(result30.error);
     }
     if (result30.value.charCount < 22) {
-      return okPrimary(result30.value, "parseq30");
+      return predictedBy(result30.value, "parseq30");
     }
     const result50 = yield* runModel("parseq50");
     if (!result50.ok) {
-      return okPrimary(result30.value, "parseq30");
+      return predictedBy(result30.value, "parseq30");
     }
     if (result50.value.charCount < 45) {
-      return okPrimary(result50.value, "parseq50");
+      return predictedBy(result50.value, "parseq50");
     }
     const result100 = yield* runModel("parseq100");
     return result100.ok
-      ? okPrimary(result100.value, "parseq100")
-      : okPrimary(result50.value, "parseq50");
+      ? predictedBy(result100.value, "parseq100")
+      : predictedBy(result50.value, "parseq50");
   });
 }
 
-interface WiderFallbackParams {
+interface LongerLineRereadParams {
   readonly box: DetectedBox;
   readonly isVertical: boolean;
   readonly aspect: number;
   readonly invertDark: boolean;
   readonly modelKey: ParseqModelKey;
-  readonly best: ParseqPrediction;
-  readonly useNormalized: boolean;
+  readonly bestSoFar: ParseqPrediction;
+  readonly normalizeContrast: boolean;
 }
 
-function runWiderFallbackProgram(params: WiderFallbackParams): ParseqEffect<string> {
-  const { box, isVertical, aspect, invertDark, modelKey, best, useNormalized } = params;
+/** The text of the better of the best so far and one reading by the model for longer lines. */
+function rereadForLongerLine(params: LongerLineRereadParams): ParseqEffect<string> {
+  const { box, isVertical, aspect, invertDark, modelKey, bestSoFar, normalizeContrast } = params;
   return Effect.gen(function* () {
-    const nextModel = nextFallbackModel(modelKey, aspect);
-    if (nextModel.kind === "nothing") {
-      return best.text;
+    const longerModel = modelForLongerLineAfter(modelKey, aspect);
+    if (longerModel.kind === "nothing") {
+      return bestSoFar.text;
     }
-    const widerResult = yield* runParseqStep({
-      modelKey: nextModel.value,
+    const longerResult = yield* predictLine({
+      modelKey: longerModel.value,
       box,
       isVertical,
       pad: DEFAULT_PAD,
       invertDark,
-      normalizeContrast: useNormalized,
+      normalizeContrast,
     });
-    return widerResult.ok && isBetterPrediction(widerResult.value, best)
-      ? widerResult.value.text
-      : best.text;
+    return longerResult.ok && isBetterPrediction(longerResult.value, bestSoFar)
+      ? longerResult.value.text
+      : bestSoFar.text;
   });
 }
 
-function runSelectiveTtaProgram(
+/**
+ * Reads again in up to three other ways while the best reading is of low confidence, and gives the
+ * text of the best one; a reading that fails changes nothing.
+ */
+function rereadWhileUnsure(
   box: DetectedBox,
   isVertical: boolean,
   aspect: number,
   invertDark: boolean,
-  primary: PrimaryResult,
+  cascaded: ModelPrediction,
 ): ParseqEffect<string> {
   return Effect.gen(function* () {
-    // 選択的 TTA 1: 連続階調コントラスト正規化（失敗しても一次結果を保持）
-    const contrastResult = yield* runParseqStep({
-      modelKey: primary.modelKey,
+    // 1: コントラストを正規化して読み直す
+    const contrastResult = yield* predictLine({
+      modelKey: cascaded.modelKey,
       box,
       isVertical,
       pad: DEFAULT_PAD,
       invertDark,
       normalizeContrast: true,
     });
-    const useNormalized =
-      contrastResult.ok && isBetterPrediction(contrastResult.value, primary.prediction);
-    const afterContrast = useNormalized ? contrastResult.value : primary.prediction;
+    const normalizeContrast =
+      contrastResult.ok && isBetterPrediction(contrastResult.value, cascaded.prediction);
+    const afterContrast = normalizeContrast ? contrastResult.value : cascaded.prediction;
     if (!isLowConfidence(afterContrast)) {
       return afterContrast.text;
     }
 
-    // 選択的 TTA 2: 余白拡張クロップ（失敗しても直前最良結果を保持）
-    const paddedResult = yield* runParseqStep({
-      modelKey: primary.modelKey,
+    // 2: 余白を広げて切り出し、読み直す
+    const paddedResult = yield* predictLine({
+      modelKey: cascaded.modelKey,
       box,
       isVertical,
-      pad: WIDE_PAD,
+      pad: LOOSE_PAD,
       invertDark,
-      normalizeContrast: useNormalized,
+      normalizeContrast,
     });
     const afterPad =
       paddedResult.ok && isBetterPrediction(paddedResult.value, afterContrast)
@@ -209,15 +221,15 @@ function runSelectiveTtaProgram(
       return afterPad.text;
     }
 
-    // 選択的 TTA 3: 隣接上位幅モデルへフォールバック（オフライン取得失敗時は graceful degradation）
-    return yield* runWiderFallbackProgram({
+    // 3: 1 段長い行向けのモデルで読み直す
+    return yield* rereadForLongerLine({
       box,
       isVertical,
       aspect,
       invertDark,
-      modelKey: primary.modelKey,
-      best: afterPad,
-      useNormalized,
+      modelKey: cascaded.modelKey,
+      bestSoFar: afterPad,
+      normalizeContrast,
     });
   });
 }
@@ -230,16 +242,14 @@ export function recognizeLineProgram(
 ): ParseqEffect<Result<string, OcrStepFailure>> {
   const aspect = lineAspectRatio(box, isVertical);
   return Effect.gen(function* () {
-    const primaryResult = yield* runPrimaryCascadeProgram(box, isVertical, aspect, invertDark);
-    if (!primaryResult.ok) {
-      return err(primaryResult.error);
+    const cascaded = yield* predictByCascade(box, isVertical, aspect, invertDark);
+    if (!cascaded.ok) {
+      return err(cascaded.error);
     }
-    if (!isLowConfidence(primaryResult.value.prediction)) {
-      return ok(primaryResult.value.prediction.text);
+    if (!isLowConfidence(cascaded.value.prediction)) {
+      return ok(cascaded.value.prediction.text);
     }
-    return ok(
-      yield* runSelectiveTtaProgram(box, isVertical, aspect, invertDark, primaryResult.value),
-    );
+    return ok(yield* rereadWhileUnsure(box, isVertical, aspect, invertDark, cascaded.value));
   });
 }
 
