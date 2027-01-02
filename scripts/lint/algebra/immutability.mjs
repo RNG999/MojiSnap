@@ -1,4 +1,5 @@
 import { walkAst } from "../shared/ast.mjs";
+import { usesOfGlobal } from "../shared/uses.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 
 const reportStrictExceptions = createExceptionFilter(import.meta.url);
@@ -32,23 +33,9 @@ function getMethodName(callee) {
   return "";
 }
 
-function isObjectAssignCall(node) {
-  return (
-    node.type === "CallExpression" &&
-    node.callee?.type === "MemberExpression" &&
-    node.callee.object?.type === "Identifier" &&
-    node.callee.object.name === "Object" &&
-    node.callee.property?.type === "Identifier" &&
-    node.callee.property.name === "assign"
-  );
-}
-
 function checkGlobalImmutability(rel, node, errors) {
   if (node.type === "UnaryExpression" && node.operator === "delete") {
     errors.push(`${rel}: mutating "delete" operator is forbidden`);
-  }
-  if (isObjectAssignCall(node)) {
-    errors.push(`${rel}: mutating Object.assign is forbidden (use object spread)`);
   }
   if (node.type === "CallExpression") {
     const method = getMethodName(node.callee);
@@ -105,6 +92,11 @@ export function checkImmutability(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
     const strictErrors = [];
+    errors.push(
+      ...usesOfGlobal(program, ["Object", "assign"]).map(
+        () => `${rel}: mutating Object.assign is forbidden (use object spread)`,
+      ),
+    );
     walkAst(program, (node) => {
       checkGlobalImmutability(rel, node, errors);
       checkStrictImmutability(rel, node, strictErrors);

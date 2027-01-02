@@ -1,5 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter } from "../shared/config.mjs";
+import { otherThanCalls, usesOfGlobal } from "../shared/uses.mjs";
+
+const JSON_PARSE = ["JSON", "parse"];
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
 
@@ -58,6 +61,11 @@ export function checkNoTypeCasts(parsedFiles) {
         });
       }
     });
+    for (const { path } of otherThanCalls(usesOfGlobal(program, JSON_PARSE), JSON_PARSE)) {
+      errors.push(
+        `${rel}: ${path.join(".")} must be called as JSON.parse(...), not handed on or reached another way (its result is any)`,
+      );
+    }
     reportWithExceptions(rel, fileErrors, errors);
   }
   return errors;

@@ -94,4 +94,4 @@ export const ortOcrHandlers = {
     }
     return undefined;
   },
-} satisfies AsyncHandler<OcrSignature, never>;
+} as const satisfies AsyncHandler<OcrSignature, never>;

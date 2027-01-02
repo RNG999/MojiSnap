@@ -27,6 +27,7 @@ function createFullImageBox(width: number, height: number): DetectedBox {
     cy: height * 0.5,
     score: 1,
     className: nothing(),
+    firstModel: nothing(),
   };
 }
 

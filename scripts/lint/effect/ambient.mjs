@@ -1,6 +1,8 @@
 import { FUNCTION_NODES } from "../shared/ast.mjs";
+import { COLLECTIONS, collectWritable, typeNamesIn } from "../shared/mutable.mjs";
 import { createExceptionFilter, listExceptions, loadAllow } from "../shared/config.mjs";
-import { collectBindingUses, originOf } from "../shared/globals.mjs";
+import { originOf } from "../shared/globals.mjs";
+import { collectBindingUses } from "../shared/uses.mjs";
 import { isModuleLevel } from "../shared/scopes.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);
@@ -22,45 +24,113 @@ export function ambientGrants(exceptions) {
   return grants;
 }
 
-const COLLECTIONS = new Set(["Map", "Set", "WeakMap", "WeakSet"]);
-
 function makesCollection(node) {
   return node?.type === "NewExpression" && COLLECTIONS.has(node.callee?.name);
 }
 
-/** A collection made when the module loads, not one a function makes each time it is called. */
-function holdsCollection(node) {
+function makesState(node, makers) {
+  return (
+    makesCollection(node) || (node?.type === "CallExpression" && makers.has(node.callee?.name))
+  );
+}
+
+/** State made when the module loads, not what a function makes each time it is called. */
+function holdsState(node, makers) {
   if (node === null || typeof node !== "object" || FUNCTION_NODES.has(node.type)) {
     return false;
   }
-  return makesCollection(node) || Object.values(node).flat().some(holdsCollection);
+  return (
+    makesState(node, makers) ||
+    Object.values(node)
+      .flat()
+      .some((inner) => holdsState(inner, makers))
+  );
 }
 
-/** `const HOSTS: ReadonlySet<string> = new Set([...])`: the type keeps it from being written to. */
-function isReadonlyCollection({ id, init }) {
-  const annotated = id.typeAnnotation?.typeAnnotation?.typeName?.name;
-  return makesCollection(init) && readsNothingOutside.has(annotated);
+const LITERALS = new Set(["ObjectExpression", "ArrayExpression"]);
+const TYPE_DECLARATIONS = new Set(["TSInterfaceDeclaration", "TSTypeAliasDeclaration"]);
+
+/** The types this module declares or imports: their properties are readonly by algebra/immutability. */
+function ownTypeNames(program) {
+  return new Set(
+    program.body.flatMap((statement) => {
+      const declared = statement.declaration ?? statement;
+      if (declared.type === "ImportDeclaration") {
+        return declared.specifiers.map((specifier) => specifier.local.name);
+      }
+      return TYPE_DECLARATIONS.has(declared.type) ? [declared.id.name] : [];
+    }),
+  );
+}
+
+/**
+ * A type that stops writes: `readonly T[]`, one of the module's own, or one effect/ambient.toml
+ * lists; and nothing it names is a type that can be written to somewhere further in.
+ */
+function stopsWrites(typeNode, ownTypes, writable) {
+  if (typeNamesIn(typeNode).some((name) => writable.types.has(name))) {
+    return false;
+  }
+  if (typeNode?.type === "TSTypeOperator") {
+    return typeNode.operator === "readonly";
+  }
+  const name = typeNode?.type === "TSTypeReference" ? typeNode.typeName?.name : undefined;
+  return ownTypes.has(name) || readsNothingOutside.has(name);
+}
+
+function isConstAssertion(node) {
+  return node?.type === "TSAsExpression" && node.typeAnnotation?.typeName?.name === "const";
+}
+
+/** What `as` and `satisfies` wrap, and whether one of the wrappers is `as const`. */
+function unwrapAssertions(node, constant = false) {
+  return node?.type === "TSAsExpression" || node?.type === "TSSatisfiesExpression"
+    ? unwrapAssertions(node.expression, constant || isConstAssertion(node))
+    : { value: node, constant };
+}
+
+/**
+ * `const SIZES = { a: 1 }` is typed `{ a: number }`, which anything that reaches it may write to,
+ * under whatever name and through whatever call. `as const` or a type that stops writes makes the
+ * type checker refuse every such write, so no alias has to be followed.
+ */
+function isWritableConstant({ id, init }, ownTypes, writable) {
+  const { value, constant } = unwrapAssertions(init);
+  const annotation = id.typeAnnotation?.typeAnnotation;
+  const named = annotation ? typeNamesIn(annotation) : [];
+  if (named.some((name) => writable.types.has(name))) {
+    return true;
+  }
+  if (makesCollection(value)) {
+    return !stopsWrites(annotation, ownTypes, writable);
+  }
+  if (!LITERALS.has(value?.type)) {
+    return holdsState(value, writable.makers);
+  }
+  return (
+    holdsState(value, writable.makers) || !(constant || stopsWrites(annotation, ownTypes, writable))
+  );
 }
 
 /**
  * State at the top of a module is reached by importing it, as a global is by naming it, so a
- * handler that keeps some there depends on more than the environment it is run with. A runner is
- * run at a state it is given (Ahman & Bauer, Runners in Action, ESOP 2020, 3.1 and 3.2).
+ * handler that keeps some there depends on more than the environment it is run with. A runner
+ * holds no state and is run at one it is given (Ahman & Bauer, Runners in Action, ESOP 2020, 3.2).
  */
-export function moduleState(program) {
+export function moduleState(program, writable) {
   const declarations = program.body
     .map((statement) => statement.declaration ?? statement)
     .filter((statement) => statement.type === "VariableDeclaration" && !statement.declare);
-  const writable = declarations.flatMap((statement) =>
+  const ownTypes = ownTypeNames(program);
+  const stateful = declarations.flatMap((statement) =>
     statement.declarations
       .filter(
         (declarator) =>
-          statement.kind !== "const" ||
-          (holdsCollection(declarator.init) && !isReadonlyCollection(declarator)),
+          statement.kind !== "const" || isWritableConstant(declarator, ownTypes, writable),
       )
       .map((declarator) => `${statement.kind} ${declarator.id.name ?? "{…}"}`),
   );
-  return [...writable, ...writesThroughModuleNames(program)];
+  return [...stateful, ...writesThroughModuleNames(program)];
 }
 
 /**
@@ -84,15 +154,16 @@ function writesThroughModuleNames(program) {
 export function checkAmbientAuthority(parsedFiles) {
   const errors = [];
   const grants = ambientGrants(grantedByPurity);
+  const writable = collectWritable(parsedFiles);
   for (const { rel, program } of parsedFiles) {
     const violations = [
       ...(grants.get(rel) ?? []).map(
         (kind) =>
           `effect/purity.toml: "${kind}" is ambient authority, which "${rel}" may not be granted; hand it in from an entrypoint`,
       ),
-      ...moduleState(program).map(
+      ...moduleState(program, writable).map(
         (binding) =>
-          `${rel}: "${binding}" makes state at the top of a module, which any importer reaches; take the state from the environment, or give a constant collection a type effect/ambient.toml lists`,
+          `${rel}: "${binding}" makes state at the top of a module, which any importer reaches; take the state from the environment, or make a constant one the type checker keeps from being written to ("as const", a readonly type)`,
       ),
     ].map((message) => ({ kind: "ambient authority", message }));
     reportWithExceptions(rel, violations, errors);

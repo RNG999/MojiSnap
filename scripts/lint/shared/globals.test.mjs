@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "./ast.mjs";
-import { collectBindingUses, collectGlobalUses, originOf } from "./globals.mjs";
+import { originOf } from "./globals.mjs";
+import { collectBindingUses, collectGlobalUses } from "./uses.mjs";
 import { isModuleLevel } from "./scopes.mjs";
 
 function usesIn(code) {
@@ -82,5 +83,33 @@ describe("shared/globals.mjs collectBindingUses", () => {
     expect(boundUsesIn("const box = {}; box[fetch(u)] = 1;")).toEqual(
       expect.arrayContaining(["write box.* -> const box (module)"]),
     );
+  });
+
+  it("resolves a reference to the declaration the fewest scopes out, for every way of declaring it on the way", () => {
+    const DEPTH = 4;
+    for (let declared = 1; declared < 2 ** DEPTH; declared += 1) {
+      const depths = Array.from({ length: DEPTH }, (_, depth) => depth);
+      const opened = depths
+        .map((depth) => `${(declared >> depth) & 1 ? `const x = ${depth};` : ""} {`)
+        .join(" ");
+      const code = `${opened} x; ${"}".repeat(DEPTH)}`;
+      const [use, ...others] = collectBindingUses(parseModule("src/a.ts", code).program);
+      expect(others, code).toEqual([]);
+      const nearest = depths.findLast((depth) => (declared >> depth) & 1);
+      expect(use.binding.init.value, code).toBe(nearest);
+    }
+  });
+
+  it("does not count the name in a declaration as a use, but counts a default and a computed key", () => {
+    expect(
+      boundUsesIn(
+        "const a = 1; function f(p, { q, [a]: r } = a, ...rest) {} class C {} try {} catch (e) {} const g = function h() {}; const k = (x = a) => x;",
+      ),
+    ).toEqual([
+      "value a -> const a (module)",
+      "value a -> const a (module)",
+      "value a -> const a (module)",
+      "value x -> param x",
+    ]);
   });
 });

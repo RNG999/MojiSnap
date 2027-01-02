@@ -168,4 +168,32 @@ describe("security/privacy.mjs evasions", () => {
       expect(run(code), code).toEqual([]);
     }
   });
+
+  it("rejects a second module that declares the function a fetch must be written inside", () => {
+    const real = parseModule(
+      "src/features/ocr/api/engine/runner.ts",
+      "export function createOcrHost(host) { return host; }",
+    );
+    const reExport = parseModule(
+      "src/features/ocr/index.ts",
+      'export { createOcrHost } from "./api/engine/runner";',
+    );
+    const user = parseModule(
+      FETCHER,
+      `${HOST}createOcrHost({ f: (url) => fetch(url, { mode: "cors", credentials: "omit" }) });`,
+    );
+    expect(checkNoDataEgress([real, reExport, user])).toEqual([]);
+    for (const code of [
+      "export function createOcrHost(host) { return host; }",
+      "export const createOcrHost = (host) => host;",
+      "const createOcrHost = (host) => host; export { createOcrHost };",
+    ]) {
+      const other = parseModule("src/shared/lib/host.ts", code);
+      expect(checkNoDataEgress([real, reExport, other, user]), code).toEqual([
+        expect.stringContaining(
+          "src/shared/lib/host.ts: createOcrHost is declared in another module too",
+        ),
+      ]);
+    }
+  });
 });

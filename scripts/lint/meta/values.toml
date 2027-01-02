@@ -111,7 +111,12 @@ what = ["shared/globals.mjs: 0", "shared/globals.mjs: 1"]
 reason = "先頭のグローバルオブジェクト名を読み飛ばす位置と増分。1 つずつ正規化するので、増分を変えても同じ結果になる"
 
 [[allow]]
-what = ["shared/globals.mjs: call", "shared/globals.mjs: instanceof", "shared/globals.mjs: typeof"]
+what = [
+  "shared/globals.mjs: call",
+  "shared/uses.mjs: call",
+  "shared/uses.mjs: instanceof",
+  "shared/uses.mjs: typeof",
+]
 reason = "参照の種類を表す名前。変えると各ルールが呼び出しや typeof、instanceof を見分けられなくなる。何を許すかは各ルールが決める"
 
 [[allow]]

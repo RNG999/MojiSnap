@@ -26,8 +26,10 @@ export type OcrHostEnv = Pick<FetchResourceEnv, "crypto" | "navigator" | "fetchA
 
 /**
  * The fetch of the document is narrowed here, so that nothing below holds the wider one. What the
- * handlers keep between runs is made here too, once for the host: a runner is run at a state it
- * is given (Ahman & Bauer, Runners in Action, ESOP 2020, 3.1 and 3.2), and no module keeps one.
+ * handlers keep between runs is made here too, once for the host, and no module keeps any. That
+ * the handlers hold no state and are run at one they are given follows Ahman & Bauer, Runners in
+ * Action, ESOP 2020, 3.2; keeping it between runs and changing it in place are this code's own,
+ * and so nothing is finalised as that paper's Theorem 7 would have it.
  */
 export function createOcrHost({
   fetchWithoutCredentials,

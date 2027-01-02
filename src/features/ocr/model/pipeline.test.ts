@@ -26,6 +26,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
               cy: 10,
               score: 0.95,
               className: nothing(),
+              firstModel: nothing(),
             },
           ]),
         RecognizeLine: async () => ok("抽象エフェクト経由の行"),
@@ -56,6 +57,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
             cy: 10,
             score: 0.95,
             className: nothing(),
+            firstModel: nothing(),
           },
         ]),
       RunParseq: async () =>

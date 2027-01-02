@@ -30,6 +30,7 @@ const OUTPUTS = {
   labels: tensor("int64", new BigInt64Array([2n, 1n]), [1, 2]),
   boxes: tensor("float32", new Float32Array([10, 20, 210, 50, 0, 0, 400, 200]), [1, 2, 4]),
   scores: tensor("float32", new Float32Array([0.9, 0.9]), [1, 2]),
+  char_count: tensor("int64", new BigInt64Array([2n, 1n]), [1, 2]),
 };
 
 function createEnv(

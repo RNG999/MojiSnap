@@ -51,6 +51,7 @@ const box: DetectedBox = {
   cy: 20,
   score: 0.9,
   className: nothing(),
+  firstModel: nothing(),
 };
 
 afterEach(() => {

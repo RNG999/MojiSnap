@@ -1,6 +1,6 @@
-import { Maybe, toMaybe } from "../../../../shared/model";
+import { just, Maybe, toMaybe } from "../../../../shared/model";
 import { LINE_CLASS_NAMES } from "../../config/assets";
-import type { DetectedBox } from "../../model/types";
+import type { DetectedBox, ParseqModelKey } from "../../model/types";
 import { isVisibleBoxSize } from "../image/box";
 
 export interface DeimOutputTensor {
@@ -11,6 +11,7 @@ export interface PickedDeimOutputs {
   readonly labelsTensor: DeimOutputTensor;
   readonly boxesTensor: DeimOutputTensor;
   readonly scoresTensor: DeimOutputTensor;
+  readonly charCountTensor: DeimOutputTensor;
 }
 
 const MIN_SCORE = 0.35;
@@ -24,8 +25,20 @@ export function pickDeimOutputs(
       labelsTensor: yield* Maybe.unwrap(toMaybe(outputs["labels"])),
       boxesTensor: yield* Maybe.unwrap(toMaybe(outputs["boxes"])),
       scoresTensor: yield* Maybe.unwrap(toMaybe(outputs["scores"])),
+      charCountTensor: yield* Maybe.unwrap(toMaybe(outputs["char_count"])),
     };
   });
+}
+
+/**
+ * The detector sorts a line into three lengths, and NDLOCR-Lite 2.0.0 (ocr.py, process_cascade)
+ * starts from the recogniser of that length: 3 is the shortest, 2 the middle, anything else the longest.
+ */
+function firstModelOf(charCountClass: number): ParseqModelKey {
+  if (charCountClass === 3) {
+    return "parseq30";
+  }
+  return charCountClass === 2 ? "parseq50" : "parseq100";
 }
 
 function isLine(name: string): boolean {
@@ -45,6 +58,7 @@ export function extractDetectedBoxes(
   const labels = resolved.labelsTensor.data;
   const boxes = resolved.boxesTensor.data;
   const scores = resolved.scoresTensor.data;
+  const charCounts = resolved.charCountTensor.data;
   const lineClassIds = collectLineClassIds(classNames);
 
   return Array.from(scores, Number).flatMap((score, i) => {
@@ -73,6 +87,7 @@ export function extractDetectedBoxes(
         cy: (y1 + y2) * 0.5,
         score,
         className: toMaybe(classNames.get(classId)),
+        firstModel: just(firstModelOf(Number(charCounts[i]))),
       },
     ];
   });

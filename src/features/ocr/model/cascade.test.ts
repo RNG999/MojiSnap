@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
-import { clampRatio, err, ok, nothing } from "../../../shared/model";
+import { clampRatio, err, just, ok, nothing, type Maybe } from "../../../shared/model";
 import { recognizeLineProgram } from "./cascade";
 import type { DetectedBox, ParseqModelKey, ParseqPrediction } from "./types";
 
-function createBox(w: number, h: number): DetectedBox {
+function createBox(
+  w: number,
+  h: number,
+  firstModel: Maybe<ParseqModelKey> = nothing(),
+): DetectedBox {
   return {
     x1: 0,
     y1: 0,
@@ -16,6 +20,7 @@ function createBox(w: number, h: number): DetectedBox {
     cy: h / 2,
     score: 0.95,
     className: nothing(),
+    firstModel,
   };
 }
 
@@ -26,6 +31,22 @@ function pred(text: string, geo = 0.96, min = 0.9): ParseqPrediction {
     minProb: clampRatio(min),
     charCount: Array.from(text).length,
   };
+}
+
+async function started(box: DetectedBox, text: string): Promise<ParseqModelKey[]> {
+  const calls: ParseqModelKey[] = [];
+  await interpret(
+    recognizeLineProgram(box, false, false),
+    {
+      RunParseq: async ({ modelKey }) => {
+        calls.push(modelKey);
+        return ok(pred(text));
+      },
+      CheckAbort: async () => undefined,
+    },
+    undefined,
+  );
+  return calls;
 }
 
 describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
@@ -89,6 +110,16 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
       undefined,
     );
     expect(rErr).toEqual(err("model load failed"));
+  });
+
+  it("starts from the model the detector predicts, whatever the shape of the line", async () => {
+    expect(await started(createBox(120, 20, just("parseq100")), "短い行")).toEqual(["parseq100"]);
+    expect(await started(createBox(740, 20, just("parseq30")), "短い行")).toEqual(["parseq30"]);
+    expect(await started(createBox(120, 20, just("parseq50")), "短い行")).toEqual(["parseq50"]);
+    expect(await started(createBox(740, 20, just("parseq30")), "あ".repeat(22))).toEqual([
+      "parseq30",
+      "parseq50",
+    ]);
   });
 
   it("escalates parseq30 -> parseq50 -> parseq100 and degrades gracefully on offline error", async () => {

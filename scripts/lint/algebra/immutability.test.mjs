@@ -10,6 +10,11 @@ const FORBIDDEN = [
     (method) => [`xs.${method}(1);`, `.${method}()`],
   ),
   ["Object.assign(a, b);", "Object.assign"],
+  ["parts.reduce(Object.assign, {});", "Object.assign"],
+  ["Object['assign'](a, b);", "Object.assign"],
+  ["Object[name](a, b);", "Object.assign"],
+  ["Object.assign.call(Object, a, b);", "Object.assign"],
+  ["merge(Object, a, b);", "Object.assign"],
   ["delete a.b;", '"delete"'],
 ];
 
@@ -42,5 +47,19 @@ describe("algebra/immutability.mjs", () => {
   it("leaves chrome.* calls to the io rule", () => {
     expect(mutationErrors("chrome.storage.local.set(items);")).toEqual([]);
     expect(mutationErrors("chromeLike.storage.set(items);")).toHaveLength(1);
+  });
+
+  it("leaves the other uses of Object alone", () => {
+    for (const code of [
+      "const keys = Object.keys(a);",
+      "const boxed = Object(value) !== value;",
+      "const own = a instanceof Object;",
+      "function f(Object) { Object.assign(a, b); }",
+    ]) {
+      expect(
+        mutationErrors(code).filter((error) => error.includes("Object.assign")),
+        code,
+      ).toEqual([]);
+    }
   });
 });

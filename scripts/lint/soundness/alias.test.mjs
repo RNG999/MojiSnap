@@ -35,9 +35,52 @@ describe("soundness/alias.mjs", () => {
       'import * as styles from "./Panel.css";',
       'import React from "react";',
       'import "./side-effect";',
-      "const go = other; const { a: b } = obj;",
+      "function other() {} const obj = { a: 1 }; const go = other; const { a: b } = obj; go();",
     ]) {
       expect(check(code), code).toEqual([]);
+    }
+  });
+
+  it("rejects a call under another name for an import, and a name of the module's own for a global", () => {
+    for (const [code, expected] of [
+      [
+        'import { interpret } from "../model"; const run = interpret; run(p);',
+        '"run" is another name for the import "interpret"',
+      ],
+      [
+        'import { Effect } from "../model"; const { gen } = Effect; gen(f);',
+        '"gen" is another name for the import "Effect"',
+      ],
+      [
+        'import { Effect } from "../model"; function f() { const e = Effect; const g = e.gen; g(f); }',
+        '"g" is another name for the import "Effect"',
+      ],
+      ["const parse = JSON.parse;", 'the global "JSON.parse" another name'],
+      ["const { assign } = Object;", 'the global "Object.assign" another name'],
+      [
+        "let send; send = chrome.runtime.sendMessage;",
+        'the global "chrome.runtime.sendMessage" another name',
+      ],
+      ["const O = Object;", 'the global "Object" another name'],
+    ]) {
+      const errors = check(code);
+      expect(errors, code).toHaveLength(1);
+      expect(errors[0], code).toContain(expected);
+    }
+  });
+
+  it("allows data taken from an import, an import passed on, and a global called or passed on", () => {
+    for (const code of [
+      'import { SIZES } from "../config"; const { h, w } = SIZES[key]; use(h, w);',
+      'import { toMaybe } from "../model"; items.map(toMaybe);',
+      'import { interpret } from "../model"; interpret(p);',
+      "const text = JSON.stringify(value); const env = { Date, setTimeout };",
+      "function f(JSON) { const parse = JSON.parse; return parse; }",
+    ]) {
+      expect(
+        check(code).filter((e) => e.includes("another name")),
+        code,
+      ).toEqual([]);
     }
   });
 });

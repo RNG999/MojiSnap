@@ -9,6 +9,7 @@ reason = "chrome.storage.local.set() などはブラウザへの書き込みで�
 files = [
   "src/features/ocr/api/image/canvas.ts",
   "src/features/ocr/api/image/visibility.ts",
+  "src/features/ocr/lib/deim/tensor.ts",
   "src/features/ocr/lib/parseq/decoder.ts",
   "src/features/ocr/lib/parseq/tensor.ts",
 ]
@@ -86,7 +87,7 @@ what = ["assign"]
 reason = "ONNX Runtime の設定（ort.env）を書き込む"
 
 [[exceptions]]
-files = ["src/features/ocr/lib/parseq/tensor.ts"]
+files = ["src/features/ocr/lib/deim/tensor.ts", "src/features/ocr/lib/parseq/tensor.ts"]
 what = ["assign"]
 reason = "ヒストグラムとテンソルの配列に値を書き込む"
 
@@ -98,6 +99,7 @@ reason = "バイト列を走査するループの累積値と、取得元を順�
 [[exceptions]]
 files = [
   "src/features/ocr/api/image/canvas.ts",
+  "src/features/ocr/lib/deim/tensor.ts",
   "src/features/ocr/lib/parseq/decoder.ts",
   "src/features/ocr/lib/parseq/tensor.ts",
 ]

@@ -1,5 +1,6 @@
 import { walkAst } from "../shared/ast.mjs";
-import { collectGlobalUses, keyName, staticString, unwrapExpr } from "../shared/globals.mjs";
+import { keyName, staticString, unwrapExpr } from "../shared/globals.mjs";
+import { collectGlobalUses } from "../shared/uses.mjs";
 import { loadAllow } from "../shared/config.mjs";
 
 const HTML_SINKS = new Set([
