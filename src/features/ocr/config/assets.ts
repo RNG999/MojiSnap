@@ -1,4 +1,4 @@
-import type { ParseqModelKey } from "../model/types";
+import type { ModelKey, ParseqModelKey } from "../model/types";
 
 const GH_RAW_BASE = "https://raw.githubusercontent.com/ndl-lab/ndlocr-lite/2.0.0/src";
 const NDL_ONNX_BASE = "https://lab.ndl.go.jp/dataset/ndlocr-lite/onnx/v2";
@@ -14,7 +14,10 @@ export interface OcrAssetSpec {
   readonly sha256: string;
 }
 
-export const ALLOWED_ASSET_HOSTS = new Set(["raw.githubusercontent.com", "lab.ndl.go.jp"]);
+export const ALLOWED_ASSET_HOSTS: ReadonlySet<string> = new Set([
+  "raw.githubusercontent.com",
+  "lab.ndl.go.jp",
+]);
 
 export const NDLOCR_ASSETS = {
   ndlYaml: {
@@ -61,13 +64,21 @@ export const NDLOCR_ASSETS = {
   },
 } as const satisfies Record<string, OcrAssetSpec>;
 
+/** The input each pinned model declares; ONNX Runtime refuses a tensor of another size. */
+export const MODEL_INPUT_SIZE: Record<ModelKey, { readonly h: number; readonly w: number }> = {
+  deim: { h: 800, w: 800 },
+  parseq30: { h: 24, w: 256 },
+  parseq50: { h: 24, w: 384 },
+  parseq100: { h: 24, w: 768 },
+};
+
 export const PARSEQ_LABELS: Record<ParseqModelKey, string> = {
   parseq30: "文字認識モデル(30)",
   parseq50: "文字認識モデル(50)",
   parseq100: "文字認識モデル(100)",
 };
 
-export const LINE_CLASS_NAMES = new Set([
+export const LINE_CLASS_NAMES: ReadonlySet<string> = new Set([
   "line_main",
   "line_title",
   "line_caption",

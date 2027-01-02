@@ -1,12 +1,10 @@
-import { isArray, isRecord } from "../../../../shared/lib/guard";
-import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import type { ModelKey, ProgressCallback } from "../../model/types";
 import { decideWasmThreadCount, type WasmThreadFacts } from "../../lib/wasm/threads";
 import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv } from "../cache/opfs";
 
 export interface OrtTensor {
-  readonly data: Float32Array | Int32Array | BigInt64Array;
+  readonly data: Float32Array | BigInt64Array;
   readonly dims: readonly number[];
   readonly type: string;
 }
@@ -14,7 +12,6 @@ export interface OrtTensor {
 export interface OrtSession {
   readonly inputNames: readonly string[];
   readonly outputNames: readonly string[];
-  readonly inputMetadata?: unknown;
   readonly run: (feeds: Record<string, OrtTensor>) => Promise<Record<string, OrtTensor>>;
 }
 
@@ -29,7 +26,7 @@ export interface OrtGlobal {
   };
   readonly Tensor: new (
     type: string,
-    data: Float32Array | Int32Array | BigInt64Array,
+    data: Float32Array | BigInt64Array,
     dims: number[],
   ) => OrtTensor;
   readonly InferenceSession: {
@@ -40,14 +37,21 @@ export interface OrtGlobal {
   };
 }
 
+export interface SessionCache {
+  readonly loaded: Map<ModelKey, OrtSession>;
+  readonly loading: Map<ModelKey, Promise<OrtSession>>;
+}
+
+export function createSessionCache(): SessionCache {
+  return { loaded: new Map(), loading: new Map() };
+}
+
 export interface SessionEnv {
   readonly fetchEnv: FetchResourceEnv;
   readonly ort: OrtGlobal;
   readonly wasm: WasmThreadFacts & { readonly paths: string };
+  readonly sessions: SessionCache;
 }
-
-const sessions = new Map<ModelKey, OrtSession>();
-const pendingSessions = new Map<ModelKey, Promise<OrtSession>>();
 
 function configureOrt({ ort, wasm }: SessionEnv): void {
   ort.env.wasm.wasmPaths = wasm.paths;
@@ -58,45 +62,11 @@ function configureOrt({ ort, wasm }: SessionEnv): void {
 
 export function createOrtTensor(
   ort: OrtGlobal,
-  type: "float32" | "int32" | "int64",
-  data: Float32Array | Int32Array | BigInt64Array,
+  type: "float32" | "int64",
+  data: Float32Array | BigInt64Array,
   dims: number[],
 ): OrtTensor {
   return new ort.Tensor(type, data, dims);
-}
-
-export function getInputMeta(
-  session: OrtSession,
-  inputName: string,
-): Maybe<Record<string, unknown>> {
-  const raw: unknown = session.inputMetadata;
-  if (!isRecord(raw)) {
-    return nothing();
-  }
-  const found: unknown = isArray(raw)
-    ? raw.find((entry) => isRecord(entry) && entry["name"] === inputName)
-    : Object.entries(raw).find(([key]) => key === inputName)?.[1];
-  return isRecord(found) ? just(found) : nothing();
-}
-
-export function extractInputHW(
-  session: OrtSession,
-  fallbackH: number,
-  fallbackW: number,
-): { readonly h: number; readonly w: number } {
-  const inputName = session.inputNames[0];
-  const meta = inputName ? getInputMeta(session, inputName) : nothing();
-  return maybe(meta, { h: fallbackH, w: fallbackW }, (m) => {
-    const shape = m["shape"] ?? m["dimensions"];
-    if (Array.isArray(shape) && shape.length === 4) {
-      const h = Number(shape[2]);
-      const w = Number(shape[3]);
-      if (Number.isFinite(h) && h > 0 && Number.isFinite(w) && w > 0) {
-        return { h, w };
-      }
-    }
-    return { h: fallbackH, w: fallbackW };
-  });
 }
 
 async function createSessionWithSelfHeal(
@@ -138,11 +108,12 @@ export async function loadSession(
   onProgress: ProgressCallback,
   env: SessionEnv,
 ): Promise<OrtSession> {
-  const cached = sessions.get(key);
+  const { loaded, loading } = env.sessions;
+  const cached = loaded.get(key);
   if (cached) {
     return cached;
   }
-  const pending = pendingSessions.get(key);
+  const pending = loading.get(key);
   if (pending) {
     return await pending;
   }
@@ -150,12 +121,12 @@ export async function loadSession(
   const promise = (async (): Promise<OrtSession> => {
     configureOrt(env);
     const session = await createSessionWithSelfHeal(NDLOCR_ASSETS[key], label, onProgress, env);
-    sessions.set(key, session);
+    loaded.set(key, session);
     return session;
   })().finally(() => {
-    pendingSessions.delete(key);
+    loading.delete(key);
   });
 
-  pendingSessions.set(key, promise);
+  loading.set(key, promise);
   return await promise;
 }

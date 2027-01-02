@@ -1,12 +1,10 @@
-import { just, Maybe, nothing, toMaybe } from "../../../../shared/model";
+import { Maybe, toMaybe } from "../../../../shared/model";
 import { LINE_CLASS_NAMES } from "../../config/assets";
 import type { DetectedBox } from "../../model/types";
 import { isVisibleBoxSize } from "../image/box";
 
 export interface DeimOutputTensor {
-  readonly data: Float32Array | Int32Array | BigInt64Array;
-  readonly dims: readonly number[];
-  readonly type: string;
+  readonly data: Float32Array | BigInt64Array;
 }
 
 export interface PickedDeimOutputs {
@@ -15,71 +13,17 @@ export interface PickedDeimOutputs {
   readonly scoresTensor: DeimOutputTensor;
 }
 
-interface FoundDeimOutputs {
-  readonly labelsTensor: Maybe<DeimOutputTensor>;
-  readonly boxesTensor: Maybe<DeimOutputTensor>;
-  readonly scoresTensor: Maybe<DeimOutputTensor>;
-}
-
-const NO_OUTPUTS: FoundDeimOutputs = {
-  labelsTensor: nothing(),
-  boxesTensor: nothing(),
-  scoresTensor: nothing(),
-};
-
-function placeByName(found: FoundDeimOutputs, name: string, t: DeimOutputTensor): FoundDeimOutputs {
-  const lname = name.toLowerCase();
-  if (lname.includes("label") || lname.includes("class")) {
-    return { ...found, labelsTensor: just(t) };
-  }
-  if (lname.includes("box")) {
-    return { ...found, boxesTensor: just(t) };
-  }
-  if (lname.includes("score") || lname.includes("conf")) {
-    return { ...found, scoresTensor: just(t) };
-  }
-  return found;
-}
-
 const MIN_SCORE = 0.35;
-const LABEL_TENSOR_TYPES: ReadonlySet<string> = new Set(["int64", "int32"]);
 
-function placeByShape(found: FoundDeimOutputs, t: DeimOutputTensor): FoundDeimOutputs {
-  if (found.boxesTensor.kind === "nothing" && t.dims[t.dims.length - 1] === 4) {
-    return { ...found, boxesTensor: just(t) };
-  }
-  if (found.labelsTensor.kind === "nothing" && LABEL_TENSOR_TYPES.has(t.type)) {
-    return { ...found, labelsTensor: just(t) };
-  }
-  if (found.scoresTensor.kind === "nothing" && t.type === "float32") {
-    return { ...found, scoresTensor: just(t) };
-  }
-  return found;
-}
-
-function holds(found: FoundDeimOutputs, t: DeimOutputTensor): boolean {
-  return [found.labelsTensor, found.boxesTensor, found.scoresTensor].some(
-    (placed) => placed.kind === "just" && placed.value === t,
-  );
-}
-
+/** The detector is pinned by its hash, so its outputs are known by name; nothing is guessed. */
 export function pickDeimOutputs(
-  outputNames: readonly string[],
-  outputs: Record<string, DeimOutputTensor>,
+  outputs: Readonly<Record<string, DeimOutputTensor>>,
 ): Maybe<PickedDeimOutputs> {
-  const present = outputNames.flatMap((name) => {
-    const t = outputs[name];
-    return t ? [{ name, t }] : [];
-  });
-  const byName = present.reduce((found, { name, t }) => placeByName(found, name, t), NO_OUTPUTS);
-  const found = present
-    .filter(({ t }) => !holds(byName, t))
-    .reduce((acc, { t }) => placeByShape(acc, t), byName);
   return Maybe.gen(function* () {
     return {
-      labelsTensor: yield* Maybe.unwrap(found.labelsTensor),
-      boxesTensor: yield* Maybe.unwrap(found.boxesTensor),
-      scoresTensor: yield* Maybe.unwrap(found.scoresTensor),
+      labelsTensor: yield* Maybe.unwrap(toMaybe(outputs["labels"])),
+      boxesTensor: yield* Maybe.unwrap(toMaybe(outputs["boxes"])),
+      scoresTensor: yield* Maybe.unwrap(toMaybe(outputs["scores"])),
     };
   });
 }

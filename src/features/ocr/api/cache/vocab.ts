@@ -4,15 +4,17 @@ import { parseMojiYaml } from "../../lib/yaml/moji";
 import { parseNdlYaml } from "../../lib/yaml/ndl";
 import { loadOpfsText, removeOpfsEntry, type FetchResourceEnv } from "./opfs";
 
-let classNames: Maybe<ReadonlyMap<number, string>> = nothing();
-let charset: Maybe<readonly string[]> = nothing();
-
-export function getClassNames(): Maybe<ReadonlyMap<number, string>> {
-  return classNames;
+export interface VocabCache {
+  classNames: Maybe<ReadonlyMap<number, string>>;
+  charset: Maybe<readonly string[]>;
 }
 
-export function getCharset(): readonly string[] {
-  return fromMaybe(charset, []);
+export function createVocabCache(): VocabCache {
+  return { classNames: nothing(), charset: nothing() };
+}
+
+export function getCharset(vocab: VocabCache): readonly string[] {
+  return fromMaybe(vocab.charset, []);
 }
 
 /** 語彙ファイルは小さいので、取得の進み具合は伝えない。 */
@@ -35,13 +37,15 @@ async function loadAndParseWithSelfHeal<T>(
   throw new Error(second.error);
 }
 
-export async function ensureVocab(env: FetchResourceEnv): Promise<void> {
-  if (classNames.kind === "nothing") {
-    classNames = just(
+export async function ensureVocab(vocab: VocabCache, env: FetchResourceEnv): Promise<void> {
+  if (vocab.classNames.kind === "nothing") {
+    vocab.classNames = just(
       await loadAndParseWithSelfHeal(NDLOCR_ASSETS.ndlYaml, (text) => ok(parseNdlYaml(text)), env),
     );
   }
-  if (charset.kind === "nothing") {
-    charset = just(await loadAndParseWithSelfHeal(NDLOCR_ASSETS.mojiYaml, parseMojiYaml, env));
+  if (vocab.charset.kind === "nothing") {
+    vocab.charset = just(
+      await loadAndParseWithSelfHeal(NDLOCR_ASSETS.mojiYaml, parseMojiYaml, env),
+    );
   }
 }

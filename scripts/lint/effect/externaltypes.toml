@@ -3,7 +3,7 @@
 # src の型は定義までたどって確かめる。関数型は対象外（何を捕捉した関数を渡すかは、渡す側が決める）。
 
 [[allow]]
-what = ["BigInt64Array", "Float32Array", "Int32Array", "Uint32Array", "Uint8ClampedArray"]
+what = ["BigInt64Array", "Float32Array", "Uint32Array", "Uint8ClampedArray"]
 reason = "数値の並び。書き換えはできるが、外の状態には届かない（書き換えは algebra/immutability が見る）"
 
 [[allow]]

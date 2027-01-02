@@ -9,7 +9,6 @@ reason = "chrome.storage.local.set() などはブラウザへの書き込みで�
 files = [
   "src/features/ocr/api/image/canvas.ts",
   "src/features/ocr/api/image/visibility.ts",
-  "src/features/ocr/api/ort/deim.ts",
   "src/features/ocr/lib/parseq/decoder.ts",
   "src/features/ocr/lib/parseq/tensor.ts",
 ]
@@ -62,6 +61,11 @@ what = ["assign"]
 reason = "二重起動を防ぐ目印、ホスト要素の id、style 要素の CSS を設定する"
 
 [[exceptions]]
+files = ["src/features/ocr/api/cache/vocab.ts"]
+what = ["assign"]
+reason = "環境として受け取った状態（読み込んだ辞書）を書き換える"
+
+[[exceptions]]
 files = ["src/features/ocr/api/engine/interpreter.ts"]
 what = ["assign"]
 reason = "中断を表す Error の name を AbortError にする"
@@ -74,7 +78,7 @@ reason = "作業用 canvas の大きさを設定し、画素の輝度を配列�
 [[exceptions]]
 files = ["src/features/ocr/api/ort/deim.ts"]
 what = ["assign"]
-reason = "入力用の canvas と 2D コンテキストの属性を設定し、入力テンソルに画素を書き込み、モデルが求めるときだけ 2 つ目の入力を足す"
+reason = "入力用の canvas と 2D コンテキストの属性を設定し、モデルが求めるときだけ 2 つ目の入力を足す"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]
@@ -92,14 +96,8 @@ what = ["let"]
 reason = "バイト列を走査するループの累積値と、取得元を順に試すあいだの最後の失敗"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/vocab.ts"]
-what = ["let"]
-reason = "読み込んだ辞書を使い回すためのキャッシュ"
-
-[[exceptions]]
 files = [
   "src/features/ocr/api/image/canvas.ts",
-  "src/features/ocr/api/ort/deim.ts",
   "src/features/ocr/lib/parseq/decoder.ts",
   "src/features/ocr/lib/parseq/tensor.ts",
 ]
@@ -110,11 +108,6 @@ reason = "画素・テンソルを走査するループの添字と累積値"
 files = ["src/features/ocr/api/image/visibility.ts"]
 what = ["let"]
 reason = "作業用の 2D コンテキストを使い回すためのキャッシュと、画素を走査するループ"
-
-[[exceptions]]
-files = ["src/features/ocr/api/ort/parseq.ts"]
-what = ["let"]
-reason = "作業用の canvas を使い回すためのキャッシュと、新しく作ったものかキャッシュかを受ける変数"
 
 [[exceptions]]
 files = ["src/shared/api/clipboard/copy.ts"]
@@ -135,6 +128,11 @@ reason = "TEA のランタイムが現在の状態を保持する"
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["mutable property"]
 reason = "二重起動を防ぐ目印を Window に足す型宣言"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/vocab.ts", "src/features/ocr/api/image/canvas.ts"]
+what = ["mutable property"]
+reason = "環境として受け取る状態（読み込んだ辞書、使い回す作業用 canvas）の型"
 
 [[exceptions]]
 files = ["src/features/ocr/api/ort/session.ts"]

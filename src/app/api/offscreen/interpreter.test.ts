@@ -5,7 +5,7 @@ import { asJobId, err } from "../../../shared/model";
 import { offscreenPerform } from "../../model/offscreen/signature";
 import { offscreenCmdProgram } from "../../model/offscreen/program";
 import { acceptCall } from "../calls";
-import { offscreenHandlers, type OffscreenEnv } from "./interpreter";
+import { createOcrHost, offscreenHandlers, type OffscreenEnv } from "./interpreter";
 
 function unexpectedElement(): never {
   throw new Error("no element is expected");
@@ -15,12 +15,12 @@ function emptyEnv(): OffscreenEnv {
   return {
     chrome: { runtime: { id: "ext", sendMessage: async () => undefined } },
     reportProgress: () => {},
-    ocrHost: {
+    ocrHost: createOcrHost({
       crypto: { subtle: { digest: () => Promise.reject(new Error("no digest is expected")) } },
       navigator: {
         storage: { getDirectory: () => Promise.reject(new Error("no storage is expected")) },
       },
-      fetchAsset: () => Promise.reject(new Error("no fetch is expected")),
+      fetchWithoutCredentials: () => Promise.reject(new Error("no fetch is expected")),
       Date: { now: () => 0 },
       setTimeout: () => undefined,
       document: { createElement: unexpectedElement },
@@ -34,7 +34,7 @@ function emptyEnv(): OffscreenEnv {
         canShareMemory: false,
         hardwareConcurrency: 1,
       },
-    },
+    }),
     document: {
       createElement: unexpectedElement,
       body: { append: unexpectedElement },

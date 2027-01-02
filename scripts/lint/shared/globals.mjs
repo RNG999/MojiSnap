@@ -1,3 +1,5 @@
+import { enterScope, isBound, lookup } from "./scopes.mjs";
+
 /** Path segment for a property that cannot be decided statically (`obj[key]`, `...rest`). */
 export const UNKNOWN = "*";
 
@@ -24,22 +26,6 @@ const TYPE_ONLY = new Set([
   "ExportSpecifier",
   "MetaProperty",
 ]);
-const SCOPES = new Set([
-  "Program",
-  "BlockStatement",
-  "StaticBlock",
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "SwitchStatement",
-  "CatchClause",
-  "FunctionDeclaration",
-  "FunctionExpression",
-  "ArrowFunctionExpression",
-  "ClassDeclaration",
-  "ClassExpression",
-]);
-
 export function isBareCall({ path, role }) {
   const [, ...members] = path;
   return role === "call" && members.length === 0;
@@ -80,56 +66,27 @@ export function keyName(node) {
   return staticString(key);
 }
 
-function patternNames(node) {
-  switch (node?.type) {
-    case "Identifier":
-      return [node.name];
-    case "ObjectPattern":
-      return node.properties.flatMap((p) => patternNames(p.value ?? p.argument));
-    case "ArrayPattern":
-      return node.elements.flatMap(patternNames);
-    case "AssignmentPattern":
-      return patternNames(node.left);
-    case "RestElement":
-      return patternNames(node.argument);
-    case "TSParameterProperty":
-      return patternNames(node.parameter);
-    default:
-      return [];
+/** The binding an access path starts from (`holder` of `holder.a.b`), and the path from it. */
+function boundPath(node, scopes) {
+  const expr = unwrapExpr(node);
+  if (expr?.type === "Identifier") {
+    const binding = lookup(expr.name, scopes);
+    return binding && { binding, path: [expr.name] };
   }
+  if (expr?.type !== "MemberExpression") {
+    return undefined;
+  }
+  const base = boundPath(expr.object, scopes);
+  return base && { binding: base.binding, path: [...base.path, keyName(expr) ?? UNKNOWN] };
 }
 
-/** `declare` only tells the type checker about a global, so it must not hide one. */
-function declaredNames(statement) {
-  const decl = statement?.declaration ?? statement;
-  if (!decl || decl.declare) {
-    return [];
-  }
-  if (decl.type === "VariableDeclaration") {
-    return decl.declarations.flatMap((d) => patternNames(d.id));
-  }
-  if (decl.type === "FunctionDeclaration" || decl.type === "ClassDeclaration") {
-    return patternNames(decl.id);
-  }
-  if (decl.type === "ImportDeclaration") {
-    return decl.specifiers.map((s) => s.local.name);
-  }
-  return [];
-}
-
-function scopeNames(node) {
-  const body = Array.isArray(node.body) ? node.body : [];
-  return new Set([
-    ...patternNames(node.id),
-    ...(node.params ?? []).flatMap(patternNames),
-    ...patternNames(node.param),
-    ...[...body, node.init, node.left].flatMap(declaredNames),
-    ...(node.cases ?? []).flatMap((c) => c.consequent.flatMap(declaredNames)),
-  ]);
-}
-
-function isBound(name, scopes) {
-  return scopes.some((names) => names.has(name));
+/**
+ * The binding a name was first taken from: `const h = holder; const n = h.inner;` makes both `h`
+ * and `n` other names for `holder`. A call in between is not followed, so its result is its own.
+ */
+export function originOf(binding) {
+  const source = binding.init && boundPath(binding.init, binding.scopes);
+  return source && source.binding !== binding ? originOf(source.binding) : binding;
 }
 
 function normalizePath(path) {
@@ -202,6 +159,14 @@ function isPropertyNameSlot(parent, key) {
 }
 
 /**
+ * Every use of a declared name, as collectGlobalUses gives them for globals, with the `binding`
+ * it resolves to in its scope. `written` marks the target of an assignment or of `++` / `--`.
+ */
+export function collectBindingUses(program) {
+  return collectUses(program).bound;
+}
+
+/**
  * Every use of an unbound global, as its longest static access path: `window.chrome!["tabs"].query()`
  * is `["chrome", "tabs", "query"]` with role "call". The global object itself is `[]`.
  * Roles: call | assign | typeof | instanceof | value ("value" means the reference escapes, e.g. an
@@ -209,13 +174,25 @@ function isPropertyNameSlot(parent, key) {
  * `node` is the enclosing call expression for a call, else the reference.
  */
 export function collectGlobalUses(program) {
-  const cached = usesByProgram.get(program) ?? findGlobalUses(program);
+  return collectUses(program).globals;
+}
+
+function collectUses(program) {
+  const cached = usesByProgram.get(program) ?? findUses(program);
   usesByProgram.set(program, cached);
   return cached;
 }
 
-function findGlobalUses(program) {
+function isWritten(parent, key) {
+  return (
+    (parent?.type === "AssignmentExpression" && key === "left") ||
+    parent?.type === "UpdateExpression"
+  );
+}
+
+function findUses(program) {
   const uses = [];
+  const bound = [];
 
   /** What an access path steps over still runs: computed keys and the earlier operands of `(a, b)`. */
   function visitOffPath(node, scopes) {
@@ -270,24 +247,30 @@ function findGlobalUses(program) {
     if (isPropertyNameSlot(parent, key) || key === "typeAnnotation") {
       return;
     }
-    const scopes = SCOPES.has(node.type) ? [scopeNames(node), ...outer] : outer;
+    const scopes = enterScope(node, outer);
     if (visitBinding(node, scopes)) {
       return;
     }
-    const path =
+    const isAccess =
       WRAPPERS.has(node.type) ||
-      /^(?:Identifier|MemberExpression|SequenceExpression)$/u.test(node.type)
-        ? globalPath(node, scopes)
-        : undefined;
-    if (!path) {
-      visitChildren(node, scopes);
+      /^(?:Identifier|MemberExpression|SequenceExpression)$/u.test(node.type);
+    const path = isAccess ? globalPath(node, scopes) : undefined;
+    const role = roleOf(parent, key);
+    const site = role === "call" ? parent : node;
+    if (path) {
+      uses.push({ path, role, node: site });
+      visitOffPath(node, scopes);
       return;
     }
-    const role = roleOf(parent, key);
-    uses.push({ path, role, node: role === "call" ? parent : node });
-    visitOffPath(node, scopes);
+    const local = isAccess ? boundPath(node, scopes) : undefined;
+    if (local) {
+      bound.push({ ...local, role, written: isWritten(parent, key), node: site });
+      visitOffPath(node, scopes);
+      return;
+    }
+    visitChildren(node, scopes);
   }
 
   visit(program, undefined, undefined, []);
-  return uses;
+  return { globals: uses, bound };
 }

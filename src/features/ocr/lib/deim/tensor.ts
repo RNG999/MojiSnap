@@ -1,0 +1,20 @@
+import { IMAGENET_MEAN, IMAGENET_STD } from "../../config/assets";
+
+const CHANNELS = [0, 1, 2] as const;
+
+/**
+ * RGBA pixels to the detector's input: the three colour planes one after another, each value
+ * normalised by the ImageNet mean and deviation of its channel. A dark page is inverted first.
+ */
+export function buildDeimTensorData(
+  rgba: Uint8ClampedArray,
+  planeSize: number,
+  invertDark: boolean,
+): Float32Array {
+  return new Float32Array(CHANNELS.length * planeSize).map((_, at) => {
+    const channel = CHANNELS[Math.floor(at / planeSize)] ?? 0;
+    const raw = rgba[(at % planeSize) * 4 + channel] ?? 0;
+    const value = invertDark ? 255 - raw : raw;
+    return (value / 255 - IMAGENET_MEAN[channel]) / IMAGENET_STD[channel];
+  });
+}

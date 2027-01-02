@@ -1,6 +1,6 @@
-import { just, nothing, type Maybe } from "../../../../shared/model";
-import { PARSEQ_LABELS } from "../../config/assets";
-import { cropLineCanvas, getCtx2d, type CanvasEnv } from "../image/canvas";
+import { just } from "../../../../shared/model";
+import { MODEL_INPUT_SIZE, PARSEQ_LABELS } from "../../config/assets";
+import { cropLineCanvas, getCtx2d, type CanvasEnv, type LineScratch } from "../image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { buildParseqTensorData } from "../../lib/parseq/tensor";
 import type {
@@ -9,32 +9,21 @@ import type {
   ParseqPrediction,
   ProgressCallback,
 } from "../../model/types";
-import { getCharset } from "../cache/vocab";
-import { createOrtTensor, extractInputHW, loadSession, type SessionEnv } from "./session";
+import { getCharset, type VocabCache } from "../cache/vocab";
+import { createOrtTensor, loadSession, type SessionEnv } from "./session";
 
-const PARSEQ_FALLBACK_WIDTH: Record<ParseqModelKey, number> = {
-  parseq30: 256,
-  parseq50: 384,
-  parseq100: 768,
-};
-
-interface ScratchCanvas {
-  readonly canvas: HTMLCanvasElement;
-  readonly ctx: CanvasRenderingContext2D;
+function getLineScratch(env: CanvasEnv): LineScratch {
+  if (env.scratch.line.kind === "just") {
+    return env.scratch.line.value;
+  }
+  const canvas = env.document.createElement("canvas");
+  const made = { canvas, ctx: getCtx2d(canvas, true) };
+  env.scratch.line = just(made);
+  return made;
 }
 
-let scratch: Maybe<ScratchCanvas> = nothing();
-
 function getScratchCtx(inW: number, inH: number, env: CanvasEnv): CanvasRenderingContext2D {
-  let current: ScratchCanvas;
-  if (scratch.kind === "nothing") {
-    const canvas = env.document.createElement("canvas");
-    current = { canvas, ctx: getCtx2d(canvas, true) };
-    scratch = just(current);
-  } else {
-    current = scratch.value;
-  }
-  const { canvas, ctx } = current;
+  const { canvas, ctx } = getLineScratch(env);
   if (canvas.width !== inW || canvas.height !== inH) {
     canvas.width = inW;
     canvas.height = inH;
@@ -51,7 +40,7 @@ export async function runParseqInference(params: {
   readonly invertDark: boolean;
   readonly normalizeContrast: boolean;
   readonly onProgress: ProgressCallback;
-  readonly env: SessionEnv & CanvasEnv;
+  readonly env: SessionEnv & CanvasEnv & { readonly vocab: VocabCache };
 }): Promise<ParseqPrediction> {
   const {
     sourceCanvas,
@@ -66,7 +55,7 @@ export async function runParseqInference(params: {
   } = params;
   const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad, env);
   const session = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, env);
-  const { h: inH, w: inW } = extractInputHW(session, 24, PARSEQ_FALLBACK_WIDTH[modelKey]);
+  const { h: inH, w: inW } = MODEL_INPUT_SIZE[modelKey];
 
   const ctx = getScratchCtx(inW, inH, env);
   ctx.imageSmoothingEnabled = true;
@@ -93,5 +82,5 @@ export async function runParseqInference(params: {
   const dims = outTensor.dims;
   const seqLen = dims[dims.length - 2] ?? 0;
   const vocabSize = dims[dims.length - 1] ?? 0;
-  return decodeParseqLogits(logits, seqLen, vocabSize, getCharset());
+  return decodeParseqLogits(logits, seqLen, vocabSize, getCharset(env.vocab));
 }

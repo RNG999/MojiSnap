@@ -1,9 +1,14 @@
 # effect/purity.toml が、名指しするだけで使える権限（ambient authority：グローバルとパッケージ）を許可してよいファイル。
 # ほかのファイルは、それを引数か handler の環境で受け取る。
+# モジュールの最上位に置いた書き換えられる束縛（let、注釈のない Map・Set）も、import するだけで届くので同じ扱い。
 
 [[allow]]
 what = ["Promise", "async"]
 reason = "結果を待つだけで、引数の外を読まない"
+
+[[allow]]
+what = ["ReadonlySet"]
+reason = "この型で注釈したモジュール最上位の Set は、型が書き込みを止めるので、状態ではなく定数"
 
 [[allow]]
 what = ["instanceof"]
