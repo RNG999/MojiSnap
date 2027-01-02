@@ -71,7 +71,6 @@ function EditFooter({
 }: Pick<Shown, "dispatch"> & { readonly canSave: boolean }) {
   return (
     <div className={styles.editFoot}>
-      <span className={styles.editHint}>Ctrl + Enter で保存</span>
       <Button
         title="編集を取り消す (Esc)"
         aria-label="取り消し"

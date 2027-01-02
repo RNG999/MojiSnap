@@ -754,13 +754,6 @@ export const editFoot = style({
   background: vars.color.tint.subtle,
 });
 
-export const editHint = style({
-  marginRight: "auto",
-  fontSize: vars.font.size.xs,
-  color: vars.color.text.subtle,
-  userSelect: "none",
-});
-
 export const saveBtn = style([
   batchCopyBtn,
   {
