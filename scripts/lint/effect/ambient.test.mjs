@@ -40,6 +40,14 @@ describe("effect/ambient.mjs", () => {
       ["const hosts: Set<string> = new Set(['a']);", "const hosts"],
       ["const cache: ReadonlyMap<string, X> = wrap(new Map());", "const cache"],
       ["export const { a } = { a: new Map() };", "const {…}"],
+      ["const EVERY = /a/g;", "const EVERY"],
+      ["const STICKY = /a/uy;", "const STICKY"],
+      ["const EVERY = new RegExp(source, 'gu');", "const EVERY"],
+      ["const SOME = new RegExp(source, flags);", "const SOME"],
+      ["const held = { every: /a/g } as const;", "const held"],
+      ["const NAMES: Array<string> = given;", "const NAMES"],
+      ["const NAMES: string[] = given;", "const NAMES"],
+      ["const PAIR: [string, number] = given;", "const PAIR"],
       ["const SIZES = { a: 1 };", "const SIZES"],
       ["const NAMES = ['a'];", "const NAMES"],
       ["const SIZES: Record<string, number> = { a: 1 };", "const SIZES"],
@@ -81,6 +89,10 @@ describe("effect/ambient.mjs", () => {
       "export function size(canvas) { canvas.width = 4; const local = { n: 0 }; local.n += 1; }",
       "const LIMITS = { max: 4 } as const; export const max = () => LIMITS.max;",
       "const NAMES = ['a'] as const;",
+      "const ONE = /a/u; const SOURCE = new RegExp(source); const PLAIN = new RegExp(source, 'iu');",
+      "const match = (text) => text.replace(/a/g, ''); const made = new Other(source, 'g');",
+      "const NAMES: readonly string[] = given; const PAIR: readonly [string, number] = given;",
+      "const take: (names: string[]) => number = given;",
       "const handlers = { run() {} } as const satisfies Handlers;",
       "const SIZES: Readonly<Record<string, number>> = { a: 1 };",
       "const NAMES: readonly string[] = ['a'];",
@@ -149,6 +161,66 @@ describe("effect/ambient.mjs", () => {
         stateOf(code, MAKERS, "export interface Label { readonly text: string }"),
         code,
       ).toEqual([]);
+    }
+  });
+
+  it("ambient: counts an array a type holds, or a function gives back, as state, but not one a function takes", () => {
+    const TYPES =
+      "export interface Rows { readonly rows: string[] } export interface Pairs { readonly pair: [string, number] } export interface Frozen { readonly rows: readonly string[]; readonly add: (rows: string[]) => void; find(rows: number[]): string } export function listRows(): string[] { return []; } export function listFrozen(): readonly string[] { return []; }";
+    for (const [code, binding] of [
+      ['import type { Rows } from "./m1"; const rows: Rows = given;', "const rows"],
+      ['import type { Pairs } from "./m1"; const pairs: Pairs = given;', "const pairs"],
+      ['import { listRows } from "./m1"; const rows = listRows();', "const rows"],
+    ]) {
+      expect(stateOf(code, TYPES), code).toEqual([binding]);
+    }
+    for (const code of [
+      'import type { Frozen } from "./m1"; const frozen: Frozen = given;',
+      'import { listFrozen } from "./m1"; const rows = listFrozen();',
+    ]) {
+      expect(stateOf(code, TYPES), code).toEqual([]);
+    }
+  });
+
+  it("ambient: counts handing what a module holds to a function that may write through that parameter", () => {
+    const WRITERS =
+      "export interface Slot { value: number } export function put(slot: Slot, value: number) { slot.value = value; } export const fill = (label: string, slot: Slot) => { slot.value = 1; }; export function read(slot: Readonly<{ value: number }>) { return slot.value; }";
+    for (const [code, handed] of [
+      [
+        'import { put } from "./m1"; const SHARED = { value: 0 } as const; export const bump = () => put(SHARED, 1);',
+        "hand SHARED to put",
+      ],
+      [
+        'import { put } from "./m1"; import { SHARED } from "./m2"; export const bump = () => put(SHARED, 1);',
+        "hand SHARED to put",
+      ],
+      [
+        'import { fill } from "./m1"; import { SHARED } from "./m2"; export const bump = () => fill("a", SHARED);',
+        "hand SHARED to fill",
+      ],
+      [
+        'import { put } from "./m1"; import { SHARED } from "./m2"; export function bump() { const own = SHARED; put(own.inner, 1); }',
+        "hand SHARED to put",
+      ],
+      [
+        'import { put } from "./m1"; import { SHARED } from "./m2"; export const bump = () => put(SHARED as unknown as Slot, 1);',
+        "hand SHARED to put",
+      ],
+      [
+        'import { put } from "./m1"; import { SHARED } from "./m2"; export const bump = () => put(SHARED.inner!, 1);',
+        "hand SHARED to put",
+      ],
+    ]) {
+      expect(stateOf(code, WRITERS), code).toEqual([handed]);
+    }
+    for (const code of [
+      'import { put } from "./m1"; export const bump = (env) => put(env.slot, 1);',
+      'import { put } from "./m1"; export function bump() { const own = { value: 0 }; put(own, 1); }',
+      'import { fill } from "./m1"; import { LABEL } from "./m2"; export const bump = (slot) => fill(LABEL, slot);',
+      'import { read } from "./m1"; import { SHARED } from "./m2"; export const peek = () => read(SHARED);',
+      'import { put } from "./m1"; import { makeSlot } from "./m2"; export const bump = () => put(makeSlot(), 1);',
+    ]) {
+      expect(stateOf(code, WRITERS), code).toEqual([]);
     }
   });
 });

@@ -154,6 +154,8 @@ describe("style/tokens.mjs", () => {
       "const [vars] = themes; style({ color: vars.color.a });",
       "const vars = createTheme(values); style({ color: vars.color.a });",
       "const vars = make.createThemeContract(values); style({ color: vars.color.a });",
+      "const vars = createThemeContract(values); style({ color: vars.color.a });",
+      "function run(createThemeContract) { const vars = createThemeContract(values); return style({ color: vars.color.a }); }",
       "function f(vars) { return style({ color: vars.color.a }); }",
       "const f = ({ vars }) => style({ color: vars.color.a });",
       "const f = function (vars) { return style({ color: vars.color.a }); };",
@@ -169,7 +171,7 @@ describe("style/tokens.mjs", () => {
       expect(errors[0], code).toContain('"vars" is reserved for the theme contract');
     }
     for (const code of [
-      "export const vars = createThemeContract(values); style({ color: vars.color.a });",
+      'import { createThemeContract } from "@vanilla-extract/css"; export const vars = createThemeContract(values); style({ color: vars.color.a });',
       'import { vars } from "./tokens.css"; style({ color: vars.color.a });',
       'export { vars } from "./tokens.css";',
       'import { a as b } from "./x"; export { b as c };',
@@ -179,17 +181,51 @@ describe("style/tokens.mjs", () => {
   });
 
   it("allows one theme contract in the whole source", () => {
+    const IMPORT = 'import { createThemeContract } from "@vanilla-extract/css";';
     const first = parseModule(
       "src/shared/ui/tokens.css.ts",
-      "export const vars = createThemeContract(a);",
+      `${IMPORT} export const vars = createThemeContract(a);`,
     );
     const second = parseModule(
       "src/widgets/x/ui/other.css.ts",
-      "export const mine = createThemeContract(b);",
+      `${IMPORT} export const mine = createThemeContract(b);`,
     );
     expect(checkStyleTokens([first])).toEqual([]);
     expect(checkStyleTokens([first, second])).toEqual([
       "src/widgets/x/ui/other.css.ts: a second theme contract is forbidden (src/shared/ui/tokens.css.ts already creates one)",
+    ]);
+  });
+
+  it("knows the contract's maker as the one function imported under its name", () => {
+    const IMPORT = 'import { createThemeContract } from "@vanilla-extract/css";';
+    const OTHER = "src/widgets/x/ui/other.css.ts";
+    for (const [code, problem] of [
+      [
+        `${IMPORT} const make = createThemeContract; export const mine = make(b);`,
+        "is only called",
+      ],
+      [`${IMPORT} export const mine = [b].map(createThemeContract);`, "is only called"],
+      [`${IMPORT} export const mine = createThemeContract.call(undefined, b);`, "is only called"],
+      [
+        "export const createThemeContract = (values) => values;",
+        "declaring createThemeContract is forbidden",
+      ],
+      [
+        "export function createThemeContract(values) { return values; }",
+        "declaring createThemeContract is forbidden",
+      ],
+    ]) {
+      expect(checkStyleTokens([parseModule(OTHER, code)]), code).toEqual([
+        expect.stringContaining(problem),
+      ]);
+    }
+    const forged = parseModule(
+      "src/shared/ui/tokens.css.ts",
+      "const createThemeContract = (values) => values; export const vars = createThemeContract(a);",
+    );
+    expect(checkStyleTokens([forged])).toEqual([
+      expect.stringContaining("declaring createThemeContract is forbidden"),
+      expect.stringContaining('"vars" is reserved for the theme contract'),
     ]);
   });
 });

@@ -1,20 +1,14 @@
 import { walkAst } from "../shared/ast.mjs";
 import { keyName, staticString } from "../shared/globals.mjs";
+import { modulesDeclaring } from "../shared/scopes.mjs";
+import { callsOfImport } from "../shared/uses.mjs";
 
-export const RELAY = "relayDispatch";
+const RELAY = "relayDispatch";
 const DISPATCH = "dispatch";
 const SHOWN = "shown";
 const SHOW = "show";
 const SEND = "send";
 const WIRED_FORM = `<View ${SHOWN}={wire.show(state)} ${DISPATCH}={${RELAY}(${DISPATCH}, (own) => wire.send(state, own))} />`;
-
-function isRelayCall(node) {
-  return (
-    node?.type === "CallExpression" &&
-    node.callee.type === "Identifier" &&
-    node.callee.name === RELAY
-  );
-}
 
 /** `wire.<field>(state, …)` with plain names for the wire and the state. */
 function wireCall(node, field) {
@@ -53,10 +47,15 @@ function sentThrough(relay) {
   return isRelayOfOwn ? sent : undefined;
 }
 
+/** The calls of the relay a module imports; one of the same name that it declares is none. */
+export function relayCalls(program) {
+  return callsOfImport(program, RELAY);
+}
+
 /** The relay call of an element written in the wired form, with one wire and one state. */
-export function wiredRelay(element) {
+export function wiredRelay(element, relays) {
   const relay = attributeValue(element, DISPATCH);
-  const sent = isRelayCall(relay) ? sentThrough(relay) : undefined;
+  const sent = relays.has(relay) ? sentThrough(relay) : undefined;
   const shown = wireCall(attributeValue(element, SHOWN), SHOW);
   const isWired =
     element.attributes.length === 2 &&
@@ -117,19 +116,26 @@ function checkWireSends(rel, program, errors) {
  */
 export function checkWiredViews(parsedFiles) {
   const errors = [];
+  for (const { rel } of modulesDeclaring(parsedFiles, RELAY).slice(1)) {
+    errors.push(
+      `${rel}: ${RELAY} is declared in another module too; an import of that name would then not mean the one relay`,
+    );
+  }
   for (const { rel, program } of parsedFiles) {
     checkWireSends(rel, program, errors);
+    const { calls, others } = relayCalls(program);
     const wired = new Set();
     walkAst(program, (node) => {
       if (node.type === "JSXOpeningElement") {
-        wired.add(wiredRelay(node));
+        wired.add(wiredRelay(node, calls));
       }
     });
-    walkAst(program, (node) => {
-      if (isRelayCall(node) && !wired.has(node)) {
-        errors.push(`${rel}: ${RELAY} is called only in the form ${WIRED_FORM}`);
-      }
-    });
+    const unwired = [...calls].filter((call) => !wired.has(call));
+    errors.push(
+      ...[...unwired, ...others].map(
+        () => `${rel}: ${RELAY} is called only in the form ${WIRED_FORM}`,
+      ),
+    );
   }
   return errors;
 }

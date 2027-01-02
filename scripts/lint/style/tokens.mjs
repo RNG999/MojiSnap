@@ -1,5 +1,7 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
+import { modulesDeclaring } from "../shared/scopes.mjs";
+import { callsOfImport } from "../shared/uses.mjs";
 
 const allowedValues = loadAllow(import.meta.url);
 
@@ -185,17 +187,10 @@ function patternNames(pattern) {
   return names;
 }
 
-function isContractDeclarator(node) {
-  return (
-    node.id.type === "Identifier" &&
-    node.init?.type === "CallExpression" &&
-    node.init.callee.name === CONTRACT_FACTORY
-  );
-}
-
-function tokenRootMisuse(node) {
+function tokenRootMisuse(node, contracts) {
   if (node.type === "VariableDeclarator") {
-    return !isContractDeclarator(node) && patternNames(node.id).includes(TOKEN_ROOT)
+    const isContract = node.id.type === "Identifier" && contracts.has(node.init);
+    return !isContract && patternNames(node.id).includes(TOKEN_ROOT)
       ? `create it with ${CONTRACT_FACTORY}`
       : undefined;
   }
@@ -221,28 +216,37 @@ function tokenRootMisuse(node) {
  * files get it by importing that name. A second thing called `vars` would pass as tokens.
  */
 function checkTokenRootBindings(rel, program, errors) {
+  const contracts = callsOfImport(program, CONTRACT_FACTORY).calls;
   walkAst(program, (node) => {
-    const misuse = tokenRootMisuse(node);
+    const misuse = tokenRootMisuse(node, contracts);
     if (misuse !== undefined) {
       errors.push(`${rel}: "${TOKEN_ROOT}" is reserved for the theme contract (${misuse})`);
     }
   });
 }
 
+/**
+ * createThemeContract is the function of that name that vanilla-extract exports (its docs,
+ * api/create-theme-contract), so no module here declares one, and it is only ever called.
+ */
 function checkContractIsUnique(parsedFiles, errors) {
-  const creators = parsedFiles.filter(({ program }) => {
-    let creates = false;
-    walkAst(program, (node) => {
-      if (node.type === "CallExpression" && node.callee.name === CONTRACT_FACTORY) {
-        creates = true;
-      }
-    });
-    return creates;
-  });
-  for (const { rel } of creators.slice(1)) {
+  for (const { rel } of modulesDeclaring(parsedFiles, CONTRACT_FACTORY)) {
     errors.push(
-      `${rel}: a second theme contract is forbidden (${creators[0].rel} already creates one)`,
+      `${rel}: declaring ${CONTRACT_FACTORY} is forbidden (an import of that name would then mean this one, and "${TOKEN_ROOT}" made by it would pass as the theme contract)`,
     );
+  }
+  const used = parsedFiles.map(({ rel, program }) => ({
+    rel,
+    ...callsOfImport(program, CONTRACT_FACTORY),
+  }));
+  for (const { rel } of used.filter(({ others }) => others.length > 0)) {
+    errors.push(
+      `${rel}: ${CONTRACT_FACTORY} is only called, under its own name (a contract made through another name is not seen)`,
+    );
+  }
+  const [first, ...more] = used.filter(({ calls }) => calls.size > 0);
+  for (const { rel } of more) {
+    errors.push(`${rel}: a second theme contract is forbidden (${first.rel} already creates one)`);
   }
 }
 
