@@ -16,6 +16,7 @@ const FORBIDDEN = [
   ["Object.assign.call(Object, a, b);", "Object.assign"],
   ["merge(Object, a, b);", "Object.assign"],
   ["delete a.b;", '"delete"'],
+  ["type Writable<T> = { -readonly [K in keyof T]: T[K] };", '"-readonly"'],
 ];
 
 describe("algebra/immutability.mjs", () => {

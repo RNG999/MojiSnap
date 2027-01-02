@@ -63,14 +63,16 @@ function declaredBindings(statement) {
 
 /**
  * What a scope declares, by name. A binding knows its `kind` (const | let | var | function |
- * param | import), the scope `node` that holds it, the `scopes` it is resolved in, and, for a
- * variable, the `init` it starts from.
+ * param | import), the scope `node` that holds it, the `scopes` it is resolved in, for a variable
+ * the `init` it starts from, and for a parameter of a function the pattern that `declared` it.
  */
 function scopeBindings(node) {
   const body = Array.isArray(node.body) ? node.body : [];
   const declared = [
     ...patternNames(node.id).map(ofKind("function")),
-    ...(node.params ?? []).flatMap(patternNames).map(ofKind("param")),
+    ...(node.params ?? []).flatMap((param) =>
+      patternNames(param).map((name) => ({ name, kind: "param", declared: param })),
+    ),
     ...patternNames(node.param).map(ofKind("param")),
     ...[...body, node.init, node.left].flatMap(declaredBindings),
     ...(node.cases ?? []).flatMap((c) => c.consequent.flatMap(declaredBindings)),
@@ -105,6 +107,11 @@ export function enterScope(node, outer) {
 export function declaresAtTop(program, name) {
   const binding = scopeBindings(program).get(name);
   return binding !== undefined && binding.kind !== "import";
+}
+
+/** The modules that declare `name` themselves: an import of it means one of these. */
+export function modulesDeclaring(parsedFiles, name) {
+  return parsedFiles.filter(({ program }) => declaresAtTop(program, name));
 }
 
 export function isModuleLevel(binding) {

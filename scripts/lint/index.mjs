@@ -18,6 +18,7 @@ import { checkExternalTypes } from "./effect/externaltypes.mjs";
 import { checkInterpreterBoundary } from "./effect/interpreter.mjs";
 import { checkEffectPurity } from "./effect/purity.mjs";
 import { checkAmbientAuthority } from "./effect/ambient.mjs";
+import { checkWritesReachState } from "./effect/writes.mjs";
 import { checkInferredOperations } from "./effect/inferred.mjs";
 import { checkEffectSignatures } from "./effect/signature.mjs";
 import { checkUnusedEffects } from "./effect/unused.mjs";
@@ -92,6 +93,7 @@ const errors = [
   ...checkNoDataEgress(parsedFiles),
   ...checkEffectPurity(parsedFiles),
   ...checkAmbientAuthority(parsedFiles),
+  ...checkWritesReachState(parsedFiles),
   ...checkExternalTypes(parsedFiles),
   ...checkCallableDiscovery(parsedFiles),
   ...checkFreerEncapsulation(parsedFiles),

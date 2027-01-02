@@ -1,7 +1,7 @@
-import { FUNCTION_NODES } from "../shared/ast.mjs";
-import { COLLECTIONS, collectWritable, typeNamesIn } from "../shared/mutable.mjs";
+import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
+import { COLLECTIONS, collectWritable, isWritableType, typeNamesIn } from "../shared/mutable.mjs";
 import { createExceptionFilter, listExceptions, loadAllow } from "../shared/config.mjs";
-import { originOf } from "../shared/globals.mjs";
+import { originOf, staticString, unwrapExpr } from "../shared/globals.mjs";
 import { collectBindingUses } from "../shared/uses.mjs";
 import { isModuleLevel } from "../shared/scopes.mjs";
 
@@ -28,9 +28,26 @@ function makesCollection(node) {
   return node?.type === "NewExpression" && COLLECTIONS.has(node.callee?.name);
 }
 
+/**
+ * A regular expression with `g` or `y` keeps where it last matched in `lastIndex`, and the next
+ * `exec` starts there (ECMAScript, RegExpBuiltinExec). Flags that cannot be read count as those.
+ */
+function keepsLastIndex(node) {
+  if (node?.type === "Literal" && node.regex) {
+    return /[gy]/u.test(node.regex.flags);
+  }
+  if (node?.type !== "NewExpression" || node.callee?.name !== "RegExp") {
+    return false;
+  }
+  const [, flags] = node.arguments;
+  return flags !== undefined && /[gy]/u.test(staticString(flags) ?? "g");
+}
+
 function makesState(node, makers) {
   return (
-    makesCollection(node) || (node?.type === "CallExpression" && makers.has(node.callee?.name))
+    makesCollection(node) ||
+    keepsLastIndex(node) ||
+    (node?.type === "CallExpression" && makers.has(node.callee?.name))
   );
 }
 
@@ -97,8 +114,7 @@ function unwrapAssertions(node, constant = false) {
 function isWritableConstant({ id, init }, ownTypes, writable) {
   const { value, constant } = unwrapAssertions(init);
   const annotation = id.typeAnnotation?.typeAnnotation;
-  const named = annotation ? typeNamesIn(annotation) : [];
-  if (named.some((name) => writable.types.has(name))) {
+  if (annotation && isWritableType(annotation, writable.types)) {
     return true;
   }
   if (makesCollection(value)) {
@@ -130,7 +146,31 @@ export function moduleState(program, writable) {
       )
       .map((declarator) => `${statement.kind} ${declarator.id.name ?? "{…}"}`),
   );
-  return [...stateful, ...writesThroughModuleNames(program)];
+  return [
+    ...stateful,
+    ...writesThroughModuleNames(program),
+    ...handsModuleNamesToWriters(program, writable.writers),
+  ];
+}
+
+/**
+ * `ensureVocab(SHARED, env)`: the type checker lets a value with readonly properties be taken as
+ * one with writable ones (TypeScript Handbook, Object Types, "readonly Properties"), so a function
+ * that writes through a parameter would write to what the module holds.
+ */
+function handsModuleNamesToWriters(program, writers) {
+  const byArgument = new Map(collectBindingUses(program).map((use) => [unwrapExpr(use.node), use]));
+  const handed = [];
+  walkAst(program, (node) => {
+    const positions = node.type === "CallExpression" ? writers.get(node.callee?.name) : undefined;
+    for (const at of positions ?? []) {
+      const use = byArgument.get(unwrapExpr(node.arguments[at]));
+      if (use && use.role !== "call" && isModuleLevel(originOf(use.binding))) {
+        handed.push(`hand ${originOf(use.binding).name} to ${node.callee.name}`);
+      }
+    }
+  });
+  return handed;
 }
 
 /**

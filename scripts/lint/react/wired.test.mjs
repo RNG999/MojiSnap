@@ -5,7 +5,10 @@ import { checkWiredViews } from "./wired.mjs";
 const PAGE = "src/pages/x/ui/App.tsx";
 const inPage = (jsx, rel = PAGE) =>
   checkWiredViews([
-    parseModule(rel, `const App = ({ dispatch, wire, other, scene, model }) => ${jsx};`),
+    parseModule(
+      rel,
+      `import { relayDispatch } from "../../../shared/model"; const App = ({ dispatch, wire, other, scene, model }) => ${jsx};`,
+    ),
   ]);
 const RELAY = "relayDispatch(dispatch, (own) => wire.send(scene, own))";
 
@@ -31,6 +34,8 @@ describe("react/wired.mjs", () => {
       `<A shown={wire.show(scene)} send={${RELAY}} />`,
       `(() => { const relayed = ${RELAY}; return <A shown={wire.show(scene)} dispatch={relayed} />; })()`,
       `[${RELAY}]`,
+      "<A shown={wire.show(scene)} dispatch={pick(relayDispatch)(dispatch)} />",
+      "(() => { const relay = relayDispatch; return <A shown={wire.show(scene)} dispatch={dispatch} />; })()",
     ]) {
       expect(inPage(jsx), jsx).toEqual([expect.stringContaining("is called only in the form")]);
     }
@@ -39,6 +44,33 @@ describe("react/wired.mjs", () => {
     }
     expect(inPage(`<A shown={wire.show(scene)} dispatch={${RELAY}} />`)).toEqual([]);
     expect(inPage("<A shown={wire.show(scene)} dispatch={dispatch} />")).toEqual([]);
+  });
+
+  it("knows the relay as the one function imported under its name", () => {
+    const wired = `<A shown={wire.show(scene)} dispatch={${RELAY}} />`;
+    const declared = parseModule(
+      "src/shared/model/dispatch.ts",
+      "export function relayDispatch(dispatch, wrap) { return (own) => dispatch(wrap(own)); }",
+    );
+    const again = parseModule(
+      "src/features/x/model/dispatch.ts",
+      "export const relayDispatch = (dispatch) => dispatch;",
+    );
+    const user = parseModule(
+      PAGE,
+      `import { relayDispatch } from "../../../shared/model"; const App = ({ dispatch, wire, scene }) => ${wired};`,
+    );
+    expect(checkWiredViews([declared, user])).toEqual([]);
+    expect(checkWiredViews([declared, again, user])).toEqual([
+      expect.stringContaining(
+        "src/features/x/model/dispatch.ts: relayDispatch is declared in another module too",
+      ),
+    ]);
+    const local = parseModule(
+      PAGE,
+      `const relayDispatch = (dispatch) => dispatch; const App = ({ dispatch, wire, scene }) => <A dispatch={relayDispatch(dispatch)} />;`,
+    );
+    expect(checkWiredViews([local])).toEqual([]);
   });
 
   it("lets a wire's send only wrap the view's message under a name", () => {
