@@ -33,7 +33,7 @@ type SessionNeeds = "fetchEnv" | "ort" | "wasm" | "document" | "scratch" | "sess
  * Runs one step. A failure the step foresaw comes back as it is; a rejection, which is one it did
  * not foresee, comes back as `failed` with its message.
  */
-async function step<T>(
+async function settleStep<T>(
   task: () => Promise<Result<T, OcrStepFailure>>,
 ): Promise<Result<T, OcrStepFailure>> {
   const settled = await settle(task);
@@ -46,13 +46,13 @@ export const ortOcrHandlers = {
   HasVisibleContent: (_op, { canvas, ...env }: Needs<"canvas" | "document" | "scratch">) =>
     hasVisibleCanvasContrast(canvas, env),
   EnsureVocab: (_op, { vocab, fetchEnv }: Needs<"vocab" | "fetchEnv">) =>
-    step(() => ensureVocab(vocab, fetchEnv)),
+    settleStep(() => ensureVocab(vocab, fetchEnv)),
   DetectLines: (
     { invertDark },
     { canvas, onProgress, ...env }: Needs<"canvas" | "onProgress" | SessionNeeds>,
-  ) => step(() => detectLines(canvas, invertDark, onProgress, env)),
+  ) => settleStep(() => detectLines(canvas, invertDark, onProgress, env)),
   RunParseq: (op, { canvas, onProgress, ...env }: Needs<"canvas" | "onProgress" | SessionNeeds>) =>
-    step(() =>
+    settleStep(() =>
       runParseqInference({
         sourceCanvas: canvas,
         modelKey: op.modelKey,

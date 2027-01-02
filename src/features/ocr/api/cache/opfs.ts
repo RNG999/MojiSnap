@@ -20,7 +20,7 @@ export interface FetchResourceEnv {
   readonly navigator: {
     readonly storage: { readonly getDirectory: () => Promise<FileSystemDirectoryHandle> };
   };
-  readonly downloads: Map<string, Promise<Loaded>>;
+  readonly downloads: Map<string, Promise<LoadResult>>;
 }
 
 type MovableFileHandle = FileSystemFileHandle & {
@@ -129,13 +129,13 @@ function hasMoveMethod(fileHandle: FileSystemFileHandle): fileHandle is MovableF
   return "move" in fileHandle && typeof fileHandle.move === "function";
 }
 
-type Downloaded = Result<ArrayBuffer, AssetFailureReason>;
+type DownloadResult = Result<ArrayBuffer, AssetFailureReason>;
 
 /** The bytes of an asset, or why no source gave them. */
-export type Loaded = Result<ArrayBuffer, AssetFailure>;
+export type LoadResult = Result<ArrayBuffer, AssetFailure>;
 
 /** What a download of one asset needs, whichever source it is tried from. */
-interface Download {
+interface DownloadNeeds {
   readonly dir: FileSystemDirectoryHandle;
   readonly asset: OcrAssetSpec;
   readonly onProgress: (ratio: number) => void;
@@ -166,7 +166,7 @@ async function acceptPart(
   partHandle: FileSystemFileHandle,
   asset: OcrAssetSpec,
   env: FetchResourceEnv,
-): Promise<Downloaded> {
+): Promise<DownloadResult> {
   const partFile = await partHandle.getFile();
   const buf = await partFile.arrayBuffer();
   if (!(await verifyIntegrity(buf, asset.sha256, env))) {
@@ -183,8 +183,8 @@ async function acceptPart(
 async function downloadTo(
   partName: string,
   url: AssetUrl,
-  { dir, asset, onProgress, env }: Download,
-): Promise<Downloaded> {
+  { dir, asset, onProgress, env }: DownloadNeeds,
+): Promise<DownloadResult> {
   const response = await env.fetchAsset(url, env.timeoutMs);
   if (!response.ok) {
     return err("unreachable");
@@ -196,10 +196,10 @@ async function downloadTo(
 }
 
 /** One source: its bytes, or why not. Whatever it wrote is removed unless it became the asset. */
-async function downloadFrom(url: AssetUrl, download: Download): Promise<Downloaded> {
+async function downloadFrom(url: AssetUrl, download: DownloadNeeds): Promise<DownloadResult> {
   const partName = `${download.asset.file}.part`;
   const downloaded = await downloadTo(partName, url, download).catch(
-    (thrown: unknown): Downloaded => err(isTimeout(thrown) ? "timedOut" : "unreachable"),
+    (thrown: unknown): DownloadResult => err(isTimeout(thrown) ? "timedOut" : "unreachable"),
   );
   if (!downloaded.ok) {
     await download.dir.removeEntry(partName).catch(() => {});
@@ -208,17 +208,17 @@ async function downloadFrom(url: AssetUrl, download: Download): Promise<Download
 }
 
 /** Tries the sources in order; when none gives the asset, says why the last one did not. */
-async function downloadAndVerify(
-  download: Download,
+async function downloadFromSources(
+  download: DownloadNeeds,
   urls: readonly AssetUrl[],
   lastFailure: AssetFailureReason,
-): Promise<Loaded> {
+): Promise<LoadResult> {
   const [url, ...later] = urls;
   if (url === undefined) {
     return err({ kind: "assetUnavailable", file: download.asset.file, reason: lastFailure });
   }
   const downloaded = await downloadFrom(url, download);
-  return downloaded.ok ? downloaded : downloadAndVerify(download, later, downloaded.error);
+  return downloaded.ok ? downloaded : downloadFromSources(download, later, downloaded.error);
 }
 
 export async function removeOpfsEntry(fileName: string, env: FetchResourceEnv): Promise<void> {
@@ -235,7 +235,7 @@ export async function loadOpfsBytes(
   asset: OcrAssetSpec,
   onProgress: (ratio: number) => void,
   env: FetchResourceEnv,
-): Promise<Loaded> {
+): Promise<LoadResult> {
   assertSafeFileName(asset.file);
   const dir = await openCacheDir(env);
   const cached = await readVerifiedCache(dir, asset, env);
@@ -248,7 +248,7 @@ export async function loadOpfsBytes(
     return await existing;
   }
 
-  const promise = downloadAndVerify(
+  const promise = downloadFromSources(
     { dir, asset, onProgress, env },
     asset.urls,
     "unreachable",

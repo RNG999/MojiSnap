@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { jobCallNo } from "../../../entities/messaging";
-import type { OcrFailure } from "../../../entities/ocr";
+import type { AssetFailureReason, OcrFailure } from "../../../entities/ocr";
 import { interpret } from "../../../shared/api";
 import {
   asJobId,
@@ -34,6 +34,9 @@ const arbFailure: fc.Arbitrary<OcrFailure> = fc.oneof(
   fc.constant<OcrFailure>({ kind: "cancelled" }),
   fc.constant<OcrFailure>({ kind: "timedOut" }),
   fc.string().map((message): OcrFailure => ({ kind: "failed", message })),
+  fc
+    .constantFrom<AssetFailureReason>("timedOut", "corrupted", "unreachable")
+    .map((reason): OcrFailure => ({ kind: "assetUnavailable", file: "deim.onnx", reason })),
 );
 
 const arbScript: fc.Arbitrary<Script> = fc.record({

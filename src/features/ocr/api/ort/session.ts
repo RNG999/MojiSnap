@@ -1,7 +1,12 @@
 import { NDLOCR_ASSETS, type OcrAssetSpec } from "../../config/assets";
 import type { ModelKey, ProgressCallback } from "../../model/types";
 import { decideWasmThreadCount, type WasmThreadFacts } from "../../lib/wasm/threads";
-import { loadOpfsBytes, removeOpfsEntry, type FetchResourceEnv, type Loaded } from "../cache/opfs";
+import {
+  loadOpfsBytes,
+  removeOpfsEntry,
+  type FetchResourceEnv,
+  type LoadResult,
+} from "../cache/opfs";
 import type { AssetFailure } from "../../../../entities/ocr";
 import { settle } from "../../../../shared/api";
 import { ok, type Result } from "../../../../shared/model";
@@ -41,11 +46,11 @@ export interface OrtGlobal {
 }
 
 /** A session ready to run, or why its model could not be fetched. */
-export type LoadedSession = Result<OrtSession, AssetFailure>;
+export type SessionResult = Result<OrtSession, AssetFailure>;
 
 export interface SessionCache {
   readonly loaded: Map<ModelKey, OrtSession>;
-  readonly loading: Map<ModelKey, Promise<LoadedSession>>;
+  readonly loading: Map<ModelKey, Promise<SessionResult>>;
 }
 
 export function createSessionCache(): SessionCache {
@@ -80,8 +85,8 @@ async function createSessionWithSelfHeal(
   label: string,
   onProgress: ProgressCallback,
   { ort, fetchEnv: env }: SessionEnv,
-): Promise<LoadedSession> {
-  const loadBytes = (): Promise<Loaded> =>
+): Promise<SessionResult> {
+  const loadBytes = (): Promise<LoadResult> =>
     loadOpfsBytes(
       asset,
       (p) => {
@@ -119,7 +124,7 @@ export async function loadSession(
   label: string,
   onProgress: ProgressCallback,
   env: SessionEnv,
-): Promise<LoadedSession> {
+): Promise<SessionResult> {
   const { loaded, loading } = env.sessions;
   const cached = loaded.get(key);
   if (cached) {
@@ -130,7 +135,7 @@ export async function loadSession(
     return await pending;
   }
 
-  const promise = (async (): Promise<LoadedSession> => {
+  const promise = (async (): Promise<SessionResult> => {
     configureOrt(env);
     const session = await createSessionWithSelfHeal(NDLOCR_ASSETS[key], label, onProgress, env);
     if (session.ok) {
