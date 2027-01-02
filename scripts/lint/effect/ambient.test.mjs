@@ -129,13 +129,13 @@ describe("effect/ambient.mjs", () => {
 
   it("ambient: counts a constant as state when its type, or what made it, can be written to further in", () => {
     const CACHE =
-      "export interface Cache { readonly loaded: Map<string, number> } export interface Slot { value: number } export interface Env { readonly cache: Cache } export type Wide = Readonly<Env>;";
+      "export interface Cache { readonly loaded: Map<string, number> } export interface Slot { value: number } export interface Env { readonly cache: Cache } export type Shallow = Readonly<Env>;";
     const MAKERS = `${CACHE} export function createCache(): Cache { return { loaded: new Map() }; } export const createEnv = (): Env => ({ cache: createCache() }); export function createTable() { return new Map(); } export function wrap() { return createTable(); } export function createLabel(): string { return "a"; }`;
     for (const [code, binding] of [
       ['import type { Cache } from "./m1"; const cache: Cache = given;', "const cache"],
       ['import type { Slot } from "./m1"; const slot: Slot = { value: 1 };', "const slot"],
       ['import type { Env } from "./m1"; const env: Env = given;', "const env"],
-      ['import type { Wide } from "./m1"; const env: Wide = given;', "const env"],
+      ['import type { Shallow } from "./m1"; const env: Shallow = given;', "const env"],
       ['import type { Slot } from "./m1"; const slots: readonly Slot[] = [];', "const slots"],
       [
         'import type { Slot } from "./m1"; const slot: Readonly<Slot> = { value: 1 };',

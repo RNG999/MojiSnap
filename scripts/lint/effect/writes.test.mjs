@@ -22,7 +22,7 @@ describe("effect/writes.mjs", () => {
       ["export const put = (box) => { box.count++; };", "box"],
       ["export function put(frozen: Frozen) { const own = frozen; own.value = 1; }", "frozen"],
       ["export function put({ inner }: Frozen) { inner.value = 1; }", "inner"],
-      ["export function put(wide: Readonly<Frozen>) { wide.value = 1; }", "wide"],
+      ["export function put(frozen: Readonly<Frozen>) { frozen.value = 1; }", "frozen"],
       ["export function put(canvas: HTMLCanvasElement) { canvas.width = 4; }", "canvas"],
       ["try { run(); } catch (error) { error.name = 'a'; }", "error"],
     ]) {
