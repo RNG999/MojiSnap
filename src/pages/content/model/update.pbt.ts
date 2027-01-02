@@ -7,13 +7,14 @@ import {
   asClipId,
   asJobId,
   just,
+  maybe,
   nothing,
   type ClipId,
   Maybe,
   type Rect,
 } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
+import { hasEditDraft, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
 import { isOwnSender } from "../../../shared/api";
 
@@ -208,9 +209,9 @@ function assertClipPanelAndToastInvariants(model: ContentModel): void {
   if (model.panel.kind === "clips") {
     expect(new Set(model.panel.selectedIds).size).toBe(model.panel.selectedIds.length);
     expect(new Set(model.panel.removingIds).size).toBe(model.panel.removingIds.length);
-    if (model.panel.editDraft.kind === "just") {
-      const previewId = model.panel.previewId;
-      expect(model.clips.some((item) => Maybe.elem(previewId, item.id))).toBe(true);
+    if (hasEditDraft(model.panel)) {
+      const previewed = maybe(model.panel.preview, nothing(), ({ id }) => just(id));
+      expect(model.clips.some((item) => Maybe.elem(previewed, item.id))).toBe(true);
     }
     expect(
       model.clips.every((item) => item.text.length > 0 || item.extractedText.kind === "nothing"),

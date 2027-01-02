@@ -1,6 +1,13 @@
 import type { ClipItem, ClipTextDraft, CopySepId } from "../../../entities/clip";
 import type { WritingMode, RunningJob } from "../../../entities/ocr";
-import { nothing, type ClipId, type Maybe, type Rect, type ToastItem } from "../../../shared/model";
+import {
+  maybe,
+  nothing,
+  type ClipId,
+  type Maybe,
+  type Rect,
+  type ToastItem,
+} from "../../../shared/model";
 
 export interface ActiveJobState {
   readonly cancelled: boolean;
@@ -26,14 +33,23 @@ export interface OverlayPanelState {
   readonly guide: { readonly x: number; readonly y: number; readonly visible: boolean };
 }
 
+/** The clip shown beside the list, and the text being typed in its place, if any. */
+export interface ClipPreview {
+  readonly id: ClipId;
+  readonly draft: Maybe<ClipTextDraft>;
+}
+
+export function hasEditDraft(panel: ClipPanelState): boolean {
+  return maybe(panel.preview, false, (preview) => maybe(preview.draft, false, () => true));
+}
+
 export interface ClipPanelState {
   readonly kind: "clips";
   readonly searchQuery: string;
   readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
-  readonly previewId: Maybe<ClipId>;
+  readonly preview: Maybe<ClipPreview>;
   /** The text being typed in place of the previewed clip's, while it is being edited. */
-  readonly editDraft: Maybe<ClipTextDraft>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
   readonly batchCopiedChars: Maybe<number>;
@@ -74,8 +90,7 @@ export const INITIAL_CLIP_PANEL: ClipPanelState = {
   searchQuery: "",
   cursorId: nothing(),
   selectedIds: [],
-  previewId: nothing(),
-  editDraft: nothing(),
+  preview: nothing(),
   removingIds: [],
   copiedId: nothing(),
   batchCopiedChars: nothing(),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDraftOutdated, type ClipItem } from "../../../entities/clip";
+import { isDraftOutdated, type ClipItem, type ClipTextDraft } from "../../../entities/clip";
 import { asClipId, just, maybe, nothing, type Maybe } from "../../../shared/model";
 import {
   cancelClipEdit,
@@ -34,9 +34,13 @@ const open: ContentModel = {
 const [previewing] = toggleClipPreview(open, c1);
 const [editing] = startClipEdit(previewing);
 const typed = (text: string): ContentModel => changeClipEditDraft(editing, text)[0];
+const draftIn = (model: ContentModel): Maybe<ClipTextDraft> =>
+  model.panel.kind === "clips"
+    ? maybe(model.panel.preview, nothing(), (preview) => preview.draft)
+    : nothing();
 const draftOf = (model: ContentModel): Maybe<string> =>
   model.panel.kind === "clips"
-    ? maybe(model.panel.editDraft, nothing(), (draft) => just(draft.text))
+    ? maybe(draftIn(model), nothing(), (draft) => just(draft.text))
     : nothing();
 
 describe("editing the previewed clip", () => {
@@ -81,10 +85,10 @@ describe("editing the previewed clip", () => {
 
   it("keeps what the editing started from, so that a change made elsewhere can be told", () => {
     const drafted = typed("half");
-    const draft = drafted.panel.kind === "clips" ? drafted.panel.editDraft : nothing();
+    const draft = draftIn(drafted);
     expect(draft).toEqual(just({ text: "half", startedFrom: "recognized", side: "mine" }));
     const [looking] = showDraftSide(drafted, "latest");
-    expect(looking.panel.kind === "clips" && looking.panel.editDraft).toEqual(
+    expect(draftIn(looking)).toEqual(
       just({ text: "half", startedFrom: "recognized", side: "latest" }),
     );
     expect(showDraftSide(previewing, "latest")).toEqual([previewing, []]);

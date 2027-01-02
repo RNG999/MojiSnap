@@ -67,14 +67,20 @@ export function clearClips(env: ClipStore): Promise<void> {
   return enqueueClipWrite(env, () => []);
 }
 
-export function editClip(env: ClipStore, id: ClipId, text: string): Promise<void> {
+function changeClip(
+  env: ClipStore,
+  id: ClipId,
+  change: (item: ClipItem) => ClipItem,
+): Promise<void> {
   return enqueueClipWrite(env, (list) =>
-    list.map((item) => (item.id === id ? replaceClipText(item, text) : item)),
+    list.map((item) => (item.id === id ? change(item) : item)),
   );
 }
 
+export function editClip(env: ClipStore, id: ClipId, text: string): Promise<void> {
+  return changeClip(env, id, (item) => replaceClipText(item, text));
+}
+
 export function revertStoredClipToExtracted(env: ClipStore, id: ClipId): Promise<void> {
-  return enqueueClipWrite(env, (list) =>
-    list.map((item) => (item.id === id ? revertClipTextToExtracted(item) : item)),
-  );
+  return changeClip(env, id, revertClipTextToExtracted);
 }

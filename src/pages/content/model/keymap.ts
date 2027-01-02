@@ -1,7 +1,12 @@
 import { WRITING_MODES } from "../../../entities/ocr";
 import { just, matchKind, maybe, nothing, type Maybe } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
-import type { ClipPanelState, ContentModel, OverlayPanelState } from "./state";
+import {
+  hasEditDraft,
+  type ClipPanelState,
+  type ContentModel,
+  type OverlayPanelState,
+} from "./state";
 
 function overlayKeyToMsg(
   key: string,
@@ -87,14 +92,14 @@ function clipPanelKeyToMsg(
   isEditing: boolean,
   hasSearchInput: boolean,
 ): Maybe<ContentMsg> {
-  if (panel.editDraft.kind === "just" && panel.zoomedThumbnail.kind === "nothing") {
+  if (hasEditDraft(panel) && panel.zoomedThumbnail.kind === "nothing") {
     return clipEditKeyToMsg(key, hasModifier);
   }
   if (key === "Escape") {
     const closeOrClearSearch = clipPanelEscapeToMsg(panel.searchQuery, isEditing);
     return maybe(
       panel.zoomedThumbnail,
-      maybe(panel.previewId, closeOrClearSearch, () =>
+      maybe(panel.preview, closeOrClearSearch, () =>
         just({ kind: "ClipPanel", msg: { kind: "ClosePreview" } }),
       ),
       () => just({ kind: "ClipPanel", msg: { kind: "CloseZoom" } }),

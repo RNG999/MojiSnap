@@ -79,13 +79,15 @@ describe("content clip panel transitions", () => {
 
   it("handles preview, copy-one, batch-copied, and image zoom states", () => {
     const [m1] = toggleClipPreview(openClipPanelModel, c1);
-    expect(m1.panel.kind === "clips" && m1.panel.previewId).toEqual(just(c1));
+    expect(m1.panel.kind === "clips" && m1.panel.preview).toEqual(
+      just({ id: c1, draft: nothing() }),
+    );
     // Toggling same id closes preview
     const [m1Closed] = toggleClipPreview(m1, c1);
-    expect(m1Closed.panel.kind === "clips" && m1Closed.panel.previewId).toEqual(nothing());
+    expect(m1Closed.panel.kind === "clips" && m1Closed.panel.preview).toEqual(nothing());
     // Explicit close clears preview
     const [m1ExplicitClose] = closeClipPreview(m1);
-    expect(m1ExplicitClose.panel.kind === "clips" && m1ExplicitClose.panel.previewId).toEqual(
+    expect(m1ExplicitClose.panel.kind === "clips" && m1ExplicitClose.panel.preview).toEqual(
       nothing(),
     );
 
@@ -152,13 +154,15 @@ describe("content clip panel transitions", () => {
     expect(m3.clips.map((c) => c.id)).toEqual([c2, c3]);
     expect(m3.panel.kind === "clips" && m3.panel.removingIds).toEqual([]);
     expect(m3.panel.kind === "clips" && m3.panel.selectedIds).toEqual([]);
-    expect(m3.panel.kind === "clips" && m3.panel.previewId).toEqual(nothing());
+    expect(m3.panel.kind === "clips" && m3.panel.preview).toEqual(nothing());
     expect(commitCmds).toEqual([{ kind: "clips:delete", id: c1 }]);
 
-    // Preserves unrelated previewId on finishClipRemoval
+    // Preserves unrelated preview on finishClipRemoval
     const [mOtherPrev] = toggleClipPreview(openClipPanelModel, c2);
     const [mAfterC1] = finishClipRemoval(mOtherPrev, c1);
-    expect(mAfterC1.panel.kind === "clips" && mAfterC1.panel.previewId).toEqual(just(c2));
+    expect(mAfterC1.panel.kind === "clips" && mAfterC1.panel.preview).toEqual(
+      just({ id: c2, draft: nothing() }),
+    );
 
     // Commit delete when panel is closed still deletes clip and sends message
     const closedWithClips: ContentModel = { ...INITIAL_CONTENT_MODEL, clips: items };
@@ -215,7 +219,9 @@ describe("content clip panel transitions", () => {
     const [, copyCmds] = activateClipAtCursor(mUp1, "copy");
     expect(copyCmds).toEqual([{ kind: "CopyClip", id: c2, text: "次のテキスト" }]);
     const [mPrev] = activateClipAtCursor(mUp1, "preview");
-    expect(mPrev.panel.kind === "clips" && mPrev.panel.previewId).toEqual(just(c2));
+    expect(mPrev.panel.kind === "clips" && mPrev.panel.preview).toEqual(
+      just({ id: c2, draft: nothing() }),
+    );
     const [mSel, selCmds] = activateClipAtCursor(mUp1, "select");
     expect(mSel.panel.kind === "clips" && mSel.panel.selectedIds).toEqual([c2]);
     expect(selCmds).toEqual([{ kind: "ScrollToClipAtCursorAfter", delayMs: 200 }]);

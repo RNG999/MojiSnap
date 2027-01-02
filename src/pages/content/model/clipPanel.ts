@@ -1,9 +1,4 @@
-import {
-  COPY_SEPS,
-  getVisibleClips,
-  type ClipItem,
-  type ClipTextDraft,
-} from "../../../entities/clip";
+import { COPY_SEPS, getVisibleClips, type ClipItem } from "../../../entities/clip";
 import {
   toMaybe,
   just,
@@ -17,7 +12,7 @@ import {
 } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import type { ContentMsg } from "./msg";
-import type { ClipPanelState, ContentModel } from "./state";
+import type { ClipPanelState, ClipPreview, ContentModel } from "./state";
 
 type ContentTransition = Transition<ContentModel, ContentCmd>;
 
@@ -43,8 +38,20 @@ function toggleIdInList(ids: readonly ClipId[], id: ClipId): readonly ClipId[] {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 }
 
-function toggleMaybeId(current: Maybe<ClipId>, id: ClipId): Maybe<ClipId> {
-  return Maybe.elem(current, id) ? nothing() : just(id);
+function togglePreview(current: Maybe<ClipPreview>, id: ClipId): Maybe<ClipPreview> {
+  return maybe(current, false, (preview) => preview.id === id)
+    ? nothing()
+    : just({ id, draft: nothing() });
+}
+
+/** A preview, and the draft in it, is kept only while its clip exists. */
+export function reconcilePreview(
+  clips: readonly ClipItem[],
+  preview: Maybe<ClipPreview>,
+): Maybe<ClipPreview> {
+  return maybe(preview, nothing(), ({ id }) =>
+    clips.some((item) => item.id === id) ? preview : nothing(),
+  );
 }
 
 export function reconcileCursorId(
@@ -158,8 +165,7 @@ export function activateClipAtCursor(
       }
       if (mode === "preview") {
         return updateClipPanel(model, panel, {
-          previewId: toggleMaybeId(panel.previewId, item.id),
-          editDraft: nothing(),
+          preview: togglePreview(panel.preview, item.id),
         });
       }
       return toggleSelectionWithScroll(model, panel, item.id);
@@ -186,17 +192,14 @@ export function clearClipSelection(model: ContentModel): ContentTransition {
 export function toggleClipPreview(model: ContentModel, id: ClipId): ContentTransition {
   return withClipPanel(model, (panel) =>
     updateClipPanel(model, panel, {
-      previewId: toggleMaybeId(panel.previewId, id),
-      editDraft: nothing(),
+      preview: togglePreview(panel.preview, id),
       cursorId: just(id),
     }),
   );
 }
 
 export function closeClipPreview(model: ContentModel): ContentTransition {
-  return withClipPanel(model, (panel) =>
-    updateClipPanel(model, panel, { previewId: nothing(), editDraft: nothing() }),
-  );
+  return withClipPanel(model, (panel) => updateClipPanel(model, panel, { preview: nothing() }));
 }
 
 export function startCopyClip(model: ContentModel, item: ClipItem): ContentTransition {
@@ -294,12 +297,7 @@ export function finishClipRemoval(model: ContentModel, id: ClipId): ContentTrans
           cursorId: reconcileCursorId(nextItems, model.panel.searchQuery, model.panel.cursorId),
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
-          previewId: Maybe.elem(model.panel.previewId, id)
-            ? nothing<ClipId>()
-            : model.panel.previewId,
-          editDraft: Maybe.elem(model.panel.previewId, id)
-            ? nothing<ClipTextDraft>()
-            : model.panel.editDraft,
+          preview: reconcilePreview(nextItems, model.panel.preview),
         }
       : model.panel;
   return withCmds(

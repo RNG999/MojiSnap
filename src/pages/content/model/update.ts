@@ -6,9 +6,9 @@ import {
   markSelectedClipsCopied,
   markClipCopied,
   reconcileCursorId,
+  reconcilePreview,
 } from "./clipPanel";
 import { clockTicked, watchClockOnOpen } from "./clock";
-import { dropEditDraftWithoutPreview } from "./clipEdit";
 import type { ContentCmd } from "./cmd";
 import { updateFromBackground } from "./fromBackground";
 import { updateFromKey } from "./fromKey";
@@ -41,7 +41,8 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
         panel:
           model.panel.kind === "clips"
             ? {
-                ...dropEditDraftWithoutPreview(items, model.panel),
+                ...model.panel,
+                preview: reconcilePreview(items, model.panel.preview),
                 cursorId: reconcileCursorId(items, model.panel.searchQuery, model.panel.cursorId),
               }
             : model.panel,

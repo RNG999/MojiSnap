@@ -8,7 +8,6 @@ import {
   type ClipItem,
   type ClipTextDraft,
   type HighlightSegment,
-  type TextSpan,
 } from "../../../entities/clip";
 import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, TextArea, Thumbnail, ToggleGroup, when } from "../../../shared/ui";
@@ -69,12 +68,10 @@ function ViewButtons({ item, isCopied, dispatch }: Shown & { readonly isCopied: 
   );
 }
 
-interface EditFooterProps {
-  readonly draft: ClipTextDraft;
-  readonly dispatch: Dispatch<ClipPanelMsg>;
-}
-
-function EditFooter({ draft, dispatch }: EditFooterProps) {
+function EditFooter({
+  canSave,
+  dispatch,
+}: Pick<Shown, "dispatch"> & { readonly canSave: boolean }) {
   return (
     <div className={styles.editFoot}>
       <Button
@@ -88,7 +85,7 @@ function EditFooter({ draft, dispatch }: EditFooterProps) {
       <Button
         title="保存 (Ctrl+Enter)"
         aria-label="保存"
-        disabled={draft.text.length === 0}
+        disabled={!canSave}
         onClick={() => dispatch({ kind: "SaveEdit" })}
         className={styles.saveBtn}
       >
@@ -98,50 +95,16 @@ function EditFooter({ draft, dispatch }: EditFooterProps) {
   );
 }
 
-/** The text box; once another tab has changed the clip, its latest text can be looked at in its place. */
-function EditBody({ item, draft, dispatch }: Shown & { readonly draft: ClipTextDraft }) {
-  const showsLatest = isDraftOutdated(draft, item) && draft.side === "latest";
-  return (
-    <>
-      {when(showsLatest, () => (
-        <HighlightedText text={item.text} spans={[]} />
-      ))}
-      <TextArea
-        aria-label="テキストを編集"
-        className={showsLatest ? styles.editTextHidden : styles.editText}
-        value={draft.text}
-        onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
-      />
-    </>
-  );
-}
-
-function DraftSides({
-  draft,
-  dispatch,
-}: Pick<Shown, "dispatch"> & { readonly draft: ClipTextDraft }) {
-  return (
-    <div className={styles.headRight}>
-      <ToggleGroup
-        options={DRAFT_SIDES}
-        value={draft.side}
-        ariaLabelPrefix="表示"
-        size="sm"
-        onChange={(side) => dispatch({ kind: "ShowDraftSide", side })}
-      />
-    </div>
-  );
-}
-
 function HighlightedText({
   text,
-  spans,
+  searchQuery,
 }: {
   readonly text: string;
-  readonly spans: readonly TextSpan[];
+  readonly searchQuery: string;
 }) {
+  const matchSpans = searchQuery.length > 0 ? findMatchSpans(text, searchQuery) : [];
   const segments: Maybe<readonly HighlightSegment[]> =
-    spans.length > 0 ? just(sliceHighlightSegments(text, spans)) : nothing();
+    matchSpans.length > 0 ? just(sliceHighlightSegments(text, matchSpans)) : nothing();
   return (
     <div className={styles.fullText}>
       {maybe<readonly HighlightSegment[], ReactNode>(segments, text, (segs) =>
@@ -159,37 +122,26 @@ function HighlightedText({
   );
 }
 
-export function PreviewPanel({
-  item,
-  searchQuery = "",
-  editDraft,
-  isCopied,
-  dispatch,
-}: PreviewPanelProps) {
-  const isEditing = maybe(editDraft, false, () => true);
-  const wasEdited = maybe(item.extractedText, false, () => true);
+interface FrameProps extends Shown {
+  readonly title: string;
+  readonly shownText: string;
+  readonly mark: ReactNode;
+  readonly headRight: ReactNode;
+  readonly children: ReactNode;
+}
+
+/** What viewing and editing share: the head, the cut-out image, and the place of the text. */
+function Frame({ item, dispatch, title, shownText, mark, headRight, children }: FrameProps) {
   return (
-    <div className={styles.previewPanel}>
+    <>
       <div className={styles.head}>
         <div className={styles.headLeft}>
-          <span className={styles.headTitle}>{isEditing ? "編集" : "プレビュー"}</span>
-          <span className={styles.count}>
-            {maybe(editDraft, item.text, (draft) => draft.text).length}文字
-          </span>
-          {when(!isEditing && wasEdited, () => (
-            <span className={styles.editedMark}>編集済み</span>
-          ))}
+          <span className={styles.headTitle}>{title}</span>
+          <span className={styles.count}>{shownText.length}文字</span>
+          {mark}
         </div>
-        {maybe<ClipTextDraft, ReactNode>(
-          editDraft,
-          <ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />,
-          (draft) =>
-            when(isDraftOutdated(draft, item), () => (
-              <DraftSides draft={draft} dispatch={dispatch} />
-            )),
-        )}
+        {headRight}
       </div>
-
       <div className={styles.previewBody}>
         {maybe(item.thumb, undefined, (src) => (
           <Thumbnail
@@ -198,17 +150,91 @@ export function PreviewPanel({
             className={styles.previewImg}
           />
         ))}
-        {maybe<ClipTextDraft, ReactNode>(
-          editDraft,
-          <HighlightedText text={item.text} spans={findMatchSpans(item.text, searchQuery)} />,
-          (draft) => (
-            <EditBody item={item} draft={draft} dispatch={dispatch} />
-          ),
-        )}
+        {children}
       </div>
-      {maybe<ClipTextDraft, ReactNode>(editDraft, undefined, (draft) => (
-        <EditFooter draft={draft} dispatch={dispatch} />
-      ))}
+    </>
+  );
+}
+
+function Viewing({
+  item,
+  searchQuery,
+  isCopied,
+  dispatch,
+}: Shown & { readonly searchQuery: string; readonly isCopied: boolean }) {
+  const editedMark = maybe(item.extractedText, undefined, () => (
+    <span className={styles.editedMark}>編集済み</span>
+  ));
+  return (
+    <Frame
+      item={item}
+      dispatch={dispatch}
+      title="プレビュー"
+      shownText={item.text}
+      mark={editedMark}
+      headRight={<ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />}
+    >
+      <HighlightedText text={item.text} searchQuery={searchQuery} />
+    </Frame>
+  );
+}
+
+/** Once another tab has changed the clip, its latest text can be looked at in the draft's place. */
+function Editing({ item, draft, dispatch }: Shown & { readonly draft: ClipTextDraft }) {
+  const isOutdated = isDraftOutdated(draft, item);
+  const showsLatest = isOutdated && draft.side === "latest";
+  const sideSwitch = when(isOutdated, () => (
+    <div className={styles.headRight}>
+      <ToggleGroup
+        options={DRAFT_SIDES}
+        value={draft.side}
+        ariaLabelPrefix="表示"
+        size="sm"
+        onChange={(side) => dispatch({ kind: "ShowDraftSide", side })}
+      />
+    </div>
+  ));
+  return (
+    <>
+      <Frame
+        item={item}
+        dispatch={dispatch}
+        title="編集"
+        shownText={showsLatest ? item.text : draft.text}
+        mark={undefined}
+        headRight={sideSwitch}
+      >
+        {when(showsLatest, () => (
+          <div className={styles.fullText}>{item.text}</div>
+        ))}
+        <TextArea
+          aria-label="テキストを編集"
+          className={showsLatest ? styles.editTextHidden : styles.editText}
+          value={draft.text}
+          onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
+        />
+      </Frame>
+      <EditFooter canSave={draft.text.length > 0} dispatch={dispatch} />
+    </>
+  );
+}
+
+export function PreviewPanel({
+  item,
+  searchQuery = "",
+  editDraft,
+  isCopied,
+  dispatch,
+}: PreviewPanelProps) {
+  return (
+    <div className={styles.previewPanel}>
+      {maybe<ClipTextDraft, ReactNode>(
+        editDraft,
+        <Viewing item={item} searchQuery={searchQuery} isCopied={isCopied} dispatch={dispatch} />,
+        (draft) => (
+          <Editing item={item} draft={draft} dispatch={dispatch} />
+        ),
+      )}
     </div>
   );
 }
