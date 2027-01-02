@@ -23,7 +23,7 @@ reason = "許可していない取得元を、fetch を呼ぶ前に失敗とし�
 [[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["throw"]
-reason = "アセット取得の失敗（ファイル名・サイズ・HTTP、書き込み、ファイル移動）を投げて次の取得元に進み、すべて失敗したら最後の失敗の種類から作った文言を投げる"
+reason = "不正なファイル名を、ディスクに触る前に失敗として投げる。すべての取得元が失敗したら、最後の失敗の種類から作った文言を投げる（呼び出し側は Promise の拒否として受ける）"
 
 [[exceptions]]
 files = ["src/features/ocr/api/cache/vocab.ts"]
