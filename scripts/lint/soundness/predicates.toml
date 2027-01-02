@@ -1,11 +1,6 @@
 # 型述語（x is T）を書いてよいファイル。書いた型述語は本体と照合されないので、ここに並ぶものが型の信頼の土台になる。
 
 [[exceptions]]
-files = ["src/entities/clip/model/separator.ts", "src/entities/ocr/model/direction.ts"]
-what = ["type predicate"]
-reason = "定数の一覧に含まれる id かどうかを確かめる（some の結果からは推論されない）"
-
-[[exceptions]]
 files = ["src/features/ocr/api/cache/opfs.ts"]
 what = ["type predicate"]
 reason = "lib.dom に無い FileSystemFileHandle.move の有無を確かめる。引数と戻り値の型はブラウザの仕様に対する主張"

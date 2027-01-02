@@ -1,7 +1,7 @@
 import { asDevicePx, asModelPx, type Brand, type DevicePx, type ModelPx } from "./brand";
 import { just, nothing, type Maybe } from "./maybe";
-import { isFiniteNumber, isRecord } from "../lib/guard";
-import { parseKind } from "./parse";
+import { isFiniteNumber } from "../lib/guard";
+import { isKindOf, isRecordOf } from "./parse";
 
 export interface Rect {
   readonly x: number;
@@ -27,16 +27,12 @@ export interface DeviceRect {
   readonly height: DevicePx;
 }
 
-function hasNumbers<K extends string>(
-  raw: unknown,
-  keys: readonly K[],
-): raw is { readonly [P in K]: number } {
-  return isRecord(raw) && keys.every((key) => isFiniteNumber(raw[key]));
-}
-
-export function isRect(raw: unknown): raw is Rect {
-  return hasNumbers(raw, ["x", "y", "width", "height"]);
-}
+export const isRect = isRecordOf<Rect>({
+  x: isFiniteNumber,
+  y: isFiniteNumber,
+  width: isFiniteNumber,
+  height: isFiniteNumber,
+});
 
 export type NonEmptyRect = Brand<Rect, "NonEmptyRect">;
 
@@ -44,16 +40,9 @@ export function isNonEmptyRect(raw: unknown): raw is NonEmptyRect {
   return isRect(raw) && raw.width > 0 && raw.height > 0;
 }
 
-function isSize(raw: unknown): raw is Size {
-  return hasNumbers(raw, ["width", "height"]);
-}
+const isSize = isRecordOf<Size>({ width: isFiniteNumber, height: isFiniteNumber });
 
-export function isCaptureScale(raw: unknown): raw is CaptureScale {
-  const parsed = parseKind<CaptureScale>(raw, {
-    viewport: { size: isSize },
-  });
-  return parsed.kind === "just";
-}
+export const isCaptureScale = isKindOf<CaptureScale>({ viewport: { size: isSize } });
 
 function imagePxPerCssPx(image: number, viewport: number): number {
   const ratio = image / viewport;

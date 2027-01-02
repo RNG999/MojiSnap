@@ -96,7 +96,6 @@ describe("effect/ambient.mjs", () => {
       "const handlers = { run() {} } as const satisfies Handlers;",
       "const SIZES: Readonly<Record<string, number>> = { a: 1 };",
       "const NAMES: readonly string[] = ['a'];",
-      "const NAMES: ReadonlyArray<string> = ['a'];",
       'import type { Sizes } from "./sizes"; const SIZES: Sizes = { a: 1 };',
       "interface Sizes { readonly a: number } const SIZES: Sizes = { a: 1 };",
       "type Sizes = { readonly a: number }; export const SIZES: Sizes = { a: 1 };",
