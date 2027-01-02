@@ -5,14 +5,20 @@ import { findChangedSpan } from "./changedSpan";
 const arbText = fc.string({ unit: "grapheme", maxLength: 12 });
 
 describe("findChangedSpan", () => {
-  it("leaves outside the span only text that starts and ends the earlier text", async () => {
+  it("leaves outside the span only text that starts and ends the earlier text, and never marks all of a text", async () => {
     await fc.assert(
       fc.asyncProperty(arbText, arbText, async (before, after) => {
-        const [span = { start: after.length, end: after.length }] = findChangedSpan(before, after);
-        expect(before.startsWith(after.slice(0, span.start))).toBe(true);
-        expect(before.endsWith(after.slice(span.end))).toBe(true);
+        for (const span of findChangedSpan(before, after)) {
+          expect(before.startsWith(after.slice(0, span.start))).toBe(true);
+          expect(before.endsWith(after.slice(span.end))).toBe(true);
+          expect(span.end - span.start).toBeLessThan(after.length);
+        }
       }),
     );
+  });
+
+  it("marks nothing in a text that shares neither start nor end with the earlier one", () => {
+    expect(findChangedSpan("recognized", "another text")).toEqual([]);
   });
 
   it("marks nothing when the texts are equal or text was only taken out", async () => {
