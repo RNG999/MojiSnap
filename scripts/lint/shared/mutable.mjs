@@ -124,7 +124,7 @@ export function parameterType(param) {
 }
 
 /** The positions of the parameters a function may write through, by their types. */
-function writerPositions(types) {
+function writableParameterIndexes(types) {
   return ([name, fns]) => [
     name,
     new Set(
@@ -162,5 +162,5 @@ export function collectWritable(parsedFiles) {
   );
   const makers = closure(["*"], functionEntries, (fn) => givesBack(fn, types));
   makers.delete("*");
-  return { types, makers, writers: new Map(functionEntries.map(writerPositions(types))) };
+  return { types, makers, writers: new Map(functionEntries.map(writableParameterIndexes(types))) };
 }
