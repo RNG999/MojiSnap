@@ -1,7 +1,8 @@
 /**
- * A freer monad: an operation with its continuation, needing no Functor. This is `FFree` of
- * Kiselyov & Ishii (Haskell 2015, section 2.4), not the queue-based `Eff` of their section 3, so
- * left-nested binds cost quadratic time (their section 2.6).
+ * A freer monad: an operation with its continuation, needing no Functor (Kiselyov & Ishii,
+ * "Freer Monads, More Extensible Effects", Haskell 2015, section 2.4). The continuation is kept as
+ * the segments `bind` gave it, as in their section 3.1, so a bind costs the same however binds are
+ * nested (left-nested ones were quadratic, their section 2.6).
  */
 
 export interface Kinded {
@@ -85,6 +86,18 @@ type OnOpCall<S extends SignatureOf<S>, A, R> = <K extends KindOf<S>>(
 export interface OpCall<S extends SignatureOf<S>, A> extends Bindable<S, A> {
   readonly tag: "impure";
   readonly unpack: <R>(on: OnOpCall<S, A, R>) => R;
+  readonly continuedBy: <B>(rest: Segments<S, A, B>) => Effect<S, B>;
+}
+
+/**
+ * The continuation of an operation call, kept as the segments it is composed of: one function,
+ * or some segments and then more, where what the first give is what the rest take.
+ */
+interface Segments<S extends SignatureOf<S>, A, B> {
+  readonly unpack: <R>(
+    onOne: (segment: (a: A) => Effect<S, B>) => R,
+    onJoined: <X>(first: Segments<S, A, X>, rest: Segments<S, X, B>) => R,
+  ) => R;
 }
 
 export type Effect<S extends SignatureOf<S>, A> =
@@ -106,13 +119,83 @@ export function pure<S extends SignatureOf<S>, A>(value: A): Effect<S, A> {
   return node;
 }
 
+function oneSegment<S extends SignatureOf<S>, A, B>(
+  segment: (a: A) => Effect<S, B>,
+): Segments<S, A, B> {
+  return { unpack: (onOne) => onOne(segment) };
+}
+
+function joined<S extends SignatureOf<S>, A, X, B>(
+  first: Segments<S, A, X>,
+  rest: Segments<S, X, B>,
+): Segments<S, A, B> {
+  return { unpack: (_onOne, onJoined) => onJoined(first, rest) };
+}
+
+/** Segments and what they are yet to be applied to: the type between the two is packed away. */
+interface Unapplied<S extends SignatureOf<S>, B> {
+  readonly unpack: <R>(on: <X>(segments: Segments<S, X, B>, x: X) => R) => R;
+}
+
+function unappliedTo<S extends SignatureOf<S>, X, B>(
+  segments: Segments<S, X, B>,
+  x: X,
+): Unapplied<S, B> {
+  return { unpack: (on) => on(segments, x) };
+}
+
+type AppliedOrUnapplied<S extends SignatureOf<S>, B> =
+  | { readonly tag: "applied"; readonly effect: Effect<S, B> }
+  | { readonly tag: "unapplied"; readonly unapplied: Unapplied<S, B> };
+
+/**
+ * One step of applying segments: the first segment is applied, and the rest follow what it gives
+ * as they are, none of them composed (`qApp` of Kiselyov & Ishii 2015, section 3.1). Segments
+ * that lean left are turned to lean right, which denotes the same composition.
+ */
+function advancedOnce<S extends SignatureOf<S>, B>(
+  unapplied: Unapplied<S, B>,
+): AppliedOrUnapplied<S, B> {
+  return unapplied.unpack(<X>(segments: Segments<S, X, B>, x: X): AppliedOrUnapplied<S, B> =>
+    segments.unpack<AppliedOrUnapplied<S, B>>(
+      (segment) => ({ tag: "applied", effect: segment(x) }),
+      <Y>(first: Segments<S, X, Y>, rest: Segments<S, Y, B>) =>
+        first.unpack<AppliedOrUnapplied<S, B>>(
+          (segment) => {
+            const inner = segment(x);
+            return inner.tag === "pure"
+              ? { tag: "unapplied", unapplied: unappliedTo<S, Y, B>(rest, inner.value) }
+              : { tag: "applied", effect: inner.continuedBy(rest) };
+          },
+          <Z>(head: Segments<S, X, Z>, middle: Segments<S, Z, Y>) => ({
+            tag: "unapplied",
+            unapplied: unappliedTo<S, X, B>(
+              joined<S, X, Z, B>(head, joined<S, Z, Y, B>(middle, rest)),
+              x,
+            ),
+          }),
+        ),
+    ),
+  );
+}
+
+function applied<S extends SignatureOf<S>, A, B>(segments: Segments<S, A, B>, a: A): Effect<S, B> {
+  let progress = advancedOnce<S, B>(unappliedTo<S, A, B>(segments, a));
+  while (progress.tag === "unapplied") {
+    progress = advancedOnce<S, B>(progress.unapplied);
+  }
+  return progress.effect;
+}
+
 function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
   op: OpOf<S, K>,
-  cont: (outcome: OutcomeOf<S, K>) => Effect<S, A>,
+  segments: Segments<S, OutcomeOf<S, K>, A>,
 ): Effect<S, A> {
   const node: OpCall<S, A> = {
     tag: "impure",
-    unpack: (on) => on<K>(op, cont),
+    unpack: (on) => on<K>(op, (outcome) => applied<S, OutcomeOf<S, K>, A>(segments, outcome)),
+    continuedBy: <B>(rest: Segments<S, A, B>) =>
+      impure<S, K, B>(op, joined<S, OutcomeOf<S, K>, A, B>(segments, rest)),
     [Symbol.iterator]: () => outcomeOf<S, A>(node),
   };
   return node;
@@ -121,7 +204,10 @@ function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
 export function perform<S extends SignatureOf<S>, K extends KindOf<S>>(
   op: OpOf<S, K>,
 ): Effect<S, OutcomeOf<S, K>> {
-  return impure<S, K, OutcomeOf<S, K>>(op, (outcome) => pure(outcome));
+  return impure<S, K, OutcomeOf<S, K>>(
+    op,
+    oneSegment((outcome) => pure(outcome)),
+  );
 }
 
 /**
@@ -157,7 +243,7 @@ function forwarded<F extends SignatureOf<F>, B>(): OnOp<F, Effect<F, B>> {
   return <K extends KindOf<F>>(
     op: OpOf<F, K>,
     resume: (outcome: OutcomeOf<F, K>) => Effect<F, B>,
-  ) => impure<F, K, B>(op, resume);
+  ) => impure<F, K, B>(op, oneSegment(resume));
 }
 
 /**
@@ -193,7 +279,7 @@ export function bind<S extends SignatureOf<S>, A, B>(
   fa: Effect<S, A>,
   f: (a: A) => Effect<S, B>,
 ): Effect<S, B> {
-  return fold<S, A, Effect<S, B>>(fa, f, forwarded<S, B>());
+  return fa.tag === "pure" ? f(fa.value) : fa.continuedBy(oneSegment(f));
 }
 
 /**
