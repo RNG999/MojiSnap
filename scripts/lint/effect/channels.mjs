@@ -1,5 +1,4 @@
-import { walkAst } from "../shared/ast.mjs";
-import { collectGlobalUses, keyName, unwrapExpr } from "../shared/globals.mjs";
+import { collectGlobalUses, unwrapExpr } from "../shared/globals.mjs";
 
 const SEND_MESSAGE_RE = /^chrome\.(?:runtime|tabs)\.sendMessage(?:\.|$)/u;
 const ON_MESSAGE_RE = /^chrome\.runtime\.onMessage(?:\.|$)/u;
@@ -43,29 +42,6 @@ function checkOnMessage(rel, { path, role, node }, errors) {
   }
 }
 
-/** The one function that takes the storage events and swallows their failures once the extension is gone. */
-const SUBSCRIBING_CALL = "subscribeStorageChanges";
-
-function checkStorageEvents(rel, program, errors) {
-  const subscribed = [];
-  walkAst(program, (node) => {
-    if (node.type === "CallExpression" && node.callee?.name === SUBSCRIBING_CALL) {
-      subscribed.push(...node.arguments.map((argument) => [argument.start, argument.end]));
-    }
-  });
-  walkAst(program, (node) => {
-    if (
-      (node.type === "MemberExpression" || node.type === "Property") &&
-      keyName(node) === "onChanged" &&
-      !subscribed.some(([start, end]) => start <= node.start && node.end <= end)
-    ) {
-      errors.push(
-        `${rel}: onChanged must be written inside the arguments of ${SUBSCRIBING_CALL}(), which swallows its failures once the extension is gone`,
-      );
-    }
-  });
-}
-
 export function checkTypedChannels(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
@@ -77,7 +53,6 @@ export function checkTypedChannels(parsedFiles) {
         checkOnMessage(rel, use, errors);
       }
     }
-    checkStorageEvents(rel, program, errors);
   }
   return errors;
 }

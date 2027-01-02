@@ -6,7 +6,7 @@ interface Runtime {
 
 type Sender = chrome.runtime.MessageSender;
 
-export function isExtensionContextValid(runtime: Runtime): boolean {
+function isExtensionContextValid(runtime: Runtime): boolean {
   try {
     return Boolean(runtime.id);
   } catch {

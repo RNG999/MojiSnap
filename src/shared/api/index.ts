@@ -11,7 +11,6 @@ export {
   safeStorageSessionGet,
   type StorageAreas,
 } from "./chrome/storage";
-export { subscribeStorageChanges } from "./chrome/subscription";
 export { copyOnPage, type ClipboardPage } from "./clipboard/copy";
 export { createId, type IdSource } from "./id/create";
 export { interpret } from "./interpret";

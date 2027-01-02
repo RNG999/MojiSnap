@@ -175,7 +175,7 @@ reason = "拡張機能のメッセージを購読し、handler に渡す環境�
 [[exceptions]]
 files = ["src/app/entrypoints/background/index.ts", "src/app/entrypoints/content/index.tsx"]
 what = ["chrome.storage"]
-reason = "handler に渡す環境に保存領域を入れ、content script は保存領域の変更の購読を渡す（background は session 領域を content script に公開する）"
+reason = "handler に渡す環境に保存領域を入れ、content script は保存領域の変更を購読する（background は session 領域を content script に公開する）"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
