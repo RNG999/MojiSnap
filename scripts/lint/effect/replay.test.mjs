@@ -60,4 +60,26 @@ describe("effect/replay.mjs", () => {
     expect(checkNoRecursionInGen([bound]).length).toBe(1);
     expect(checkNoRecursionInGen([viaBind, other])).toEqual([]);
   });
+
+  it("forbids reaching Effect.gen other than by calling it, since its block would go unchecked", () => {
+    const imported = 'import { Effect } from "../../../shared/model"; ';
+    for (const code of [
+      "const p = run(Effect.gen, function* () { let n = 0; });",
+      "const p = Effect.gen.call(Effect, function* () { let n = 0; });",
+      "const p = Effect[name](function* () { let n = 0; });",
+      "const p = build(Effect);",
+    ]) {
+      const errors = errorsIn(imported + code);
+      expect(errors, code).not.toEqual([]);
+      expect(
+        errors.every((error) => error.includes("must be called as Effect.gen")),
+        code,
+      ).toBe(true);
+    }
+    expect(errorsIn(`${imported}const p = Effect.gen(function* () { return 1; });`)).toEqual([]);
+    expect(
+      errorsIn(`${imported}const p = Effect.pure(1); const known = typeof Effect.gen;`),
+    ).toEqual([]);
+    expect(errorsIn("function f(Effect) { return run(Effect.gen); }")).toEqual([]);
+  });
 });

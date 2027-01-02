@@ -24,6 +24,7 @@ const detectedBoxArb: fc.Arbitrary<DetectedBox> = fc
     cy: y1 + h * 0.5,
     score,
     className: nothing(),
+    firstModel: nothing(),
   }));
 
 describe("formatRecognizedLines (PBT)", () => {

@@ -2,6 +2,7 @@ import {
   createWire,
   Effect,
   err,
+  fromMaybe,
   just,
   nothing,
   ok,
@@ -62,6 +63,18 @@ function okPrimary(
   return ok({ prediction, modelKey });
 }
 
+function modelForAspect(aspect: number): ParseqModelKey {
+  if (aspect > 36) {
+    return "parseq100";
+  }
+  return aspect > 13 ? "parseq50" : "parseq30";
+}
+
+/** A full-image box was not detected, so nothing predicts its length; its shape stands in. */
+function firstModelFor(box: DetectedBox, aspect: number): ParseqModelKey {
+  return fromMaybe(box.firstModel, modelForAspect(aspect));
+}
+
 function runPrimaryCascadeProgram(
   box: DetectedBox,
   isVertical: boolean,
@@ -77,14 +90,15 @@ function runPrimaryCascadeProgram(
       invertDark,
       normalizeContrast: false,
     });
+  const first = firstModelFor(box, aspect);
 
   return Effect.gen(function* () {
-    if (aspect > 36) {
+    if (first === "parseq100") {
       const result = yield* runModel("parseq100");
       return result.ok ? okPrimary(result.value, "parseq100") : err(result.error);
     }
 
-    if (aspect > 13) {
+    if (first === "parseq50") {
       const result50 = yield* runModel("parseq50");
       if (!result50.ok) {
         return err(result50.error);

@@ -28,4 +28,27 @@ describe("algebra/casts.mjs", () => {
     expect(castErrors("const parsed: unknown = JSON.parse(raw);")).toEqual([]);
     expect(castErrors("const parsed: unknown = await response.json();")).toEqual([]);
   });
+
+  it("rejects JSON.parse reached other than by calling it, since its result would go unchecked", () => {
+    for (const code of [
+      "const all: unknown = texts.map(JSON.parse);",
+      "const one: unknown = JSON.parse.call(JSON, raw);",
+      "const one: unknown = JSON[name](raw);",
+      "const one: unknown = decode(JSON, raw);",
+      "const one: unknown = globalThis.JSON['parse'].apply(JSON, [raw]);",
+    ]) {
+      expect(
+        castErrors(code).filter((error) => error.includes("must be called as")),
+        code,
+      ).not.toEqual([]);
+    }
+    for (const code of [
+      "const text = JSON.stringify(value);",
+      "const parsed: unknown = JSON.parse(raw);",
+      "function f(JSON) { return texts.map(JSON.parse); }",
+      "const known = typeof JSON.parse;",
+    ]) {
+      expect(castErrors(code), code).toEqual([]);
+    }
+  });
 });

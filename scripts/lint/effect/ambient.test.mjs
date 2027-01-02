@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
+import { collectWritable } from "../shared/mutable.mjs";
 import { ambientGrants, checkAmbientAuthority, moduleState } from "./ambient.mjs";
 
 const BELOW = "src/shared/api/chrome/storage.ts";
 const ENTRYPOINT = "src/app/entrypoints/content/index.tsx";
-const stateOf = (code) => moduleState(parseModule(BELOW, code).program);
+function stateOf(code, ...others) {
+  const files = [code, ...others].map((source, at) => parseModule(`src/m${at}.ts`, source));
+  return moduleState(files[0].program, collectWritable(files));
+}
 
 describe("effect/ambient.mjs", () => {
   it("ambient: counts a global or a package as ambient authority, but not waiting or instanceof", () => {
@@ -36,32 +40,37 @@ describe("effect/ambient.mjs", () => {
       ["const hosts: Set<string> = new Set(['a']);", "const hosts"],
       ["const cache: ReadonlyMap<string, X> = wrap(new Map());", "const cache"],
       ["export const { a } = { a: new Map() };", "const {…}"],
+      ["const SIZES = { a: 1 };", "const SIZES"],
+      ["const NAMES = ['a'];", "const NAMES"],
+      ["const SIZES: Record<string, number> = { a: 1 };", "const SIZES"],
+      ["const NAMES: string[] = ['a'];", "const NAMES"],
+      ["const NAMES: Array<string> = ['a'];", "const NAMES"],
+      ["const handlers = { run() {} } satisfies Handlers;", "const handlers"],
+      ["const SIZES = { a: 1 } as Sizes;", "const SIZES"],
+      [
+        'import type { Sizes } from "./sizes"; const SIZES: Partial<Sizes> = { a: 1 };',
+        "const SIZES",
+      ],
     ]) {
       expect(stateOf(code), code).toEqual([binding]);
     }
     for (const [code, write] of [
-      ["const holder = { value: 0 }; export function bump() { holder.value = 1; }", "holder"],
-      [
-        "const holder = { n: { count: 0 } }; export const bump = () => { holder.n.count++; };",
-        "holder",
-      ],
-      ["const slots = [0]; export function put(v) { slots[0] = v; }", "slots"],
+      ["const holder = make(); export function bump() { holder.value = 1; }", "holder"],
+      ["const holder = make(); export const bump = () => { holder.n.count++; };", "holder"],
+      ["const slots = make(); export function put(v) { slots[0] = v; }", "slots"],
       ['import { shared } from "./shared"; export function put(v) { shared.value = v; }', "shared"],
       ['import * as config from "./config"; config.limit ||= 4;', "config"],
       [
-        "const holder = { value: 0 }; export function bump() { const h = holder; h.value = 1; }",
+        "const holder = make(); export function bump() { const h = holder; h.value = 1; }",
+        "holder",
+      ],
+      ["const holder = make(); export function bump() { const { n } = holder; n.c++; }", "holder"],
+      [
+        "const holder = make(); const inner = holder.n; export const bump = () => { inner.c = 1; };",
         "holder",
       ],
       [
-        "const holder = { n: { c: 0 } }; export function bump() { const { n } = holder; n.c++; }",
-        "holder",
-      ],
-      [
-        "const holder = { n: { c: 0 } }; const inner = holder.n; export const bump = () => { inner.c = 1; };",
-        "holder",
-      ],
-      [
-        "const holder = { v: 0 }; export function bump() { let a = holder; const b = a; b.v = 1; }",
+        "const holder = make(); export function bump() { let a = holder; const b = a; b.v = 1; }",
         "holder",
       ],
     ]) {
@@ -70,10 +79,19 @@ describe("effect/ambient.mjs", () => {
     for (const code of [
       "export function put(env, v) { env.vocab.charset = v; }",
       "export function size(canvas) { canvas.width = 4; const local = { n: 0 }; local.n += 1; }",
-      "const LIMITS = { max: 4 }; export const max = () => LIMITS.max;",
-      "const holder = { value: 0 }; export function put(holder) { holder.value = 1; }",
+      "const LIMITS = { max: 4 } as const; export const max = () => LIMITS.max;",
+      "const NAMES = ['a'] as const;",
+      "const handlers = { run() {} } as const satisfies Handlers;",
+      "const SIZES: Readonly<Record<string, number>> = { a: 1 };",
+      "const NAMES: readonly string[] = ['a'];",
+      "const NAMES: ReadonlyArray<string> = ['a'];",
+      'import type { Sizes } from "./sizes"; const SIZES: Sizes = { a: 1 };',
+      "interface Sizes { readonly a: number } const SIZES: Sizes = { a: 1 };",
+      "type Sizes = { readonly a: number }; export const SIZES: Sizes = { a: 1 };",
+      "const LIMIT = 4; const NAME = 'a'; const made = make();",
+      "const holder = make(); export function put(holder) { holder.value = 1; }",
       "const canvas = 1; export function size(env) { const canvas = env.make(); canvas.width = 4; }",
-      "const holder = { value: 0 }; export function copy() { const own = { ...holder }; own.value = 1; return own; }",
+      "const holder = make(); export function copy() { const own = { ...holder }; own.value = 1; return own; }",
       "const make = () => ({ value: 0 }); export function fresh() { const own = make(); own.value = 1; return own; }",
     ]) {
       expect(stateOf(code), code).toEqual([]);
@@ -83,7 +101,7 @@ describe("effect/ambient.mjs", () => {
       "const HOSTS: ReadonlySet<string> = new Set(['a']);",
       "function createCache() { return { loaded: new Map() }; }",
       "const createCache = () => new Map();",
-      "export const handlers = { run: () => { const seen = new Set(); return seen; } };",
+      "export const handlers = { run: () => { const seen = new Set(); return seen; } } as const;",
       "declare let injected: string;",
     ]) {
       expect(stateOf(code), code).toEqual([]);
@@ -95,5 +113,42 @@ describe("effect/ambient.mjs", () => {
     expect(
       checkAmbientAuthority(files).filter((error) => !error.includes("stale exception")),
     ).toEqual([]);
+  });
+
+  it("ambient: counts a constant as state when its type, or what made it, can be written to further in", () => {
+    const CACHE =
+      "export interface Cache { readonly loaded: Map<string, number> } export interface Slot { value: number } export interface Env { readonly cache: Cache } export type Wide = Readonly<Env>;";
+    const MAKERS = `${CACHE} export function createCache(): Cache { return { loaded: new Map() }; } export const createEnv = (): Env => ({ cache: createCache() }); export function createTable() { return new Map(); } export function wrap() { return createTable(); } export function createLabel(): string { return "a"; }`;
+    for (const [code, binding] of [
+      ['import type { Cache } from "./m1"; const cache: Cache = given;', "const cache"],
+      ['import type { Slot } from "./m1"; const slot: Slot = { value: 1 };', "const slot"],
+      ['import type { Env } from "./m1"; const env: Env = given;', "const env"],
+      ['import type { Wide } from "./m1"; const env: Wide = given;', "const env"],
+      ['import type { Slot } from "./m1"; const slots: readonly Slot[] = [];', "const slots"],
+      [
+        'import type { Slot } from "./m1"; const slot: Readonly<Slot> = { value: 1 };',
+        "const slot",
+      ],
+      ['import { createCache } from "./m1"; const cache = createCache();', "const cache"],
+      ['import { createEnv } from "./m1"; const env = createEnv();', "const env"],
+      ['import { createTable } from "./m1"; const table = createTable();', "const table"],
+      ['import { wrap } from "./m1"; const table = wrap();', "const table"],
+      [
+        'import { createCache } from "./m1"; const held = { cache: createCache() } as const;',
+        "const held",
+      ],
+    ]) {
+      expect(stateOf(code, MAKERS), code).toEqual([binding]);
+    }
+    for (const code of [
+      'import { createLabel } from "./m1"; const label = createLabel();',
+      'import { createCache } from "./m1"; export const fresh = () => createCache();',
+      'import type { Label } from "./m2"; const label: Label = given;',
+    ]) {
+      expect(
+        stateOf(code, MAKERS, "export interface Label { readonly text: string }"),
+        code,
+      ).toEqual([]);
+    }
   });
 });

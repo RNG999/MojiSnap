@@ -49,6 +49,7 @@ const arbBox: fc.Arbitrary<DetectedBox> = fc
     cy: y1 + h / 2,
     score,
     className: nothing(),
+    firstModel: nothing(),
   }));
 
 const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, string>> = fc.oneof(

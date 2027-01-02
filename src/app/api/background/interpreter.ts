@@ -71,6 +71,6 @@ export const backgroundHandlers = {
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);
   },
-} satisfies AsyncHandler<BackgroundSignature, never>;
+} as const satisfies AsyncHandler<BackgroundSignature, never>;
 
 export type BackgroundEnv = NeedsOf<typeof backgroundHandlers>;

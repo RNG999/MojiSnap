@@ -15,6 +15,7 @@ function createBox(x1: number, y1: number, x2: number, y2: number, score = 0.9):
     cy: (y1 + y2) * 0.5,
     score,
     className: nothing(),
+    firstModel: nothing(),
   };
 }
 

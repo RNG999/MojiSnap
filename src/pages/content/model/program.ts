@@ -24,7 +24,7 @@ import { contentPerform, type ContentEffect, type ContentSignature } from "./sig
 type CmdProgram = ContentEffect<Maybe<ContentMsg>>;
 type CmdOf<K extends ContentCmd["kind"]> = Extract<ContentCmd, { readonly kind: K }>;
 
-const NO_ITEMS: Record<string, unknown> = {};
+const NO_ITEMS: Readonly<Record<string, unknown>> = {};
 
 function hydrateStorage(): CmdProgram {
   return Effect.gen(function* () {

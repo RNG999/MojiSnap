@@ -11,10 +11,14 @@ export function buildDeimTensorData(
   planeSize: number,
   invertDark: boolean,
 ): Float32Array {
-  return new Float32Array(CHANNELS.length * planeSize).map((_, at) => {
-    const channel = CHANNELS[Math.floor(at / planeSize)] ?? 0;
-    const raw = rgba[(at % planeSize) * 4 + channel] ?? 0;
-    const value = invertDark ? 255 - raw : raw;
-    return (value / 255 - IMAGENET_MEAN[channel]) / IMAGENET_STD[channel];
-  });
+  const tensorData = new Float32Array(CHANNELS.length * planeSize);
+  for (let i = 0; i < planeSize; i++) {
+    for (const channel of CHANNELS) {
+      const raw = rgba[i * 4 + channel] ?? 0;
+      const value = invertDark ? 255 - raw : raw;
+      tensorData[channel * planeSize + i] =
+        (value / 255 - IMAGENET_MEAN[channel]) / IMAGENET_STD[channel];
+    }
+  }
+  return tensorData;
 }

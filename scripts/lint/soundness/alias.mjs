@@ -1,6 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
 import { loadAllow } from "../shared/config.mjs";
-import { staticString } from "../shared/globals.mjs";
+import { originOf, staticString } from "../shared/globals.mjs";
+import { collectBindingUses, collectGlobalUses } from "../shared/uses.mjs";
 
 const allowedNamespaces = loadAllow(import.meta.url);
 
@@ -41,6 +42,22 @@ function aliasReason(node) {
   return undefined;
 }
 
+/** `const run = interpret; run(...)`: a call the other rules would not know as one of `interpret`. */
+function callsUnderAnotherName(program) {
+  return collectBindingUses(program)
+    .filter(({ role, binding }) => role === "call" && originOf(binding) !== binding)
+    .map(({ binding }) => [binding.name, originOf(binding)])
+    .filter(([, origin]) => origin.kind === "import")
+    .map(([name, origin]) => `"${name}" is another name for the import "${origin.name}"`);
+}
+
+/** `const parse = JSON.parse`: the same for a global. */
+function renamedGlobals(program) {
+  return collectGlobalUses(program)
+    .filter(({ renamed, path }) => renamed && path.length > 0)
+    .map(({ path }) => `a declaration gives the global "${path.join(".")}" another name`);
+}
+
 /**
  * The other rules recognise a function by its name (`interpret`, `pure`, `vars`, …). That only
  * holds while a binding has one name in every module, so an import or export may not rename it.
@@ -54,6 +71,9 @@ export function checkNoAliases(parsedFiles) {
         errors.push(`${rel}: ${reason} (import and export every binding under its own name)`);
       }
     });
+    for (const reason of [...callsUnderAnotherName(program), ...renamedGlobals(program)]) {
+      errors.push(`${rel}: ${reason} (call it by its own name)`);
+    }
   }
   return errors;
 }

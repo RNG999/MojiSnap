@@ -1,6 +1,6 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
-import { collectGlobalUses } from "../shared/globals.mjs";
+import { collectGlobalUses } from "../shared/uses.mjs";
 import { collectModuleSources } from "../shared/imports.mjs";
 
 const reportWithExceptions = createExceptionFilter(import.meta.url);

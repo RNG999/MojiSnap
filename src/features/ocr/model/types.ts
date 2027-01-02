@@ -15,6 +15,8 @@ export interface DetectedBox {
   readonly cy: number;
   readonly score: number;
   readonly className: Maybe<string>;
+  /** The recogniser the detector expects the line to fit, by the number of characters it predicts. */
+  readonly firstModel: Maybe<ParseqModelKey>;
 }
 
 export interface OrderedLine {

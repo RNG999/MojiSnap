@@ -158,6 +158,6 @@ export const contentHandlers = {
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);
   },
-} satisfies AsyncHandler<ContentSignature, never>;
+} as const satisfies AsyncHandler<ContentSignature, never>;
 
 export type ContentEnv = NeedsOf<typeof contentHandlers>;

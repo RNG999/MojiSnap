@@ -78,6 +78,11 @@ function scopeBindings(node) {
   return new Map(declared.map((binding) => [binding.name, { ...binding, node }]));
 }
 
+/**
+ * The declaration of `name` that is visible: of those reachable through parent scopes, the one
+ * the fewest steps out (Néron, Tolmach, Visser & Wachsmuth, A Theory of Name Resolution, ESOP
+ * 2015, section 2.3, rule V2).
+ */
 export function lookup(name, scopes) {
   return scopes.find((bindings) => bindings.has(name))?.get(name);
 }
@@ -94,6 +99,12 @@ export function enterScope(node, outer) {
   const scopes = [scopeBindings(node), ...outer];
   scopes[0].forEach((binding) => Object.assign(binding, { scopes }));
   return scopes;
+}
+
+/** Whether the module itself declares `name` at its top: an import of it does not count. */
+export function declaresAtTop(program, name) {
+  const binding = scopeBindings(program).get(name);
+  return binding !== undefined && binding.kind !== "import";
 }
 
 export function isModuleLevel(binding) {

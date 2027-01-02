@@ -1,4 +1,5 @@
-import { collectGlobalUses, unwrapExpr } from "../shared/globals.mjs";
+import { unwrapExpr } from "../shared/globals.mjs";
+import { collectGlobalUses } from "../shared/uses.mjs";
 
 const SEND_MESSAGE_RE = /^chrome\.(?:runtime|tabs)\.sendMessage(?:\.|$)/u;
 const ON_MESSAGE_RE = /^chrome\.runtime\.onMessage(?:\.|$)/u;

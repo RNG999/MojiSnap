@@ -1,4 +1,7 @@
 import { walkAst } from "../shared/ast.mjs";
+import { otherThanCalls, usesOfImport } from "../shared/uses.mjs";
+
+const EFFECT_GEN = ["Effect", "gen"];
 
 function isEffectGenCall(node) {
   return (
@@ -24,6 +27,11 @@ function rebinding(node) {
 export function checkReplayableGen(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
+    for (const { path } of otherThanCalls(usesOfImport(program, EFFECT_GEN), EFFECT_GEN)) {
+      errors.push(
+        `${rel}: ${path.join(".")} must be called as Effect.gen(function* () {…}), not handed on or reached another way (its block could not be checked)`,
+      );
+    }
     walkAst(program, (node) => {
       if (!isEffectGenCall(node)) {
         return;

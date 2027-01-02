@@ -1,5 +1,5 @@
 import { loadAllow } from "../shared/config.mjs";
-import { collectGlobalUses } from "../shared/globals.mjs";
+import { collectGlobalUses } from "../shared/uses.mjs";
 
 const allowedApis = loadAllow(import.meta.url);
 

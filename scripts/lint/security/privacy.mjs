@@ -1,14 +1,8 @@
 import { walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
-import {
-  UNKNOWN,
-  collectBindingUses,
-  collectGlobalUses,
-  isBareCall,
-  keyName,
-  staticString,
-  unwrapExpr,
-} from "../shared/globals.mjs";
+import { UNKNOWN, isBareCall, keyName, staticString, unwrapExpr } from "../shared/globals.mjs";
+import { collectBindingUses, collectGlobalUses } from "../shared/uses.mjs";
+import { declaresAtTop } from "../shared/scopes.mjs";
 
 const BANNED_EGRESS_GLOBALS = new Set([
   "XMLHttpRequest",
@@ -139,8 +133,19 @@ function checkNode(rel, node, errors) {
   }
 }
 
+/** An import of the name then means that one function, through whatever module re-exports it. */
+function checkOneNarrowingCall(parsedFiles, errors) {
+  const [, ...others] = parsedFiles.filter(({ program }) => declaresAtTop(program, NARROWING_CALL));
+  for (const { rel } of others) {
+    errors.push(
+      `${rel}: ${NARROWING_CALL} is declared in another module too; a fetch could then be written inside a call of this one (no data egress)`,
+    );
+  }
+}
+
 export function checkNoDataEgress(parsedFiles) {
   const errors = [];
+  checkOneNarrowingCall(parsedFiles, errors);
   for (const { rel, program } of parsedFiles) {
     walkAst(program, (node) => checkNode(rel, node, errors));
     reportFetchExceptions(rel, checkGlobals(rel, program, errors), errors);

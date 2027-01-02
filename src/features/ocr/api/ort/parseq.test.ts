@@ -39,6 +39,7 @@ const BOX = {
   cy: 25,
   score: 0.9,
   className: nothing(),
+  firstModel: nothing(),
 };
 
 function createEnv(session: OrtSession) {

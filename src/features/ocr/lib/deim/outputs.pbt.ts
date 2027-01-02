@@ -39,6 +39,7 @@ describe("extractDetectedBoxes (PBT)", () => {
               scoresTensor: {
                 data: new Float32Array(detections.map(({ score }) => score)),
               },
+              charCountTensor: { data: new BigInt64Array(detections.map(() => 3n)) },
             },
             classNames,
             srcW,

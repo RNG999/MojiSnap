@@ -10,16 +10,19 @@ import {
 const labels: DeimOutputTensor = { data: new BigInt64Array([1n]) };
 const boxes: DeimOutputTensor = { data: new Float32Array(4) };
 const scores: DeimOutputTensor = { data: new Float32Array([0.9]) };
+const charCount: DeimOutputTensor = { data: new BigInt64Array([3n]) };
 
 function pickedFrom(
   labelIds: readonly number[],
   corners: readonly number[],
   scoreValues: readonly number[],
+  charCounts: readonly number[] = scoreValues.map(() => 3),
 ): PickedDeimOutputs {
   return {
     labelsTensor: { data: new BigInt64Array(labelIds.map(BigInt)) },
     boxesTensor: { data: new Float32Array(corners) },
     scoresTensor: { data: new Float32Array(scoreValues) },
+    charCountTensor: { data: new BigInt64Array(charCounts.map(BigInt)) },
   };
 }
 
@@ -31,24 +34,41 @@ const CLASSES = new Map([
 ]);
 
 describe("pickDeimOutputs", () => {
-  it("takes the three outputs by the names the pinned detector gives them", () => {
-    const charCount: DeimOutputTensor = { data: new BigInt64Array([3n]) };
+  it("takes the four outputs by the names the pinned detector gives them", () => {
     expect(pickDeimOutputs({ labels, boxes, scores, char_count: charCount })).toEqual(
-      just({ labelsTensor: labels, boxesTensor: boxes, scoresTensor: scores }),
+      just({
+        labelsTensor: labels,
+        boxesTensor: boxes,
+        scoresTensor: scores,
+        charCountTensor: charCount,
+      }),
     );
   });
 
   it("has nothing when one is missing, and guesses none from another name", () => {
-    expect(pickDeimOutputs({ labels, boxes })).toEqual(nothing());
-    expect(pickDeimOutputs({ labels, scores })).toEqual(nothing());
-    expect(pickDeimOutputs({ boxes, scores })).toEqual(nothing());
-    expect(pickDeimOutputs({ class_ids: labels, boxes, scores })).toEqual(nothing());
-    expect(pickDeimOutputs({ labels, Boxes: boxes, scores })).toEqual(nothing());
-    expect(pickDeimOutputs({ labels, boxes, confidence: scores })).toEqual(nothing());
+    const all = { labels, boxes, scores, char_count: charCount };
+    for (const name of ["labels", "boxes", "scores", "char_count"] as const) {
+      const { [name]: _dropped, ...rest } = all;
+      expect(pickDeimOutputs(rest), name).toEqual(nothing());
+      expect(pickDeimOutputs({ ...rest, [`${name}_`]: all[name] }), name).toEqual(nothing());
+    }
   });
 });
 
 describe("extractDetectedBoxes", () => {
+  it("starts from the recogniser of the length the detector predicts, as NDLOCR-Lite does", () => {
+    const corners = [0, 0, 50, 50, 0, 0, 50, 50, 0, 0, 50, 50, 0, 0, 50, 50];
+    const found = extractDetectedBoxes(
+      pickedFrom([1, 1, 1, 1], corners, [0.9, 0.9, 0.9, 0.9], [3, 2, 1, 7]),
+      CLASSES,
+      200,
+      100,
+    );
+    expect(found.map((box) => box.firstModel)).toEqual(
+      ["parseq30", "parseq50", "parseq100", "parseq100"].map(just),
+    );
+  });
+
   it("builds a box from its corners, with the class name one below the label", () => {
     expect(
       extractDetectedBoxes(pickedFrom([1], [10, 20, 110, 50], [0.5]), CLASSES, 200, 100),
@@ -64,6 +84,7 @@ describe("extractDetectedBoxes", () => {
         cy: 35,
         score: 0.5,
         className: just("line_main"),
+        firstModel: just("parseq30"),
       },
     ]);
   });

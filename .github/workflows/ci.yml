@@ -217,8 +217,28 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      # apt has taken over nine minutes to fetch this package, so the package file is kept between
+      # runs. It is installed the same way either way: the fonts and the fontconfig rule it ships.
+      - name: Restore the Japanese font package
+        id: fonts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/fonts-noto-cjk
+          key: fonts-noto-cjk-deb-${{ runner.os }}-v1
+
+      - name: Download the Japanese font package
+        if: steps.fonts.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          mkdir -p ~/fonts-noto-cjk
+          cd ~/fonts-noto-cjk
+          apt-get download fonts-noto-cjk
+
       - name: Install Japanese fonts
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+        run: |
+          sudo dpkg -i ~/fonts-noto-cjk/fonts-noto-cjk_*.deb
+          fc-match "sans-serif:lang=ja"
+          fc-list | grep -q "Noto Sans CJK JP"
 
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install chromium

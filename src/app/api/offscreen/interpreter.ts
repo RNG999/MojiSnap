@@ -70,6 +70,6 @@ export const offscreenHandlers = {
   Reply: (reply, env: NeedsCalls) => {
     replyToCall(env, reply);
   },
-} satisfies AsyncHandler<OffscreenSignature, never>;
+} as const satisfies AsyncHandler<OffscreenSignature, never>;
 
 export type OffscreenEnv = NeedsOf<typeof offscreenHandlers>;
