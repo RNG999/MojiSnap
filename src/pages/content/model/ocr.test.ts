@@ -160,4 +160,23 @@ describe("content OCR TEA transitions", () => {
     const [, cUnknown] = handleCancelJob(INITIAL_CONTENT_MODEL, asJobId("orphan"));
     expect(cUnknown).toEqual([{ kind: "ocr:cancel", jobId: "orphan" }]);
   });
+
+  it("shows the toasts again and an error when a selection fails before it has a job", () => {
+    const [selected] = handleSelectRect(
+      { ...INITIAL_CONTENT_MODEL, panel: INITIAL_OVERLAY_PANEL },
+      rect,
+      true,
+    );
+    expect(selected.toastHiddenForCapture).toBe(true);
+    const [failed] = handleOcrRequestFailed(
+      selected,
+      asJobId("unstarted"),
+      "OCR失敗: handler broke",
+    );
+    expect(failed.toastHiddenForCapture).toBe(false);
+    expect(failed.activeJobs).toEqual({});
+    expect(failed.toasts.map(({ id, message }) => ({ id, message }))).toEqual([
+      { id: "unstarted", message: "OCR失敗: handler broke" },
+    ]);
+  });
 });

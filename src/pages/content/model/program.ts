@@ -8,6 +8,7 @@ import {
 } from "../../../shared/config";
 import { isArray, isRecord } from "../../../shared/lib/guard";
 import {
+  bind,
   Effect,
   fromMaybe,
   just,
@@ -196,15 +197,22 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
 
 const ended = (): CmdProgram => pure(nothing());
 
-/** What is run in place of a command's program when a handler stopped it: the job it held is still ended. */
+/**
+ * What is run in place of a command's program when a handler stopped it: the job it held is
+ * still ended. A selection whose wait was stopped has no job yet, so one is named for it here,
+ * and it fails as a request does.
+ */
 export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdProgram) =>
   createWire<ContentCmdSignature, ContentSignature>({
     CaptureAndRunOcr: ({ jobId }) =>
       pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
+    WaitCleanPaint: () =>
+      bind(contentPerform({ kind: "CreateJobId" }), (jobId) =>
+        pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
+      ),
     CopyTextFallback: ({ jobId, text }) =>
       pure(just({ kind: "CopyFallbackFinished", jobId, ok: false, charCount: text.length })),
     HydrateStorage: ended,
-    WaitCleanPaint: ended,
     CopyClip: ended,
     CopySelectedClips: ended,
     DispatchAfter: ended,

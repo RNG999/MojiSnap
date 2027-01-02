@@ -262,6 +262,18 @@ describe("contentKilledProgram", () => {
     expect(endMsg).toEqual(just({ kind: "CopyFallbackFinished", jobId, ok: false, charCount: 5 }));
   });
 
+  it("names a job for a selection whose wait was killed, and fails it as a request", async () => {
+    const { trace, endMsg } = await runKilled({
+      kind: "WaitCleanPaint",
+      rect,
+      overlapsToast: true,
+    });
+    expect(trace.map((op) => op.kind)).toEqual(["CreateJobId"]);
+    expect(endMsg).toEqual(
+      just({ kind: "OcrRequestFailed", jobId: asJobId("made"), message: "OCR失敗: handler broke" }),
+    );
+  });
+
   it("does nothing for a command that holds no job", async () => {
     const { trace, endMsg } = await runKilled({ kind: "HydrateStorage" });
     expect(trace).toEqual([]);
