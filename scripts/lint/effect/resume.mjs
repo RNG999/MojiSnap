@@ -44,6 +44,36 @@ function isBindContinuation({ node, parent }) {
   return continuation === node;
 }
 
+/**
+ * Whether what the call gives goes straight on as the program: it is what a function returns,
+ * or what a bind starts with, possibly as a branch of a conditional in such a place.
+ */
+function goesStraightOn(above) {
+  const call = above.findLast(() => true);
+  return placedAsProgram(call.node, call.parent, above);
+}
+
+function placedAsProgram(node, parent, above) {
+  if (
+    parent?.type === "ReturnStatement" ||
+    (FUNCTION_NODES.has(parent?.type) && parent.body === node)
+  ) {
+    return true;
+  }
+  if (isCallOf(parent, BIND)) {
+    const [first] = parent.arguments;
+    return first === node;
+  }
+  const passesOn =
+    parent?.type === "ParenthesizedExpression" ||
+    (parent?.type === "ConditionalExpression" && parent.test !== node);
+  if (passesOn) {
+    const outer = above.find((step) => step.node === parent);
+    return outer !== undefined && placedAsProgram(parent, outer.parent, above);
+  }
+  return false;
+}
+
 /** Why this one use of `resume` may run more than once, if it may. */
 function repeated({ above, parent }, name) {
   if (!isCallOf(parent, name)) {
@@ -55,7 +85,12 @@ function repeated({ above, parent }, name) {
   const escapes = above.some(
     (step) => FUNCTION_NODES.has(step.node.type) && !isBindContinuation(step),
   );
-  return escapes ? "is called in a function that is not the continuation of a bind" : undefined;
+  if (escapes) {
+    return "is called in a function that is not the continuation of a bind";
+  }
+  return goesStraightOn(above)
+    ? undefined
+    : "gives a program that is kept or handed on, and so may be run twice";
 }
 
 function clauseError(clause) {

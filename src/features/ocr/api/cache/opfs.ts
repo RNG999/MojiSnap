@@ -116,19 +116,19 @@ async function writeStream(
   onProgress(1);
 }
 
-function formatFetchError(fileName: string, err: unknown): Error {
-  if (err instanceof DOMException && err.name === "TimeoutError") {
-    return new Error(
-      `モデル・設定（${fileName}）の取得がタイムアウトしました。ネットワーク接続を確認してください`,
-    );
-  }
-  if (err instanceof Error && err.message.includes("整合性")) {
-    return err;
-  }
-  return new Error(
+/** Why the last source tried gave no asset. */
+type DownloadFailure = "timedOut" | "corrupted" | "unreachable";
+
+const FAILURE_MESSAGES: Readonly<Record<DownloadFailure, (fileName: string) => string>> = {
+  timedOut: (fileName) =>
+    `モデル・設定（${fileName}）の取得がタイムアウトしました。ネットワーク接続を確認してください`,
+  corrupted: (fileName) => `アセット（${fileName}）の SHA-256 整合性検証に失敗しました`,
+  unreachable: (fileName) =>
     `モデル・設定（${fileName}）の取得に失敗しました。ネットワーク接続を確認してください`,
-  );
-}
+};
+
+const isTimeout = (thrown: unknown): boolean =>
+  thrown instanceof DOMException && thrown.name === "TimeoutError";
 
 function hasMoveMethod(fileHandle: FileSystemFileHandle): fileHandle is MovableFileHandle {
   return "move" in fileHandle && typeof fileHandle.move === "function";
@@ -140,7 +140,7 @@ async function downloadAndVerify(
   onProgress: (ratio: number) => void,
   env: FetchResourceEnv,
 ): Promise<ArrayBuffer> {
-  let lastError: unknown;
+  let lastFailure: DownloadFailure = "unreachable";
 
   for (const url of asset.urls) {
     const partName = `${asset.file}.part`;
@@ -169,7 +169,8 @@ async function downloadAndVerify(
       const buf = await partFile.arrayBuffer();
       if (!(await verifyIntegrity(buf, asset.sha256, env))) {
         await dir.removeEntry(partName).catch(() => {});
-        throw new Error(`アセット（${asset.file}）の SHA-256 整合性検証に失敗しました`);
+        lastFailure = "corrupted";
+        continue;
       }
 
       if (!hasMoveMethod(partHandle)) {
@@ -179,11 +180,11 @@ async function downloadAndVerify(
       return buf;
     } catch (err) {
       await dir.removeEntry(partName).catch(() => {});
-      lastError = err;
+      lastFailure = isTimeout(err) ? "timedOut" : "unreachable";
     }
   }
 
-  throw formatFetchError(asset.file, lastError);
+  throw new Error(FAILURE_MESSAGES[lastFailure](asset.file));
 }
 
 export async function removeOpfsEntry(fileName: string, env: FetchResourceEnv): Promise<void> {

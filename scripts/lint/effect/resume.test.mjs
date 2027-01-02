@@ -76,6 +76,33 @@ describe("effect/resume.mjs", () => {
     }
   });
 
+  it("allows a resumed program as a branch of a conditional, where it goes straight on", () => {
+    for (const text of [
+      "(op, resume) => (op.n > 0 ? resume(op.n) : pure(0))",
+      "(op, resume) => bind(op.n > 0 ? resume(op.n) : pure(0), (rest) => pure(rest + 1))",
+      "(op, resume) => { return op.n > 0 ? pure(0) : resume(op.n); }",
+      "(op, resume) => bind(ask, (x) => (x > 0 ? resume(x) : pure(0)))",
+    ]) {
+      expect(errorsOf(clause(text)), text).toEqual([]);
+    }
+  });
+
+  it("reports a resumed program that is kept or handed on", () => {
+    for (const text of [
+      "(op, resume) => { const rest = resume(op.n); return bind(rest, () => rest); }",
+      "(op, resume) => twice(resume(op.n))",
+      "(op, resume) => bind(ask, resume(op.n))",
+      "(op, resume) => [resume(op.n)]",
+      "(op, resume) => (resume(op.n) ? pure(0) : pure(1))",
+      "(op, resume) => twice(op.n > 0 ? resume(op.n) : pure(0))",
+      "(op, resume) => { let rest; rest = resume(op.n); return rest; }",
+    ]) {
+      expect(errorsOf(clause(text)), text).toEqual([
+        `${MODEL}: the clause of handle for "Inc" resume gives a program that is kept or handed on, and so may be run twice (a clause resumes at most once)`,
+      ]);
+    }
+  });
+
   it("reports a clause that is not written where it can be read", () => {
     for (const text of ["clauseFor(1)", "other", "cond ? a : b", "forwarded()"]) {
       expect(errorsOf(clause(text)), text).toEqual([
