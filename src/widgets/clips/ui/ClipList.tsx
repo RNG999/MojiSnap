@@ -1,7 +1,9 @@
+import { ScanText } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ClipItem } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
 import { matchKind, Maybe, type ClipId, type Dispatch } from "../../../shared/model";
+import { Button, Icon } from "../../../shared/ui";
 import { ClipCard } from "./ClipCard";
 import * as styles from "./ClipPanel.css";
 import { RunningJobRow } from "./RunningJobRow";
@@ -19,14 +21,17 @@ export type ClipListView =
 function ClipPanelEmpty({
   title,
   subtitle,
+  children,
 }: {
   readonly title: string;
   readonly subtitle: string;
+  readonly children: ReactNode;
 }) {
   return (
     <div className={styles.empty}>
       <div className={styles.emptyTitle}>{title}</div>
       <div className={styles.emptySub}>{subtitle}</div>
+      {children}
     </div>
   );
 }
@@ -55,15 +60,28 @@ export function ClipList({
   return matchKind<ClipListView, ReactNode>(view, {
     empty: () => (
       <ClipPanelEmpty
-        title="まだ読み取った文字がありません"
-        subtitle="画面から文字を読み取ると、ここに保存されます"
-      />
+        title="読み取った文字がここに並びます"
+        subtitle="画面の範囲を選ぶと、その中の文字を読み取ります"
+      >
+        <Button
+          title="範囲を選択して文字を認識 (S / Alt+Shift+C)"
+          aria-label="範囲を選んで読み取る"
+          onClick={() => dispatch({ kind: "StartOcr" })}
+          className={styles.emptyAction}
+        >
+          <Icon icon={ScanText} size={15} />
+          <span>範囲を選んで読み取る</span>
+          <kbd className={styles.emptyActionKbd}>S</kbd>
+        </Button>
+      </ClipPanelEmpty>
     ),
     "no-match": () => (
       <ClipPanelEmpty
         title="一致する履歴がありません"
         subtitle="別のキーワードやスペース区切りで試してください"
-      />
+      >
+        {undefined}
+      </ClipPanelEmpty>
     ),
     items: ({ visibleItems, runningJobs }) => (
       <div className={styles.listInner}>

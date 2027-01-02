@@ -759,3 +759,29 @@ export const saveBtn = style([
     padding: "7px 16px",
   },
 ]);
+
+export const emptyAction = style([
+  saveBtn,
+  {
+    marginTop: "14px",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
+    padding: "8px 10px 8px 14px",
+  },
+]);
+
+export const emptyActionKbd = style({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minWidth: "18px",
+  height: "18px",
+  padding: "0 5px",
+  borderRadius: vars.radius.xs,
+  border: "1px solid currentColor",
+  fontFamily: vars.font.family.mono,
+  fontSize: vars.font.size.xs,
+  lineHeight: 1,
+  opacity: 0.55,
+});
