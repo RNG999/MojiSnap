@@ -22,16 +22,15 @@ const FETCH_ENV = createFetchEnv(() => Promise.reject(new Error("no storage is e
 const ignoreRatio = (): void => {};
 
 /** A cache with nothing in it, which takes a download and hands its bytes back. */
-function emptyCache() {
+function emptyCache(write: () => Promise<void> = () => Promise.resolve()) {
   const removeEntry = vi.fn().mockResolvedValue(undefined);
+  const move = vi.fn().mockResolvedValue(undefined);
+  const abort = vi.fn().mockResolvedValue(undefined);
+  const writes = vi.fn(write);
   const part = {
-    createWritable: () =>
-      Promise.resolve({
-        write: () => Promise.resolve(),
-        close: () => Promise.resolve(),
-        abort: () => Promise.resolve(),
-      }),
+    createWritable: () => Promise.resolve({ write: writes, close: () => Promise.resolve(), abort }),
     getFile: () => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)) }),
+    move,
   };
   const dir = {
     getFileHandle: (_name: string, options?: { readonly create?: boolean }) =>
@@ -41,8 +40,23 @@ function emptyCache() {
   const getDirectory = vi.fn().mockResolvedValue({
     getDirectoryHandle: vi.fn().mockResolvedValue(dir),
   });
-  return { getDirectory, removeEntry };
+  return { getDirectory, removeEntry, move, abort, writes };
 }
+
+/** A response of four bytes, all at once; `length` is what its header claims. */
+const wholeResponse = (length = "4") => ({
+  ok: true,
+  headers: { get: () => length },
+  body: undefined,
+  arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)),
+});
+
+/** The digest of every download is all zeros, which `sha256` of sixty-four zeros names. */
+const zeroDigest = { subtle: { digest: () => Promise.resolve(new ArrayBuffer(32)) } };
+const MATCHING = "0".repeat(64);
+
+const readTooMuch = () =>
+  Promise.resolve({ done: false, value: { byteLength: 80 * 1024 * 1024 + 1 } });
 
 describe("model-cache (Handler security boundaries)", () => {
   it("rejects path traversal and unsafe filenames", async () => {
@@ -139,5 +153,94 @@ describe("model-cache (Handler security boundaries)", () => {
     await expect(
       loadOpfsBytes(asset, ignoreRatio, createFetchEnv(getDirectory, fetchAsset)),
     ).rejects.toThrow("モデル・設定（model.onnx）の取得に失敗しました");
+  });
+
+  it("moves a download that passes its check into the cache, and tries no other source", async () => {
+    const fetchAsset = vi.fn().mockResolvedValue(wholeResponse());
+    const { getDirectory, removeEntry, move } = emptyCache();
+    const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
+    const ratios: number[] = [];
+    const bytes = await loadOpfsBytes({ ...asset, sha256: MATCHING }, (r) => ratios.push(r), env);
+    expect(bytes.byteLength).toBe(4);
+    expect(fetchAsset).toHaveBeenCalledTimes(1);
+    expect(move).toHaveBeenCalledWith("model.onnx");
+    expect(removeEntry).not.toHaveBeenCalled();
+    expect(ratios).toEqual([1]);
+    expect(env.downloads.size).toBe(0);
+  });
+
+  it("goes on to the next source when one fails, and removes what the failed one wrote", async () => {
+    const fetchAsset = vi
+      .fn()
+      .mockResolvedValueOnce({ ...wholeResponse(), ok: false })
+      .mockResolvedValueOnce(wholeResponse());
+    const { getDirectory, removeEntry, move } = emptyCache();
+    const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
+    await loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env);
+    expect(fetchAsset).toHaveBeenCalledTimes(2);
+    expect(removeEntry.mock.calls).toEqual([["model.onnx.part"]]);
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a streamed download piece by piece and reports how far it is", async () => {
+    const pieces = [new Uint8Array(1), new Uint8Array(3)];
+    const read = vi.fn(() => {
+      const value = pieces.shift();
+      return Promise.resolve(value ? { done: false, value } : { done: true, value: undefined });
+    });
+    const response = { ...wholeResponse(), body: { getReader: () => ({ read }) } };
+    const { getDirectory, writes } = emptyCache();
+    const env = {
+      ...createFetchEnv(getDirectory, vi.fn().mockResolvedValue(response)),
+      crypto: zeroDigest,
+    };
+    const ratios: number[] = [];
+    await loadOpfsBytes({ ...asset, sha256: MATCHING }, (r) => ratios.push(r), env);
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect(ratios).toEqual([0.25, 1]);
+  });
+
+  it("writes nothing of an asset whose header claims more than the size allowed", async () => {
+    const fetchAsset = vi.fn().mockResolvedValue(wholeResponse(String(80 * 1024 * 1024 + 1)));
+    const { getDirectory, writes, move } = emptyCache();
+    const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
+    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).rejects.toThrow(
+      "取得に失敗しました",
+    );
+    expect(writes).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it("stops a streamed download that grows past the size allowed, and cancels its reader", async () => {
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    const response = {
+      ...wholeResponse("0"),
+      body: { getReader: () => ({ read: readTooMuch, cancel }) },
+    };
+    const { getDirectory, writes, removeEntry } = emptyCache();
+    const env = {
+      ...createFetchEnv(getDirectory, vi.fn().mockResolvedValue(response)),
+      crypto: zeroDigest,
+    };
+    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).rejects.toThrow(
+      "取得に失敗しました",
+    );
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(writes).not.toHaveBeenCalled();
+    expect(removeEntry).toHaveBeenCalledWith("model.onnx.part");
+  });
+
+  it("aborts the file and removes it when a write fails", async () => {
+    const fetchAsset = vi.fn().mockResolvedValue(wholeResponse());
+    const { getDirectory, abort, removeEntry, move } = emptyCache(() =>
+      Promise.reject(new Error("disk full")),
+    );
+    const env = { ...createFetchEnv(getDirectory, fetchAsset), crypto: zeroDigest };
+    await expect(loadOpfsBytes({ ...asset, sha256: MATCHING }, ignoreRatio, env)).rejects.toThrow(
+      "取得に失敗しました",
+    );
+    expect(abort).toHaveBeenCalledTimes(2);
+    expect(removeEntry.mock.calls).toEqual([["model.onnx.part"], ["model.onnx.part"]]);
+    expect(move).not.toHaveBeenCalled();
   });
 });
