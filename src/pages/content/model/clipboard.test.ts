@@ -140,7 +140,7 @@ describe("content clipboard transitions", () => {
         kind: "DispatchAfter",
         delayMs: 140,
         scope: `clip:${c1}`,
-        msg: { kind: "ClipRemovalFinished", id: c1 },
+        msg: { kind: "ClipRemovalAnimationFinished", id: c1 },
       },
     ]);
     const [m2Dup] = startDeleteClip(m2, c1);

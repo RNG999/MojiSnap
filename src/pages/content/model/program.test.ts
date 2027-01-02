@@ -103,7 +103,7 @@ describe("contentCmdProgram", () => {
 
   it("waits two frames and a settle before naming the job", async () => {
     const { kinds, endMsg } = await run({
-      kind: "WaitForRepaintWithoutUi",
+      kind: "WaitForRepaintWithoutExtensionUi",
       rect,
       overlapsToast: true,
     });
@@ -114,18 +114,28 @@ describe("contentCmdProgram", () => {
       "CreateJobId",
     ]);
     expect(endMsg).toEqual(
-      just({ kind: "RepaintedWithoutUi", jobId: asJobId("made"), rect, overlapsToast: true }),
+      just({
+        kind: "RepaintedWithoutExtensionUi",
+        jobId: asJobId("made"),
+        rect,
+        overlapsToast: true,
+      }),
     );
   });
 
   it("stops waiting for a paint as soon as a frame does not come", async () => {
     const { kinds, endMsg } = await run(
-      { kind: "WaitForRepaintWithoutUi", rect, overlapsToast: false },
+      { kind: "WaitForRepaintWithoutExtensionUi", rect, overlapsToast: false },
       { WaitForAnimationFrame: "timedOut" },
     );
     expect(kinds).toEqual(["WaitForAnimationFrame", "CreateJobId"]);
     expect(endMsg).toEqual(
-      just({ kind: "RepaintedWithoutUi", jobId: asJobId("made"), rect, overlapsToast: false }),
+      just({
+        kind: "RepaintedWithoutExtensionUi",
+        jobId: asJobId("made"),
+        rect,
+        overlapsToast: false,
+      }),
     );
   });
 
@@ -273,7 +283,7 @@ describe("contentKilledProgram", () => {
 
   it("names a job for a selection whose wait was killed, and fails it as a request", async () => {
     const { trace, endMsg } = await runKilled({
-      kind: "WaitForRepaintWithoutUi",
+      kind: "WaitForRepaintWithoutExtensionUi",
       rect,
       overlapsToast: true,
     });

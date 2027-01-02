@@ -61,10 +61,10 @@ const PAINT_SETTLE_MS = 16;
 const PAINT_SCOPE = "paint";
 
 /** Two frames and a short settle; a frame that does not come in time ends the wait at once. */
-function waitForRepaintWithoutUi({
+function waitForRepaintWithoutExtensionUi({
   rect,
   overlapsToast,
-}: CmdOf<"WaitForRepaintWithoutUi">): CmdProgram {
+}: CmdOf<"WaitForRepaintWithoutExtensionUi">): CmdProgram {
   return Effect.gen(function* () {
     const first = yield* contentPerform({ kind: "WaitForAnimationFrame", withinMs: FRAME_WAIT_MS });
     const second =
@@ -75,7 +75,7 @@ function waitForRepaintWithoutUi({
       yield* contentPerform({ kind: "Sleep", ms: PAINT_SETTLE_MS, scope: PAINT_SCOPE });
     }
     const jobId = yield* contentPerform({ kind: "CreateJobId" });
-    return just({ kind: "RepaintedWithoutUi", jobId, rect, overlapsToast });
+    return just({ kind: "RepaintedWithoutExtensionUi", jobId, rect, overlapsToast });
   });
 }
 
@@ -179,7 +179,7 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   ContentSignature
 >({
   HydrateStorage: hydrateStorage,
-  WaitForRepaintWithoutUi: waitForRepaintWithoutUi,
+  WaitForRepaintWithoutExtensionUi: waitForRepaintWithoutExtensionUi,
   CaptureAndRunOcr: captureAndRunOcr,
   CopyTextFallback: copyTextFallback,
   CopyClip: copyClip,
@@ -209,7 +209,7 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
   createWire<ContentCmdSignature, ContentSignature>({
     CaptureAndRunOcr: ({ jobId }) =>
       pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
-    WaitForRepaintWithoutUi: () =>
+    WaitForRepaintWithoutExtensionUi: () =>
       bind(contentPerform({ kind: "CreateJobId" }), (jobId) =>
         pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
       ),

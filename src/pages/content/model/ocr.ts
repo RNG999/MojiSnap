@@ -34,11 +34,11 @@ export function handleSelectRect(
       panel: CLOSED_PANEL,
       toastHiddenForCapture: overlapsToast,
     },
-    [{ kind: "WaitForRepaintWithoutUi", rect, overlapsToast }],
+    [{ kind: "WaitForRepaintWithoutExtensionUi", rect, overlapsToast }],
   );
 }
 
-export function handleRepaintedWithoutUi(
+export function handleRepaintedWithoutExtensionUi(
   model: ContentModel,
   jobId: JobId,
   rect: Rect,

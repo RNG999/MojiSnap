@@ -3,7 +3,7 @@ import { asJobId, just, nothing } from "../../../shared/model";
 import {
   handleCancelJob,
   handleCancelLatestActiveJob,
-  handleRepaintedWithoutUi,
+  handleRepaintedWithoutExtensionUi,
   handleCopyFallbackFinished,
   handleOcrCaptured,
   handleOcrProgress,
@@ -16,7 +16,7 @@ import { INITIAL_CONTENT_MODEL, INITIAL_OVERLAY_PANEL } from "./state";
 const rect = { x: 10, y: 20, width: 100, height: 50 };
 
 describe("content OCR TEA transitions", () => {
-  it("runs SelectRect -> RepaintedWithoutUi (single/queued/overlapsToast) -> OcrCaptured -> OcrProgress", () => {
+  it("runs SelectRect -> RepaintedWithoutExtensionUi (single/queued/overlapsToast) -> OcrCaptured -> OcrProgress", () => {
     const [mSel, cSel] = handleSelectRect(
       { ...INITIAL_CONTENT_MODEL, panel: INITIAL_OVERLAY_PANEL },
       rect,
@@ -24,10 +24,15 @@ describe("content OCR TEA transitions", () => {
     );
     expect(mSel.panel.kind).toBe("closed");
     expect(mSel.toastHiddenForCapture).toBe(true);
-    expect(cSel).toEqual([{ kind: "WaitForRepaintWithoutUi", rect, overlapsToast: true }]);
+    expect(cSel).toEqual([{ kind: "WaitForRepaintWithoutExtensionUi", rect, overlapsToast: true }]);
 
     // overlapsToast=true defers progress toast until OcrCaptured
-    const [mOverlap, cOverlap] = handleRepaintedWithoutUi(mSel, asJobId("job-1"), rect, true);
+    const [mOverlap, cOverlap] = handleRepaintedWithoutExtensionUi(
+      mSel,
+      asJobId("job-1"),
+      rect,
+      true,
+    );
     expect(mOverlap.toasts).toHaveLength(0);
     expect(cOverlap).toEqual([
       { kind: "CaptureAndRunOcr", jobId: "job-1", rect, writingMode: "auto" },
@@ -40,11 +45,11 @@ describe("content OCR TEA transitions", () => {
     expect(handleOcrCaptured(mCap1, asJobId("job-1"))[1]).toEqual([]);
 
     // Second concurrent job shows "待機中..."
-    const [m2] = handleRepaintedWithoutUi(mCap1, asJobId("job-2"), rect, false);
+    const [m2] = handleRepaintedWithoutExtensionUi(mCap1, asJobId("job-2"), rect, false);
     expect(m2.toasts.find((t) => t.id === "job-2")?.message).toBe("待機中...");
 
     // OcrCaptured for second overlapped job shows "待機中..."
-    const [mOverlap2] = handleRepaintedWithoutUi(mCap1, asJobId("job-3"), rect, true);
+    const [mOverlap2] = handleRepaintedWithoutExtensionUi(mCap1, asJobId("job-3"), rect, true);
     const [mCap3] = handleOcrCaptured(mOverlap2, asJobId("job-3"));
     expect(mCap3.toasts.find((t) => t.id === "job-3")?.message).toBe("待機中...");
 
@@ -56,7 +61,12 @@ describe("content OCR TEA transitions", () => {
   });
 
   it("handles all OcrReply variants, OcrRequestFailed, and CopyFallbackFinished", () => {
-    const [m1] = handleRepaintedWithoutUi(INITIAL_CONTENT_MODEL, asJobId("j1"), rect, false);
+    const [m1] = handleRepaintedWithoutExtensionUi(
+      INITIAL_CONTENT_MODEL,
+      asJobId("j1"),
+      rect,
+      false,
+    );
 
     // Ok + copied
     const [mOk] = handleOcrReply(
@@ -133,8 +143,13 @@ describe("content OCR TEA transitions", () => {
   });
 
   it("cancels specific or latest active job, deduplicates cancellation, and suppresses late progress", () => {
-    const [m1] = handleRepaintedWithoutUi(INITIAL_CONTENT_MODEL, asJobId("job-1"), rect, false);
-    const [m2] = handleRepaintedWithoutUi(m1, asJobId("job-2"), rect, false);
+    const [m1] = handleRepaintedWithoutExtensionUi(
+      INITIAL_CONTENT_MODEL,
+      asJobId("job-1"),
+      rect,
+      false,
+    );
+    const [m2] = handleRepaintedWithoutExtensionUi(m1, asJobId("job-2"), rect, false);
 
     // Panel open -> CancelLatestActiveJob is a no-op
     expect(handleCancelLatestActiveJob({ ...m2, panel: INITIAL_OVERLAY_PANEL })).toEqual([

@@ -25,7 +25,7 @@ export type ContentMsg =
   | { readonly kind: "ClipsChanged"; readonly items: readonly ClipItem[] }
   | { readonly kind: "CopySepChanged"; readonly copySepId: CopySepId }
   | { readonly kind: "RunningJobsChanged"; readonly jobs: readonly RunningJob[] }
-  | { readonly kind: "ClipRemovalFinished"; readonly id: ClipId }
+  | { readonly kind: "ClipRemovalAnimationFinished"; readonly id: ClipId }
   | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
   | { readonly kind: "ClockTicked"; readonly now: number }
   | { readonly kind: "ClipCopied"; readonly id: ClipId }
@@ -33,7 +33,7 @@ export type ContentMsg =
   | { readonly kind: "SelectedClipsCopied"; readonly charCount: number }
   | { readonly kind: "SelectedClipsCopiedMarkExpired" }
   | {
-      readonly kind: "RepaintedWithoutUi";
+      readonly kind: "RepaintedWithoutExtensionUi";
       readonly jobId: JobId;
       readonly rect: Rect;
       readonly overlapsToast: boolean;

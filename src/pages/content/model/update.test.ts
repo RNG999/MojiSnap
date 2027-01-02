@@ -172,9 +172,9 @@ describe("TEA updateContent", () => {
     expect(
       updateContent(clipboardBatchCopied, { kind: "SelectedClipsCopiedMarkExpired" })[0],
     ).toEqual(clipboardOpen);
-    expect(updateContent(clipboardOpen, { kind: "ClipRemovalFinished", id: c1 })[0].clips).toEqual(
-      [],
-    );
+    expect(
+      updateContent(clipboardOpen, { kind: "ClipRemovalAnimationFinished", id: c1 })[0].clips,
+    ).toEqual([]);
   });
 
   it("runs a selection through capture and progress to the toast that opens the clipboard", () => {
@@ -190,9 +190,9 @@ describe("TEA updateContent", () => {
       kind: "Overlay",
       msg: { kind: "PointerUp", x: 40, y: 40 },
     });
-    expect(s1Cmds[0]?.kind).toBe("WaitForRepaintWithoutUi");
+    expect(s1Cmds[0]?.kind).toBe("WaitForRepaintWithoutExtensionUi");
     const [s2, s2Cmds] = updateContent(s1, {
-      kind: "RepaintedWithoutUi",
+      kind: "RepaintedWithoutExtensionUi",
       jobId: j1,
       rect: { x: 0, y: 0, width: 40, height: 40 },
       overlapsToast: false,
@@ -229,7 +229,7 @@ describe("TEA updateContent", () => {
 
   it("shows a failure or a fallback copy as a toast, and cancels a running job", () => {
     const [s2] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "RepaintedWithoutUi",
+      kind: "RepaintedWithoutExtensionUi",
       jobId: j1,
       rect: { x: 0, y: 0, width: 40, height: 40 },
       overlapsToast: false,

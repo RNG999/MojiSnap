@@ -322,6 +322,14 @@
 - `DeleteClipCommitted` → `ClipRemovalFinished`（確かめた意味：消える動き 140 ms が終わったという知らせで、DB の commit ではない）。
 - `OcrResultResponse`・`"ok"` → `OcrReply`・`"recognized"`（Result と Response の重ね言葉。`Reply` はこのコードで返事を指す語）。トーストの `"ok"` は別の型なのでそのまま。
 
+## 新しい名前の再読（PR #75 の周）
+
+3 つのまとまりで付けた名前を、宣言だけを 2 人の読み手に読ませた。33 個のうち、意味を取り違えた名前はなかった。確信が中程度だったものから 2 つを直した。
+
+- `ClipRemovalFinished` → `ClipRemovalAnimationFinished`（保存からの削除が終わった、とも読めた）。
+- `WaitForRepaintWithoutUi`・`RepaintedWithoutUi` → `…WithoutExtensionUi`（ページの UI か拡張の UI かが分からなかった）。
+- **直していない指摘**：`clipboard` が一覧を指すこと（`OpenClipboard`、`"clipboard:toggle"`）は、読み手 2 人とも「`systemClipboard` との対比と `clips:*` から消去法で分かった」と答えた。画面の文言と manifest に合わせて残すと決めた語なので、そのまま。`overlayTabId`（対象のタブとも読める）、`AbortPoint`（「ここで中断する」とも読める）、`ScrollToClipAtCursorAfter`（`DispatchAfter` と同じ形）は、読みは合っていたので残した。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

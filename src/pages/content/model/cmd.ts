@@ -6,7 +6,7 @@ import type { ContentSignature } from "./signature";
 
 interface OwnCmdSignature {
   readonly HydrateStorage: { readonly in: Record<never, never>; readonly out: Maybe<ContentMsg> };
-  readonly WaitForRepaintWithoutUi: {
+  readonly WaitForRepaintWithoutExtensionUi: {
     readonly in: { readonly rect: Rect; readonly overlapsToast: boolean };
     readonly out: Maybe<ContentMsg>;
   };

@@ -209,7 +209,7 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
 
   function happen(event: SystemEvent): void {
     if (event.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(event.jobId))) {
-      content.tell({ kind: "RepaintedWithoutUi", jobId: event.jobId, ...SAMPLE_PAINT });
+      content.tell({ kind: "RepaintedWithoutExtensionUi", jobId: event.jobId, ...SAMPLE_PAINT });
     } else if (event.kind === "CancelOcr") {
       content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: event.jobId } });
     } else if (event.kind === "OffscreenProgress") {

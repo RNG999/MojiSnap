@@ -276,7 +276,7 @@ export function startDeleteClip(model: ContentModel, id: ClipId): ContentTransit
         kind: "DispatchAfter",
         delayMs: 140,
         scope: `clip:${id}`,
-        msg: { kind: "ClipRemovalFinished", id },
+        msg: { kind: "ClipRemovalAnimationFinished", id },
       },
     ]);
   });

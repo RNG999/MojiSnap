@@ -133,7 +133,7 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
   expect(keydownToMsg(clipboardZoom, "s", false)).toEqual(nothing());
 
   const [active] = updateContent(INITIAL_CONTENT_MODEL, {
-    kind: "RepaintedWithoutUi",
+    kind: "RepaintedWithoutExtensionUi",
     jobId: j1,
     rect: { x: 0, y: 0, width: 40, height: 40 },
     overlapsToast: false,

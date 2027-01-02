@@ -142,13 +142,13 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   }),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "DeleteClip", id } })),
-  arbClipId.map((id): ContentMsg => ({ kind: "ClipRemovalFinished", id })),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipRemovalAnimationFinished", id })),
 );
 
 const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .record({ jobId: arbJobId, rect: arbRect, overlapsToast: fc.boolean() })
-    .map((p): ContentMsg => ({ kind: "RepaintedWithoutUi", ...p })),
+    .map((p): ContentMsg => ({ kind: "RepaintedWithoutExtensionUi", ...p })),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "Background",
     msg: receivedMsg(backgroundToContent, { kind: "ocr:screenshotTaken", jobId }, "r1", OWN),
@@ -201,7 +201,7 @@ function assertClipboardAndToastInvariants(model: ContentModel): void {
 const FOCUS_RECONCILING_MSGS = new Set<string>([
   "MoveClipCursor",
   "ConfirmClipboardSearch",
-  "ClipRemovalFinished",
+  "ClipRemovalAnimationFinished",
   "ChangeSearch",
   "ClearSearch",
 ]);

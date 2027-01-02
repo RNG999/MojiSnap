@@ -40,7 +40,7 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     { kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
-    kind: "RepaintedWithoutUi",
+    kind: "RepaintedWithoutExtensionUi",
     jobId,
     rect: { x: 0, y: 0, width: 10, height: 10 },
     overlapsToast: false,

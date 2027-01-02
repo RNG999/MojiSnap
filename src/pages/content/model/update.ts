@@ -14,7 +14,7 @@ import { updateFromKey } from "./fromKey";
 import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
 import type { ContentMsg } from "./msg";
 import {
-  handleRepaintedWithoutUi,
+  handleRepaintedWithoutExtensionUi,
   handleCopyFallbackFinished,
   handleOcrRequestFailed,
   handleOcrReply,
@@ -50,7 +50,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
 
     RunningJobsChanged: ({ jobs }) => noCmd({ ...model, runningJobs: jobs }),
 
-    ClipRemovalFinished: ({ id }) => finishClipRemoval(model, id),
+    ClipRemovalAnimationFinished: ({ id }) => finishClipRemoval(model, id),
 
     ClockTicked: ({ now }) => clockTicked(model, now),
     ViewportResized: ({ width, height }) =>
@@ -65,8 +65,8 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
     SelectedClipsCopied: ({ charCount }) => markSelectedClipsCopied(model, charCount),
     SelectedClipsCopiedMarkExpired: () => expireSelectedClipsCopiedMark(model),
 
-    RepaintedWithoutUi: ({ jobId, rect, overlapsToast }) =>
-      handleRepaintedWithoutUi(model, jobId, rect, overlapsToast),
+    RepaintedWithoutExtensionUi: ({ jobId, rect, overlapsToast }) =>
+      handleRepaintedWithoutExtensionUi(model, jobId, rect, overlapsToast),
 
     OcrReplyReceived: ({ jobId, response }) => handleOcrReply(model, jobId, response),
 
