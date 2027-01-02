@@ -139,9 +139,26 @@ describe("offscreenCmdProgram", () => {
     expect(crop.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "範囲外" } });
     expect(crop.endMsg).toEqual(finished);
 
-    const recognize = await run(runCmd(), { RecognizeText: err("timeout") });
+    const recognize = await run(runCmd(), {
+      RecognizeText: err({ kind: "failed", message: "timeout" }),
+    });
     expect(recognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(recognize.ops.at(-1)).toMatchObject({ response: { kind: "error", error: "timeout" } });
+  });
+
+  it("replies by the kind of failure of the recognition: cancelled, or an error that says it ran out of time", async () => {
+    const cancelled = await run(runCmd(), { RecognizeText: err({ kind: "cancelled" }) });
+    expect(cancelled.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
+    expect(cancelled.ops.at(-1)).toMatchObject({ response: { kind: "cancelled" } });
+
+    const late = await run(runCmd(), { RecognizeText: err({ kind: "timedOut" }) });
+    expect(late.ops.at(-1)).toMatchObject({
+      response: {
+        kind: "error",
+        error: "OCR処理がタイムアウトしました。範囲を絞って再度お試しください",
+      },
+    });
+    expect(late.endMsg).toEqual(finished);
   });
 
   it("replies cancelled as soon as the job is seen cancelled, whatever the step gave", async () => {
@@ -157,7 +174,7 @@ describe("offscreenCmdProgram", () => {
 
     const afterRecognize = await run(runCmd(), {
       cancelled: [false, false, true],
-      RecognizeText: err("cancelled"),
+      RecognizeText: err({ kind: "cancelled" }),
     });
     expect(afterRecognize.trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(afterRecognize.ops.at(-1)).toMatchObject(cancelled);

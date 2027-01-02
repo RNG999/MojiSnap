@@ -1,11 +1,24 @@
+import type { OcrFailure } from "../../../entities/ocr";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
-import { clampRatio, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
+import {
+  clampRatio,
+  err,
+  ok,
+  substFree,
+  type AsyncHandler,
+  type Result,
+  nothing,
+} from "../../../shared/model";
 import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
-import { abortsAsError, pipelineWire } from "./wiring";
+import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const NO_DEADLINE = Number.POSITIVE_INFINITY;
+
+/** A failure as the line's own error: these runs are never cancelled and never late. */
+const asLineResult = (end: Result<string, OcrFailure>): Result<string, string> =>
+  end.ok ? end : err(end.error.kind === "failed" ? end.error.message : end.error.kind);
 
 describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
@@ -44,7 +57,7 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
     const lhs = await interpret(
-      abortsAsError(substFree(pipelineWire(NO_DEADLINE), abstractProg)),
+      abortsAsFailure(substFree(pipelineWire(NO_DEADLINE), abstractProg)),
       ocrHandler,
       undefined,
     );
@@ -56,7 +69,9 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
         EnsureVocab: ocrHandler.EnsureVocab,
         DetectLines: ocrHandler.DetectLines,
         RecognizeLine: (op) =>
-          interpret(abortsAsError(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined),
+          interpret(abortsAsFailure(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined).then(
+            asLineResult,
+          ),
         ReportProgress: ocrHandler.ReportProgress,
         YieldFrame: ocrHandler.YieldFrame,
         CheckAbort: async () => undefined,
@@ -64,6 +79,6 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
       undefined,
     );
     expect(lhs).toEqual(ok("融合則テスト"));
-    expect(lhs).toEqual(rhs);
+    expect(asLineResult(lhs)).toEqual(rhs);
   });
 });

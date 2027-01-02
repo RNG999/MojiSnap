@@ -10,10 +10,10 @@ import {
 } from "../../../shared/model";
 import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
-import type { DirMode } from "../../../entities/ocr";
+import type { DirMode, OcrFailure } from "../../../entities/ocr";
 import { ocrPerform, pipelinePerform, type OcrEffect, type PipelineEffect } from "./signature";
 import type { DetectedBox, OrderedLine, RecognizedLine } from "./types";
-import { abortsAsError, pipelineWire } from "./wiring";
+import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const JOB_TIMEOUT_MS = 90_000;
 
@@ -110,9 +110,9 @@ export function recognizeOcrProgram(
   dirMode: DirMode,
   imageWidth: number,
   imageHeight: number,
-): OcrEffect<Result<string, string>> {
+): OcrEffect<Result<string, OcrFailure>> {
   const pipeline = buildOcrPipelineProgram(dirMode, imageWidth, imageHeight);
   return bind(ocrPerform({ kind: "ReadNow" }), (startedAt) =>
-    abortsAsError(substFree(pipelineWire(startedAt + JOB_TIMEOUT_MS), pipeline)),
+    abortsAsFailure(substFree(pipelineWire(startedAt + JOB_TIMEOUT_MS), pipeline)),
   );
 }

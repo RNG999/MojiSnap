@@ -6,7 +6,6 @@ import {
   createWire,
   Effect as Do,
   bind,
-  forwarded,
   handle,
   perform,
   pure,
@@ -103,13 +102,16 @@ const raising = (start: number, raiseAt: number): Effect<SigUser, number> =>
 
 /** Raise as an exception: its clause does not resume. Choose is answered with `choice`. */
 type Caught<A> = { readonly raised: number } | { readonly returned: A };
-const catching = <A>(choice: boolean): Clauses<SigUser, SigA, Caught<A>> => ({
-  Inc: forwarded(),
+const catching = <A>(choice: boolean): Clauses<SigRaise & SigChoose, SigA, Caught<A>> => ({
   Raise: ({ code }) => pure({ raised: code }),
   Choose: (_op, resume) => resume(choice),
 });
 const caught = <A>(program: Effect<SigUser, A>, choice: boolean): Effect<SigA, Caught<A>> =>
-  handle(program, (returned) => pure({ returned }), catching(choice));
+  handle<SigUser, "Raise" | "Choose", SigA, A, Caught<A>>(
+    program,
+    (returned) => pure({ returned }),
+    catching(choice),
+  );
 
 describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
   it("satisfies LawfulMonad (Left Identity, Right Identity, Associativity)", async () => {
@@ -247,7 +249,7 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
 
           // homomorphism: handle (bind m k) == handle m with onReturn = a => handle (k a)
           const whole = caught(bind(program, then), choice);
-          const inSteps = handle<SigUser, SigA, number, Caught<number>>(
+          const inSteps = handle<SigUser, "Raise" | "Choose", SigA, number, Caught<number>>(
             program,
             (a) => caught(then(a), choice),
             catching(choice),
@@ -274,14 +276,11 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
           bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y + 10)),
         );
         expect(
-          interpretSync(
-            handle<SigA, SigA, number, number>(prog, stepSub, { Inc: forwarded() }),
-            handlerA,
-          ),
+          interpretSync(handle<SigA, never, SigA, number, number>(prog, stepSub, {}), handlerA),
         ).toBe(interpretSync(bind(prog, stepSub), handlerA));
         expect(
           interpretSync(
-            handle<SigA, SigB, number, number>(prog, pure, {
+            handle<SigA, "Inc", SigB, number, number>(prog, pure, {
               Inc: (op, resume) => bind(wireAB(op), resume),
             }),
             handlerB,
@@ -300,12 +299,10 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
           const second = yield* perform<SigUser, "Choose">({ kind: "Choose" });
           return second ? a : -a;
         });
-        const all = handle<SigUser, SigA & SigRaise, number, readonly number[]>(
+        const all = handle<SigUser, "Choose", SigA & SigRaise, number, readonly number[]>(
           program,
           (a) => pure([a]),
           {
-            Inc: forwarded(),
-            Raise: forwarded(),
             Choose: (_op, resume) =>
               bind(resume(true), (left) =>
                 bind(resume(false), (right) => pure([...left, ...right])),
@@ -318,10 +315,13 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
         };
         expect(
           interpretSync(
-            handle<SigA & SigRaise, SigA, readonly number[], readonly number[]>(all, pure, {
-              Inc: forwarded(),
-              Raise: () => pure([]),
-            }),
+            handle<SigA & SigRaise, "Raise", SigA, readonly number[], readonly number[]>(
+              all,
+              pure,
+              {
+                Raise: () => pure([]),
+              },
+            ),
             handlerA,
           ),
         ).toEqual([one(true, true), one(true, false), one(false, true), one(false, false)]);

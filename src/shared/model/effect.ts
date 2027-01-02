@@ -143,7 +143,7 @@ function fold<S extends SignatureOf<S>, A, R>(
 
 /**
  * What a handler does with each operation of E: `resume` is the rest of the program, already
- * handled, and a clause may call it once, not at all, or more than once.
+ * handled, and a clause may call it once or not at all (effect/resume forbids more).
  */
 export type Clauses<E extends SignatureOf<E>, F extends SignatureOf<F>, B> = {
   readonly [K in KindOf<E>]: (
@@ -152,30 +152,41 @@ export type Clauses<E extends SignatureOf<E>, F extends SignatureOf<F>, B> = {
   ) => Effect<F, B>;
 };
 
-/**
- * Handles a program: the clauses make the programs over F that give `B` a model of E, and this
- * is the homomorphism they induce from the free model, which sends what the program returns to
- * `onReturn` (Plotkin & Pretnar, "Handling Algebraic Effects", LMCS 2013, sections 1.2 and 1.3,
- * where every homomorphism from the free model is of this form). Sequencing and rewiring are the
- * handlers whose clauses call `resume` once, last.
- */
-export function handle<E extends SignatureOf<E>, F extends SignatureOf<F>, A, B>(
-  program: Effect<E, A>,
-  onReturn: (value: A) => Effect<F, B>,
-  clauses: Clauses<E, F, B>,
-): Effect<F, B> {
-  return fold<E, A, Effect<F, B>>(program, onReturn, (op, resume) => clauses[op.kind](op, resume));
-}
-
-/** The clause that performs the operation it is given in F as it is, and resumes with its outcome. */
-export function forwarded<F extends SignatureOf<F>, B>(): <K extends KindOf<F>>(
-  op: OpOf<F, K>,
-  resume: (outcome: OutcomeOf<F, K>) => Effect<F, B>,
-) => Effect<F, B> {
+/** Performs the operation in F as it is, and goes on with its outcome. */
+function forwarded<F extends SignatureOf<F>, B>(): OnOp<F, Effect<F, B>> {
   return <K extends KindOf<F>>(
     op: OpOf<F, K>,
     resume: (outcome: OutcomeOf<F, K>) => Effect<F, B>,
   ) => impure<F, K, B>(op, resume);
+}
+
+/**
+ * Handles a program: the clauses make the programs over F that give `B` a model of E, and this
+ * is the homomorphism they induce from the free model, which sends what the program returns to
+ * `onReturn` (Plotkin & Pretnar, "Handling Algebraic Effects", LMCS 2013, sections 1.2 and 1.3,
+ * where every homomorphism from the free model is of this form). The clauses are those of the
+ * kinds `H`; an operation of any other kind is one of F too, and is performed there as it is.
+ * Sequencing and rewiring are the handlers whose clauses call `resume` once, last.
+ */
+export function handle<
+  E extends SignatureOf<E>,
+  H extends KindOf<E>,
+  F extends SignatureOf<F> & Omit<E, H>,
+  A,
+  B,
+>(
+  program: Effect<E, A>,
+  onReturn: (value: A) => Effect<F, B>,
+  clauses: Clauses<Pick<E, H>, F, B>,
+): Effect<F, B> {
+  const own = new Map<string, unknown>(Object.entries(clauses));
+  const forward = forwarded<F, B>();
+  return fold<E, A, Effect<F, B>>(program, onReturn, (op, resume) => {
+    // Unchecked: that the clause found for a kind is the clause of that kind, and that a kind
+    // with no clause is a kind of F, as `F extends Omit<E, H>` says.
+    const clause = (own.get(op.kind) ?? forward) as OnOp<E, Effect<F, B>>;
+    return clause(op, resume);
+  });
 }
 
 export function bind<S extends SignatureOf<S>, A, B>(

@@ -1,7 +1,6 @@
 import { FUNCTION_NODES, walkAst } from "../shared/ast.mjs";
 
 const HANDLE = "handle";
-const FORWARDED = "forwarded";
 const BIND = "bind";
 const LOOPS = new Set([
   "ForStatement",
@@ -17,17 +16,6 @@ function isCallOf(node, name) {
     node.callee?.type === "Identifier" &&
     node.callee.name === name
   );
-}
-
-/** The names a module gives to `forwarded()`, the clause that resumes once, last. */
-function forwardedNames(program) {
-  const names = new Set();
-  walkAst(program, (node) => {
-    if (node.type === "VariableDeclarator" && isCallOf(node.init, FORWARDED)) {
-      names.add(node.id?.name);
-    }
-  });
-  return names;
 }
 
 /** Every use of `name` under `node`: the nodes above it, outermost first, each with its parent. */
@@ -56,6 +44,36 @@ function isBindContinuation({ node, parent }) {
   return continuation === node;
 }
 
+/**
+ * Whether what the call gives goes straight on as the program: it is what a function returns,
+ * or what a bind starts with, possibly as a branch of a conditional in such a place.
+ */
+function goesStraightOn(above) {
+  const call = above.findLast(() => true);
+  return placedAsProgram(call.node, call.parent, above);
+}
+
+function placedAsProgram(node, parent, above) {
+  if (
+    parent?.type === "ReturnStatement" ||
+    (FUNCTION_NODES.has(parent?.type) && parent.body === node)
+  ) {
+    return true;
+  }
+  if (isCallOf(parent, BIND)) {
+    const [first] = parent.arguments;
+    return first === node;
+  }
+  const passesOn =
+    parent?.type === "ParenthesizedExpression" ||
+    (parent?.type === "ConditionalExpression" && parent.test !== node);
+  if (passesOn) {
+    const outer = above.find((step) => step.node === parent);
+    return outer !== undefined && placedAsProgram(parent, outer.parent, above);
+  }
+  return false;
+}
+
 /** Why this one use of `resume` may run more than once, if it may. */
 function repeated({ above, parent }, name) {
   if (!isCallOf(parent, name)) {
@@ -67,15 +85,17 @@ function repeated({ above, parent }, name) {
   const escapes = above.some(
     (step) => FUNCTION_NODES.has(step.node.type) && !isBindContinuation(step),
   );
-  return escapes ? "is called in a function that is not the continuation of a bind" : undefined;
+  if (escapes) {
+    return "is called in a function that is not the continuation of a bind";
+  }
+  return goesStraightOn(above)
+    ? undefined
+    : "gives a program that is kept or handed on, and so may be run twice";
 }
 
-function clauseError(clause, forwarded) {
-  if (isCallOf(clause, FORWARDED) || (clause.type === "Identifier" && forwarded.has(clause.name))) {
-    return undefined;
-  }
+function clauseError(clause) {
   if (!FUNCTION_NODES.has(clause.type)) {
-    return "must be an inline function or forwarded()";
+    return "must be an inline function";
   }
   const [, resume, ...more] = clause.params;
   if (resume === undefined) {
@@ -100,7 +120,6 @@ function clauseError(clause, forwarded) {
 export function checkResumedOnce(parsedFiles) {
   const errors = [];
   for (const { rel, program } of parsedFiles) {
-    const forwarded = forwardedNames(program);
     walkAst(program, (node) => {
       if (!isCallOf(node, HANDLE)) {
         return;
@@ -117,7 +136,7 @@ export function checkResumedOnce(parsedFiles) {
           errors.push(`${rel}: the clauses of handle must be listed one by one, without a spread`);
           continue;
         }
-        const why = clauseError(property.value, forwarded);
+        const why = clauseError(property.value);
         if (why !== undefined) {
           const kind = property.key?.name ?? property.key?.value;
           errors.push(

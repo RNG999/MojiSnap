@@ -1,13 +1,24 @@
+import type { OcrFailure } from "../../../entities/ocr";
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
-import { clampRatio, err, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
+import {
+  clampRatio,
+  err,
+  ok,
+  substFree,
+  type AsyncHandler,
+  type Result,
+  nothing,
+} from "../../../shared/model";
 import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram, recognizeOcrProgram } from "./pipeline";
-import { abortsAsError, pipelineWire } from "./wiring";
+import { abortsAsFailure, pipelineWire } from "./wiring";
 
 const NO_DEADLINE = Number.POSITIVE_INFINITY;
 
-const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞って再度お試しください";
+/** A failure as the line's own error: these runs are never cancelled and never late. */
+const asLineResult = (end: Result<string, OcrFailure>): Result<string, string> =>
+  end.ok ? end : err(end.error.kind === "failed" ? end.error.message : end.error.kind);
 
 /** Runs the whole program on one detected line; `cancelledFrom` and `clock` script the two reads. */
 async function runWith(script: {
@@ -124,7 +135,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
     const lhs = await interpret(
-      abortsAsError(substFree(pipelineWire(NO_DEADLINE), abstractProg)),
+      abortsAsFailure(substFree(pipelineWire(NO_DEADLINE), abstractProg)),
       ocrHandler,
       undefined,
     );
@@ -136,7 +147,9 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
         EnsureVocab: ocrHandler.EnsureVocab,
         DetectLines: ocrHandler.DetectLines,
         RecognizeLine: (op) =>
-          interpret(abortsAsError(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined),
+          interpret(abortsAsFailure(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined).then(
+            asLineResult,
+          ),
         ReportProgress: ocrHandler.ReportProgress,
         YieldFrame: ocrHandler.YieldFrame,
         CheckAbort: async () => undefined,
@@ -144,7 +157,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       undefined,
     );
     expect(lhs).toEqual(ok("融合則テスト"));
-    expect(lhs).toEqual(rhs);
+    expect(asLineResult(lhs)).toEqual(rhs);
   });
 
   it("returns empty string without running PARSeq when wired via substFree(pipelineWire, ...)", async () => {
@@ -184,11 +197,11 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
 
   it("ends with the reason as its error, and performs nothing more, once the job is cancelled", async () => {
     const first = await runWith({ cancelledFrom: 1 });
-    expect(first.result).toEqual(err("cancelled"));
+    expect(first.result).toEqual(err({ kind: "cancelled" }));
     expect(first.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
 
     const third = await runWith({ cancelledFrom: 3 });
-    expect(third.result).toEqual(err("cancelled"));
+    expect(third.result).toEqual(err({ kind: "cancelled" }));
     expect(third.performed).toEqual([
       "DetectDarkBackground",
       "EnsureVocab",
@@ -200,7 +213,7 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
 
   it("ends as timed out once the clock passes 90 seconds from the start, and not at 90 seconds", async () => {
     const late = await runWith({ clock: [1_000, 91_001] });
-    expect(late.result).toEqual(err(TIMED_OUT));
+    expect(late.result).toEqual(err({ kind: "timedOut" }));
     expect(late.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
 
     const onTime = await runWith({ clock: [1_000, 91_000] });
