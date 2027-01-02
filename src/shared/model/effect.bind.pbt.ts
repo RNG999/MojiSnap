@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { undeferred, bind, perform, pure, type Effect, type OpOf, type OutcomeOf } from "./effect";
+import { undeferred, bind, perform, pure, type Effect } from "./effect";
+import type { OpOf, OutcomeOf } from "./signature";
 
 interface Sig {
   readonly Ask: { readonly in: { readonly n: number }; readonly out: number };

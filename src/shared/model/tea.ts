@@ -1,4 +1,4 @@
-import type { Kinded } from "./effect";
+import type { Kinded } from "./signature";
 
 export type Transition<Model, Cmd extends Kinded> = readonly [Model, readonly Cmd[]];
 
