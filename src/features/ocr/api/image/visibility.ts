@@ -1,21 +1,19 @@
-import { just, nothing, type Maybe } from "../../../../shared/model";
+import { just } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
 import { getCtx2d, type CanvasEnv } from "./canvas";
 
 const MIN_VISIBLE_CONTRAST = 18;
 const SAMPLE_SIZE = 32;
 
-let sampleCtx: Maybe<CanvasRenderingContext2D> = nothing();
-
 function getSampleCtx(env: CanvasEnv): CanvasRenderingContext2D {
-  if (sampleCtx.kind === "just") {
-    return sampleCtx.value;
+  if (env.scratch.sample.kind === "just") {
+    return env.scratch.sample.value;
   }
   const sampleCanvas = env.document.createElement("canvas");
   sampleCanvas.width = SAMPLE_SIZE;
   sampleCanvas.height = SAMPLE_SIZE;
   const ctx = getCtx2d(sampleCanvas, true);
-  sampleCtx = just(ctx);
+  env.scratch.sample = just(ctx);
   return ctx;
 }
 

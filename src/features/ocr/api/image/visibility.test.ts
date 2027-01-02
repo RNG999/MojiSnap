@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nothing } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
-import type { CanvasEnv } from "./canvas";
+import { createScratchCanvases, type CanvasEnv } from "./canvas";
 import { hasVisibleCanvasContrast, hasVisibleContrast } from "./visibility";
 
 let activeRgba: Uint8ClampedArray = new Uint8ClampedArray(32 * 32 * 4);
@@ -16,6 +16,7 @@ const env: CanvasEnv = {
   document: {
     createElement: vi.fn().mockReturnValue({ width: 32, height: 32, getContext: () => sampleCtx }),
   },
+  scratch: createScratchCanvases(),
 };
 
 function installMockCanvas(rgba: Uint8ClampedArray) {

@@ -7,8 +7,6 @@ export const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
 const MAX_ASSET_BYTES = 80 * 1024 * 1024;
 const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]+$/u;
 
-const inFlight = new Map<string, Promise<ArrayBuffer>>();
-
 export interface FetchResourceEnv {
   readonly timeoutMs: number;
   readonly fetchAsset: FetchAsset;
@@ -20,6 +18,7 @@ export interface FetchResourceEnv {
   readonly navigator: {
     readonly storage: { readonly getDirectory: () => Promise<FileSystemDirectoryHandle> };
   };
+  readonly downloads: Map<string, Promise<ArrayBuffer>>;
 }
 
 type MovableFileHandle = FileSystemFileHandle & {
@@ -209,15 +208,15 @@ export async function loadOpfsBytes(
     return cached.value;
   }
 
-  const existing = inFlight.get(asset.file);
+  const existing = env.downloads.get(asset.file);
   if (existing) {
     return await existing;
   }
 
   const promise = downloadAndVerify(dir, asset, onProgress, env).finally(() => {
-    inFlight.delete(asset.file);
+    env.downloads.delete(asset.file);
   });
-  inFlight.set(asset.file, promise);
+  env.downloads.set(asset.file, promise);
   return await promise;
 }
 

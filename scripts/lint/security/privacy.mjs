@@ -1,12 +1,13 @@
 import { walkAst } from "../shared/ast.mjs";
 import { createExceptionFilter, loadAllow } from "../shared/config.mjs";
 import {
+  UNKNOWN,
+  collectBindingUses,
   collectGlobalUses,
   isBareCall,
   keyName,
   staticString,
   unwrapExpr,
-  UNKNOWN,
 } from "../shared/globals.mjs";
 
 const BANNED_EGRESS_GLOBALS = new Set([
@@ -72,14 +73,17 @@ function describeEgress({ path, role }) {
 /** The one function that narrows a fetch to the asset hosts before anything else can hold it. */
 const NARROWING_CALL = "createOcrHost";
 
+/** A call of the imported function itself: a local one of the same name narrows nothing. */
 function narrowedRanges(program) {
-  const ranges = [];
-  walkAst(program, (node) => {
-    if (node.type === "CallExpression" && node.callee?.name === NARROWING_CALL) {
-      ranges.push(...node.arguments.map((argument) => [argument.start, argument.end]));
-    }
-  });
-  return ranges;
+  return collectBindingUses(program)
+    .filter(
+      ({ binding, path, role }) =>
+        role === "call" &&
+        path.length === 1 &&
+        binding.kind === "import" &&
+        binding.imported === NARROWING_CALL,
+    )
+    .flatMap(({ node }) => node.arguments.map((argument) => [argument.start, argument.end]));
 }
 
 function checkGlobals(rel, program, errors) {

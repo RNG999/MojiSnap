@@ -1,7 +1,24 @@
+import { nothing, type Maybe } from "../../../../shared/model";
 import type { DetectedBox } from "../../model/types";
+
+/** Canvases that are made once and drawn over again, so that a line does not cost a new one. */
+export interface LineScratch {
+  readonly canvas: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
+}
+
+export interface ScratchCanvases {
+  sample: Maybe<CanvasRenderingContext2D>;
+  line: Maybe<LineScratch>;
+}
+
+export function createScratchCanvases(): ScratchCanvases {
+  return { sample: nothing(), line: nothing() };
+}
 
 export interface CanvasEnv {
   readonly document: { readonly createElement: (tag: "canvas") => HTMLCanvasElement };
+  readonly scratch: ScratchCanvases;
 }
 
 export function getCtx2d(

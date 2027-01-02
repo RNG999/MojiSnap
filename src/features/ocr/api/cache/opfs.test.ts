@@ -14,6 +14,7 @@ function createFetchEnv(
     fetchAsset,
     crypto: { subtle: { digest: () => Promise.reject(new Error("no digest is expected")) } },
     navigator: { storage: { getDirectory } },
+    downloads: new Map(),
   };
 }
 const FETCH_ENV = createFetchEnv(() => Promise.reject(new Error("no storage is expected")));

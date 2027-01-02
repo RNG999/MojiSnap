@@ -31,19 +31,13 @@ describe("extractDetectedBoxes (PBT)", () => {
           const found = extractDetectedBoxes(
             {
               labelsTensor: {
-                data: new Int32Array(detections.map(({ label }) => label)),
-                dims: [1, detections.length],
-                type: "int32",
+                data: new BigInt64Array(detections.map(({ label }) => BigInt(label))),
               },
               boxesTensor: {
                 data: new Float32Array(detections.flatMap(({ corners }) => corners)),
-                dims: [1, detections.length, 4],
-                type: "float32",
               },
               scoresTensor: {
                 data: new Float32Array(detections.map(({ score }) => score)),
-                dims: [1, detections.length],
-                type: "float32",
               },
             },
             classNames,

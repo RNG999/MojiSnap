@@ -12,8 +12,12 @@ what = ["effect/ambient.mjs: /[ .]/u", "effect/ambient.mjs: purity.mjs"]
 reason = "許可の名前（Promise.reject、instanceof HTMLElement）の最初の語を取り出す区切りと、許可を読む先のルール名。何を許すかは ambient.toml が決める"
 
 [[allow]]
-what = ["effect/channels.mjs: call"]
-reason = "直接呼び出すことを求める条件であり、見逃すものではない"
+what = ["effect/ambient.mjs: const"]
+reason = "再代入できない宣言の種類。これ以外（let・var）は書き換えられる束縛なので、最上位に置けない（ルールの定義）"
+
+[[allow]]
+what = ["effect/channels.mjs: call", "security/privacy.mjs: call", "security/privacy.mjs: import"]
+reason = "直接呼び出すこと、import した関数そのものであることを求める条件であり、見逃すものではない"
 
 [[allow]]
 what = ["effect/externaltypes.mjs: const"]
@@ -117,6 +121,10 @@ reason = "グローバルオブジェクトの名前。読み飛ばして、そ�
 [[allow]]
 what = ["shared/globals.mjs: window"]
 reason = "グローバルオブジェクトの名前。window.x を x と同じものとして扱うための語彙で、何を許すかは各ルールが決める"
+
+[[allow]]
+what = ["shared/scopes.mjs: import", "shared/scopes.mjs: kind"]
+reason = "束縛の種類を表す名前と、その項目名。変えると各ルールが import を見分けられなくなる。何を許すかは各ルールが決める"
 
 [[allow]]
 what = ["shared/tests.mjs: assert", "shared/tests.mjs: expect", "shared/tests.mjs: fast-check"]

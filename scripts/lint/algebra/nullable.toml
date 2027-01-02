@@ -6,11 +6,6 @@ what = ["?:"]
 reason = "二重起動を防ぐ目印を window に足す宣言（初回は存在しない）"
 
 [[exceptions]]
-files = ["src/features/ocr/api/ort/session.ts"]
-what = ["?:"]
-reason = "ONNX Runtime が返すオブジェクトの形（版によって持たない項目があり、読むときに確かめる）"
-
-[[exceptions]]
 files = ["src/shared/model/maybe.ts"]
 what = ["| undefined"]
 reason = "undefined を Maybe に変換する関数（toMaybe）の引数"

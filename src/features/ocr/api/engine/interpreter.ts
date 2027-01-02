@@ -3,7 +3,7 @@ import { detectDarkBackground, type CanvasEnv } from "../image/canvas";
 import { hasVisibleCanvasContrast } from "../image/visibility";
 import type { OcrSignature } from "../../model/signature";
 import type { ProgressCallback } from "../../model/types";
-import { ensureVocab } from "../cache/vocab";
+import { ensureVocab, type VocabCache } from "../cache/vocab";
 import type { FetchResourceEnv } from "../cache/opfs";
 import { detectLines } from "../ort/deim";
 import { runParseqInference } from "../ort/parseq";
@@ -13,8 +13,11 @@ export interface OcrRuntimeEnv {
   readonly canvas: HTMLCanvasElement;
   readonly fetchEnv: FetchResourceEnv;
   readonly document: CanvasEnv["document"];
+  readonly scratch: CanvasEnv["scratch"];
   readonly ort: SessionEnv["ort"];
   readonly wasm: SessionEnv["wasm"];
+  readonly sessions: SessionEnv["sessions"];
+  readonly vocab: VocabCache;
   readonly deadlineAt: number;
   readonly Date: { readonly now: () => number };
   readonly setTimeout: (handler: () => void, ms: number) => unknown;
@@ -23,7 +26,7 @@ export interface OcrRuntimeEnv {
 }
 
 type Needs<Key extends keyof OcrRuntimeEnv> = Pick<OcrRuntimeEnv, Key>;
-type SessionNeeds = "fetchEnv" | "ort" | "wasm" | "document";
+type SessionNeeds = "fetchEnv" | "ort" | "wasm" | "document" | "scratch" | "sessions" | "vocab";
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
@@ -41,13 +44,13 @@ async function catchAsResult<T>(task: () => Promise<T>): Promise<Result<T, strin
 }
 
 export const ortOcrHandlers = {
-  DetectDarkBackground: (_op, { canvas, document }: Needs<"canvas" | "document">) =>
-    detectDarkBackground(canvas, { document }),
-  HasVisibleContent: (_op, { canvas, document }: Needs<"canvas" | "document">) =>
-    hasVisibleCanvasContrast(canvas, { document }),
-  EnsureVocab: (_op, { fetchEnv }: Needs<"fetchEnv">) =>
+  DetectDarkBackground: (_op, { canvas, ...env }: Needs<"canvas" | "document" | "scratch">) =>
+    detectDarkBackground(canvas, env),
+  HasVisibleContent: (_op, { canvas, ...env }: Needs<"canvas" | "document" | "scratch">) =>
+    hasVisibleCanvasContrast(canvas, env),
+  EnsureVocab: (_op, { vocab, fetchEnv }: Needs<"vocab" | "fetchEnv">) =>
     catchAsResult(async () => {
-      await ensureVocab(fetchEnv);
+      await ensureVocab(vocab, fetchEnv);
       return undefined;
     }),
   DetectLines: (
