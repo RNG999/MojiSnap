@@ -3,7 +3,9 @@ import { interpret } from "../../../shared/api";
 import { clampRatio, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
 import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
-import { pipelineWire } from "./wiring";
+import { abortsAsError, pipelineWire } from "./wiring";
+
+const NO_DEADLINE = Number.POSITIVE_INFINITY;
 
 describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
   it("fuses with the production pipelineWire: wired program and wired handler agree", async () => {
@@ -36,11 +38,16 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
         }),
       ReportProgress: async () => undefined,
       YieldFrame: async () => undefined,
-      CheckAbort: async () => undefined,
+      ReadCancelled: async () => false,
+      ReadNow: async () => 0,
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpret(substFree(pipelineWire, abstractProg), ocrHandler, undefined);
+    const lhs = await interpret(
+      abortsAsError(substFree(pipelineWire(NO_DEADLINE), abstractProg)),
+      ocrHandler,
+      undefined,
+    );
     const rhs = await interpret(
       abstractProg,
       {
@@ -48,10 +55,11 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
         HasVisibleContent: ocrHandler.HasVisibleContent,
         EnsureVocab: ocrHandler.EnsureVocab,
         DetectLines: ocrHandler.DetectLines,
-        RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler, undefined),
+        RecognizeLine: (op) =>
+          interpret(abortsAsError(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined),
         ReportProgress: ocrHandler.ReportProgress,
         YieldFrame: ocrHandler.YieldFrame,
-        CheckAbort: ocrHandler.CheckAbort,
+        CheckAbort: async () => undefined,
       },
       undefined,
     );

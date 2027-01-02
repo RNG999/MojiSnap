@@ -67,11 +67,6 @@ what = ["assign"]
 reason = "環境として受け取った状態（読み込んだ辞書）を書き換える"
 
 [[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["assign"]
-reason = "中断を表す Error の name を AbortError にする"
-
-[[exceptions]]
 files = ["src/features/ocr/api/image/visibility.ts"]
 what = ["assign"]
 reason = "作業用 canvas の大きさを設定し、画素の輝度を配列に書き込む"

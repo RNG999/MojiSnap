@@ -11,8 +11,6 @@ import { createScratchCanvases } from "../image/canvas";
 import { createSessionCache, loadSession } from "../ort/session";
 import { ortOcrHandlers, type OcrRuntimeEnv } from "./interpreter";
 
-const DEFAULT_JOB_TIMEOUT_MS = 90_000;
-
 /** 先読みは画面に出さないので、進み具合は伝えない。 */
 function ignoreProgress(): void {}
 
@@ -69,7 +67,6 @@ export async function recognizeNdlOcr(
   const env: NeedsOf<typeof ortOcrHandlers> = {
     canvas,
     fetchEnv: { ...host, timeoutMs: DEFAULT_FETCH_TIMEOUT_MS },
-    deadlineAt: host.Date.now() + DEFAULT_JOB_TIMEOUT_MS,
     Date: host.Date,
     setTimeout: host.setTimeout,
     document: host.document,

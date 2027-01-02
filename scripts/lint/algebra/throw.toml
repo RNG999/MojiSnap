@@ -1,11 +1,6 @@
 # throw を書いてよいファイルと、Promise を拒否（reject）してよいファイル。
 
 [[exceptions]]
-files = ["src/features/ocr/api/engine/interpreter.ts"]
-what = ["reject", "throw"]
-reason = "取り消しと時間切れは、プログラムが受け取れない合図（signal）として handler が拒否で送る。プログラムの残りは飛ばされ、実行した側（runner）が Result に変える。ほかの失敗の中の中断は Result にせず投げ直す"
-
-[[exceptions]]
 files = ["src/app/api/offscreen/canvas.ts"]
 what = ["reject"]
 reason = "画像の読み込みの失敗を、イベントから Promise の拒否に変える。OCR ジョブの catch がエラー応答に変える"

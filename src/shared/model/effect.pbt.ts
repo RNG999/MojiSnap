@@ -6,6 +6,8 @@ import {
   createWire,
   Effect as Do,
   bind,
+  forwarded,
+  handle,
   perform,
   pure,
   substFree,
@@ -192,6 +194,147 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
             );
           }
         }
+      }),
+    );
+  });
+
+  interface SigRaise {
+    readonly Raise: { readonly in: { readonly code: number }; readonly out: never };
+  }
+  interface SigChoose {
+    readonly Choose: { readonly in: Record<never, never>; readonly out: boolean };
+  }
+  type SigUser = SigA & SigRaise & SigChoose;
+
+  const inc = (n: number) => perform<SigUser, "Inc">({ kind: "Inc", n });
+
+  /** A program that raises at `raiseAt`, if that is one of its three steps. */
+  const raising = (start: number, raiseAt: number): Effect<SigUser, number> =>
+    Do.gen(function* () {
+      const a =
+        raiseAt === 0 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: 0 }) : start;
+      const b = yield* inc(a);
+      const c = raiseAt === 1 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: b }) : b;
+      const d = yield* inc(c);
+      return raiseAt === 2 ? yield* perform<SigUser, "Raise">({ kind: "Raise", code: d }) : d;
+    });
+
+  /** Raise as an exception: its clause does not resume. Choose is answered with `choice`. */
+  const caught = <A>(
+    program: Effect<SigUser, A>,
+    choice: boolean,
+  ): Effect<SigA, { readonly raised: number } | { readonly returned: A }> =>
+    handle<SigUser, SigA, A, { readonly raised: number } | { readonly returned: A }>(
+      program,
+      (returned) => pure({ returned }),
+      {
+        Inc: forwarded(),
+        Raise: ({ code }) => pure({ raised: code }),
+        Choose: (_op, resume) => resume(choice),
+      },
+    );
+
+  it("handle is the homomorphism its clauses induce: it sends return to onReturn, an operation to its clause, and commutes with bind", async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ min: -500, max: 500 }),
+        fc.integer({ min: 0, max: 3 }),
+        fc.boolean(),
+        (start, raiseAt, choice) => {
+          const program = raising(start, raiseAt);
+          const then = (x: number): Effect<SigUser, number> =>
+            bind(perform<SigUser, "Choose">({ kind: "Choose" }), (left) => inc(left ? x : -x));
+
+          // return: handle (pure a) == onReturn a
+          expect(interpretSync(caught(pure<SigUser, number>(start), choice), handlerA)).toEqual({
+            returned: start,
+          });
+
+          // homomorphism: handle (bind m k) == handle m with onReturn = a => handle (k a)
+          const whole = caught(bind(program, then), choice);
+          const inSteps = handle<
+            SigUser,
+            SigA,
+            number,
+            { readonly raised: number } | { readonly returned: number }
+          >(program, (a) => caught(then(a), choice), {
+            Inc: forwarded(),
+            Raise: ({ code }) => pure({ raised: code }),
+            Choose: (_op, resume) => resume(choice),
+          });
+          expect(interpretSync(whole, handlerA)).toEqual(interpretSync(inSteps, handlerA));
+
+          // a clause that does not resume ends the run with what it gives, whatever follows
+          const expected = [
+            { raised: 0 },
+            { raised: start + 1 },
+            { raised: start + 2 },
+            { returned: start + 2 },
+          ][raiseAt];
+          expect(interpretSync(caught(program, choice), handlerA)).toEqual(expected);
+        },
+      ),
+    );
+  });
+
+  it("bind and substFree are the handlers that resume once, last", async () => {
+    await fc.assert(
+      fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
+        const prog = bind(perform<SigA, "Inc">({ kind: "Inc", n }), (x) =>
+          bind(perform<SigA, "Inc">({ kind: "Inc", n: x }), (y) => pure<SigA, number>(y + 10)),
+        );
+        expect(
+          interpretSync(
+            handle<SigA, SigA, number, number>(prog, stepSub, { Inc: forwarded() }),
+            handlerA,
+          ),
+        ).toBe(interpretSync(bind(prog, stepSub), handlerA));
+        expect(
+          interpretSync(
+            handle<SigA, SigB, number, number>(prog, pure, {
+              Inc: (op, resume) => bind(wireAB(op), resume),
+            }),
+            handlerB,
+          ),
+        ).toBe(interpretSync(substFree(wireAB, prog), handlerB));
+      }),
+    );
+  });
+
+  it("a clause may resume more than once: every answer to Choose is followed, in order", async () => {
+    await fc.assert(
+      fc.property(fc.integer({ min: -500, max: 500 }), (n) => {
+        const program = Do.gen(function* () {
+          const first = yield* perform<SigUser, "Choose">({ kind: "Choose" });
+          const a = yield* inc(first ? n : -n);
+          const second = yield* perform<SigUser, "Choose">({ kind: "Choose" });
+          return second ? a : -a;
+        });
+        const all = handle<SigUser, SigA & SigRaise, number, readonly number[]>(
+          program,
+          (a) => pure([a]),
+          {
+            Inc: forwarded(),
+            Raise: forwarded(),
+            Choose: (_op, resume) =>
+              bind(resume(true), (left) =>
+                bind(resume(false), (right) => pure([...left, ...right])),
+              ),
+          },
+        );
+        const one = (first: boolean, second: boolean): number => {
+          const a = (first ? n : -n) + 1;
+          return second ? a : -a;
+        };
+        expect(
+          interpretSync(
+            handle<SigA & SigRaise, SigA, readonly number[], readonly number[]>(all, pure, {
+              Inc: forwarded(),
+              Raise: () => pure([]),
+            }),
+            handlerA,
+          ),
+        ).toEqual([one(true, true), one(true, false), one(false, true), one(false, false)]);
       }),
     );
   });

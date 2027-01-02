@@ -35,6 +35,33 @@ export interface OcrSignature {
     readonly out: undefined;
   };
   readonly YieldFrame: { readonly in: Record<never, never>; readonly out: undefined };
+  readonly ReadCancelled: { readonly in: Record<never, never>; readonly out: boolean };
+  readonly ReadNow: { readonly in: Record<never, never>; readonly out: number };
+}
+
+export type AbortReason = "cancelled" | "timedOut";
+
+/**
+ * Ends the program where it is: nothing is an outcome of `Abort`, so nothing resumes it. It is
+ * handled in this layer, by `abortsAsError`, and is no operation of the runtime.
+ */
+export interface AbortSignature {
+  readonly Abort: { readonly in: { readonly reason: AbortReason }; readonly out: never };
+}
+
+/** What the wires of this feature lead to: the runtime's operations, and ending early. */
+export type AbortableOcrSignature = OcrSignature & AbortSignature;
+
+export type AbortableOcrEffect<A> = Effect<AbortableOcrSignature, A>;
+
+export function abortablePerform<K extends keyof AbortableOcrSignature>(
+  op: OpOf<AbortableOcrSignature, K>,
+): AbortableOcrEffect<OutcomeOf<AbortableOcrSignature, K>> {
+  return perform<AbortableOcrSignature, K>(op);
+}
+
+/** The point at which a program lets itself be ended; what ends it is decided by its wire. */
+export interface CheckAbortSignature {
   readonly CheckAbort: { readonly in: Record<never, never>; readonly out: undefined };
 }
 
@@ -49,7 +76,7 @@ export function ocrPerform<K extends keyof OcrSignature>(
 }
 
 /** 行認識カスケード（cascade.ts）に許可する最小権限エフェクト */
-export type ParseqSignature = Pick<OcrSignature, "RunParseq" | "CheckAbort">;
+export type ParseqSignature = Pick<OcrSignature, "RunParseq"> & CheckAbortSignature;
 
 export type ParseqOp = OpOf<ParseqSignature>;
 
@@ -75,7 +102,9 @@ export interface RecognizeLineSignature {
 
 export type RecognizeLineOp = OpOf<RecognizeLineSignature>;
 
-export type PipelineSignature = Omit<OcrSignature, "RunParseq"> & RecognizeLineSignature;
+export type PipelineSignature = Omit<OcrSignature, "RunParseq" | "ReadCancelled" | "ReadNow"> &
+  CheckAbortSignature &
+  RecognizeLineSignature;
 
 export type PipelineOp = OpOf<PipelineSignature>;
 

@@ -61,8 +61,8 @@ async function readVerifiedCache(
   env: FetchResourceEnv,
 ): Promise<Maybe<ArrayBuffer>> {
   try {
-    const handle = await dir.getFileHandle(asset.file);
-    const file = await handle.getFile();
+    const fileHandle = await dir.getFileHandle(asset.file);
+    const file = await fileHandle.getFile();
     if (file.size <= 0 || file.size > MAX_ASSET_BYTES) {
       await dir.removeEntry(asset.file).catch(() => {});
       return nothing();
@@ -130,8 +130,8 @@ function formatFetchError(fileName: string, err: unknown): Error {
   );
 }
 
-function hasMoveMethod(handle: FileSystemFileHandle): handle is MovableFileHandle {
-  return "move" in handle && typeof handle.move === "function";
+function hasMoveMethod(fileHandle: FileSystemFileHandle): fileHandle is MovableFileHandle {
+  return "move" in fileHandle && typeof fileHandle.move === "function";
 }
 
 async function downloadAndVerify(

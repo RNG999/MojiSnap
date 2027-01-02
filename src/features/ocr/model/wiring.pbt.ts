@@ -14,7 +14,9 @@ import type { DirMode } from "../../../entities/ocr";
 import type { OcrSignature, PipelineSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
 import type { DetectedBox, ParseqPrediction } from "./types";
-import { pipelineWire } from "./wiring";
+import { abortsAsError, pipelineWire } from "./wiring";
+
+const NO_DEADLINE = Number.POSITIVE_INFINITY;
 
 interface Scenario {
   readonly dir: DirMode;
@@ -159,9 +161,11 @@ function createTracedOcrHandler(scenario: Scenario): {
     YieldFrame: async () => {
       trace.push("YieldFrame");
     },
-    CheckAbort: async () => {
+    ReadCancelled: async () => {
       trace.push("CheckAbort");
+      return false;
     },
+    ReadNow: async () => 0,
   };
 
   return { handler, trace, contractViolations };
@@ -175,10 +179,13 @@ function composePipelineHandler(
     HasVisibleContent: ocrHandler.HasVisibleContent,
     EnsureVocab: ocrHandler.EnsureVocab,
     DetectLines: ocrHandler.DetectLines,
-    RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler, undefined),
+    RecognizeLine: (op) =>
+      interpret(abortsAsError(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined),
     ReportProgress: ocrHandler.ReportProgress,
     YieldFrame: ocrHandler.YieldFrame,
-    CheckAbort: ocrHandler.CheckAbort,
+    CheckAbort: async () => {
+      await ocrHandler.ReadCancelled({ kind: "ReadCancelled" }, undefined);
+    },
   };
 }
 
@@ -191,7 +198,11 @@ describe("pipelineWire fusion law & EffSpec contract PBT", () => {
         const left = createTracedOcrHandler(scenario);
         const right = createTracedOcrHandler(scenario);
 
-        const lhs = await interpret(substFree(pipelineWire, prog), left.handler, undefined);
+        const lhs = await interpret(
+          abortsAsError(substFree(pipelineWire(NO_DEADLINE), prog)),
+          left.handler,
+          undefined,
+        );
         const rhs = await interpret(prog, composePipelineHandler(right.handler), undefined);
 
         expect(lhs).toEqual(rhs);

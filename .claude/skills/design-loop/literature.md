@@ -136,6 +136,38 @@
 - **`algebra/throw` は `Promise.reject` を見ていなかった。** `throw` の文だけを数えていたので、handler の `Promise.reject(…)` 2 か所と、`new Promise((resolve, reject) => …)` 1 か所は、例外の表に載らないまま通っていた。どちらも `reject` として数える形にした。関数を変数で渡す `new Promise(executor)` は中を見られないので、拒否するものとして数える。`async` 関数の中の `throw` は従来どおり `throw` として数えられる。**ふさいでいない経路**：拒否する Promise を返す外部の API を `await` せずにそのまま返す書き方。
 - **`interpret` の戻り値を `Result` に変える案は採らなかった。** テストと lint の見本で 60 か所あまりが `interpret` を呼び、handler の中で `interpret` を入れ子に呼ぶテスト（`RecognizeLine: (op) => interpret(pipelineWire(op), …)`）は、結果をそのまま操作の結果として返している。Lean の模型との突き合わせも `interpret` の戻り値を比べる。`settle(() => interpret(…))` で同じ型が得られるので、実行する 2 か所（`runCmdPrograms`、`recognizeNdlOcr`）で包む形にした。`interpret` を呼べるファイルは `effect/interpreter` が 2 つに限っている。
 
+## handler（継続を 1 回・末尾以外で使う）
+
+### Plotkin・Pretnar「Handling Algebraic Effects」LMCS 2013（arXiv:1312.1399）追記
+
+- **読んだ節**：1 節（1.1〜1.3）、3.3〜3.6。以前に読んだのは 2.1、4.2 の末尾、4.3 のあと。未読：2.2〜2.5、3.1〜3.2、4.1、5〜7 節。
+- **1.2 節**：`M handled with {raise_e ↦ N_e} to x. N(x)`。handler の節は新しいモデルを与え、処理の適用は自由モデルからの準同型で、返り値は `N` に送られる。**自由モデルから出る準同型はすべてこの形**なので、代数的にはこれが最も一般の処理構文。
+- **1.3 節**：等式のある理論では、どの解釈もモデルになるとは限らない（handler が正しいとは限らず、判定できないこともある）。
+- **3.3・3.4 節**：引数を持ち回る handler（出力の打ち切り、timeout）。**3.5 節**：例外で巻き戻す handler。
+- **コードとの対応**：`handle(program, onReturn, clauses)` が 1.2 節の構文。`bind` と `substFree` は、節が `resume` を末尾で 1 回呼ぶ場合。このコードの signature には等式がないので、どの節の表もモデルになる。
+
+### Yang・Paviotti・Wu・van den Berg・Schrijvers「Structured Handling of Scoped Effects」ESOP 2022（arXiv:2201.10287）
+
+- **確かめ方**：本文。読んだ節：1、2.1〜2.2、4.1 の末尾。未読：2.3 以降の大半、3 節、4.2〜、5 節（融合則）。
+- **2.1 節**：`catch` を操作にすると、`bind` との関係（`(catch r p) >>= k = catch (r >>= k) (p >>= k)`）が望む意味にならないので、代数的でない。**2.2 節**：`catch` を handler で書くと、範囲の構文と意味が 1 つになり、あとから別の意味に差し替えられない。
+- **4.1 節の末尾**：範囲を持つ操作は、操作の中にプログラムを入れる（signature が再帰する）形で代数的な操作として模倣できるが、意味論が複雑になる。
+- **このコードでは**：操作はデータだけ（lint）なので、操作の中にプログラムは入れない。範囲は handler を適用する場所で書く（`abortsAsError(…)`）。`catch` の意味を差し替える必要は、いまのところない。
+
+### ほかに読んだもの（対応づけだけで、実装には使っていない）
+
+- **Katsumata・Rivas・Uustalu「Interaction Laws of Monads and Comonads」（arXiv:1912.13477）**：読んだのは要旨、1 節の冒頭、4 節の runner の定義と見出し、R-residual runner の定義。runner は、状態モナドへのモナド射・余代数と同じもの。`T X × Y → R(X × Y)` は、`R` を Promise、`Y` を環境とした `interpret` の形（私の当てはめ）。未読：2〜3 節、5〜6 節。
+- **Ahman・Pretnar「Asynchronous Effects」追記**：2.2〜2.4 節（外から来る割り込み `↓ op` は計算の内側へ伝わり、`promise (op x ↦ M)` で受ける）、3.2 節の一部（割り込み handler は数学的には代数的な操作）、5.3 節の一部（取り消した計算は止まるだけで捨てられない）。
+- **van den Berg・Schrijvers「A Framework for Higher-Order Effects & Handlers」（arXiv:2302.01415）**：要旨、1 節、4.6 節の冒頭（`bracket` は既存のどの高階の効果にも当てはまらず、別の自由モナドを定義している）。未読：2〜3 節、4.1〜4.5、5 節以降。
+- **取得したが未読**：Bauer「What is algebraic about algebraic effects and handlers?」（arXiv:1807.05923）。**取得できていない**：Wu・Schrijvers・Hinze「Effect Handlers in Scope」、Bach Poulsen・van der Rest「Hefty Algebras」。
+
+### 自分で確かめたこと
+
+- **いまの `Effect` の上で、継続を 0 回・複数回呼ぶ handler が `as` なしで書ける。** 結果が `never` の操作（`Abort`）の節は `resume` を呼ばずに終わり、後ろの操作は実行されない。`resume` を 2 回呼ぶ節は、`Effect.gen` で書いたプログラムでも両方の続きをたどる（do 記法が本体を再実行するのは、このため）。別の種類の結果で `resume` を呼ぶと型エラー。法則は `src/shared/model/effect.pbt.ts`。
+- **`.unpack` を `effect.ts` の外で使うと `effect/encapsulation` が止める。** handler は `fold` の上に書いて `effect.ts` に置く。
+- **中断の判定を runner から配線へ移すと、例外の表が 4 つ消えた。** `CheckAbort` は runner の操作ではなくなり、配線が `ReadCancelled`・`ReadNow` を読んで `Abort` を出す。runner の `Promise.reject` 2 か所、`throw` の投げ直し、`Error.name` への代入がなくなり、`algebra/throw`（2 種）・`effect/purity`・`algebra/immutability` の例外が陳腐化として検出された。中断のテストは、環境を作らずに純粋な層で書ける（`src/features/ocr/model/pipeline.test.ts`）。
+- **`handle` という名前は、`effect/inferred` が「規則の知っている名前」として扱う。** 同じ名前の変数（`opfs.ts` のファイルハンドル）が「呼ばずに持ち回している」と報告されたので、変数の名前を変えた。
+- **`Lean` の模型には `handle` に当たる項がない。** 突き合わせ（`conformance`）は通るが、模型が扱うのは `bind`・`perform`・`pure` までで、節が継続を捨てる・複製する場合は模型の外。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

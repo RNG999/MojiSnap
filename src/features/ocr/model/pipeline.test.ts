@@ -1,9 +1,58 @@
 import { describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
-import { clampRatio, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
+import { clampRatio, err, ok, substFree, type AsyncHandler, nothing } from "../../../shared/model";
 import type { OcrSignature } from "./signature";
 import { buildOcrPipelineProgram, recognizeOcrProgram } from "./pipeline";
-import { pipelineWire } from "./wiring";
+import { abortsAsError, pipelineWire } from "./wiring";
+
+const NO_DEADLINE = Number.POSITIVE_INFINITY;
+
+const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞って再度お試しください";
+
+/** Runs the whole program on one detected line; `cancelledFrom` and `clock` script the two reads. */
+async function runWith(script: {
+  readonly cancelledFrom?: number;
+  readonly clock?: readonly number[];
+}) {
+  const performed: string[] = [];
+  const reads = { cancelled: 0, now: 0 };
+  const note =
+    <T>(kind: string, outcome: T) =>
+    async () => {
+      performed.push(kind);
+      return outcome;
+    };
+  const result = await interpret(
+    recognizeOcrProgram("auto", 200, 100),
+    {
+      DetectDarkBackground: note("DetectDarkBackground", false),
+      HasVisibleContent: note("HasVisibleContent", true),
+      EnsureVocab: note("EnsureVocab", ok(undefined)),
+      DetectLines: note("DetectLines", ok([])),
+      RunParseq: note(
+        "RunParseq",
+        ok({
+          text: "行",
+          geoMeanProb: clampRatio(0.99),
+          minProb: clampRatio(0.99),
+          charCount: 1,
+        }),
+      ),
+      ReportProgress: note("ReportProgress", undefined),
+      YieldFrame: note("YieldFrame", undefined),
+      ReadCancelled: async () => {
+        reads.cancelled += 1;
+        return reads.cancelled >= (script.cancelledFrom ?? Number.POSITIVE_INFINITY);
+      },
+      ReadNow: async () => {
+        reads.now += 1;
+        return script.clock?.[Math.min(reads.now, script.clock.length) - 1] ?? 0;
+      },
+    },
+    undefined,
+  );
+  return { result, performed };
+}
 
 describe("OCR pipeline (2-layer Wire architecture)", () => {
   it("tests abstract PipelineOp without any PARSeq dependency", async () => {
@@ -69,11 +118,16 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
         }),
       ReportProgress: async () => undefined,
       YieldFrame: async () => undefined,
-      CheckAbort: async () => undefined,
+      ReadCancelled: async () => false,
+      ReadNow: async () => 0,
     };
 
     const abstractProg = buildOcrPipelineProgram("auto", 200, 100);
-    const lhs = await interpret(substFree(pipelineWire, abstractProg), ocrHandler, undefined);
+    const lhs = await interpret(
+      abortsAsError(substFree(pipelineWire(NO_DEADLINE), abstractProg)),
+      ocrHandler,
+      undefined,
+    );
     const rhs = await interpret(
       abstractProg,
       {
@@ -81,10 +135,11 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
         HasVisibleContent: ocrHandler.HasVisibleContent,
         EnsureVocab: ocrHandler.EnsureVocab,
         DetectLines: ocrHandler.DetectLines,
-        RecognizeLine: (op) => interpret(pipelineWire(op), ocrHandler, undefined),
+        RecognizeLine: (op) =>
+          interpret(abortsAsError(pipelineWire(NO_DEADLINE)(op)), ocrHandler, undefined),
         ReportProgress: ocrHandler.ReportProgress,
         YieldFrame: ocrHandler.YieldFrame,
-        CheckAbort: ocrHandler.CheckAbort,
+        CheckAbort: async () => undefined,
       },
       undefined,
     );
@@ -112,11 +167,43 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
         },
         ReportProgress: async () => undefined,
         YieldFrame: async () => undefined,
-        CheckAbort: async () => undefined,
+        ReadCancelled: async () => false,
+        ReadNow: async () => 0,
       },
       undefined,
     );
     expect(result).toEqual(ok(""));
     expect(parseqCalls).toBe(0);
+  });
+
+  it("runs to the end when the job is neither cancelled nor late", async () => {
+    const { result, performed } = await runWith({});
+    expect(result).toEqual(ok("行"));
+    expect(performed.at(-1)).toBe("RunParseq");
+  });
+
+  it("ends with the reason as its error, and performs nothing more, once the job is cancelled", async () => {
+    const first = await runWith({ cancelledFrom: 1 });
+    expect(first.result).toEqual(err("cancelled"));
+    expect(first.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
+
+    const third = await runWith({ cancelledFrom: 3 });
+    expect(third.result).toEqual(err("cancelled"));
+    expect(third.performed).toEqual([
+      "DetectDarkBackground",
+      "EnsureVocab",
+      "ReportProgress",
+      "YieldFrame",
+      "DetectLines",
+    ]);
+  });
+
+  it("ends as timed out once the clock passes 90 seconds from the start, and not at 90 seconds", async () => {
+    const late = await runWith({ clock: [1_000, 91_001] });
+    expect(late.result).toEqual(err(TIMED_OUT));
+    expect(late.performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
+
+    const onTime = await runWith({ clock: [1_000, 91_000] });
+    expect(onTime.result).toEqual(ok("行"));
   });
 });
