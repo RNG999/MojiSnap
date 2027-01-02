@@ -3,6 +3,7 @@ import {
   getVisibleClips,
   tokenizeSearchQuery,
   type ClipItem,
+  type ClipTextDraft,
   type CopySepId,
 } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
@@ -34,7 +35,7 @@ export interface ClipPanelProps {
   readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
-  readonly editDraft: Maybe<string>;
+  readonly editDraft: Maybe<ClipTextDraft>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
   readonly batchCopiedChars: Maybe<number>;

@@ -5,6 +5,7 @@ declare global {
   var mojisnapSend: (msg: unknown) => unknown;
   var mojisnapSafetyViolations: number;
   var mojisnapSentMsgs: unknown[];
+  var mojisnapStoreClips: (clips: readonly unknown[]) => void;
   var ort: { readonly InferenceSession?: { readonly create?: unknown } } | undefined;
 }
 
@@ -69,7 +70,12 @@ export function installContentHarness(
             return Promise.resolve({});
           },
         },
-        onChanged: { addListener: () => {} },
+        onChanged: {
+          addListener: (fn: (changes: Record<string, unknown>, area: string) => void) => {
+            g.mojisnapStoreClips = (clips) =>
+              fn({ mojisnap_history: { newValue: clips } }, "local");
+          },
+        },
       },
     });
   }, storedHistory);

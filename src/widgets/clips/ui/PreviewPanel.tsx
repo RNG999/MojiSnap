@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
-import { Check, Copy, Pencil, Undo2, X } from "lucide-react";
+import { Check, Copy, Pencil, RefreshCw, Undo2, X } from "lucide-react";
 import {
   findMatchSpans,
+  isDraftOutdated,
   sliceHighlightSegments,
   type ClipItem,
+  type ClipTextDraft,
   type HighlightSegment,
 } from "../../../entities/clip";
-import { fromMaybe, just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
+import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, TextArea, Thumbnail, when } from "../../../shared/ui";
 import * as styles from "./ClipPanel.css";
 import type { ClipPanelMsg } from "../model/msg";
@@ -14,7 +16,7 @@ import type { ClipPanelMsg } from "../model/msg";
 interface PreviewPanelProps {
   readonly item: ClipItem;
   readonly searchQuery?: string;
-  readonly editDraft: Maybe<string>;
+  readonly editDraft: Maybe<ClipTextDraft>;
   readonly isCopied: boolean;
   readonly dispatch: Dispatch<ClipPanelMsg>;
 }
@@ -65,12 +67,26 @@ function ViewButtons({ item, isCopied, dispatch }: Shown & { readonly isCopied: 
   );
 }
 
-function EditFooter({
-  canSave,
-  dispatch,
-}: Pick<Shown, "dispatch"> & { readonly canSave: boolean }) {
+interface EditFooterProps {
+  readonly item: ClipItem;
+  readonly draft: ClipTextDraft;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
+}
+
+function EditFooter({ item, draft, dispatch }: EditFooterProps) {
   return (
     <div className={styles.editFoot}>
+      {when(isDraftOutdated(draft, item), () => (
+        <Button
+          title="ほかのタブで更新されました。最新の文字列を読み込みます（いまの入力は消えます）"
+          aria-label="最新を読み込む"
+          onClick={() => dispatch({ kind: "StartEdit" })}
+          className={styles.reloadBtn}
+        >
+          <Icon icon={RefreshCw} size={13} />
+          <span>最新を読み込む</span>
+        </Button>
+      ))}
       <Button
         title="編集を取り消す (Esc)"
         aria-label="取り消し"
@@ -82,7 +98,7 @@ function EditFooter({
       <Button
         title="保存 (Ctrl+Enter)"
         aria-label="保存"
-        disabled={!canSave}
+        disabled={draft.text.length === 0}
         onClick={() => dispatch({ kind: "SaveEdit" })}
         className={styles.saveBtn}
       >
@@ -133,12 +149,14 @@ export function PreviewPanel({
       <div className={styles.head}>
         <div className={styles.headLeft}>
           <span className={styles.headTitle}>{isEditing ? "編集" : "プレビュー"}</span>
-          <span className={styles.count}>{fromMaybe(editDraft, item.text).length}文字</span>
+          <span className={styles.count}>
+            {maybe(editDraft, item.text, (draft) => draft.text).length}文字
+          </span>
           {when(!isEditing && wasEdited, () => (
             <span className={styles.editedMark}>編集済み</span>
           ))}
         </div>
-        {maybe<string, ReactNode>(
+        {maybe<ClipTextDraft, ReactNode>(
           editDraft,
           <ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />,
           () => undefined,
@@ -153,21 +171,21 @@ export function PreviewPanel({
             className={styles.previewImg}
           />
         ))}
-        {maybe<string, ReactNode>(
+        {maybe<ClipTextDraft, ReactNode>(
           editDraft,
           <HighlightedText text={item.text} searchQuery={searchQuery} />,
           (draft) => (
             <TextArea
               aria-label="テキストを編集"
               className={styles.editText}
-              value={draft}
+              value={draft.text}
               onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
             />
           ),
         )}
       </div>
-      {maybe<string, ReactNode>(editDraft, undefined, (draft) => (
-        <EditFooter canSave={draft.length > 0} dispatch={dispatch} />
+      {maybe<ClipTextDraft, ReactNode>(editDraft, undefined, (draft) => (
+        <EditFooter item={item} draft={draft} dispatch={dispatch} />
       ))}
     </div>
   );

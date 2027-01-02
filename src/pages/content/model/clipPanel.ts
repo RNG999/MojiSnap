@@ -1,4 +1,9 @@
-import { COPY_SEPS, getVisibleClips, type ClipItem } from "../../../entities/clip";
+import {
+  COPY_SEPS,
+  getVisibleClips,
+  type ClipItem,
+  type ClipTextDraft,
+} from "../../../entities/clip";
 import {
   toMaybe,
   just,
@@ -293,7 +298,7 @@ export function finishClipRemoval(model: ContentModel, id: ClipId): ContentTrans
             ? nothing<ClipId>()
             : model.panel.previewId,
           editDraft: Maybe.elem(model.panel.previewId, id)
-            ? nothing<string>()
+            ? nothing<ClipTextDraft>()
             : model.panel.editDraft,
         }
       : model.panel;

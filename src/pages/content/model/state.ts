@@ -1,4 +1,4 @@
-import type { ClipItem, CopySepId } from "../../../entities/clip";
+import type { ClipItem, ClipTextDraft, CopySepId } from "../../../entities/clip";
 import type { WritingMode, RunningJob } from "../../../entities/ocr";
 import { nothing, type ClipId, type Maybe, type Rect, type ToastItem } from "../../../shared/model";
 
@@ -33,7 +33,7 @@ export interface ClipPanelState {
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
   /** The text being typed in place of the previewed clip's, while it is being edited. */
-  readonly editDraft: Maybe<string>;
+  readonly editDraft: Maybe<ClipTextDraft>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
   readonly batchCopiedChars: Maybe<number>;

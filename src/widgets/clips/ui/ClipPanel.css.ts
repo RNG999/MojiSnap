@@ -754,6 +754,25 @@ export const editFoot = style({
   background: vars.color.tint.subtle,
 });
 
+export const reloadBtn = style({
+  marginRight: "auto",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "6px",
+  padding: "6px 10px 6px 8px",
+  borderRadius: vars.radius.full,
+  border: `1px solid ${vars.color.accent.focus}`,
+  color: vars.color.text.primary,
+  fontSize: vars.font.size.xs,
+  fontWeight: 500,
+  whiteSpace: "nowrap",
+  cursor: "pointer",
+  transition: transitions([["background-color", "fast"]]),
+  ":hover": {
+    backgroundColor: vars.color.tint.base,
+  },
+});
+
 export const saveBtn = style([
   batchCopyBtn,
   {

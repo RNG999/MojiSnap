@@ -36,6 +36,17 @@ export function revertClipTextToExtracted(item: ClipItem): ClipItem {
   return { ...item, text: extractedTextOf(item), extractedText: nothing() };
 }
 
+/** The text typed in place of a clip's, with the text the typing started from. */
+export interface ClipTextDraft {
+  readonly text: string;
+  readonly startedFrom: string;
+}
+
+/** Whether the clip's text was changed elsewhere since the draft was started. */
+export function isDraftOutdated(draft: ClipTextDraft, item: ClipItem): boolean {
+  return draft.startedFrom !== item.text;
+}
+
 /**
  * A clip as chrome.storage.local keeps it; a clip without a thumbnail stores "". Users already
  * have data in this shape, so a change here needs parseClipItems to keep reading the old one.

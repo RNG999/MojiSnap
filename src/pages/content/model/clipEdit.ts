@@ -48,16 +48,18 @@ export function dropEditDraftWithoutPreview(
 export function startClipEdit(model: ContentModel): ContentTransition {
   return withClipPanel(model, (panel) =>
     maybe(previewedClip(model, panel), noCmd(model), (item) =>
-      updateClipPanel(model, panel, { editDraft: just(item.text) }),
+      updateClipPanel(model, panel, {
+        editDraft: just({ text: item.text, startedFrom: item.text }),
+      }),
     ),
   );
 }
 
 export function changeClipEditDraft(model: ContentModel, text: string): ContentTransition {
   return withClipPanel(model, (panel) =>
-    panel.editDraft.kind === "just"
-      ? updateClipPanel(model, panel, { editDraft: just(text) })
-      : noCmd(model),
+    maybe(panel.editDraft, noCmd(model), (draft) =>
+      updateClipPanel(model, panel, { editDraft: just({ ...draft, text }) }),
+    ),
   );
 }
 
@@ -76,7 +78,7 @@ export function saveClipEdit(model: ContentModel): ContentTransition {
     if (item.kind === "nothing" || panel.editDraft.kind === "nothing") {
       return noCmd(model);
     }
-    const text = panel.editDraft.value;
+    const { text } = panel.editDraft.value;
     if (text.length === 0) {
       return noCmd(model);
     }

@@ -101,6 +101,23 @@ test("a clip is edited from its preview by real typing, and brought back as extr
       { kind: "clips:revertToExtracted", id: "clip-1" },
     ]);
 
+    // A save made in another tab while this one is typing is told, and can be taken in.
+    expect(await clickInShadow(page, "編集")).toBe(true);
+    await expect.poll(editing, { timeout: 2_000 }).toBe(true);
+    await page.keyboard.type("mine");
+    expect(await clickInShadow(page, "最新を読み込む")).toBe(false);
+    await page.evaluate(
+      (clips) => globalThis.mojisnapStoreClips(clips),
+      [{ ...STORED[0], text: "from another tab" }],
+    );
+    await expect.poll(() => clickInShadow(page, "最新を読み込む"), { timeout: 2_000 }).toBe(true);
+    const typedText = () =>
+      page.evaluate(() => globalThis.mojisnapShadow?.querySelector("textarea")?.value);
+    await expect.poll(typedText, { timeout: 2_000 }).toBe("from another tab");
+    expect(await clickInShadow(page, "最新を読み込む")).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect.poll(editing, { timeout: 2_000 }).toBe(false);
+
     // Escape gives the draft up, then closes the preview, and only then the panel.
     expect(await clickInShadow(page, "編集")).toBe(true);
     await expect.poll(editing, { timeout: 2_000 }).toBe(true);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ClipItem } from "../../../entities/clip";
-import { asClipId, just, nothing } from "../../../shared/model";
+import { isDraftOutdated, type ClipItem } from "../../../entities/clip";
+import { asClipId, just, maybe, nothing, type Maybe } from "../../../shared/model";
 import {
   cancelClipEdit,
   changeClipEditDraft,
@@ -33,8 +33,10 @@ const open: ContentModel = {
 const [previewing] = toggleClipPreview(open, c1);
 const [editing] = startClipEdit(previewing);
 const typed = (text: string): ContentModel => changeClipEditDraft(editing, text)[0];
-const draftOf = (model: ContentModel) =>
-  model.panel.kind === "clips" ? model.panel.editDraft : nothing<string>();
+const draftOf = (model: ContentModel): Maybe<string> =>
+  model.panel.kind === "clips"
+    ? maybe(model.panel.editDraft, nothing(), (draft) => just(draft.text))
+    : nothing();
 
 describe("editing the previewed clip", () => {
   it("starts from the clip's text, and only while a clip is previewed", () => {
@@ -74,6 +76,19 @@ describe("editing the previewed clip", () => {
     expect(draftOf(gone)).toEqual(nothing());
     const [kept] = updateContent(drafted, { kind: "ClipsChanged", items: drafted.clips });
     expect(draftOf(kept)).toEqual(just("half"));
+  });
+
+  it("keeps what the editing started from, so that a change made elsewhere can be told", () => {
+    const drafted = typed("half");
+    const draft = drafted.panel.kind === "clips" ? drafted.panel.editDraft : nothing();
+    expect(draft).toEqual(just({ text: "half", startedFrom: "recognized" }));
+    const elsewhere = [clip(c1, "changed elsewhere"), clip(c2, "other")];
+    const [behind] = updateContent(drafted, { kind: "ClipsChanged", items: elsewhere });
+    const shown = behind.clips[0] ?? clip(c1, "");
+    expect(maybe(draft, false, (d) => isDraftOutdated(d, shown))).toBe(true);
+    expect(maybe(draft, true, (d) => isDraftOutdated(d, clip(c1, "recognized")))).toBe(false);
+    expect(draftOf(behind)).toEqual(just("half"));
+    expect(saveClipEdit(behind)[1]).toEqual([{ kind: "clips:edit", id: c1, text: "half" }]);
   });
 
   it("brings the extracted text back, and asks nothing for a clip that was never edited", () => {
