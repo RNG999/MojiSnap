@@ -13,7 +13,7 @@ interface BlockMetrics {
 
 const JP_CHAR =
   "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー―〜～、。・「」『』（）【】《》〈〉［］！？…‥]";
-const JP_SPACE_RE = new RegExp(`(${JP_CHAR})[ \\t\\u00a0\\u3000]+(?=${JP_CHAR})`, "gu");
+const JP_SPACE = `(${JP_CHAR})[ \\t\\u00a0\\u3000]+(?=${JP_CHAR})`;
 const BULLET_START_RE = /^(?:\u3000|[・•●○■□◆◇▶▷※＊*\-–—]\s?|[(（【[]?\d+[)）】\].．、]\s?|[①-⑳])/u;
 const DIALOGUE_START_RE = /^[「『]/u;
 const SENTENCE_END_RE = /[。！？…」』]$/u;
@@ -152,7 +152,7 @@ function buildMetricsByBlock(lines: readonly RecognizedLine[]): ReadonlyMap<numb
 
 export function formatRecognizedLines(rawLines: readonly RecognizedLine[]): string {
   const cleaned: readonly RecognizedLine[] = rawLines.flatMap((line): readonly RecognizedLine[] => {
-    const text = sanitizeOcrText(line.text).replace(JP_SPACE_RE, "$1").trim();
+    const text = sanitizeOcrText(line.text).replace(new RegExp(JP_SPACE, "gu"), "$1").trim();
     return text ? [{ ...line, text }] : [];
   });
   const firstLine = cleaned[0];

@@ -16,8 +16,8 @@ what = ["effect/ambient.mjs: const"]
 reason = "再代入できない宣言の種類。これ以外（let・var）は書き換えられる束縛なので、最上位に置けない（ルールの定義）"
 
 [[allow]]
-what = ["effect/channels.mjs: call", "security/privacy.mjs: call", "security/privacy.mjs: import"]
-reason = "直接呼び出すこと、import した関数そのものであることを求める条件であり、見逃すものではない"
+what = ["effect/channels.mjs: call"]
+reason = "直接呼び出すことを求める条件であり、見逃すものではない"
 
 [[allow]]
 what = ["effect/externaltypes.mjs: const"]
@@ -128,6 +128,10 @@ what = ["shared/globals.mjs: window"]
 reason = "グローバルオブジェクトの名前。window.x を x と同じものとして扱うための語彙で、何を許すかは各ルールが決める"
 
 [[allow]]
+what = ["shared/mutable.mjs: readonly"]
+reason = "型演算子の名前。readonly T[] を書き込めない配列として見分けるための語彙で、許可の一覧ではない（変えると readonly な配列まで状態に数える）"
+
+[[allow]]
 what = ["shared/scopes.mjs: import", "shared/scopes.mjs: kind"]
 reason = "束縛の種類を表す名前と、その項目名。変えると各ルールが import を見分けられなくなる。何を許すかは各ルールが決める"
 
@@ -137,8 +141,14 @@ reason = "テストに必ず書かせる呼び出し（fast-check の assert と
 
 [[allow]]
 what = [
+  "shared/uses.mjs: /^(?:Identifier|MemberExpression|SequenceExpression)$/u",
+  "shared/uses.mjs: import",
+]
+reason = "名前や項目の参照を表す構文の種類と、束縛の種類を表す名前。変えると各ルールが参照や import した関数を見分けられなくなる。何を許すかは各ルールが決める"
+
+[[allow]]
+what = [
   "style/tokens.mjs: /[\\s,]+/u",
-  "style/tokens.mjs: 1",
   "style/tokens.mjs: createThemeContract",
   "style/tokens.mjs: vars",
 ]

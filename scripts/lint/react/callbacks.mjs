@@ -3,7 +3,7 @@ import { loadAllow } from "../shared/config.mjs";
 import { HANDLER_SEGMENTS } from "../shared/files.mjs";
 import { keyName } from "../shared/globals.mjs";
 import { buildTypeGraph, findTypeDefinition } from "../shared/typegraph.mjs";
-import { RELAY, wiredRelay } from "./wired.mjs";
+import { relayCalls, wiredRelay } from "./wired.mjs";
 
 const CALLBACK_NAME_RE = /^on[A-Z]/u;
 const callbackDirs = loadAllow(import.meta.url);
@@ -213,19 +213,9 @@ function attributeOf(node, { parent, attribute }) {
  * dispatch and on* are called inside the function written as an element's on* attribute, and
  * dispatch goes nowhere else but down, as dispatch={dispatch}.
  */
-function importsRelay(program) {
-  return program.body.some(
-    (statement) =>
-      statement.type === "ImportDeclaration" &&
-      statement.specifiers.some(
-        (specifier) => specifier.imported?.name === RELAY && specifier.local.name === RELAY,
-      ),
-  );
-}
-
 /** The dispatch inside a wired view's relay: handed down under the view's own messages. */
-function relayedDispatch(node) {
-  const relay = node.type === "JSXOpeningElement" ? wiredRelay(node) : undefined;
+function relayedDispatch(node, relays) {
+  const relay = node.type === "JSXOpeningElement" ? wiredRelay(node, relays) : undefined;
   return relay?.arguments[0];
 }
 
@@ -236,9 +226,8 @@ function isSkipped(node, relayed) {
 function checkCalledInHandlers(rel, program, errors) {
   const moduleNames = moduleLevelNames(program);
   const relayed = new Set();
-  if (importsRelay(program)) {
-    walkAst(program, (node) => relayed.add(relayedDispatch(node)));
-  }
+  const relays = relayCalls(program).calls;
+  walkAst(program, (node) => relayed.add(relayedDispatch(node, relays)));
   const visit = (node, at) => {
     if (isSkipped(node, relayed)) {
       return;

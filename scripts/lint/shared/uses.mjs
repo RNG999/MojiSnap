@@ -251,3 +251,17 @@ export function otherThanCalls(uses, known) {
       !(role === "call" && path.length === known.length && !path.includes(UNKNOWN)),
   );
 }
+
+/**
+ * A function the rules know by its name: the `calls` of the one imported under that name, and
+ * its `others`, the uses a rule that checks calls would not see. A local function of the same
+ * name is neither.
+ */
+export function callsOfImport(program, name) {
+  const uses = usesOfImport(program, [name]);
+  const others = otherThanCalls(uses, [name]);
+  return {
+    calls: new Set(uses.filter((use) => !others.includes(use)).map((use) => use.node)),
+    others,
+  };
+}

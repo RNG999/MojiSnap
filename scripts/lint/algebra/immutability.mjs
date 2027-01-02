@@ -34,6 +34,11 @@ function getMethodName(callee) {
 }
 
 function checkGlobalImmutability(rel, node, errors) {
+  if (node.type === "TSMappedType" && node.readonly === "-") {
+    errors.push(
+      `${rel}: "-readonly" is forbidden (it makes a type through which a constant can be written to)`,
+    );
+  }
   if (node.type === "UnaryExpression" && node.operator === "delete") {
     errors.push(`${rel}: mutating "delete" operator is forbidden`);
   }
