@@ -201,7 +201,17 @@ function applied<S extends SignatureOf<S>, A, B>(segments: Segments<S, A, B>, a:
   return progress.effect;
 }
 
-function deferred<S extends SignatureOf<S>, X, A>(
+function deferred<S extends SignatureOf<S>, A>(toRun: () => Effect<S, A>): Effect<S, A> {
+  const node: Deferred<S, A> = {
+    tag: "deferred",
+    started: toRun,
+    continuedBy: <B>(rest: Segments<S, A, B>) => deferredContinuedBy<S, A, B>(toRun, rest),
+    [Symbol.iterator]: () => outcomeOf<S, A>(node),
+  };
+  return node;
+}
+
+function deferredContinuedBy<S extends SignatureOf<S>, X, A>(
   toRun: () => Effect<S, X>,
   segments: Segments<S, X, A>,
 ): Effect<S, A> {
@@ -214,7 +224,7 @@ function deferred<S extends SignatureOf<S>, X, A>(
         : inner.continuedBy(segments);
     },
     continuedBy: <B>(rest: Segments<S, A, B>) =>
-      deferred<S, X, B>(toRun, joined<S, X, A, B>(segments, rest)),
+      deferredContinuedBy<S, X, B>(toRun, joined<S, X, A, B>(segments, rest)),
     [Symbol.iterator]: () => outcomeOf<S, A>(node),
   };
   return node;
@@ -415,13 +425,10 @@ function gen<S extends SignatureOf<S>, A>(
       return effectAt(rerun, stepOfRerun, given);
     });
   };
-  return deferred<S, A, A>(
-    () => {
-      const running = body();
-      return effectAt(running, running.next(), []);
-    },
-    oneSegment<S, A, A>((value) => pure(value)),
-  );
+  return deferred<S, A>(() => {
+    const running = body();
+    return effectAt(running, running.next(), []);
+  });
 }
 
 export const Effect = { gen } as const;
