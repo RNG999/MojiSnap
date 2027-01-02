@@ -1,6 +1,6 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { BackgroundToContentSignature, Received } from "../../../entities/messaging";
-import type { WritingMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, OcrReply, RunningJob } from "../../../entities/ocr";
 import type { ClipId, JobId, Maybe, Rect } from "../../../shared/model";
 import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
@@ -25,23 +25,23 @@ export type ContentMsg =
   | { readonly kind: "ClipsChanged"; readonly items: readonly ClipItem[] }
   | { readonly kind: "CopySepChanged"; readonly copySepId: CopySepId }
   | { readonly kind: "RunningJobsChanged"; readonly jobs: readonly RunningJob[] }
-  | { readonly kind: "DeleteClipCommitted"; readonly id: ClipId }
+  | { readonly kind: "ClipRemovalFinished"; readonly id: ClipId }
   | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
   | { readonly kind: "ClockTicked"; readonly now: number }
   | { readonly kind: "ClipCopied"; readonly id: ClipId }
-  | { readonly kind: "ClipCopiedExpired"; readonly id: ClipId }
+  | { readonly kind: "ClipCopiedMarkExpired"; readonly id: ClipId }
   | { readonly kind: "SelectedClipsCopied"; readonly charCount: number }
-  | { readonly kind: "SelectedClipsCopiedExpired" }
+  | { readonly kind: "SelectedClipsCopiedMarkExpired" }
   | {
-      readonly kind: "CleanPaintReady";
+      readonly kind: "RepaintedWithoutUi";
       readonly jobId: JobId;
       readonly rect: Rect;
       readonly overlapsToast: boolean;
     }
   | {
-      readonly kind: "OcrResponseReceived";
+      readonly kind: "OcrReplyReceived";
       readonly jobId: JobId;
-      readonly response: Maybe<OcrResultResponse>;
+      readonly response: Maybe<OcrReply>;
     }
   | { readonly kind: "OcrRequestFailed"; readonly jobId: JobId; readonly message: string }
   | {

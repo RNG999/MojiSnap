@@ -61,7 +61,10 @@ const PAINT_SETTLE_MS = 16;
 const PAINT_SCOPE = "paint";
 
 /** Two frames and a short settle; a frame that does not come in time ends the wait at once. */
-function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdProgram {
+function waitForRepaintWithoutUi({
+  rect,
+  overlapsToast,
+}: CmdOf<"WaitForRepaintWithoutUi">): CmdProgram {
   return Effect.gen(function* () {
     const first = yield* contentPerform({ kind: "WaitForAnimationFrame", withinMs: FRAME_WAIT_MS });
     const second =
@@ -72,7 +75,7 @@ function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdPr
       yield* contentPerform({ kind: "Sleep", ms: PAINT_SETTLE_MS, scope: PAINT_SCOPE });
     }
     const jobId = yield* contentPerform({ kind: "CreateJobId" });
-    return just({ kind: "CleanPaintReady", jobId, rect, overlapsToast });
+    return just({ kind: "RepaintedWithoutUi", jobId, rect, overlapsToast });
   });
 }
 
@@ -87,7 +90,7 @@ function captureAndRunOcr({ jobId, rect, writingMode }: CmdOf<"CaptureAndRunOcr"
       writingMode,
     });
     if (asked.ok) {
-      return just({ kind: "OcrResponseReceived", jobId, response: asked.value });
+      return just({ kind: "OcrReplyReceived", jobId, response: asked.value });
     }
     const message = asked.error.contextInvalidated
       ? "拡張機能が更新されました。ページを再読み込みしてください"
@@ -176,7 +179,7 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   ContentSignature
 >({
   HydrateStorage: hydrateStorage,
-  WaitCleanPaint: waitCleanPaint,
+  WaitForRepaintWithoutUi: waitForRepaintWithoutUi,
   CaptureAndRunOcr: captureAndRunOcr,
   CopyTextFallback: copyTextFallback,
   CopyClip: copyClip,
@@ -206,7 +209,7 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
   createWire<ContentCmdSignature, ContentSignature>({
     CaptureAndRunOcr: ({ jobId }) =>
       pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
-    WaitCleanPaint: () =>
+    WaitForRepaintWithoutUi: () =>
       bind(contentPerform({ kind: "CreateJobId" }), (jobId) =>
         pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
       ),

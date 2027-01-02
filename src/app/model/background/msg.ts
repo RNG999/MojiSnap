@@ -3,7 +3,7 @@ import type {
   OffscreenToBackgroundSignature,
   Received,
 } from "../../../entities/messaging";
-import type { OcrResultResponse } from "../../../entities/ocr";
+import type { OcrReply } from "../../../entities/ocr";
 import type { JobId, Maybe } from "../../../shared/model";
 import type { TabTarget } from "./signature";
 
@@ -26,7 +26,7 @@ export type BackgroundMsg =
   | {
       readonly kind: "CaptureCompleted";
       readonly jobId: JobId;
-      readonly response: OcrResultResponse;
+      readonly response: OcrReply;
     }
   | {
       readonly kind: "CaptureFailed";

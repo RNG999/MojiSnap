@@ -312,6 +312,16 @@
 - `CheckAbort` → `AbortPoint`（真偽を返す問い合わせに読めた。実際は「ここで終わってよい」という点で、終えるかどうかは wire が決める）。
 - **直していない指摘**：`AbortSignature`・`AbortableOcr…` は `AbortSignal` に似ているという指摘。`…Signature` はこのコードの決まった形で、`Abortable` は「`Abort` を出しうる」で意味が合っているので変えていない。
 
+## 公開される名前の読み合わせ：概念が名前に入っていない（PR #75 の周）
+
+新しく読んだ文献はない。改名だけの周。
+
+- `ToggleOverlay` の `previous` → `overlayTabId`（model の同じ項目の名前。いまオーバーレイが開いているタブ）。
+- `WaitCleanPaint`・`CleanPaintReady` → `WaitForRepaintWithoutUi`・`RepaintedWithoutUi`（撮影の前に、閉じたパネルと隠したトーストが画面から消えるのを待つ。何が「clean」かが名前になかった）。
+- `ClipCopiedExpired`・`SelectedClipsCopiedExpired` → `ClipCopiedMarkExpired`・`SelectedClipsCopiedMarkExpired`（切れるのは「コピーしました」の印）。
+- `DeleteClipCommitted` → `ClipRemovalFinished`（確かめた意味：消える動き 140 ms が終わったという知らせで、DB の commit ではない）。
+- `OcrResultResponse`・`"ok"` → `OcrReply`・`"recognized"`（Result と Response の重ね言葉。`Reply` はこのコードで返事を指す語）。トーストの `"ok"` は別の型なのでそのまま。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

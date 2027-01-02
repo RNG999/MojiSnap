@@ -138,15 +138,15 @@ describe("backgroundCmdProgram", () => {
   const page = just({ id: 7, url: just("https://example.com") });
 
   it("puts the content script in the tab, closes the overlay of another tab, then toggles", async () => {
-    const first = await run({ kind: "ToggleOverlay", tab: page, previous: nothing() });
+    const first = await run({ kind: "ToggleOverlay", tab: page, overlayTabId: nothing() });
     expect(first.trace).toEqual(["InjectContentScript", "overlay:toggle"]);
     expect(first.endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: true }));
 
-    const same = await run({ kind: "ToggleOverlay", tab: page, previous: just(7) });
+    const same = await run({ kind: "ToggleOverlay", tab: page, overlayTabId: just(7) });
     expect(same.trace).toEqual(["InjectContentScript", "overlay:toggle"]);
 
     const other = await run(
-      { kind: "ToggleOverlay", tab: page, previous: just(3) },
+      { kind: "ToggleOverlay", tab: page, overlayTabId: just(3) },
       { "overlay:toggle": ok(just({ ok: true, open: false })) },
     );
     expect(other.ops).toEqual([
@@ -159,7 +159,7 @@ describe("backgroundCmdProgram", () => {
 
   it("leaves a tab alone when its URL cannot take a script or the injection fails", async () => {
     const internal = just({ id: 7, url: just("chrome://extensions") });
-    const refused = await run({ kind: "ToggleOverlay", tab: internal, previous: just(3) });
+    const refused = await run({ kind: "ToggleOverlay", tab: internal, overlayTabId: just(3) });
     expect(refused.trace).toEqual([]);
     expect(refused.endMsg).toEqual(nothing());
 

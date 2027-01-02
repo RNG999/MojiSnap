@@ -1,4 +1,4 @@
-import type { WritingMode, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrFailure, OcrReply } from "../../../entities/ocr";
 import {
   perform,
   type CaptureScale,
@@ -71,7 +71,7 @@ export function offscreenPerform<K extends keyof OffscreenSignature>(
  * `EndJob`, so nothing resumes it. It is handled in this layer, and is no operation of the runtime.
  */
 export interface JobEndSignature {
-  readonly EndJob: { readonly in: { readonly response: OcrResultResponse }; readonly out: never };
+  readonly EndJob: { readonly in: { readonly response: OcrReply }; readonly out: never };
 }
 
 /** What the body of a job performs: the runtime's operations, and ending early. */

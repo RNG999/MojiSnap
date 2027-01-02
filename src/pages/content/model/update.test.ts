@@ -161,7 +161,7 @@ describe("TEA updateContent", () => {
     );
     const [clipboardCopied] = updateContent(clipboardOpen, { kind: "ClipCopied", id: c1 });
     expect(clipboardCopied).not.toEqual(clipboardOpen);
-    expect(updateContent(clipboardCopied, { kind: "ClipCopiedExpired", id: c1 })[0]).toEqual(
+    expect(updateContent(clipboardCopied, { kind: "ClipCopiedMarkExpired", id: c1 })[0]).toEqual(
       clipboardOpen,
     );
     const [clipboardBatchCopied] = updateContent(clipboardOpen, {
@@ -169,10 +169,10 @@ describe("TEA updateContent", () => {
       charCount: 5,
     });
     expect(clipboardBatchCopied).not.toEqual(clipboardOpen);
-    expect(updateContent(clipboardBatchCopied, { kind: "SelectedClipsCopiedExpired" })[0]).toEqual(
-      clipboardOpen,
-    );
-    expect(updateContent(clipboardOpen, { kind: "DeleteClipCommitted", id: c1 })[0].clips).toEqual(
+    expect(
+      updateContent(clipboardBatchCopied, { kind: "SelectedClipsCopiedMarkExpired" })[0],
+    ).toEqual(clipboardOpen);
+    expect(updateContent(clipboardOpen, { kind: "ClipRemovalFinished", id: c1 })[0].clips).toEqual(
       [],
     );
   });
@@ -190,9 +190,9 @@ describe("TEA updateContent", () => {
       kind: "Overlay",
       msg: { kind: "PointerUp", x: 40, y: 40 },
     });
-    expect(s1Cmds[0]?.kind).toBe("WaitCleanPaint");
+    expect(s1Cmds[0]?.kind).toBe("WaitForRepaintWithoutUi");
     const [s2, s2Cmds] = updateContent(s1, {
-      kind: "CleanPaintReady",
+      kind: "RepaintedWithoutUi",
       jobId: j1,
       rect: { x: 0, y: 0, width: 40, height: 40 },
       overlapsToast: false,
@@ -213,9 +213,9 @@ describe("TEA updateContent", () => {
     });
     expect(s4.toasts[0]?.kind).toBe("progress");
     const [s5] = updateContent(s4, {
-      kind: "OcrResponseReceived",
+      kind: "OcrReplyReceived",
       jobId: j1,
-      response: just({ kind: "ok", text: "abc", copied: true, thumb: nothing() }),
+      response: just({ kind: "recognized", text: "abc", copied: true, thumb: nothing() }),
     });
     const okToastId = s5.toasts[0]?.id ?? "";
     expect(
@@ -229,7 +229,7 @@ describe("TEA updateContent", () => {
 
   it("shows a failure or a fallback copy as a toast, and cancels a running job", () => {
     const [s2] = updateContent(INITIAL_CONTENT_MODEL, {
-      kind: "CleanPaintReady",
+      kind: "RepaintedWithoutUi",
       jobId: j1,
       rect: { x: 0, y: 0, width: 40, height: 40 },
       overlapsToast: false,

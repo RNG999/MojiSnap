@@ -7,7 +7,7 @@ import {
   contentToBackground,
   offscreenToBackground,
 } from "../../../entities/messaging";
-import type { WritingMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrReply } from "../../../entities/ocr";
 import {
   asClipId,
   asJobId,
@@ -53,12 +53,12 @@ const arbRect: fc.Arbitrary<NonEmptyRect> = fc
   })
   .filter(isNonEmptyRect);
 
-const arbResponse: fc.Arbitrary<OcrResultResponse> = fc.oneof(
-  fc.constant<OcrResultResponse>({ kind: "cancelled" }),
-  fc.constant<OcrResultResponse>({ kind: "error", error: "ocr-failed" }),
+const arbResponse: fc.Arbitrary<OcrReply> = fc.oneof(
+  fc.constant<OcrReply>({ kind: "cancelled" }),
+  fc.constant<OcrReply>({ kind: "error", error: "ocr-failed" }),
   fc
     .record({ text: fc.constantFrom("", "  ", "認識テキスト"), copied: fc.boolean() })
-    .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: nothing() })),
+    .map(({ text, copied }): OcrReply => ({ kind: "recognized", text, copied, thumb: nothing() })),
 );
 
 const arbTab = arbMaybeTabId.map((tabId) =>

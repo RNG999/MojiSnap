@@ -5,7 +5,7 @@ import {
   type Received,
   withReply,
 } from "../../../entities/messaging";
-import type { WritingMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, OcrReply, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
   isNonEmptyRect,
@@ -151,7 +151,7 @@ function handleCancelRequested(
 function handleCaptureCompleted(
   model: BackgroundModel,
   jobId: JobId,
-  response: OcrResultResponse,
+  response: OcrReply,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[jobId];
   const nextJobs = omitJob(model.jobs, jobId);
@@ -164,7 +164,7 @@ function handleCaptureCompleted(
     ]);
   }
   const clip =
-    response.kind === "ok"
+    response.kind === "recognized"
       ? maybe(
           toNonEmptyText(response.text),
           nothing<{
@@ -242,7 +242,7 @@ export function updateBackground(
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
     OverlayToggleRequested: ({ tab }) =>
-      withCmds(model, [{ kind: "ToggleOverlay", tab, previous: model.overlayTabId }]),
+      withCmds(model, [{ kind: "ToggleOverlay", tab, overlayTabId: model.overlayTabId }]),
     ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboard", tab }]),
     OverlayToggled: ({ tabId, open }) =>
       noCmd({ ...model, overlayTabId: open ? just(tabId) : nothing() }),

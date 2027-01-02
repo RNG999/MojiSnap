@@ -1,9 +1,4 @@
-import {
-  isWritingMode,
-  isOcrResultResponse,
-  type WritingMode,
-  type OcrResultResponse,
-} from "../../ocr/@x/messaging";
+import { isWritingMode, isOcrReply, type WritingMode, type OcrReply } from "../../ocr/@x/messaging";
 import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../../shared/lib/guard";
 import {
   isCaptureScale,
@@ -52,7 +47,7 @@ export interface ContentToBackgroundSignature {
       readonly scale: CaptureScale;
       readonly writingMode: WritingMode;
     };
-    readonly out: OcrResultResponse;
+    readonly out: OcrReply;
   };
   readonly "systemClipboard:write": { readonly in: { readonly text: string }; readonly out: Ack };
   readonly "clips:delete": { readonly in: { readonly id: ClipId }; readonly out: Ack };
@@ -96,7 +91,7 @@ export interface BackgroundToOffscreenSignature {
       readonly writingMode: WritingMode;
       readonly tabId: number;
     };
-    readonly out: OcrResultResponse;
+    readonly out: OcrReply;
   };
   readonly "systemClipboard:write": {
     readonly in: ToOffscreen & { readonly text: string };
@@ -125,7 +120,7 @@ export type OffscreenToBackgroundRequest = OpOf<OffscreenToBackgroundSignature>;
 type JobKind<S> = {
   readonly [K in keyof S & string]: S[K] extends {
     readonly in: { readonly jobId: JobId };
-    readonly out: OcrResultResponse;
+    readonly out: OcrReply;
   }
     ? K
     : never;
@@ -206,7 +201,7 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
   responses: {
     "ocr:warm": isAck,
     "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
-    "ocr:capture": isOcrResultResponse,
+    "ocr:capture": isOcrReply,
     "systemClipboard:write": isAck,
     "clips:delete": isAck,
     "clips:clear": isAck,
@@ -252,7 +247,7 @@ export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignatur
   responses: {
     "ocr:warm": isAck,
     "ocr:cancel": isAck,
-    "ocr:run": isOcrResultResponse,
+    "ocr:run": isOcrReply,
     "systemClipboard:write": isAck,
   },
   jobKinds: ["ocr:run"],

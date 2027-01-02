@@ -119,7 +119,7 @@ describe("runtime message parsing", () => {
 
 describe("runtime response parsing", () => {
   const ACK = { ok: true };
-  const OCR_OK = { kind: "ok", text: "t", copied: false, thumb: nothing() };
+  const OCR_OK = { kind: "recognized", text: "t", copied: false, thumb: nothing() };
 
   it("accepts the response of each kind", () => {
     for (const kind of [
@@ -177,7 +177,7 @@ describe("runtime response parsing", () => {
     );
     for (const raw of [
       ACK,
-      { kind: "ok" },
+      { kind: "recognized" },
       { ...OCR_OK, text: 1 },
       { ...OCR_OK, copied: "no" },
       { ...OCR_OK, thumb: "" },

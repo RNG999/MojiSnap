@@ -111,7 +111,7 @@ describe("offscreenCmdProgram", () => {
     expect(ops.at(-1)).toEqual({
       kind: "Reply",
       callNo: jobCallNo(jobId),
-      response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "認識テキスト", copied: true, thumb: nothing() },
     });
     expect(endMsg).toEqual(finished);
   });
@@ -130,7 +130,7 @@ describe("offscreenCmdProgram", () => {
       thumb,
     });
     expect(ops.at(-1)).toMatchObject({
-      response: { kind: "ok", text: "認識テキスト", copied: false, thumb },
+      response: { kind: "recognized", text: "認識テキスト", copied: false, thumb },
     });
   });
 
@@ -138,7 +138,7 @@ describe("offscreenCmdProgram", () => {
     const { trace, ops } = await run(runCmd(), { RecognizeText: ok("") });
     expect(trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(ops.at(-1)).toMatchObject({
-      response: { kind: "ok", text: "", copied: false, thumb: nothing() },
+      response: { kind: "recognized", text: "", copied: false, thumb: nothing() },
     });
   });
 
@@ -310,7 +310,7 @@ describe("a job whose handler rejects", () => {
       "RecognizeText",
       "CopyText",
       "ReleaseJob",
-      { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+      { kind: "recognized", text: "認識テキスト", copied: true, thumb: nothing() },
     ]);
   });
 });

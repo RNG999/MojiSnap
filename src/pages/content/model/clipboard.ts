@@ -222,12 +222,12 @@ export function markClipCopied(model: ContentModel, id: ClipId): ContentTransiti
       updateClipboardPanel(model, panel, { copiedId: just(id) }),
       COPIED_MARK_MS,
       `copied:${id}`,
-      { kind: "ClipCopiedExpired", id },
+      { kind: "ClipCopiedMarkExpired", id },
     ),
   );
 }
 
-export function expireClipCopied(model: ContentModel, id: ClipId): ContentTransition {
+export function expireClipCopiedMark(model: ContentModel, id: ClipId): ContentTransition {
   return withClipboardPanel(model, (panel) =>
     Maybe.elem(panel.copiedId, id)
       ? updateClipboardPanel(model, panel, { copiedId: nothing() })
@@ -255,12 +255,12 @@ export function markSelectedClipsCopied(model: ContentModel, charCount: number):
       updateClipboardPanel(model, panel, { batchCopiedChars: just(charCount) }),
       BATCH_COPIED_MARK_MS,
       "copied:batch",
-      { kind: "SelectedClipsCopiedExpired" },
+      { kind: "SelectedClipsCopiedMarkExpired" },
     ),
   );
 }
 
-export function expireSelectedClipsCopied(model: ContentModel): ContentTransition {
+export function expireSelectedClipsCopiedMark(model: ContentModel): ContentTransition {
   return withClipboardPanel(model, (panel) =>
     updateClipboardPanel(model, panel, { batchCopiedChars: nothing() }),
   );
@@ -276,13 +276,13 @@ export function startDeleteClip(model: ContentModel, id: ClipId): ContentTransit
         kind: "DispatchAfter",
         delayMs: 140,
         scope: `clip:${id}`,
-        msg: { kind: "DeleteClipCommitted", id },
+        msg: { kind: "ClipRemovalFinished", id },
       },
     ]);
   });
 }
 
-export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransition {
+export function finishClipRemoval(model: ContentModel, id: ClipId): ContentTransition {
   const nextItems = model.clips.filter((item) => item.id !== id);
   const nextPanel =
     model.panel.kind === "clipboard"

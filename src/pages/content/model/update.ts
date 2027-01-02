@@ -1,8 +1,8 @@
 import { fromMaybe, matchKind, noCmd, type Transition } from "../../../shared/model";
 import {
-  expireSelectedClipsCopied,
-  expireClipCopied,
-  commitDeleteClip,
+  expireSelectedClipsCopiedMark,
+  expireClipCopiedMark,
+  finishClipRemoval,
   markSelectedClipsCopied,
   markClipCopied,
   reconcileCursorId,
@@ -14,10 +14,10 @@ import { updateFromKey } from "./fromKey";
 import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
 import type { ContentMsg } from "./msg";
 import {
-  handleCleanPaintReady,
+  handleRepaintedWithoutUi,
   handleCopyFallbackFinished,
   handleOcrRequestFailed,
-  handleOcrResponse,
+  handleOcrReply,
 } from "./ocr";
 import { type ContentModel } from "./state";
 import { fadeToast, removeToast } from "./toast";
@@ -50,7 +50,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
 
     RunningJobsChanged: ({ jobs }) => noCmd({ ...model, runningJobs: jobs }),
 
-    DeleteClipCommitted: ({ id }) => commitDeleteClip(model, id),
+    ClipRemovalFinished: ({ id }) => finishClipRemoval(model, id),
 
     ClockTicked: ({ now }) => clockTicked(model, now),
     ViewportResized: ({ width, height }) =>
@@ -61,14 +61,14 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
       ),
 
     ClipCopied: ({ id }) => markClipCopied(model, id),
-    ClipCopiedExpired: ({ id }) => expireClipCopied(model, id),
+    ClipCopiedMarkExpired: ({ id }) => expireClipCopiedMark(model, id),
     SelectedClipsCopied: ({ charCount }) => markSelectedClipsCopied(model, charCount),
-    SelectedClipsCopiedExpired: () => expireSelectedClipsCopied(model),
+    SelectedClipsCopiedMarkExpired: () => expireSelectedClipsCopiedMark(model),
 
-    CleanPaintReady: ({ jobId, rect, overlapsToast }) =>
-      handleCleanPaintReady(model, jobId, rect, overlapsToast),
+    RepaintedWithoutUi: ({ jobId, rect, overlapsToast }) =>
+      handleRepaintedWithoutUi(model, jobId, rect, overlapsToast),
 
-    OcrResponseReceived: ({ jobId, response }) => handleOcrResponse(model, jobId, response),
+    OcrReplyReceived: ({ jobId, response }) => handleOcrReply(model, jobId, response),
 
     OcrRequestFailed: ({ jobId, message }) => handleOcrRequestFailed(model, jobId, message),
 

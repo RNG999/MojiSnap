@@ -239,7 +239,7 @@ describe("updateBackground transitions", () => {
     const [mOk, cOk] = updateBackground(m1, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "  抽出成功  ", copied: true, thumb: nothing() },
     });
     expect(mOk.jobs[j1]).toBeUndefined();
     expect(mOk.jobs[j2]?.id).toBe(j2);
@@ -250,19 +250,19 @@ describe("updateBackground transitions", () => {
     expect(cOk).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
-      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "  抽出成功  ", copied: true, thumb: nothing() },
       clip: just({ text: "抽出成功", thumb: nothing() }),
     });
 
     const [, cEmpty] = updateBackground(m1, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "   ", copied: false, thumb: nothing() },
+      response: { kind: "recognized", text: "   ", copied: false, thumb: nothing() },
     });
     expect(cEmpty).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
-      response: { kind: "ok", text: "   ", copied: false, thumb: nothing() },
+      response: { kind: "recognized", text: "   ", copied: false, thumb: nothing() },
       clip: nothing(),
     });
 
@@ -284,7 +284,7 @@ describe("updateBackground transitions", () => {
     const [mAfterCancel, cAfterCancel] = updateBackground(mCanceled, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "late text", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "late text", copied: true, thumb: nothing() },
     });
     expect(mAfterCancel.jobs[j1]).toBeUndefined();
     expect(cAfterCancel).toContainEqual({
@@ -320,12 +320,12 @@ describe("updateBackground transitions", () => {
       tab,
     });
     expect(asked).toEqual(INITIAL_BACKGROUND_MODEL);
-    expect(toggle).toEqual([{ kind: "ToggleOverlay", tab, previous: nothing() }]);
+    expect(toggle).toEqual([{ kind: "ToggleOverlay", tab, overlayTabId: nothing() }]);
 
     const [open] = updateBackground(asked, { kind: "OverlayToggled", tabId: 10, open: true });
     expect(open.overlayTabId).toEqual(just(10));
     const [, again] = updateBackground(open, { kind: "OverlayToggleRequested", tab });
-    expect(again).toEqual([{ kind: "ToggleOverlay", tab, previous: just(10) }]);
+    expect(again).toEqual([{ kind: "ToggleOverlay", tab, overlayTabId: just(10) }]);
 
     const [elsewhere] = updateBackground(open, captureRequest(asJobId("job-a"), just(11)));
     expect(elsewhere.overlayTabId).toEqual(just(10));

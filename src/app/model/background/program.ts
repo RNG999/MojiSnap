@@ -100,7 +100,7 @@ function injectedTab(tab: Maybe<TabTarget>): BackgroundEffect<Maybe<number>> {
 
 function toggleOverlay({
   tab,
-  previous,
+  overlayTabId,
 }: Extract<BackgroundCmd, { readonly kind: "ToggleOverlay" }>): CmdProgram {
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
@@ -108,8 +108,8 @@ function toggleOverlay({
       return nothing();
     }
     const tabId = target.value;
-    if (previous.kind === "just" && previous.value !== tabId) {
-      yield* backgroundPerform({ kind: "overlay:close", tabId: previous.value });
+    if (overlayTabId.kind === "just" && overlayTabId.value !== tabId) {
+      yield* backgroundPerform({ kind: "overlay:close", tabId: overlayTabId.value });
     }
     const toggled = yield* backgroundPerform({ kind: "overlay:toggle", tabId });
     const open = toggled.ok && maybe(toggled.value, false, (response) => response.open);

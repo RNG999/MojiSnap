@@ -5,13 +5,13 @@ import {
   activateClipAtCursor,
   startCopySelectedClips,
   blurClipboardSearch,
-  expireSelectedClipsCopied,
-  expireClipCopied,
+  expireSelectedClipsCopiedMark,
+  expireClipCopiedMark,
   clearClipboardSearch,
   clearClipboardSelection,
   closeClipboardPreview,
   closeClipboardZoom,
-  commitDeleteClip,
+  finishClipRemoval,
   confirmClipboardSearch,
   startCopyClip,
   setClipCursor,
@@ -92,16 +92,16 @@ describe("content clipboard transitions", () => {
         kind: "DispatchAfter",
         delayMs: 1100,
         scope: `copied:${c1}`,
-        msg: { kind: "ClipCopiedExpired", id: c1 },
+        msg: { kind: "ClipCopiedMarkExpired", id: c1 },
       },
     ]);
     expect(mCopied.panel.kind === "clipboard" && mCopied.panel.copiedId).toEqual(just(c1));
     // Mismatched id does not clear copiedId
-    const [mStillCopied] = expireClipCopied(mCopied, c2);
+    const [mStillCopied] = expireClipCopiedMark(mCopied, c2);
     expect(mStillCopied.panel.kind === "clipboard" && mStillCopied.panel.copiedId).toEqual(
       just(c1),
     );
-    const [mClearedCopy] = expireClipCopied(mCopied, c1);
+    const [mClearedCopy] = expireClipCopiedMark(mCopied, c1);
     expect(mClearedCopy.panel.kind === "clipboard" && mClearedCopy.panel.copiedId).toEqual(
       nothing(),
     );
@@ -112,11 +112,11 @@ describe("content clipboard transitions", () => {
         kind: "DispatchAfter",
         delayMs: 1400,
         scope: "copied:batch",
-        msg: { kind: "SelectedClipsCopiedExpired" },
+        msg: { kind: "SelectedClipsCopiedMarkExpired" },
       },
     ]);
     expect(mBatch.panel.kind === "clipboard" && mBatch.panel.batchCopiedChars).toEqual(just(42));
-    const [mBatchCleared] = expireSelectedClipsCopied(mBatch);
+    const [mBatchCleared] = expireSelectedClipsCopiedMark(mBatch);
     expect(
       mBatchCleared.panel.kind === "clipboard" && mBatchCleared.panel.batchCopiedChars,
     ).toEqual(nothing());
@@ -140,27 +140,27 @@ describe("content clipboard transitions", () => {
         kind: "DispatchAfter",
         delayMs: 140,
         scope: `clip:${c1}`,
-        msg: { kind: "DeleteClipCommitted", id: c1 },
+        msg: { kind: "ClipRemovalFinished", id: c1 },
       },
     ]);
     const [m2Dup] = startDeleteClip(m2, c1);
     expect(m2Dup.panel.kind === "clipboard" && m2Dup.panel.removingIds).toEqual([c1]);
 
-    const [m3, commitCmds] = commitDeleteClip(m2, c1);
+    const [m3, commitCmds] = finishClipRemoval(m2, c1);
     expect(m3.clips.map((c) => c.id)).toEqual([c2, c3]);
     expect(m3.panel.kind === "clipboard" && m3.panel.removingIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.selectedIds).toEqual([]);
     expect(m3.panel.kind === "clipboard" && m3.panel.previewId).toEqual(nothing());
     expect(commitCmds).toEqual([{ kind: "clips:delete", id: c1 }]);
 
-    // Preserves unrelated previewId on commitDeleteClip
+    // Preserves unrelated previewId on finishClipRemoval
     const [mOtherPrev] = toggleClipboardPreview(openClipboardModel, c2);
-    const [mAfterC1] = commitDeleteClip(mOtherPrev, c1);
+    const [mAfterC1] = finishClipRemoval(mOtherPrev, c1);
     expect(mAfterC1.panel.kind === "clipboard" && mAfterC1.panel.previewId).toEqual(just(c2));
 
     // Commit delete when panel is closed still deletes clip and sends message
     const closedWithClips: ContentModel = { ...INITIAL_CONTENT_MODEL, clips: items };
-    const [mClosedDel, closedCmds] = commitDeleteClip(closedWithClips, c1);
+    const [mClosedDel, closedCmds] = finishClipRemoval(closedWithClips, c1);
     expect(mClosedDel.clips.map((c) => c.id)).toEqual([c2, c3]);
     expect(mClosedDel.panel.kind).toBe("closed");
     expect(closedCmds).toEqual([{ kind: "clips:delete", id: c1 }]);
@@ -183,7 +183,7 @@ describe("content clipboard transitions", () => {
     const [mStale] = setClipCursor(openClipboardModel, asClipId("clip-gone"));
     const [mCleared] = clearClipboardSearch(mStale);
     expect(mCleared.panel.kind === "clipboard" && mCleared.panel.cursorId).toEqual(nothing());
-    const [mDeleted] = commitDeleteClip(mStale, c1);
+    const [mDeleted] = finishClipRemoval(mStale, c1);
     expect(mDeleted.panel.kind === "clipboard" && mDeleted.panel.cursorId).toEqual(nothing());
   });
 
@@ -241,7 +241,7 @@ describe("content clipboard transitions", () => {
     expect(clickCursorCmds).toEqual([{ kind: "BlurClipboardSearch" }]);
 
     // Deleting the clip at the cursor clears cursorId
-    const [mDeleted] = commitDeleteClip(mUp2, c1);
+    const [mDeleted] = finishClipRemoval(mUp2, c1);
     expect(mDeleted.panel.kind === "clipboard" && mDeleted.panel.cursorId).toEqual(nothing());
 
     // Empty list blurs search and clears focus; closed panel is no-op
@@ -272,10 +272,10 @@ describe("content clipboard transitions", () => {
     expect(toggleClipboardPreview(closed, c1)).toEqual([closed, []]);
     expect(closeClipboardPreview(closed)).toEqual([closed, []]);
     expect(markClipCopied(closed, c1)).toEqual([closed, []]);
-    expect(expireClipCopied(closed, c1)).toEqual([closed, []]);
+    expect(expireClipCopiedMark(closed, c1)).toEqual([closed, []]);
     expect(startCopySelectedClips(closed)).toEqual([closed, []]);
     expect(markSelectedClipsCopied(closed, 5)).toEqual([closed, []]);
-    expect(expireSelectedClipsCopied(closed)).toEqual([closed, []]);
+    expect(expireSelectedClipsCopiedMark(closed)).toEqual([closed, []]);
     expect(startDeleteClip(closed, c1)).toEqual([closed, []]);
     expect(zoomClipboardThumbnail(closed, "x")).toEqual([closed, []]);
     expect(closeClipboardZoom(closed)).toEqual([closed, []]);

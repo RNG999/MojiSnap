@@ -11,7 +11,7 @@ import {
   type ContentToBackgroundRequest,
   type OffscreenToBackgroundRequest,
 } from "../../entities/messaging";
-import type { OcrResultResponse } from "../../entities/ocr";
+import type { OcrReply } from "../../entities/ocr";
 import {
   contentCmdProgram,
   INITIAL_CONTENT_MODEL,
@@ -200,16 +200,16 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     if (active.kind !== "running" || active.jobId !== jobId) {
       return;
     }
-    const response: OcrResultResponse = cancelledJobIds.includes(jobId)
+    const response: OcrReply = cancelledJobIds.includes(jobId)
       ? { kind: "cancelled" }
-      : { kind: "ok", text, copied: true, thumb: nothing() };
+      : { kind: "recognized", text, copied: true, thumb: nothing() };
     offscreen.tell({ kind: "JobFinished", jobId });
     offscreenHandlers.Reply({ kind: "Reply", callNo: jobCallNo(jobId), response }, offscreenCalls);
   }
 
   function happen(event: SystemEvent): void {
     if (event.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(event.jobId))) {
-      content.tell({ kind: "CleanPaintReady", jobId: event.jobId, ...SAMPLE_PAINT });
+      content.tell({ kind: "RepaintedWithoutUi", jobId: event.jobId, ...SAMPLE_PAINT });
     } else if (event.kind === "CancelOcr") {
       content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: event.jobId } });
     } else if (event.kind === "OffscreenProgress") {

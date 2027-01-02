@@ -90,7 +90,7 @@ describe("background commands on the real handlers", () => {
         backgroundCmdProgram({
           kind: "ReplyCapture",
           jobId,
-          response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+          response: { kind: "recognized", text: "認識テキスト", copied: true, thumb: nothing() },
           clip: just({ text: nonEmpty.value, thumb: nothing() }),
         }),
         backgroundHandlers,
@@ -128,7 +128,7 @@ describe("background commands on the real handlers", () => {
   });
 
   it("turns a missing or malformed offscreen response into an error response", async () => {
-    for (const received of [undefined, { ok: true }, { kind: "ok", text: "t" }]) {
+    for (const received of [undefined, { ok: true }, { kind: "recognized", text: "t" }]) {
       const env = envWith({
         getContexts: async () => [{ contextType: "OFFSCREEN_DOCUMENT" }],
         sendMessage: async () => received,
@@ -207,7 +207,7 @@ describe("background commands on the real handlers", () => {
       backgroundCmdProgram({
         kind: "ToggleOverlay",
         tab: just({ id: 2, url: just("https://example.org") }),
-        previous: just(1),
+        overlayTabId: just(1),
       }),
       backgroundHandlers,
       env,

@@ -7,9 +7,9 @@ import {
   type SafeImageDataUrl,
 } from "../../../shared/model";
 
-export type OcrResultResponse =
+export type OcrReply =
   | {
-      readonly kind: "ok";
+      readonly kind: "recognized";
       readonly text: string;
       readonly copied: boolean;
       readonly thumb: Maybe<SafeImageDataUrl>;
@@ -17,8 +17,8 @@ export type OcrResultResponse =
   | { readonly kind: "cancelled" }
   | { readonly kind: "error"; readonly error: string };
 
-export const isOcrResultResponse = isKindOf<OcrResultResponse>({
-  ok: { text: isString, copied: isBoolean, thumb: isMaybeOf(isSafeImageDataUrl) },
+export const isOcrReply = isKindOf<OcrReply>({
+  recognized: { text: isString, copied: isBoolean, thumb: isMaybeOf(isSafeImageDataUrl) },
   cancelled: {},
   error: { error: isString },
 });

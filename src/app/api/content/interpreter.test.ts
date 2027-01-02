@@ -73,12 +73,12 @@ describe("content commands on the real handlers", () => {
     const id = asClipId("clip-1");
     const fade = run(after(100, "toast:t", { kind: "ToastFadeStarted", id: "t" }), env);
     const remove = run(after(300, "toast:t", { kind: "ToastRemoved", id: "t" }), env);
-    const deleted = run(after(140, "clip:clip-1", { kind: "DeleteClipCommitted", id }), env);
+    const deleted = run(after(140, "clip:clip-1", { kind: "ClipRemovalFinished", id }), env);
     await run({ kind: "CancelSleeps", scope: "toast:t" }, env);
 
     expect(await Promise.all([fade, remove])).toEqual([nothing(), nothing()]);
     await vi.advanceTimersByTimeAsync(140);
-    expect(await deleted).toEqual(just({ kind: "DeleteClipCommitted", id }));
+    expect(await deleted).toEqual(just({ kind: "ClipRemovalFinished", id }));
   });
 
   it("reports a frame that came, and gives up on one that does not come in time", async () => {

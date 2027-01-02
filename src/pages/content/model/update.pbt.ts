@@ -2,7 +2,7 @@ import { receivedMsg, backgroundToContent } from "../../../entities/messaging";
 import * as fc from "fast-check";
 import { assert, describe, expect, it } from "vitest";
 import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
-import type { WritingMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrReply } from "../../../entities/ocr";
 import {
   asClipId,
   asJobId,
@@ -47,17 +47,17 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
   thumb: fc.constant(nothing()),
 });
 
-const arbOcrResponse: fc.Arbitrary<Maybe<OcrResultResponse>> = fc.oneof(
-  fc.constant(nothing<OcrResultResponse>()),
-  fc.constant(just<OcrResultResponse>({ kind: "cancelled" })),
-  fc.constant(just<OcrResultResponse>({ kind: "error", error: "err" })),
+const arbOcrReply: fc.Arbitrary<Maybe<OcrReply>> = fc.oneof(
+  fc.constant(nothing<OcrReply>()),
+  fc.constant(just<OcrReply>({ kind: "cancelled" })),
+  fc.constant(just<OcrReply>({ kind: "error", error: "err" })),
   fc
     .record({
       text: fc.constantFrom("", "  ", "抽出テキスト"),
       copied: fc.boolean(),
     })
     .map(({ text, copied }) =>
-      just<OcrResultResponse>({ kind: "ok", text, copied, thumb: nothing() }),
+      just<OcrReply>({ kind: "recognized", text, copied, thumb: nothing() }),
     ),
 );
 
@@ -129,26 +129,26 @@ const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "TogglePreview", id } })),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipCopied", id })),
-  arbClipId.map((id): ContentMsg => ({ kind: "ClipCopiedExpired", id })),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipCopiedMarkExpired", id })),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } }),
   fc.integer({ min: 1, max: 100 }).map((charCount): ContentMsg => ({
     kind: "SelectedClipsCopied",
     charCount,
   })),
-  fc.constant<ContentMsg>({ kind: "SelectedClipsCopiedExpired" }),
+  fc.constant<ContentMsg>({ kind: "SelectedClipsCopiedMarkExpired" }),
   fc.constant<ContentMsg>({
     kind: "Clipboard",
     msg: { kind: "Zoom", src: "data:image/png;base64,AA==" },
   }),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "DeleteClip", id } })),
-  arbClipId.map((id): ContentMsg => ({ kind: "DeleteClipCommitted", id })),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipRemovalFinished", id })),
 );
 
 const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .record({ jobId: arbJobId, rect: arbRect, overlapsToast: fc.boolean() })
-    .map((p): ContentMsg => ({ kind: "CleanPaintReady", ...p })),
+    .map((p): ContentMsg => ({ kind: "RepaintedWithoutUi", ...p })),
   arbJobId.map((jobId): ContentMsg => ({
     kind: "Background",
     msg: receivedMsg(backgroundToContent, { kind: "ocr:screenshotTaken", jobId }, "r1", OWN),
@@ -164,8 +164,8 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
       msg: receivedMsg(backgroundToContent, { kind: "ocr:progress", ...p }, "r1", OWN),
     })),
   fc
-    .record({ jobId: arbJobId, response: arbOcrResponse })
-    .map((p): ContentMsg => ({ kind: "OcrResponseReceived", ...p })),
+    .record({ jobId: arbJobId, response: arbOcrReply })
+    .map((p): ContentMsg => ({ kind: "OcrReplyReceived", ...p })),
   fc
     .record({ jobId: arbJobId, message: fc.constant("failed") })
     .map((p): ContentMsg => ({ kind: "OcrRequestFailed", ...p })),
@@ -201,13 +201,13 @@ function assertClipboardAndToastInvariants(model: ContentModel): void {
 const FOCUS_RECONCILING_MSGS = new Set<string>([
   "MoveClipCursor",
   "ConfirmClipboardSearch",
-  "DeleteClipCommitted",
+  "ClipRemovalFinished",
   "ChangeSearch",
   "ClearSearch",
 ]);
 
 function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): void {
-  if (msg.kind === "OcrResponseReceived" || msg.kind === "OcrRequestFailed") {
+  if (msg.kind === "OcrReplyReceived" || msg.kind === "OcrRequestFailed") {
     expect(nextModel.activeJobs[msg.jobId]).toBeUndefined();
     expect(nextModel.toastHiddenForCapture).toBe(false);
   }

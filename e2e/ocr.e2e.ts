@@ -180,7 +180,7 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
         writingMode: c.writingMode,
         rect: c.rect ?? { x: 0, y: 0, width: 800, height: 500 },
       });
-      expect(reply.kind, `${c.id} failed: ${reply.error ?? ""}`).toBe("ok");
+      expect(reply.kind, `${c.id} failed: ${reply.error ?? ""}`).toBe("recognized");
       results.set(c.id, reply);
     }
 
@@ -236,8 +236,8 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
     });
     const reqsBeta = externalReqs.slice(beforeBeta);
 
-    expect(alphaReply.kind).toBe("ok");
-    expect(betaReply.kind).toBe("ok");
+    expect(alphaReply.kind).toBe("recognized");
+    expect(betaReply.kind).toBe("recognized");
     expect(alphaReply.text).not.toBe(betaReply.text);
     expect(reqsAlpha).toEqual([]);
     expect(reqsBeta).toEqual([]);
@@ -263,7 +263,7 @@ test("reads the real NDLOCR-Lite layout, reads the same text under inverted colo
         writingMode: "auto",
         rect: { x: 0, y: 0, width: 800, height: 500 },
       });
-      expect(hiReply.kind).toBe("ok");
+      expect(hiReply.kind).toBe("recognized");
       expect(hiReply.text).toBe(results.get("dark-theme")?.text);
     } finally {
       await hiDpiContext.close();
@@ -303,7 +303,7 @@ test("the lab.ndl.go.jp mirror fallback reads the same text as the primary GitHu
       rect: { x: 0, y: 0, width: 800, height: 500 },
     });
 
-    expect(reply.kind, `mirror fallback failed: ${reply.error ?? ""}`).toBe("ok");
+    expect(reply.kind, `mirror fallback failed: ${reply.error ?? ""}`).toBe("recognized");
     expect(reply.text).toBe("ダーク背景テスト");
     expect(blockedPrimary.length).toBeGreaterThanOrEqual(2);
     expect(fallbackHits.length).toBeGreaterThanOrEqual(2);

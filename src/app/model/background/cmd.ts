@@ -1,6 +1,6 @@
 import type { BackgroundMsg } from "./msg";
 import type { CallNo } from "../../../entities/messaging";
-import type { WritingMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrReply } from "../../../entities/ocr";
 import type {
   CaptureScale,
   JobId,
@@ -28,7 +28,7 @@ interface OwnCmdSignature {
   readonly ReplyCapture: {
     readonly in: {
       readonly jobId: JobId;
-      readonly response: OcrResultResponse;
+      readonly response: OcrReply;
       readonly clip: Maybe<{
         readonly text: NonEmptyText;
         readonly thumb: Maybe<SafeImageDataUrl>;
@@ -37,7 +37,7 @@ interface OwnCmdSignature {
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly ToggleOverlay: {
-    readonly in: { readonly tab: Maybe<TabTarget>; readonly previous: Maybe<number> };
+    readonly in: { readonly tab: Maybe<TabTarget>; readonly overlayTabId: Maybe<number> };
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly ToggleClipboard: {

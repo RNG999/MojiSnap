@@ -102,7 +102,11 @@ describe("contentCmdProgram", () => {
   });
 
   it("waits two frames and a settle before naming the job", async () => {
-    const { kinds, endMsg } = await run({ kind: "WaitCleanPaint", rect, overlapsToast: true });
+    const { kinds, endMsg } = await run({
+      kind: "WaitForRepaintWithoutUi",
+      rect,
+      overlapsToast: true,
+    });
     expect(kinds).toEqual([
       "WaitForAnimationFrame",
       "WaitForAnimationFrame",
@@ -110,18 +114,18 @@ describe("contentCmdProgram", () => {
       "CreateJobId",
     ]);
     expect(endMsg).toEqual(
-      just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: true }),
+      just({ kind: "RepaintedWithoutUi", jobId: asJobId("made"), rect, overlapsToast: true }),
     );
   });
 
   it("stops waiting for a paint as soon as a frame does not come", async () => {
     const { kinds, endMsg } = await run(
-      { kind: "WaitCleanPaint", rect, overlapsToast: false },
+      { kind: "WaitForRepaintWithoutUi", rect, overlapsToast: false },
       { WaitForAnimationFrame: "timedOut" },
     );
     expect(kinds).toEqual(["WaitForAnimationFrame", "CreateJobId"]);
     expect(endMsg).toEqual(
-      just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: false }),
+      just({ kind: "RepaintedWithoutUi", jobId: asJobId("made"), rect, overlapsToast: false }),
     );
   });
 
@@ -136,7 +140,7 @@ describe("contentCmdProgram", () => {
       writingMode: "auto",
     });
     expect(ran.endMsg).toEqual(
-      just({ kind: "OcrResponseReceived", jobId, response: just({ kind: "cancelled" }) }),
+      just({ kind: "OcrReplyReceived", jobId, response: just({ kind: "cancelled" }) }),
     );
 
     const failure = (contextInvalidated: boolean) =>
@@ -269,7 +273,7 @@ describe("contentKilledProgram", () => {
 
   it("names a job for a selection whose wait was killed, and fails it as a request", async () => {
     const { trace, endMsg } = await runKilled({
-      kind: "WaitCleanPaint",
+      kind: "WaitForRepaintWithoutUi",
       rect,
       overlapsToast: true,
     });
