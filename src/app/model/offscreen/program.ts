@@ -40,7 +40,7 @@ const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞っ�
 const ASSET_UNAVAILABLE_MESSAGES: Readonly<Record<AssetFailureReason, (file: string) => string>> = {
   fetchTimedOut: (file) =>
     `モデル・設定（${file}）の取得がタイムアウトしました。ネットワーク接続を確認してください`,
-  corrupted: (file) => `アセット（${file}）の SHA-256 整合性検証に失敗しました`,
+  hashMismatch: (file) => `アセット（${file}）の SHA-256 整合性検証に失敗しました`,
   fetchFailed: (file) =>
     `モデル・設定（${file}）の取得に失敗しました。ネットワーク接続を確認してください`,
 };

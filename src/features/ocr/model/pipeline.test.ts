@@ -206,8 +206,8 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
   });
 
   it("ends with the failure of the step that failed, kind and all, and performs nothing more", async () => {
-    const { result, performed } = await runWith({ vocab: [unavailable("corrupted")] });
-    expect(result).toEqual(unavailable("corrupted"));
+    const { result, performed } = await runWith({ vocab: [unavailable("hashMismatch")] });
+    expect(result).toEqual(unavailable("hashMismatch"));
     expect(performed).toEqual(["DetectDarkBackground", "EnsureVocab"]);
   });
 
@@ -217,8 +217,8 @@ describe("OCR pipeline (2-layer Wire architecture)", () => {
       expect(recovered.result).toEqual(ok("行"));
       expect(recovered.performed.filter((kind) => kind === "EnsureVocab")).toHaveLength(2);
 
-      const twice = await runWith({ vocab: [unavailable(reason), unavailable("corrupted")] });
-      expect(twice.result).toEqual(unavailable("corrupted"));
+      const twice = await runWith({ vocab: [unavailable(reason), unavailable("hashMismatch")] });
+      expect(twice.result).toEqual(unavailable("hashMismatch"));
 
       const never = await runWith({ vocab: [unavailable(reason), unavailable(reason)] });
       expect(never.result).toEqual(unavailable(reason));

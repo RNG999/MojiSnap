@@ -170,7 +170,7 @@ async function acceptPart(
   const partFile = await partHandle.getFile();
   const buf = await partFile.arrayBuffer();
   if (!(await verifyIntegrity(buf, asset.sha256, env))) {
-    return err("corrupted");
+    return err("hashMismatch");
   }
   if (!hasMoveMethod(partHandle)) {
     return err("fetchFailed");

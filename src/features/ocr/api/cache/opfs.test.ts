@@ -143,7 +143,7 @@ describe("model-cache (Handler security boundaries)", () => {
       crypto: { subtle: { digest: () => Promise.resolve(new ArrayBuffer(32)) } },
     };
     await expect(loadOpfsBytes(asset, ignoreRatio, env)).resolves.toEqual(
-      err({ kind: "assetUnavailable", file: "model.onnx", reason: "corrupted" }),
+      err({ kind: "assetUnavailable", file: "model.onnx", reason: "hashMismatch" }),
     );
     expect(fetchAsset).toHaveBeenCalledTimes(2);
     expect(removeEntry).toHaveBeenCalledWith("model.onnx.part");

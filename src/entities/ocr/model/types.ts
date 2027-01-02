@@ -24,7 +24,7 @@ export const isOcrResultResponse = isKindOf<OcrResultResponse>({
 });
 
 /** Why no source gave an asset: the last one tried was too slow, gave other bytes, or gave none. */
-export type AssetFailureReason = "fetchTimedOut" | "corrupted" | "fetchFailed";
+export type AssetFailureReason = "fetchTimedOut" | "hashMismatch" | "fetchFailed";
 
 /** No source gave a model or a vocabulary the recognition needs. */
 export interface AssetFailure {
