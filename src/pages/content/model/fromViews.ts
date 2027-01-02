@@ -1,22 +1,22 @@
 import { COPY_SEP_STORAGE_KEY } from "../../../shared/config";
 import { isJobId, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
-import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
+import type { ClipPanelMsg } from "../../../widgets/clips/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
 import {
   startCopySelectedClips,
-  clearClipboardSearch,
-  clearClipboardSelection,
-  closeClipboardPreview,
-  closeClipboardZoom,
+  clearClipSearch,
+  clearClipSelection,
+  closeClipPreview,
+  closeClipZoom,
   startCopyClip,
   setClipCursor,
-  setClipboardSearch,
+  setClipSearch,
   startDeleteClip,
-  toggleClipboardPreview,
-  toggleClipboardSelect,
-  zoomClipboardThumbnail,
-} from "./clipboard";
+  toggleClipPreview,
+  toggleClipSelect,
+  zoomClipThumbnail,
+} from "./clipPanel";
 import type { ContentCmd } from "./cmd";
 import { handleCancelJob } from "./ocr";
 import {
@@ -29,12 +29,12 @@ import {
 } from "./overlay";
 import {
   changeWritingMode,
-  closeClipboard,
+  closeClipPanel,
   closeOverlay,
-  openClipboard,
+  openClipPanel,
   openOverlay,
 } from "./panel";
-import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
+import { INITIAL_CLIP_PANEL, type ContentModel } from "./state";
 import { clickOkToast } from "./toast";
 
 type Step = Transition<ContentModel, ContentCmd>;
@@ -48,12 +48,12 @@ export function updateFromOverlay(model: ContentModel, own: OverlayMsg): Step {
     PointerUp: ({ x, y }) => overlayPointerUp(model, x, y),
     PointerCancel: () => overlayPointerCancel(model),
     HideGuide: () => overlayHideGuide(model),
-    OpenClipboard: () => openClipboard(model),
+    OpenClipPanel: () => openClipPanel(model),
     Close: () => closeOverlay(model),
   });
 }
 
-export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Step {
+export function updateFromClipPanel(model: ContentModel, own: ClipPanelMsg): Step {
   return matchKind(own, {
     ChangeCopySep: ({ copySepId }) =>
       withCmds({ ...model, copySepId }, [
@@ -66,23 +66,23 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
         {
           ...model,
           clips: [],
-          panel: model.panel.kind === "clipboard" ? INITIAL_CLIPBOARD_PANEL : model.panel,
+          panel: model.panel.kind === "clips" ? INITIAL_CLIP_PANEL : model.panel,
         },
         [{ kind: "clips:clear" }],
       ),
     StartOcr: () => openOverlay(model),
-    Close: () => closeClipboard(model),
-    ChangeSearch: ({ query }) => setClipboardSearch(model, query),
-    ClearSearch: () => clearClipboardSearch(model),
-    ToggleSelect: ({ id }) => toggleClipboardSelect(model, id),
-    ClearSelection: () => clearClipboardSelection(model),
+    Close: () => closeClipPanel(model),
+    ChangeSearch: ({ query }) => setClipSearch(model, query),
+    ClearSearch: () => clearClipSearch(model),
+    ToggleSelect: ({ id }) => toggleClipSelect(model, id),
+    ClearSelection: () => clearClipSelection(model),
     SetClipCursor: ({ id }) => setClipCursor(model, id),
-    TogglePreview: ({ id }) => toggleClipboardPreview(model, id),
-    ClosePreview: () => closeClipboardPreview(model),
+    TogglePreview: ({ id }) => toggleClipPreview(model, id),
+    ClosePreview: () => closeClipPreview(model),
     CopyClip: ({ item }) => startCopyClip(model, item),
     CopySelectedClips: () => startCopySelectedClips(model),
-    Zoom: ({ src }) => zoomClipboardThumbnail(model, src),
-    CloseZoom: () => closeClipboardZoom(model),
+    Zoom: ({ src }) => zoomClipThumbnail(model, src),
+    CloseZoom: () => closeClipZoom(model),
   });
 }
 

@@ -45,11 +45,11 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
     ReadNow: scriptedOr("ReadNow", 5000),
     "ocr:capture": scriptedOr("ocr:capture", ok(nothing())),
     CopyText: scriptedOr("CopyText", true),
-    "systemClipboard:write": scriptedOr("systemClipboard:write", ok(just({ ok: false }))),
+    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: false }))),
     Sleep: scriptedOr("Sleep", "elapsed"),
     CancelSleeps: scriptedOr("CancelSleeps", undefined),
-    FocusClipboardSearch: scriptedOr("FocusClipboardSearch", undefined),
-    BlurClipboardSearch: scriptedOr("BlurClipboardSearch", undefined),
+    FocusClipSearch: scriptedOr("FocusClipSearch", undefined),
+    BlurClipSearch: scriptedOr("BlurClipSearch", undefined),
     ReadReducedMotion: scriptedOr("ReadReducedMotion", false),
     ScrollToClipAtCursor: scriptedOr("ScrollToClipAtCursor", undefined),
     Reply: scriptedOr("Reply", undefined),
@@ -189,17 +189,17 @@ describe("contentCmdProgram", () => {
 
     const asked = await run(one, {
       CopyText: false,
-      "systemClipboard:write": ok(just({ ok: true })),
+      "clipboard:write": ok(just({ ok: true })),
     });
     expect(asked.trace).toEqual([
       { kind: "CopyText", text: "abc" },
-      { kind: "systemClipboard:write", text: "abc" },
+      { kind: "clipboard:write", text: "abc" },
     ]);
     expect(asked.endMsg).toEqual(just({ kind: "ClipCopied", id: asClipId("c1") }));
 
     const unsent = { message: "boom", contextInvalidated: false };
     for (const outcome of [err(unsent), ok(nothing()), ok(just({ ok: false }))]) {
-      const failed = await run(one, { CopyText: false, "systemClipboard:write": outcome });
+      const failed = await run(one, { CopyText: false, "clipboard:write": outcome });
       expect(failed.endMsg).toEqual(nothing());
     }
   });

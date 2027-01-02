@@ -222,8 +222,8 @@ function updateFromContent(
               clip: nothing(),
             },
           ]),
-    "systemClipboard:write": ({ text, callNo }) =>
-      withCmds(model, [{ kind: "WriteSystemClipboard", callNo, text }]),
+    "clipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
     "clips:delete": ({ id, callNo }) =>
       withReply(withCmds(model, [{ kind: "DeleteClip", id }]), callNo, { ok: true }),
     "clips:clear": ({ callNo }) =>
@@ -243,7 +243,7 @@ export function updateBackground(
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
     OverlayToggleRequested: ({ tab }) =>
       withCmds(model, [{ kind: "ToggleOverlay", tab, overlayTabId: model.overlayTabId }]),
-    ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboard", tab }]),
+    ClipPanelToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipPanel", tab }]),
     OverlayToggled: ({ tabId, open }) =>
       noCmd({ ...model, overlayTabId: open ? just(tabId) : nothing() }),
   });

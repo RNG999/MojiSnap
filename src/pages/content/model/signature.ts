@@ -41,8 +41,8 @@ interface OwnSignature {
     readonly out: "elapsed" | "cancelled";
   };
   readonly CancelSleeps: { readonly in: { readonly scope: string }; readonly out: undefined };
-  readonly FocusClipboardSearch: { readonly in: Record<never, never>; readonly out: undefined };
-  readonly BlurClipboardSearch: { readonly in: Record<never, never>; readonly out: undefined };
+  readonly FocusClipSearch: { readonly in: Record<never, never>; readonly out: undefined };
+  readonly BlurClipSearch: { readonly in: Record<never, never>; readonly out: undefined };
   readonly ReadReducedMotion: { readonly in: Record<never, never>; readonly out: boolean };
   readonly ScrollToClipAtCursor: {
     readonly in: { readonly behavior: "auto" | "smooth" };
@@ -52,7 +52,7 @@ interface OwnSignature {
 }
 
 export type ContentSignature = OwnSignature &
-  Asked<ContentToBackgroundSignature, "ocr:capture" | "systemClipboard:write"> &
+  Asked<ContentToBackgroundSignature, "ocr:capture" | "clipboard:write"> &
   Told<ContentToBackgroundSignature, "ocr:warm" | "ocr:cancel" | "clips:delete" | "clips:clear">;
 
 export type ContentOp = OpOf<ContentSignature>;

@@ -57,12 +57,12 @@ interface ToTab {
 }
 
 export type BackgroundSignature = OwnSignature &
-  Asked<BackgroundToOffscreenSignature, "ocr:run" | "systemClipboard:write"> &
+  Asked<BackgroundToOffscreenSignature, "ocr:run" | "clipboard:write"> &
   Told<BackgroundToOffscreenSignature, "ocr:cancel" | "ocr:warm"> &
   Asked<BackgroundToContentSignature, "overlay:toggle", ToTab> &
   Told<
     BackgroundToContentSignature,
-    "overlay:close" | "clipboard:toggle" | "ocr:screenshotTaken" | "ocr:progress",
+    "overlay:close" | "clips:toggle" | "ocr:screenshotTaken" | "ocr:progress",
     ToTab
   >;
 

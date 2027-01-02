@@ -169,9 +169,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
     const arbSent: fc.Arbitrary<BackgroundToOffscreenRequest> = fc.oneof(
       fc.constant<BackgroundToOffscreenRequest>({ target: "offscreen", kind: "ocr:warm" }),
       arbJobId.map((jobId) => ({ target: "offscreen", kind: "ocr:cancel", jobId }) as const),
-      fc
-        .string()
-        .map((text) => ({ target: "offscreen", kind: "systemClipboard:write", text }) as const),
+      fc.string().map((text) => ({ target: "offscreen", kind: "clipboard:write", text }) as const),
       arbRequest.map((request) => ({ target: "offscreen", kind: "ocr:run", ...request }) as const),
     );
     await fc.assert(
@@ -185,8 +183,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
         const [next, cmds] = updateOffscreen(model, { kind: "Background", msg });
         const replies = cmds.filter(
           (cmd) =>
-            (cmd.kind === "Reply" || cmd.kind === "WriteSystemClipboard") &&
-            cmd.callNo === msg.callNo,
+            (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") && cmd.callNo === msg.callNo,
         );
         const kept = msg.kind === "ocr:run" && heldIds(next).includes(msg.jobId);
 

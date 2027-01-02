@@ -45,9 +45,9 @@ export type ContentCmdSignature = OwnCmdSignature &
   PerformedAs<
     ContentSignature,
     | "Reply"
-    | "BlurClipboardSearch"
+    | "BlurClipSearch"
     | "CancelSleeps"
-    | "FocusClipboardSearch"
+    | "FocusClipSearch"
     | "ocr:warm"
     | "ocr:cancel"
     | "clips:delete"

@@ -41,14 +41,14 @@ function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<Backgrou
     "overlay:toggle": scriptedOr("overlay:toggle", ok(just({ ok: true, open: true }))),
     CaptureVisibleTab: scriptedOr("CaptureVisibleTab", ok("data:image/png;base64,AA==")),
     "overlay:close": scriptedOr("overlay:close", undefined),
-    "clipboard:toggle": scriptedOr("clipboard:toggle", undefined),
+    "clips:toggle": scriptedOr("clips:toggle", undefined),
     "ocr:screenshotTaken": scriptedOr("ocr:screenshotTaken", undefined),
     "ocr:progress": scriptedOr("ocr:progress", undefined),
     EnsureOffscreen: scriptedOr("EnsureOffscreen", ok(undefined)),
     "ocr:run": scriptedOr("ocr:run", ok(nothing())),
     "ocr:cancel": scriptedOr("ocr:cancel", undefined),
     "ocr:warm": scriptedOr("ocr:warm", undefined),
-    "systemClipboard:write": scriptedOr("systemClipboard:write", ok(just({ ok: true }))),
+    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: true }))),
     AppendClip: scriptedOr("AppendClip", undefined),
     DeleteClip: scriptedOr("DeleteClip", undefined),
     ClearClips: scriptedOr("ClearClips", undefined),
@@ -82,7 +82,7 @@ async function run(cmd: BackgroundCmd, script: Scripted = {}) {
 
 const writeCallNo = receivedMsg(
   contentToBackground,
-  { kind: "systemClipboard:write", text: "写し" },
+  { kind: "clipboard:write", text: "写し" },
   "r1",
   OWN,
 ).callNo;
@@ -164,24 +164,24 @@ describe("backgroundCmdProgram", () => {
     expect(refused.endMsg).toEqual(nothing());
 
     const blocked = await run(
-      { kind: "ToggleClipboard", tab: page },
+      { kind: "ToggleClipPanel", tab: page },
       { InjectContentScript: false },
     );
     expect(blocked.trace).toEqual(["InjectContentScript"]);
   });
 
   it("asks for the active tab when the event names none", async () => {
-    const none = await run({ kind: "ToggleClipboard", tab: nothing() });
+    const none = await run({ kind: "ToggleClipPanel", tab: nothing() });
     expect(none.trace).toEqual(["ReadActiveTab"]);
 
     const active = await run(
-      { kind: "ToggleClipboard", tab: nothing() },
+      { kind: "ToggleClipPanel", tab: nothing() },
       { ReadActiveTab: just({ id: 9, url: nothing() }) },
     );
     expect(active.ops).toEqual([
       { kind: "ReadActiveTab" },
       { kind: "InjectContentScript", tabId: 9 },
-      { kind: "clipboard:toggle", tabId: 9 },
+      { kind: "clips:toggle", tabId: 9 },
     ]);
   });
 
@@ -192,11 +192,11 @@ describe("backgroundCmdProgram", () => {
   });
 
   it("always replies to a clipboard request, with false when the document cannot be made", async () => {
-    const cmd: BackgroundCmd = { kind: "WriteSystemClipboard", callNo: writeCallNo, text: "写し" };
+    const cmd: BackgroundCmd = { kind: "WriteClipboard", callNo: writeCallNo, text: "写し" };
     const copied = await run(cmd);
     expect(copied.ops).toEqual([
       { kind: "EnsureOffscreen" },
-      { kind: "systemClipboard:write", target: "offscreen", text: "写し" },
+      { kind: "clipboard:write", target: "offscreen", text: "写し" },
       { kind: "Reply", callNo: writeCallNo, response: { ok: true } },
     ]);
     const failed = await run(cmd, { EnsureOffscreen: err("no document") });
@@ -234,7 +234,7 @@ describe("backgroundKilledProgram", () => {
 
   it("replies to a killed clipboard write that it did not work", async () => {
     const { ops } = await runKilled({
-      kind: "WriteSystemClipboard",
+      kind: "WriteClipboard",
       callNo: writeCallNo,
       text: "写し",
     });

@@ -8,5 +8,5 @@ export type OverlayMsg =
   | { readonly kind: "PointerUp"; readonly x: number; readonly y: number }
   | { readonly kind: "PointerCancel" }
   | { readonly kind: "HideGuide" }
-  | { readonly kind: "OpenClipboard" }
+  | { readonly kind: "OpenClipPanel" }
   | { readonly kind: "Close" };

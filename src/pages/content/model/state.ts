@@ -26,8 +26,8 @@ export interface OverlayPanelState {
   readonly guide: { readonly x: number; readonly y: number; readonly visible: boolean };
 }
 
-export interface ClipboardPanelState {
-  readonly kind: "clipboard";
+export interface ClipPanelState {
+  readonly kind: "clips";
   readonly searchQuery: string;
   readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
@@ -38,7 +38,7 @@ export interface ClipboardPanelState {
   readonly zoomedThumbnail: Maybe<string>;
 }
 
-export type PanelState = ClosedPanelState | OverlayPanelState | ClipboardPanelState;
+export type PanelState = ClosedPanelState | OverlayPanelState | ClipPanelState;
 
 export interface Viewport {
   readonly width: number;
@@ -67,8 +67,8 @@ export const INITIAL_OVERLAY_PANEL: OverlayPanelState = {
   guide: { x: 0, y: 0, visible: false },
 };
 
-export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
-  kind: "clipboard",
+export const INITIAL_CLIP_PANEL: ClipPanelState = {
+  kind: "clips",
   searchQuery: "",
   cursorId: nothing(),
   selectedIds: [],

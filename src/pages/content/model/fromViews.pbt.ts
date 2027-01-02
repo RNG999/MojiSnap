@@ -5,7 +5,7 @@ import { asClipId, asJobId, nothing } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
-import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
+import { updateFromClipPanel, updateFromOverlay, updateFromToast } from "./fromViews";
 import { isOwnSender } from "../../../shared/api";
 
 const ownSender = { id: "x" };
@@ -29,14 +29,14 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     },
     {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "r1", OWN),
     },
     { kind: "ClipsChanged", items: clips },
     { kind: "Overlay", msg: { kind: "TogglePanel" } },
-    { kind: "Clipboard", msg: { kind: "ChangeSearch", query: "テ" } },
-    { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
-    { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
-    { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
+    { kind: "ClipPanel", msg: { kind: "ChangeSearch", query: "テ" } },
+    { kind: "ClipPanel", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
+    { kind: "ClipPanel", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
+    { kind: "ClipPanel", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
     { kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
@@ -53,11 +53,11 @@ const arbModel: fc.Arbitrary<ContentModel> = fc
     msgs.reduce<ContentModel>((model, msg) => updateContent(model, msg)[0], INITIAL_CONTENT_MODEL),
   );
 
-it("cancels a job the same way from a toast and from the clipboard panel", async () => {
+it("cancels a job the same way from a toast and from the clip panel", async () => {
   await fc.assert(
     fc.property(arbModel, arbJobId, (model, jobId) => {
       expect(updateFromToast(model, { kind: "CancelJob", id: jobId })).toEqual(
-        updateFromClipboard(model, { kind: "CancelJob", jobId }),
+        updateFromClipPanel(model, { kind: "CancelJob", jobId }),
       );
     }),
     { numRuns: 200 },

@@ -3,11 +3,11 @@ import type { ClipItem } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
 import { matchKind, Maybe, type ClipId, type Dispatch } from "../../../shared/model";
 import { ClipCard } from "./ClipCard";
-import * as styles from "./ClipboardPanel.css";
+import * as styles from "./ClipPanel.css";
 import { RunningJobRow } from "./RunningJobRow";
-import type { ClipboardMsg } from "../model/msg";
+import type { ClipPanelMsg } from "../model/msg";
 
-export type ClipboardListView =
+export type ClipListView =
   | { readonly kind: "empty" }
   | { readonly kind: "no-match" }
   | {
@@ -16,7 +16,7 @@ export type ClipboardListView =
       readonly runningJobs: readonly RunningJob[];
     };
 
-function ClipboardEmpty({
+function ClipPanelEmpty({
   title,
   subtitle,
 }: {
@@ -31,18 +31,18 @@ function ClipboardEmpty({
   );
 }
 
-interface ClipboardListProps {
-  readonly view: ClipboardListView;
+interface ClipListProps {
+  readonly view: ClipListView;
   readonly now: number;
   readonly orderMap: ReadonlyMap<ClipId, number>;
   readonly cursorId: Maybe<ClipId>;
   readonly previewItemId: Maybe<ClipId>;
   readonly removingSet: ReadonlySet<ClipId>;
   readonly copiedId: Maybe<ClipId>;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
-export function ClipboardList({
+export function ClipList({
   view,
   now,
   orderMap,
@@ -51,16 +51,16 @@ export function ClipboardList({
   removingSet,
   copiedId,
   dispatch,
-}: ClipboardListProps) {
-  return matchKind<ClipboardListView, ReactNode>(view, {
+}: ClipListProps) {
+  return matchKind<ClipListView, ReactNode>(view, {
     empty: () => (
-      <ClipboardEmpty
+      <ClipPanelEmpty
         title="まだ読み取った文字がありません"
         subtitle="画面から文字を読み取ると、ここに保存されます"
       />
     ),
     "no-match": () => (
-      <ClipboardEmpty
+      <ClipPanelEmpty
         title="一致する履歴がありません"
         subtitle="別のキーワードやスペース区切りで試してください"
       />

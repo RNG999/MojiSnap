@@ -8,14 +8,14 @@ import {
 } from "../../../entities/clip";
 import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, Thumbnail } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import type { ClipboardMsg } from "../model/msg";
+import * as styles from "./ClipPanel.css";
+import type { ClipPanelMsg } from "../model/msg";
 
 interface PreviewPanelProps {
   readonly item: ClipItem;
   readonly searchQuery?: string;
   readonly isCopied: boolean;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
 export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: PreviewPanelProps) {

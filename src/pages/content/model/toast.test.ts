@@ -113,7 +113,7 @@ describe("content toast transitions", () => {
     ]);
 
     const [mClicked, cClick] = clickOkToast(mFaded, "j1");
-    expect(mClicked.panel.kind).toBe("clipboard");
+    expect(mClicked.panel.kind).toBe("clips");
     expect(mClicked.toasts.map((t) => t.id)).toEqual(["j2"]);
     expect(cClick).toEqual([{ kind: "CancelSleeps", scope: "toast:j1" }]);
 

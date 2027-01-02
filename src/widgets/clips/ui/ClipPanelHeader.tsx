@@ -2,16 +2,16 @@ import type { Dispatch } from "../../../shared/model";
 import { ClipboardList, ScanText, X } from "lucide-react";
 import { CLIP_MAX_ITEMS } from "../../../shared/config";
 import { Button, Icon, when } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import type { ClipboardMsg } from "../model/msg";
+import * as styles from "./ClipPanel.css";
+import type { ClipPanelMsg } from "../model/msg";
 
-interface ClipboardHeaderProps {
+interface ClipPanelHeaderProps {
   readonly totalCount: number;
   readonly showClearAll: boolean;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
-export function ClipboardHeader({ totalCount, showClearAll, dispatch }: ClipboardHeaderProps) {
+export function ClipPanelHeader({ totalCount, showClearAll, dispatch }: ClipPanelHeaderProps) {
   return (
     <div className={styles.head}>
       <div className={styles.headLeft}>
