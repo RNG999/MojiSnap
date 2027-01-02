@@ -117,6 +117,11 @@ what = ["let"]
 reason = "TEA のランタイムが現在の状態を保持する"
 
 [[exceptions]]
+files = ["src/shared/model/effect.ts"]
+what = ["let"]
+reason = "Effect.gen の継続が、ジェネレーターを先へ進めたかどうかの印。1 つのジェネレーターを 2 度進めないためのもので、2 度目からは本体を再実行する。結果が変わらないことは effect.gen.pbt.ts と proofs/Notation が支える"
+
+[[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["mutable property"]
 reason = "二重起動を防ぐ目印を Window に足す型宣言"

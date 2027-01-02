@@ -12,6 +12,12 @@ const run = (test, production) =>
     sources({ "src/a/sum.test.ts": test }),
   );
 
+const loads = (test) =>
+  checkTestReachesSource(
+    sources({ "src/a/sum.ts": "export const sum = 1;" }),
+    sources({ "src/a/sum.carry.pbt.ts": test }),
+  );
+
 describe("test/colocation.mjs", () => {
   it("rejects top-level tests/, .e2e.ts in src/, and orphan tests; allows colocated pairs", () => {
     const testsDir = path.join(ROOT_DIR, "tests");
@@ -27,6 +33,24 @@ describe("test/colocation.mjs", () => {
     expect(errs[0]).toContain("top-level tests/ directory is forbidden");
     expect(errs[1]).toContain("E2E tests must live under top-level e2e/");
     expect(errs[2]).toContain("missing co-located implementation file");
+  });
+
+  it("lets the laws of one subject of a module sit beside it under the subject's name", () => {
+    const impl = path.join(ROOT_DIR, "src/shared/lib/sum.ts");
+    const ofSubject = path.join(ROOT_DIR, "src/shared/lib/sum.carry.pbt.ts");
+    const ofNothing = path.join(ROOT_DIR, "src/shared/lib/other.carry.pbt.ts");
+    const tooDeep = path.join(ROOT_DIR, "src/shared/lib/sum.carry.twice.pbt.ts");
+    const errs = checkTestColocation([impl, ofSubject, ofNothing, tooDeep], {
+      exists: (p) => p === impl,
+    });
+    expect(errs).toEqual([
+      expect.stringContaining("src/shared/lib/other.carry.pbt.ts: missing co-located"),
+      expect.stringContaining("src/shared/lib/sum.carry.twice.pbt.ts: missing co-located"),
+    ]);
+    expect(loads('import { sum } from "./sum"; sum;')).toEqual([]);
+    expect(loads("export const nothing = 1;")).toEqual([
+      expect.stringContaining("never loads src/a/sum.ts"),
+    ]);
   });
 
   it("rejects .tsx tests, which vitest would not run", () => {

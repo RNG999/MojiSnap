@@ -244,26 +244,49 @@ export function performedWith<S extends SignatureOf<S>, Out>(
   return <K extends KindOf<S>>(op: OpOf<S, K>) => bind(perform<S, K>(op), () => pure(end));
 }
 
+/** The outcomes a block has been given so far: none, or those before the last and the last. */
+type Outcomes = readonly [] | readonly [before: Outcomes, last: unknown];
+
+function oldestFirst(outcomes: Outcomes): readonly unknown[] {
+  return outcomes.length === 0 ? [] : [...oldestFirst(outcomes[0]), outcomes[1]];
+}
+
 /**
- * Do-notation. A generator can only run forward once, but a continuation is a function and may be
- * called again, so each continuation replays `body` from the start with the outcomes so far.
- * `body` must therefore be pure; the cost is quadratic in the binds of one block.
+ * Do-notation: the tree a block stands for, flattened with `bind`. A generator can only run
+ * forward once, but a continuation is a function and may be called again. The first call of a
+ * continuation runs the generator on; a later one runs `body` again from the start with the
+ * outcomes so far. The two reach the same place as long as `body` is pure
+ * (scripts/lint/proofs/Notation.lean), and src/shared/model/effect.gen.pbt.ts holds this to the
+ * flattened tree.
  */
 function gen<S extends SignatureOf<S>, A>(
   body: () => Generator<Effect<S, unknown>, A, unknown>,
 ): Effect<S, A> {
-  const resume = (outcomes: readonly unknown[]): Effect<S, A> => {
-    const steps = body();
-    const first = steps.next();
-    const step = outcomes.reduce<IteratorResult<Effect<S, unknown>, A>>(
-      (_previous, outcome) => steps.next(outcome),
-      first,
-    );
-    return step.done
-      ? pure(step.value)
-      : bind(step.value, (outcome) => resume([...outcomes, outcome]));
+  const effectAt = (
+    running: Generator<Effect<S, unknown>, A, unknown>,
+    step: IteratorResult<Effect<S, unknown>, A>,
+    outcomes: Outcomes,
+  ): Effect<S, A> => {
+    if (step.done) {
+      return pure(step.value);
+    }
+    let advanced = false;
+    return bind(step.value, (outcome) => {
+      const given: Outcomes = [outcomes, outcome];
+      if (!advanced) {
+        advanced = true;
+        return effectAt(running, running.next(outcome), given);
+      }
+      const rerun = body();
+      const reached = oldestFirst(given).reduce<IteratorResult<Effect<S, unknown>, A>>(
+        (_previous, each) => rerun.next(each),
+        rerun.next(),
+      );
+      return effectAt(rerun, reached, given);
+    });
   };
-  return resume([]);
+  const running = body();
+  return effectAt(running, running.next(), []);
 }
 
 export const Effect = { gen } as const;

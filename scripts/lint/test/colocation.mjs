@@ -4,6 +4,19 @@ import { ROOT_DIR } from "../shared/files.mjs";
 import { collectModuleSources, importedFile } from "../shared/imports.mjs";
 
 const CO_LOCATED_TEST_RE = /\.(test|pbt|fuzz)\.(ts|tsx)$/u;
+const LAST_DOT_SEGMENT_RE = /\.[^./]+$/u;
+
+/**
+ * What a test may sit beside: `sum.pbt.ts` beside `sum.ts`, and `sum.carry.pbt.ts`, the laws of
+ * one subject of that module, beside `sum.ts` too.
+ */
+function sourcesBeside(testPath) {
+  const base = testPath.replace(CO_LOCATED_TEST_RE, "");
+  return [...new Set([base, base.replace(LAST_DOT_SEGMENT_RE, "")])].flatMap((stem) => [
+    `${stem}.ts`,
+    `${stem}.tsx`,
+  ]);
+}
 
 export function checkTestColocation(allFiles, { exists = fs.existsSync } = {}) {
   const errors = [];
@@ -24,9 +37,8 @@ export function checkTestColocation(allFiles, { exists = fs.existsSync } = {}) {
     if (rel.endsWith(".tsx")) {
       errors.push(`${rel}: tests must be .ts files (vitest does not run .tsx tests here)`);
     }
-    const base = full.replace(CO_LOCATED_TEST_RE, "");
-    const hasSource = exists(`${base}.ts`) || exists(`${base}.tsx`);
-    if (!hasSource) {
+    if (!sourcesBeside(full).some((source) => exists(source))) {
+      const base = full.replace(CO_LOCATED_TEST_RE, "");
       errors.push(
         `${rel}: missing co-located implementation file (${path.relative(ROOT_DIR, base)}.ts{,x})`,
       );
@@ -63,9 +75,8 @@ export function checkTestReachesSource(parsedFiles, parsedTestFiles) {
   const byRel = new Map(parsedFiles.map((file) => [file.rel, file]));
   const errors = [];
   for (const test of parsedTestFiles) {
-    const base = test.rel.replace(CO_LOCATED_TEST_RE, "");
-    const sources = [`${base}.ts`, `${base}.tsx`].filter((rel) => byRel.has(rel));
-    if (base !== test.rel && sources.length > 0 && !reaches(test, sources, byRel)) {
+    const sources = sourcesBeside(test.rel).filter((rel) => byRel.has(rel));
+    if (CO_LOCATED_TEST_RE.test(test.rel) && sources.length > 0 && !reaches(test, sources, byRel)) {
       errors.push(
         `${test.rel}: never loads ${sources[0]}, the source it sits beside (test it, or move the test beside what it tests)`,
       );

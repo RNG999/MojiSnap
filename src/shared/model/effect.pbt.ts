@@ -206,31 +206,6 @@ describe("Freer Monad & Monad-of-Free-Monads laws (PBT)", () => {
     );
   });
 
-  it("Effect.gen equals the bind chain it stands for, and its continuations can be called again", async () => {
-    await fc.assert(
-      fc.property(fc.integer(), fc.integer(), fc.integer(), (start, first, second) => {
-        const chain = bind(stepDouble(start), (a) => bind(stepSub(a), (b) => pure(a + b)));
-        const block = Do.gen(function* () {
-          const a = yield* stepDouble(start);
-          const b = yield* stepSub(a);
-          return a + b;
-        });
-        expect(interpretSync(block, handlerA)).toBe(interpretSync(chain, handlerA));
-        // the same value, run a second time
-        expect(interpretSync(block, handlerA)).toBe(interpretSync(chain, handlerA));
-        // one continuation, resumed with two different outcomes
-        if (block.tag === "impure" && chain.tag === "impure") {
-          for (const outcome of [first, second, first]) {
-            const given = { Inc: () => outcome };
-            expect(interpretSync(stepSync(block, given), handlerA)).toBe(
-              interpretSync(stepSync(chain, given), handlerA),
-            );
-          }
-        }
-      }),
-    );
-  });
-
   it("handle is the homomorphism its clauses induce: it sends return to onReturn, an operation to its clause, and commutes with bind", async () => {
     await fc.assert(
       fc.property(
