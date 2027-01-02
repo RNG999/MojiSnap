@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, Copy, Pencil, RefreshCw, Undo2, X } from "lucide-react";
+import { Check, Copy, Pencil, Undo2, X } from "lucide-react";
 import {
   findMatchSpans,
   isDraftOutdated,
@@ -68,25 +68,13 @@ function ViewButtons({ item, isCopied, dispatch }: Shown & { readonly isCopied: 
 }
 
 interface EditFooterProps {
-  readonly item: ClipItem;
   readonly draft: ClipTextDraft;
   readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
-function EditFooter({ item, draft, dispatch }: EditFooterProps) {
+function EditFooter({ draft, dispatch }: EditFooterProps) {
   return (
     <div className={styles.editFoot}>
-      {when(isDraftOutdated(draft, item), () => (
-        <Button
-          title="ほかのタブで更新されました。最新の文字列を読み込みます（いまの入力は消えます）"
-          aria-label="最新を読み込む"
-          onClick={() => dispatch({ kind: "StartEdit" })}
-          className={styles.reloadBtn}
-        >
-          <Icon icon={RefreshCw} size={13} />
-          <span>最新を読み込む</span>
-        </Button>
-      ))}
       <Button
         title="編集を取り消す (Esc)"
         aria-label="取り消し"
@@ -105,6 +93,29 @@ function EditFooter({ item, draft, dispatch }: EditFooterProps) {
         保存
       </Button>
     </div>
+  );
+}
+
+/** The text box, with the clip's text above it once another tab has changed it. */
+function EditBody({ item, draft, dispatch }: Shown & { readonly draft: ClipTextDraft }) {
+  return (
+    <>
+      {when(isDraftOutdated(draft, item), () => (
+        <section className={styles.latest} aria-label="ほかのタブで保存された最新のテキスト">
+          <span className={styles.boxLabel}>最新（ほかのタブで保存）</span>
+          <div className={styles.latestText}>{item.text}</div>
+        </section>
+      ))}
+      {when(isDraftOutdated(draft, item), () => (
+        <span className={styles.boxLabel}>編集中</span>
+      ))}
+      <TextArea
+        aria-label="テキストを編集"
+        className={styles.editText}
+        value={draft.text}
+        onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
+      />
+    </>
   );
 }
 
@@ -175,17 +186,12 @@ export function PreviewPanel({
           editDraft,
           <HighlightedText text={item.text} searchQuery={searchQuery} />,
           (draft) => (
-            <TextArea
-              aria-label="テキストを編集"
-              className={styles.editText}
-              value={draft.text}
-              onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
-            />
+            <EditBody item={item} draft={draft} dispatch={dispatch} />
           ),
         )}
       </div>
       {maybe<ClipTextDraft, ReactNode>(editDraft, undefined, (draft) => (
-        <EditFooter item={item} draft={draft} dispatch={dispatch} />
+        <EditFooter draft={draft} dispatch={dispatch} />
       ))}
     </div>
   );
