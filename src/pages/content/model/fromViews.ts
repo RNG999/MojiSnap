@@ -22,6 +22,7 @@ import {
   changeClipEditDraft,
   revertClipToExtracted,
   saveClipEdit,
+  showDraftSide,
   startClipEdit,
 } from "./clipEdit";
 import type { ContentCmd } from "./cmd";
@@ -87,6 +88,7 @@ export function updateFromClipPanel(model: ContentModel, own: ClipPanelMsg): Ste
     TogglePreview: ({ id }) => toggleClipPreview(model, id),
     StartEdit: () => startClipEdit(model),
     ChangeEditDraft: ({ text }) => changeClipEditDraft(model, text),
+    ShowDraftSide: ({ side }) => showDraftSide(model, side),
     SaveEdit: () => saveClipEdit(model),
     CancelEdit: () => cancelClipEdit(model),
     RevertToExtracted: ({ id }) => revertClipToExtracted(model, id),

@@ -36,10 +36,19 @@ export function revertClipTextToExtracted(item: ClipItem): ClipItem {
   return { ...item, text: extractedTextOf(item), extractedText: nothing() };
 }
 
+export const DRAFT_SIDES = [
+  { id: "mine", label: "編集中" },
+  { id: "latest", label: "最新" },
+] as const satisfies ReadonlyArray<{ readonly id: string; readonly label: string }>;
+
+/** Which of the two texts is looked at once the clip was changed elsewhere. */
+export type DraftSide = (typeof DRAFT_SIDES)[number]["id"];
+
 /** The text typed in place of a clip's, with the text the typing started from. */
 export interface ClipTextDraft {
   readonly text: string;
   readonly startedFrom: string;
+  readonly side: DraftSide;
 }
 
 /** Whether the clip's text was changed elsewhere since the draft was started. */

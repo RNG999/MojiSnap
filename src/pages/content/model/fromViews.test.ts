@@ -9,6 +9,7 @@ import {
   changeClipEditDraft,
   revertClipToExtracted,
   saveClipEdit,
+  showDraftSide,
   startClipEdit,
 } from "./clipEdit";
 import {
@@ -102,6 +103,7 @@ describe("the messages of the views", () => {
       ClosePreview: [{ kind: "ClosePreview" }, closeClipPreview(model)],
       StartEdit: [{ kind: "StartEdit" }, startClipEdit(model)],
       ChangeEditDraft: [{ kind: "ChangeEditDraft", text: "hi" }, changeClipEditDraft(model, "hi")],
+      ShowDraftSide: [{ kind: "ShowDraftSide", side: "latest" }, showDraftSide(model, "latest")],
       SaveEdit: [{ kind: "SaveEdit" }, saveClipEdit(model)],
       CancelEdit: [{ kind: "CancelEdit" }, cancelClipEdit(model)],
       RevertToExtracted: [{ kind: "RevertToExtracted", id: c2 }, revertClipToExtracted(model, c2)],

@@ -147,6 +147,9 @@ const arbClipPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .constantFrom("", "直した")
     .map((text): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "ChangeEditDraft", text } })),
+  fc
+    .constantFrom("mine" as const, "latest" as const)
+    .map((side): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "ShowDraftSide", side } })),
   fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "SaveEdit" } }),
   fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "CancelEdit" } }),
   arbClipId.map((id): ContentMsg => ({

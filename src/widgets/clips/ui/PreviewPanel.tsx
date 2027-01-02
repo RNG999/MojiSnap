@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import { Check, Copy, Pencil, Undo2, X } from "lucide-react";
 import {
+  DRAFT_SIDES,
+  findChangedSpan,
   findMatchSpans,
   isDraftOutdated,
   sliceHighlightSegments,
   type ClipItem,
   type ClipTextDraft,
   type HighlightSegment,
+  type TextSpan,
 } from "../../../entities/clip";
 import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
-import { Button, Icon, TextArea, Thumbnail, when } from "../../../shared/ui";
+import { Button, Icon, TextArea, Thumbnail, ToggleGroup, when } from "../../../shared/ui";
 import * as styles from "./ClipPanel.css";
 import type { ClipPanelMsg } from "../model/msg";
 
@@ -96,22 +99,17 @@ function EditFooter({ draft, dispatch }: EditFooterProps) {
   );
 }
 
-/** The text box, with the clip's text above it once another tab has changed it. */
+/** The text box; once another tab has changed the clip, its latest text can be looked at in its place. */
 function EditBody({ item, draft, dispatch }: Shown & { readonly draft: ClipTextDraft }) {
+  const showsLatest = isDraftOutdated(draft, item) && draft.side === "latest";
   return (
     <>
-      {when(isDraftOutdated(draft, item), () => (
-        <section className={styles.latest} aria-label="ほかのタブで保存された最新のテキスト">
-          <span className={styles.boxLabel}>最新（ほかのタブで保存）</span>
-          <div className={styles.latestText}>{item.text}</div>
-        </section>
-      ))}
-      {when(isDraftOutdated(draft, item), () => (
-        <span className={styles.boxLabel}>編集中</span>
+      {when(showsLatest, () => (
+        <HighlightedText text={item.text} spans={findChangedSpan(draft.startedFrom, item.text)} />
       ))}
       <TextArea
         aria-label="テキストを編集"
-        className={styles.editText}
+        className={showsLatest ? styles.editTextHidden : styles.editText}
         value={draft.text}
         onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
       />
@@ -119,16 +117,32 @@ function EditBody({ item, draft, dispatch }: Shown & { readonly draft: ClipTextD
   );
 }
 
+function DraftSides({
+  draft,
+  dispatch,
+}: Pick<Shown, "dispatch"> & { readonly draft: ClipTextDraft }) {
+  return (
+    <div className={styles.headRight}>
+      <ToggleGroup
+        options={DRAFT_SIDES}
+        value={draft.side}
+        ariaLabelPrefix="表示"
+        size="sm"
+        onChange={(side) => dispatch({ kind: "ShowDraftSide", side })}
+      />
+    </div>
+  );
+}
+
 function HighlightedText({
   text,
-  searchQuery,
+  spans,
 }: {
   readonly text: string;
-  readonly searchQuery: string;
+  readonly spans: readonly TextSpan[];
 }) {
-  const matchSpans = searchQuery.length > 0 ? findMatchSpans(text, searchQuery) : [];
   const segments: Maybe<readonly HighlightSegment[]> =
-    matchSpans.length > 0 ? just(sliceHighlightSegments(text, matchSpans)) : nothing();
+    spans.length > 0 ? just(sliceHighlightSegments(text, spans)) : nothing();
   return (
     <div className={styles.fullText}>
       {maybe<readonly HighlightSegment[], ReactNode>(segments, text, (segs) =>
@@ -170,7 +184,10 @@ export function PreviewPanel({
         {maybe<ClipTextDraft, ReactNode>(
           editDraft,
           <ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />,
-          () => undefined,
+          (draft) =>
+            when(isDraftOutdated(draft, item), () => (
+              <DraftSides draft={draft} dispatch={dispatch} />
+            )),
         )}
       </div>
 
@@ -184,7 +201,7 @@ export function PreviewPanel({
         ))}
         {maybe<ClipTextDraft, ReactNode>(
           editDraft,
-          <HighlightedText text={item.text} searchQuery={searchQuery} />,
+          <HighlightedText text={item.text} spans={findMatchSpans(item.text, searchQuery)} />,
           (draft) => (
             <EditBody item={item} draft={draft} dispatch={dispatch} />
           ),

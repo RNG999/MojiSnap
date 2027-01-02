@@ -6,6 +6,7 @@ import {
   changeClipEditDraft,
   revertClipToExtracted,
   saveClipEdit,
+  showDraftSide,
   startClipEdit,
 } from "./clipEdit";
 import { closeClipPreview, finishClipRemoval, toggleClipPreview } from "./clipPanel";
@@ -81,7 +82,12 @@ describe("editing the previewed clip", () => {
   it("keeps what the editing started from, so that a change made elsewhere can be told", () => {
     const drafted = typed("half");
     const draft = drafted.panel.kind === "clips" ? drafted.panel.editDraft : nothing();
-    expect(draft).toEqual(just({ text: "half", startedFrom: "recognized" }));
+    expect(draft).toEqual(just({ text: "half", startedFrom: "recognized", side: "mine" }));
+    const [looking] = showDraftSide(drafted, "latest");
+    expect(looking.panel.kind === "clips" && looking.panel.editDraft).toEqual(
+      just({ text: "half", startedFrom: "recognized", side: "latest" }),
+    );
+    expect(showDraftSide(previewing, "latest")).toEqual([previewing, []]);
     const elsewhere = [clip(c1, "changed elsewhere"), clip(c2, "other")];
     const [behind] = updateContent(drafted, { kind: "ClipsChanged", items: elsewhere });
     const shown = behind.clips[0] ?? clip(c1, "");

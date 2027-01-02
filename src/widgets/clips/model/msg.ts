@@ -1,4 +1,4 @@
-import type { ClipItem, CopySepId } from "../../../entities/clip";
+import type { ClipItem, CopySepId, DraftSide } from "../../../entities/clip";
 import type { ClipId, JobId } from "../../../shared/model";
 
 export type ClipPanelMsg =
@@ -17,6 +17,7 @@ export type ClipPanelMsg =
   | { readonly kind: "ClosePreview" }
   | { readonly kind: "StartEdit" }
   | { readonly kind: "ChangeEditDraft"; readonly text: string }
+  | { readonly kind: "ShowDraftSide"; readonly side: DraftSide }
   | { readonly kind: "SaveEdit" }
   | { readonly kind: "CancelEdit" }
   | { readonly kind: "RevertToExtracted"; readonly id: ClipId }

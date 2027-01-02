@@ -1,4 +1,9 @@
-import { replaceClipText, revertClipTextToExtracted, type ClipItem } from "../../../entities/clip";
+import {
+  replaceClipText,
+  revertClipTextToExtracted,
+  type ClipItem,
+  type DraftSide,
+} from "../../../entities/clip";
 import {
   just,
   maybe,
@@ -49,7 +54,7 @@ export function startClipEdit(model: ContentModel): ContentTransition {
   return withClipPanel(model, (panel) =>
     maybe(previewedClip(model, panel), noCmd(model), (item) =>
       updateClipPanel(model, panel, {
-        editDraft: just({ text: item.text, startedFrom: item.text }),
+        editDraft: just({ text: item.text, startedFrom: item.text, side: "mine" }),
       }),
     ),
   );
@@ -59,6 +64,14 @@ export function changeClipEditDraft(model: ContentModel, text: string): ContentT
   return withClipPanel(model, (panel) =>
     maybe(panel.editDraft, noCmd(model), (draft) =>
       updateClipPanel(model, panel, { editDraft: just({ ...draft, text }) }),
+    ),
+  );
+}
+
+export function showDraftSide(model: ContentModel, side: DraftSide): ContentTransition {
+  return withClipPanel(model, (panel) =>
+    maybe(panel.editDraft, noCmd(model), (draft) =>
+      updateClipPanel(model, panel, { editDraft: just({ ...draft, side }) }),
     ),
   );
 }

@@ -754,38 +754,9 @@ export const editFoot = style({
   background: vars.color.tint.subtle,
 });
 
-export const boxLabel = style({
-  fontSize: vars.font.size.xs,
-  fontWeight: 500,
-  color: vars.color.text.muted,
-  userSelect: "none",
+export const editTextHidden = style({
+  display: "none",
 });
-
-export const latest = style({
-  flexShrink: 0,
-  display: "flex",
-  flexDirection: "column",
-  gap: "6px",
-});
-
-export const latestText = style([
-  thinScrollbar,
-  {
-    maxHeight: "96px",
-    overflowY: "auto",
-    padding: "10px 12px",
-    borderRadius: vars.radius.sm,
-    border: `1px solid ${vars.color.accent.focus}`,
-    background: vars.color.tint.subtle,
-    color: vars.color.text.secondary,
-    fontSize: vars.font.size.sm,
-    lineHeight: 1.6,
-    whiteSpace: "pre-wrap",
-    wordBreak: "break-word",
-    userSelect: "text",
-    cursor: "text",
-  },
-]);
 
 export const saveBtn = style([
   batchCopyBtn,
