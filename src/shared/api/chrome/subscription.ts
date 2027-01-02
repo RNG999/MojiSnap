@@ -5,8 +5,11 @@ type StorageChangeListener = (
   areaName: string,
 ) => void;
 
-export function subscribeStorageChanges(listener: StorageChangeListener): () => void {
-  if (!isExtensionContextValid()) {
+export function subscribeStorageChanges(
+  runtime: { readonly id: string },
+  listener: StorageChangeListener,
+): () => void {
+  if (!isExtensionContextValid(runtime)) {
     return () => {};
   }
   try {

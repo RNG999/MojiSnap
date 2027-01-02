@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { jobCallNo, receivedMsg, backgroundToOffscreen } from "../../../entities/messaging";
 import { interpret } from "../../../shared/api";
 import {
@@ -16,6 +16,11 @@ import {
 import type { OffscreenCmd } from "./cmd";
 import type { OffscreenOp, OffscreenSignature } from "./signature";
 import { offscreenCmdProgram } from "./program";
+import { isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
 
 type OffscreenOutcomes = { readonly [K in keyof OffscreenSignature]: OffscreenSignature[K]["out"] };
 
@@ -54,6 +59,7 @@ const writeCallNo = receivedMsg(
   backgroundToOffscreen,
   { target: "offscreen", kind: "clipboard:write", text: "コピー" },
   "r1",
+  OWN,
 ).callNo;
 const rect = { x: 0, y: 0, width: 10, height: 10 };
 

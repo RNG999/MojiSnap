@@ -1,15 +1,20 @@
 import { receivedMsg, backgroundToContent } from "../../../entities/messaging";
 import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { assert, expect, it } from "vitest";
 import { asClipId, asJobId, nothing } from "../../../shared/model";
 import type { ContentMsg, KeyMsg } from "./msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
 import { updateFromKey } from "./fromKey";
+import { isOwnSender } from "../../../shared/api";
 
-const arbJobId = fc.constantFrom("job-1", "job-2").map(asJobId);
-const clips = ["clip-1", "clip-2"].map((id) => ({
-  id: asClipId(id),
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
+
+const arbJobId = fc.constantFrom(asJobId("job-1"), asJobId("job-2"));
+const clips = [asClipId("clip-1"), asClipId("clip-2")].map((id) => ({
+  id,
   text: "テスト",
   createdAt: 1,
   thumb: nothing(),
@@ -17,10 +22,13 @@ const clips = ["clip-1", "clip-2"].map((id) => ({
 
 const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constantFrom<ContentMsg>(
-    { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1") },
     {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1"),
+      msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
+    },
+    {
+      kind: "Background",
+      msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
     },
     { kind: "ClipsChanged", items: clips },
     { kind: "Overlay", msg: { kind: "TogglePanel" } },

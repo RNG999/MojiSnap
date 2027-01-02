@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import {
   jobCallNo,
   receivedMsg,
@@ -53,6 +53,15 @@ import type { TabMessaging } from "./background/tabChannel";
 import { contentHandlers } from "./content/interpreter";
 import { acceptCall, type NeedsCalls } from "./calls";
 import { offscreenHandlers } from "./offscreen/interpreter";
+import { isOffscreenSender, isOwnSender } from "../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
+
+const offscreenSender = { id: "x", url: "offscreen" };
+assert(isOffscreenSender(offscreenSender, { id: "x", getURL: () => "offscreen" }));
+const OFFSCREEN = offscreenSender;
 
 type SystemEvent =
   | { readonly kind: "StartOcr"; readonly jobId: JobId }
@@ -122,20 +131,20 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
   }
 
   const contentChrome = runtimeOf<ContentToBackgroundMsg>((sent) => {
-    const msg = receivedMsg(contentToBackground, sent, crypto.randomUUID());
+    const msg = receivedMsg(contentToBackground, sent, crypto.randomUUID(), OWN);
     const tell = (): void => background.tell({ kind: "Content", msg, from: SENDER });
     return carry(backgroundCalls, msg.callNo, tell);
   });
   const backgroundChrome = runtimeOf<BackgroundToOffscreenMsg>((sent) => {
-    const msg = receivedMsg(backgroundToOffscreen, sent, crypto.randomUUID());
+    const msg = receivedMsg(backgroundToOffscreen, sent, crypto.randomUUID(), OWN);
     return carry(offscreenCalls, msg.callNo, () => offscreen.tell({ kind: "Background", msg }));
   });
   const offscreenChrome = runtimeOf<OffscreenToBackgroundMsg>((sent) => {
-    const msg = receivedMsg(offscreenToBackground, sent, crypto.randomUUID());
+    const msg = receivedMsg(offscreenToBackground, sent, crypto.randomUUID(), OFFSCREEN);
     return carry(backgroundCalls, msg.callNo, () => background.tell({ kind: "Offscreen", msg }));
   });
   const sendToTab: TabMessaging["chrome"]["tabs"]["sendMessage"] = (_tabId, sent) => {
-    const msg = receivedMsg(backgroundToContent, sent, crypto.randomUUID());
+    const msg = receivedMsg(backgroundToContent, sent, crypto.randomUUID(), OWN);
     return carry(contentCalls, msg.callNo, () => content.tell({ kind: "Background", msg }));
   };
   const tabs: TabMessaging = { chrome: { tabs: { sendMessage: sendToTab } } };
@@ -208,7 +217,7 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     } else if (event.kind === "OffscreenComplete") {
       completeOffscreenJob(event.jobId, event.text);
     } else if (event.kind === "ToggleClipboard") {
-      const msg = receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "toggle");
+      const msg = receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "toggle", OWN);
       content.tell({ kind: "Background", msg });
     }
   }

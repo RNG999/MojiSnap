@@ -1,5 +1,5 @@
 import { jobCallNo, receivedMsg, contentToBackground } from "../../../entities/messaging";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
   asJobId,
@@ -14,6 +14,11 @@ import { backgroundPerform } from "../../model/background/signature";
 import { backgroundCmdProgram } from "../../model/background/program";
 import { acceptCall } from "../calls";
 import { backgroundHandlers, type BackgroundEnv } from "./interpreter";
+import { isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
 
 function withArea(rect: Rect): NonEmptyRect {
   if (!isNonEmptyRect(rect)) {
@@ -224,6 +229,7 @@ describe("background commands on the real handlers", () => {
       contentToBackground,
       { kind: "clipboard:write", text: "写し" },
       "r1",
+      OWN,
     );
     const reply = (response: unknown): void => void responses.push(response);
     acceptCall(env, callNo, reply, () => undefined);

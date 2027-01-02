@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asClipId, toSafeImageDataUrl } from "../../../shared/model";
+import { isClipId, toSafeImageDataUrl } from "../../../shared/model";
 import { parseClipItems, toStoredClipItems, type ClipItem } from "./clip";
 
 const arbSafeThumb = fc
@@ -13,7 +13,7 @@ const arbSafeThumb = fc
   .map(toSafeImageDataUrl);
 
 const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
-  id: fc.string({ minLength: 1, maxLength: 24 }).map((s) => asClipId(s)),
+  id: fc.string({ minLength: 1, maxLength: 24 }).filter(isClipId),
   text: fc.string({ maxLength: 80 }),
   thumb: arbSafeThumb,
   createdAt: fc.integer({ min: 0, max: 2_000_000_000_000 }),

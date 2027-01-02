@@ -1,6 +1,6 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import {
-  asJobId,
+  isJobId,
   just,
   matchKind,
   maybe,
@@ -215,5 +215,5 @@ export function handleCancelLatestActiveJob(
   const latestId = Object.entries(model.activeJobs)
     .toReversed()
     .find(([, job]) => !job.cancelled)?.[0];
-  return latestId ? handleCancelJob(model, asJobId(latestId)) : noCmd(model);
+  return isJobId(latestId) ? handleCancelJob(model, latestId) : noCmd(model);
 }

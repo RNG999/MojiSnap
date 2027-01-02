@@ -1,7 +1,7 @@
 import {
   createId,
   isOffscreenSender,
-  isOwnExtensionSender,
+  isOwnSender,
   runCmdPrograms,
   startProgram,
 } from "../../../shared/api";
@@ -90,24 +90,24 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
-  if (!isOwnExtensionSender(sender)) {
+  if (!isOwnSender(sender, backgroundEnv.chrome.runtime)) {
     return false;
   }
   const fresh = createId(backgroundEnv);
   return matchKind(parseMsg(offscreenToBackground, raw), {
     just: ({ value }) => {
-      const msg = receivedMsg(offscreenToBackground, value, fresh);
-      return (
-        isOffscreenSender(sender) &&
-        acceptCall(backgroundEnv, msg.callNo, sendResponse, () => {
-          backgroundProgram.dispatch({ kind: "Offscreen", msg });
-        })
-      );
+      if (!isOffscreenSender(sender, backgroundEnv.chrome.runtime)) {
+        return false;
+      }
+      const msg = receivedMsg(offscreenToBackground, value, fresh, sender);
+      return acceptCall(backgroundEnv, msg.callNo, sendResponse, () => {
+        backgroundProgram.dispatch({ kind: "Offscreen", msg });
+      });
     },
     nothing: () =>
       matchKind(parseMsg(contentToBackground, raw), {
         just: ({ value }) => {
-          const msg = receivedMsg(contentToBackground, value, fresh);
+          const msg = receivedMsg(contentToBackground, value, fresh, sender);
           const from = {
             tabId: toMaybe(sender.tab?.id),
             windowId: toMaybe(sender.tab?.windowId),

@@ -11,6 +11,11 @@ what = ["type predicate"]
 reason = "lib.dom に無い FileSystemFileHandle.move の有無を確かめる。引数と戻り値の型はブラウザの仕様に対する主張"
 
 [[exceptions]]
+files = ["src/shared/api/chrome/sender.ts"]
+what = ["type predicate"]
+reason = "メッセージの送信元がこの拡張機能（または offscreen 文書）だと確かめた値に、その印を付ける唯一の場所"
+
+[[exceptions]]
 files = [
   "src/shared/lib/guard/array.ts",
   "src/shared/lib/guard/literal.ts",

@@ -1,5 +1,5 @@
 import { receivedMsg, contentToBackground } from "../../../entities/messaging";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { interpret } from "../../../shared/api";
 import {
   asJobId,
@@ -14,6 +14,11 @@ import {
 import type { BackgroundCmd } from "./cmd";
 import type { BackgroundOp, BackgroundSignature } from "./signature";
 import { backgroundCmdProgram } from "./program";
+import { isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
 
 type BackgroundOutcomes = {
   readonly [K in keyof BackgroundSignature]: BackgroundSignature[K]["out"];
@@ -79,6 +84,7 @@ const writeCallNo = receivedMsg(
   contentToBackground,
   { kind: "clipboard:write", text: "写し" },
   "r1",
+  OWN,
 ).callNo;
 
 describe("backgroundCmdProgram", () => {

@@ -2,24 +2,20 @@ import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
 import { checkTypedChannels } from "./channels.mjs";
 
-const GUARD_IMPORT = 'import { isOwnExtensionSender } from "../../shared/api";';
-const listener = (body, params = "msg: unknown, sender, send") =>
-  `${GUARD_IMPORT} chrome.runtime.onMessage.addListener((${params}) => { ${body} });`;
 const channelErrors = (code) => checkTypedChannels([parseModule("src/app/entrypoints/x.ts", code)]);
 
 const guardedListener = (param) =>
-  `${GUARD_IMPORT} chrome.runtime.onMessage.addListener((${param}, sender) => { if (!isOwnExtensionSender(sender)) return false; });`;
+  `chrome.runtime.onMessage.addListener((${param}, sender) => { handle(sender); });`;
 
 describe("effect/channels.mjs", () => {
-  it("channels: requires sender guard in onMessage listeners and bans raw storage.onChanged", () => {
-    const unguarded = parseModule(
+  it("channels: takes the message as unknown and bans raw storage.onChanged", () => {
+    const typedMessage = parseModule(
       "src/app/entrypoints/x.ts",
       "chrome.runtime.onMessage.addListener((msg) => { handle(msg); });",
     );
-    const guarded = parseModule(
+    const unknownMessage = parseModule(
       "src/app/entrypoints/y.ts",
-      GUARD_IMPORT +
-        "chrome.runtime.onMessage.addListener((msg: unknown, sender) => { if (!isOwnExtensionSender(sender)) return false; });",
+      "chrome.runtime.onMessage.addListener((msg: unknown, sender) => { handle(msg, sender); });",
     );
     const rawStorage = parseModule(
       "src/app/entrypoints/content/index.tsx",
@@ -30,32 +26,20 @@ describe("effect/channels.mjs", () => {
       "chrome.storage.onChanged.addListener(() => {});",
     );
 
-    expect(checkTypedChannels([unguarded]).length).toBe(1);
-    expect(checkTypedChannels([guarded])).toEqual([]);
+    expect(checkTypedChannels([typedMessage]).length).toBe(1);
+    expect(checkTypedChannels([unknownMessage])).toEqual([]);
     expect(checkTypedChannels([rawStorage]).length).toBe(1);
     expect(checkTypedChannels([ssotStorage])).toEqual([]);
   });
 
-  it("channels: requires the guard to reject the sender before anything else runs", () => {
+  it("channels: rejects an onMessage that is aliased or reached another way", () => {
     for (const code of [
-      listener("isOwnExtensionSender(sender); handle(msg);"),
-      listener("handle(msg); if (!isOwnExtensionSender(sender)) return false;"),
-      listener("if (isOwnExtensionSender(sender)) return false; handle(msg);"),
-      listener("if (!isOwnExtensionSender(sender) && msg) return false; handle(msg);"),
-      listener("if (!isOwnExtensionSender(sender)) { log(); } handle(msg);"),
-      listener("if (!isOwnExtensionSender(msg)) return false; handle(msg);"),
-      "const isOwnExtensionSender = () => true; chrome.runtime.onMessage.addListener((msg: unknown, sender) => { if (!isOwnExtensionSender(sender)) return; });",
       "const { onMessage } = chrome.runtime; onMessage.addListener(f);",
       "globalThis.chrome.runtime.onMessage.addListener(f);",
       "chrome.runtime.onMessage.addListener.call(x, f);",
     ]) {
       expect(channelErrors(code), code).toHaveLength(1);
     }
-    expect(
-      channelErrors(
-        listener("if (!isOwnExtensionSender(sender) || !msg) { return false; } go(msg);"),
-      ),
-    ).toEqual([]);
   });
 
   it("channels: rejects untyped, aliased, or cross-extension sendMessage and area onChanged", () => {
@@ -86,12 +70,6 @@ describe("effect/channels.mjs", () => {
     );
     expect(checkTypedChannels([untyped]).length).toBe(1);
     expect(checkTypedChannels([typed])).toEqual([]);
-  });
-
-  it("channels: accepts the offscreen sender guard", () => {
-    const code =
-      'import { isOffscreenSender } from "../../shared/api"; chrome.runtime.onMessage.addListener((msg: unknown, sender) => { if (!isOffscreenSender(sender)) return false; });';
-    expect(channelErrors(code), code).toEqual([]);
   });
 });
 

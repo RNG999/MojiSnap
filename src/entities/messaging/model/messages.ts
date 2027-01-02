@@ -22,6 +22,7 @@ import {
   type Maybe,
   type Rect,
   type SafeImageDataUrl,
+  type SenderFrom,
   type KindGuards,
   type OpOf,
   type OutcomeOf,
@@ -132,7 +133,9 @@ type JobKind<S> = {
 
 const channelMade: unique symbol = Symbol("channel");
 
-interface ChannelTables<S extends SignatureOf<S>> {
+interface ChannelTables<S extends SignatureOf<S>, From extends keyof SenderFrom> {
+  /** Where its messages come from; receiving one takes a sender checked to be that. */
+  readonly from: From;
   readonly msgs: KindGuards<OpOf<S>>;
   readonly responses: {
     readonly [K in keyof S & string]: (raw: unknown) => raw is OutcomeOf<S, K>;
@@ -169,18 +172,24 @@ export type Told<S extends SignatureOf<S>, K extends keyof S & string, To = unkn
  * "First-Class Phantom Types", 2003, section 2.1: `equal :: Rep τ → τ → τ → Bool`), so a function
  * given one takes its signature from it. Only `createChannel` makes one.
  */
-export interface Channel<S extends SignatureOf<S>> extends ChannelTables<S> {
+export interface Channel<
+  S extends SignatureOf<S>,
+  From extends keyof SenderFrom = keyof SenderFrom,
+> extends ChannelTables<S, From> {
   readonly [channelMade]: true;
 }
 
-function createChannel<S extends SignatureOf<S>>(tables: ChannelTables<S>): Channel<S> {
+function createChannel<S extends SignatureOf<S>, From extends keyof SenderFrom>(
+  tables: ChannelTables<S, From>,
+): Channel<S, From> {
   return { ...tables, [channelMade]: true };
 }
 
 const isAck = isRecordOf<Ack>({ ok: isBoolean });
 const toOffscreen = isLiteral("offscreen");
 
-export const contentToBackground = createChannel<ContentToBackgroundSignature>({
+export const contentToBackground = createChannel<ContentToBackgroundSignature, "extension">({
+  from: "extension",
   msgs: {
     "ocr:warm": {},
     "ocr:cancel": { jobId: isJobId },
@@ -200,7 +209,8 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature>({
   jobKinds: ["ocr:capture"],
 });
 
-export const backgroundToContent = createChannel<BackgroundToContentSignature>({
+export const backgroundToContent = createChannel<BackgroundToContentSignature, "extension">({
+  from: "extension",
   msgs: {
     "ocr:toggle": {},
     "ocr:close": {},
@@ -218,7 +228,8 @@ export const backgroundToContent = createChannel<BackgroundToContentSignature>({
   jobKinds: [],
 });
 
-export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignature>({
+export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignature, "extension">({
+  from: "extension",
   msgs: {
     "ocr:warm": { target: toOffscreen },
     "ocr:cancel": { target: toOffscreen, jobId: isJobId },
@@ -242,7 +253,8 @@ export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignatur
   jobKinds: ["ocr:run"],
 });
 
-export const offscreenToBackground = createChannel<OffscreenToBackgroundSignature>({
+export const offscreenToBackground = createChannel<OffscreenToBackgroundSignature, "offscreen">({
+  from: "offscreen",
   msgs: {
     "ocr:progress": {
       target: isLiteral("background"),

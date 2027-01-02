@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { isCopySepId, parseClipItems } from "../../../entities/clip";
 import { parseRunningJobs } from "../../../entities/ocr";
 import {
-  isOwnExtensionSender,
+  isOwnSender,
   runCmdPrograms,
   startProgram,
   subscribeStorageChanges,
@@ -85,12 +85,12 @@ function bindSubscriptions(
   shadow: ShadowRoot,
 ): void {
   chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
-    if (!isOwnExtensionSender(sender)) {
+    if (!isOwnSender(sender, platform.chrome.runtime)) {
       return false;
     }
     return matchKind(parseMsg(backgroundToContent, raw), {
       just: ({ value }) => {
-        const msg = receivedMsg(backgroundToContent, value, crypto.randomUUID());
+        const msg = receivedMsg(backgroundToContent, value, crypto.randomUUID(), sender);
         return acceptCall(calls, msg.callNo, sendResponse, () => {
           program.dispatch({ kind: "Background", msg });
         });
@@ -112,7 +112,7 @@ function bindSubscriptions(
   sendViewport();
   window.addEventListener("resize", sendViewport);
 
-  subscribeStorageChanges((changes, areaName) => {
+  subscribeStorageChanges(platform.chrome.runtime, (changes, areaName) => {
     if (areaName === "session" && changes[RUNNING_JOBS_STORAGE_KEY]) {
       program.dispatch({
         kind: "RunningJobsChanged",

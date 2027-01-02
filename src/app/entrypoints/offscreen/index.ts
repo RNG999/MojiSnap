@@ -1,4 +1,4 @@
-import { createId, isOwnExtensionSender, runCmdPrograms, startProgram } from "../../../shared/api";
+import { createId, isOwnSender, runCmdPrograms, startProgram } from "../../../shared/api";
 import { matchKind } from "../../../shared/model";
 import { acceptCall } from "../../api/calls";
 import {
@@ -71,12 +71,12 @@ const offscreenProgram = startProgram({
 });
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
-  if (!isOwnExtensionSender(sender)) {
+  if (!isOwnSender(sender, offscreenEnv.chrome.runtime)) {
     return false;
   }
   return matchKind(parseMsg(backgroundToOffscreen, raw), {
     just: ({ value }) => {
-      const msg = receivedMsg(backgroundToOffscreen, value, createId(idSource));
+      const msg = receivedMsg(backgroundToOffscreen, value, createId(idSource), sender);
       return acceptCall(offscreenEnv, msg.callNo, sendResponse, () => {
         offscreenProgram.dispatch({ kind: "Background", msg });
       });
