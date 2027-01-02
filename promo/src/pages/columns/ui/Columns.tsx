@@ -12,6 +12,7 @@ const PAPER_ITEMS: readonly ClipItem[] = [
     text: PAPER_CLIP_TEXT,
     thumb: nothing(),
     createdAt: Date.now() - 8_000,
+    extractedText: nothing(),
   },
 ];
 

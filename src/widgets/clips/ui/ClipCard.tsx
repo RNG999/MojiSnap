@@ -165,6 +165,7 @@ export function ClipCard({
           </div>
           <div className={styles.itemMeta}>
             {item.text.length}文字 · {formatRelativeTime(item.createdAt, now)}
+            {maybe(item.extractedText, "", () => " · 編集済み")}
           </div>
         </div>
 

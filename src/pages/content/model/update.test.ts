@@ -12,7 +12,13 @@ const OWN = ownSender;
 
 const c1 = asClipId("clip-1");
 const j1 = asJobId("job-1");
-const sampleClip = { id: c1, text: "hello", thumb: nothing(), createdAt: 100 };
+const sampleClip = {
+  id: c1,
+  text: "hello",
+  thumb: nothing(),
+  createdAt: 100,
+  extractedText: nothing(),
+};
 
 describe("TEA updateContent", () => {
   it("hydrates storage and updates reactive slices", () => {

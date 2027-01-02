@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { COPY_SEP_STORAGE_KEY } from "../../../shared/config";
-import { asClipId, asJobId, nothing, withCmds, type Transition } from "../../../shared/model";
+import { asClipId, asJobId, just, nothing, withCmds, type Transition } from "../../../shared/model";
 import type { ClipPanelMsg } from "../../../widgets/clips/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
+import {
+  cancelClipEdit,
+  changeClipEditDraft,
+  revertClipToExtracted,
+  saveClipEdit,
+  showDraftSide,
+  startClipEdit,
+} from "./clipEdit";
 import {
   clearClipSearch,
   clearClipSelection,
@@ -47,8 +55,11 @@ type Cases<Msg extends { readonly kind: string }> = {
 const c1 = asClipId("clip-1");
 const c2 = asClipId("clip-2");
 const j1 = asJobId("job-1");
-const clip = { id: c1, text: "hello", thumb: nothing(), createdAt: 100 };
-const clips = [clip, { id: c2, text: "help", thumb: nothing(), createdAt: 200 }];
+const clip = { id: c1, text: "hello", thumb: nothing(), createdAt: 100, extractedText: nothing() };
+const clips = [
+  clip,
+  { id: c2, text: "help", thumb: nothing(), createdAt: 200, extractedText: just("he1p") },
+];
 
 function after(
   model: ContentModel,
@@ -65,6 +76,8 @@ describe("the messages of the views", () => {
       (m) => toggleClipSelect(m, c1),
       (m) => toggleClipPreview(m, c1),
       (m) => zoomClipThumbnail(m, "x"),
+      startClipEdit,
+      (m) => changeClipEditDraft(m, "hullo"),
     ]);
     const cases: Cases<ClipPanelMsg> = {
       ChangeCopySep: [
@@ -88,6 +101,12 @@ describe("the messages of the views", () => {
       SetClipCursor: [{ kind: "SetClipCursor", id: c2 }, setClipCursor(model, c2)],
       TogglePreview: [{ kind: "TogglePreview", id: c2 }, toggleClipPreview(model, c2)],
       ClosePreview: [{ kind: "ClosePreview" }, closeClipPreview(model)],
+      StartEdit: [{ kind: "StartEdit" }, startClipEdit(model)],
+      ChangeEditDraft: [{ kind: "ChangeEditDraft", text: "hi" }, changeClipEditDraft(model, "hi")],
+      ShowDraftSide: [{ kind: "ShowDraftSide", side: "latest" }, showDraftSide(model, "latest")],
+      SaveEdit: [{ kind: "SaveEdit" }, saveClipEdit(model)],
+      CancelEdit: [{ kind: "CancelEdit" }, cancelClipEdit(model)],
+      RevertToExtracted: [{ kind: "RevertToExtracted", id: c2 }, revertClipToExtracted(model, c2)],
       CopyClip: [{ kind: "CopyClip", item: clip }, startCopyClip(model, clip)],
       CopySelectedClips: [{ kind: "CopySelectedClips" }, startCopySelectedClips(model)],
       Zoom: [{ kind: "Zoom", src: "y" }, zoomClipThumbnail(model, "y")],

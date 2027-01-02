@@ -7,13 +7,14 @@ import {
   asClipId,
   asJobId,
   just,
+  maybe,
   nothing,
   type ClipId,
-  type Maybe,
+  Maybe,
   type Rect,
 } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
-import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
+import { hasEditDraft, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
 import { isOwnSender } from "../../../shared/api";
 
@@ -45,6 +46,7 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
   text: fc.constantFrom("あいう", "テスト", "OCR結果"),
   createdAt: fc.integer({ min: 1, max: 1_000_000 }),
   thumb: fc.constant(nothing()),
+  extractedText: fc.constant(nothing()),
 });
 
 const arbOcrReply: fc.Arbitrary<Maybe<OcrReply>> = fc.oneof(
@@ -142,6 +144,19 @@ const arbClipPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   }),
   fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "CloseZoom" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "DeleteClip", id } })),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "StartEdit" } }),
+  fc
+    .constantFrom("", "直した")
+    .map((text): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "ChangeEditDraft", text } })),
+  fc
+    .constantFrom("mine" as const, "latest" as const)
+    .map((side): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "ShowDraftSide", side } })),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "SaveEdit" } }),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "CancelEdit" } }),
+  arbClipId.map((id): ContentMsg => ({
+    kind: "ClipPanel",
+    msg: { kind: "RevertToExtracted", id },
+  })),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipRemovalAnimationFinished", id })),
 );
 
@@ -194,6 +209,13 @@ function assertClipPanelAndToastInvariants(model: ContentModel): void {
   if (model.panel.kind === "clips") {
     expect(new Set(model.panel.selectedIds).size).toBe(model.panel.selectedIds.length);
     expect(new Set(model.panel.removingIds).size).toBe(model.panel.removingIds.length);
+    if (hasEditDraft(model.panel)) {
+      const previewed = maybe(model.panel.preview, nothing(), ({ id }) => just(id));
+      expect(model.clips.some((item) => Maybe.elem(previewed, item.id))).toBe(true);
+    }
+    expect(
+      model.clips.every((item) => item.text.length > 0 || item.extractedText.kind === "nothing"),
+    ).toBe(true);
   }
   expect(new Set(model.toasts.map((t) => t.id)).size).toBe(model.toasts.length);
 }

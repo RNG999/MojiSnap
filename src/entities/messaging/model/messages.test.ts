@@ -27,6 +27,8 @@ describe("runtime message parsing", () => {
       { ...CAPTURE, scale: { kind: "viewport", size: { width: 800, height: 600 } } },
       { kind: "clipboard:write", text: "a" },
       { kind: "clips:delete", id: "c1" },
+      { kind: "clips:edit", id: "c1", text: "t" },
+      { kind: "clips:revertToExtracted", id: "c1" },
       { kind: "clips:clear" },
     ]) {
       expect(parseRequest(contentToBackground, msg), JSON.stringify(msg)).toEqual(just(msg));
@@ -122,7 +124,14 @@ describe("runtime response parsing", () => {
   const OCR_OK = { kind: "recognized", text: "t", copied: false, thumb: nothing() };
 
   it("accepts the response of each kind", () => {
-    for (const kind of ["ocr:warm", "clipboard:write", "clips:delete", "clips:clear"] as const) {
+    for (const kind of [
+      "ocr:warm",
+      "clipboard:write",
+      "clips:delete",
+      "clips:edit",
+      "clips:revertToExtracted",
+      "clips:clear",
+    ] as const) {
       expect(parseResponse(contentToBackground, kind, ACK), kind).toEqual(just(ACK));
     }
     const cancelled = { ok: true, cancelledCount: 1 };

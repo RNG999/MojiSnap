@@ -6,6 +6,7 @@ import {
   markSelectedClipsCopied,
   markClipCopied,
   reconcileCursorId,
+  reconcilePreview,
 } from "./clipPanel";
 import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
@@ -41,6 +42,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
           model.panel.kind === "clips"
             ? {
                 ...model.panel,
+                preview: reconcilePreview(items, model.panel.preview),
                 cursorId: reconcileCursorId(items, model.panel.searchQuery, model.panel.cursorId),
               }
             : model.panel,

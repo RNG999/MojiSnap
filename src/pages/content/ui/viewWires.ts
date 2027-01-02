@@ -1,4 +1,4 @@
-import { just, nothing, type ViewWire } from "../../../shared/model";
+import { just, maybe, nothing, type ViewWire } from "../../../shared/model";
 import type { ClipPanelMsg, ClipPanelProps } from "../../../widgets/clips";
 import type { OverlayMsg, SelectionOverlayProps } from "../../../widgets/overlay";
 import type { ToastMsg, ToastStackProps } from "../../../widgets/toast";
@@ -38,7 +38,8 @@ export const clipPanelWire: ViewWire<ClipPanelScene, ContentMsg, ClipPanelProps,
     searchQuery: panel.searchQuery,
     cursorId: panel.cursorId,
     selectedIds: panel.selectedIds,
-    previewId: panel.previewId,
+    previewId: maybe(panel.preview, nothing(), (preview) => just(preview.id)),
+    editDraft: maybe(panel.preview, nothing(), (preview) => preview.draft),
     removingIds: panel.removingIds,
     copiedId: panel.copiedId,
     batchCopiedChars: panel.batchCopiedChars,

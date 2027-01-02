@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { parseClipItems, type ClipItem } from "../../../entities/clip";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { nothing, toSafeImageDataUrl } from "../../../shared/model";
-import { appendClip, clearClips, deleteClip, type ClipNeeds } from "./clip";
+import { asClipId, just, nothing, toSafeImageDataUrl } from "../../../shared/model";
+import {
+  appendClip,
+  clearClips,
+  deleteClip,
+  editClip,
+  revertStoredClipToExtracted,
+  type ClipNeeds,
+} from "./clip";
 
 function storeWith(initial: readonly ClipItem[] = []) {
   const data: Record<string, unknown> = { [CLIP_STORAGE_KEY]: [...initial] };
@@ -83,5 +90,26 @@ describe("appendClip", () => {
 
     await clearClips(store.env);
     expect(store.data[CLIP_STORAGE_KEY]).toEqual([]);
+  });
+
+  it("keeps the recognized text of an edited clip in storage until the clip is reverted", async () => {
+    const store = storeWith();
+    await appendClip(store.env, "recognized", nothing());
+    await appendClip(store.env, "other", nothing());
+    const id = store.saved()[0]?.id ?? asClipId("missing");
+
+    await editClip(store.env, id, "first edit");
+    await editClip(store.env, id, "second edit");
+    expect(store.saved().map((item) => [item.text, item.extractedText])).toEqual([
+      ["second edit", just("recognized")],
+      ["other", nothing()],
+    ]);
+
+    await editClip(store.env, asClipId("missing"), "nobody");
+    await revertStoredClipToExtracted(store.env, id);
+    expect(store.saved().map((item) => [item.text, item.extractedText])).toEqual([
+      ["recognized", nothing()],
+      ["other", nothing()],
+    ]);
   });
 });

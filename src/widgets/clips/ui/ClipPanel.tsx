@@ -3,6 +3,7 @@ import {
   getVisibleClips,
   tokenizeSearchQuery,
   type ClipItem,
+  type ClipTextDraft,
   type CopySepId,
 } from "../../../entities/clip";
 import type { RunningJob } from "../../../entities/ocr";
@@ -34,6 +35,7 @@ export interface ClipPanelProps {
   readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
+  readonly editDraft: Maybe<ClipTextDraft>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
   readonly batchCopiedChars: Maybe<number>;
@@ -111,6 +113,7 @@ export function ClipPanel({ shown, dispatch }: Wired) {
     cursorId,
     selectedIds,
     previewId,
+    editDraft,
     removingIds,
     copiedId,
     batchCopiedChars,
@@ -135,6 +138,7 @@ export function ClipPanel({ shown, dispatch }: Wired) {
           dispatch={dispatch}
           item={item}
           searchQuery={searchQuery}
+          editDraft={editDraft}
           isCopied={Maybe.elem(copiedId, item.id)}
         />
       ))}

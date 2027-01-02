@@ -5,6 +5,7 @@ declare global {
   var mojisnapSend: (msg: unknown) => unknown;
   var mojisnapSafetyViolations: number;
   var mojisnapSentMsgs: unknown[];
+  var mojisnapStoreClips: (clips: readonly unknown[]) => void;
   var ort: { readonly InferenceSession?: { readonly create?: unknown } } | undefined;
 }
 
@@ -15,6 +16,7 @@ export function installContentHarness(
   return page.evaluate((history) => {
     const g = globalThis;
     g.mojisnapSafetyViolations = 0;
+    g.mojisnapSentMsgs = [];
     const origAttachShadow = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init: ShadowRootInit): ShadowRoot {
       const root = origAttachShadow.call(this, init);
@@ -48,7 +50,10 @@ export function installContentHarness(
         id: "test-ext",
         lastError: undefined,
         onMessage: { addListener: (fn: Listener) => listeners.push(fn) },
-        sendMessage: () => Promise.resolve({ ok: true }),
+        sendMessage: (msg: unknown) => {
+          g.mojisnapSentMsgs.push(msg);
+          return Promise.resolve({ ok: true });
+        },
       },
       storage: {
         local: {
@@ -65,7 +70,12 @@ export function installContentHarness(
             return Promise.resolve({});
           },
         },
-        onChanged: { addListener: () => {} },
+        onChanged: {
+          addListener: (fn: (changes: Record<string, unknown>, area: string) => void) => {
+            g.mojisnapStoreClips = (clips) =>
+              fn({ mojisnap_history: { newValue: clips } }, "local");
+          },
+        },
       },
     });
   }, storedHistory);

@@ -110,6 +110,7 @@ export const head = style({
   alignItems: "center",
   justifyContent: "space-between",
   gap: "8px",
+  minHeight: "49px",
   padding: "10px 12px 10px 14px",
   borderBottom: `1px solid ${vars.color.border.subtle}`,
 });
@@ -146,9 +147,12 @@ export const headTitle = style({
   fontWeight: 600,
   letterSpacing: "0.01em",
   color: vars.color.text.primary,
+  whiteSpace: "nowrap",
 });
 
 export const count = style({
+  flexShrink: 0,
+  whiteSpace: "nowrap",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
@@ -565,6 +569,7 @@ export const fullText = style([
   thinScrollbar,
   {
     flex: 1,
+    animation: animation(backdropIn, "base"),
     minHeight: "80px",
     overflowY: "auto",
     padding: "10px 12px",
@@ -715,3 +720,42 @@ export const batchCopyBtn = style({
     transform: "none",
   },
 });
+
+export const editText = style([
+  fullText,
+  {
+    width: "100%",
+    resize: "none",
+    border: "1px solid transparent",
+    outline: "none",
+    fontFamily: "inherit",
+    color: vars.color.text.primary,
+    transition: transitions([["border-color", "fast"]]),
+    ":focus": {
+      borderColor: vars.color.accent.focus,
+    },
+  },
+]);
+
+export const editFoot = style({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "flex-end",
+  gap: "8px",
+  padding: "10px 12px",
+  borderTop: `1px solid ${vars.color.border.subtle}`,
+  background: vars.color.tint.subtle,
+});
+
+export const editTextHidden = style({
+  display: "none",
+});
+
+export const saveBtn = style([
+  batchCopyBtn,
+  {
+    width: "auto",
+    padding: "7px 16px",
+  },
+]);

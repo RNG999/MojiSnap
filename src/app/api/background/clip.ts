@@ -1,7 +1,19 @@
-import { parseClipItems, toStoredClipItems, type ClipItem } from "../../../entities/clip";
+import {
+  replaceClipText,
+  parseClipItems,
+  revertClipTextToExtracted,
+  toStoredClipItems,
+  type ClipItem,
+} from "../../../entities/clip";
 import { createId, type IdSource } from "../../../shared/api";
 import { CLIP_MAX_ITEMS, CLIP_STORAGE_KEY } from "../../../shared/config";
-import { asClipId, type ClipId, type Maybe, type SafeImageDataUrl } from "../../../shared/model";
+import {
+  asClipId,
+  nothing,
+  type ClipId,
+  type Maybe,
+  type SafeImageDataUrl,
+} from "../../../shared/model";
 
 interface ClipStore {
   readonly chrome: {
@@ -42,6 +54,7 @@ export function appendClip(
     text,
     thumb,
     createdAt: env.Date.now(),
+    extractedText: nothing(),
   };
   return enqueueClipWrite(env, (list) => [...list, entry].slice(-CLIP_MAX_ITEMS));
 }
@@ -52,4 +65,22 @@ export function deleteClip(env: ClipStore, id: ClipId): Promise<void> {
 
 export function clearClips(env: ClipStore): Promise<void> {
   return enqueueClipWrite(env, () => []);
+}
+
+function changeClip(
+  env: ClipStore,
+  id: ClipId,
+  change: (item: ClipItem) => ClipItem,
+): Promise<void> {
+  return enqueueClipWrite(env, (list) =>
+    list.map((item) => (item.id === id ? change(item) : item)),
+  );
+}
+
+export function editClip(env: ClipStore, id: ClipId, text: string): Promise<void> {
+  return changeClip(env, id, (item) => replaceClipText(item, text));
+}
+
+export function revertStoredClipToExtracted(env: ClipStore, id: ClipId): Promise<void> {
+  return changeClip(env, id, revertClipTextToExtracted);
 }

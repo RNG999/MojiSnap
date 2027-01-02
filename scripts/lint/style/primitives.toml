@@ -7,3 +7,8 @@ reason = "生の <button> を包む共通部品そのもの"
 files = ["src/shared/ui/components/SearchInput.tsx"]
 what = ["input"]
 reason = "生の <input> を包む共通部品そのもの"
+
+[[exceptions]]
+files = ["src/shared/ui/components/TextArea.tsx"]
+what = ["textarea"]
+reason = "生の <textarea> を包む共通部品そのもの"

@@ -38,6 +38,8 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
     "ocr:warm": scriptedOr("ocr:warm", undefined),
     "ocr:cancel": scriptedOr("ocr:cancel", undefined),
     "clips:delete": scriptedOr("clips:delete", undefined),
+    "clips:edit": scriptedOr("clips:edit", undefined),
+    "clips:revertToExtracted": scriptedOr("clips:revertToExtracted", undefined),
     "clips:clear": scriptedOr("clips:clear", undefined),
     WaitForAnimationFrame: scriptedOr("WaitForAnimationFrame", "arrived"),
     CreateJobId: scriptedOr("CreateJobId", asJobId("made")),
