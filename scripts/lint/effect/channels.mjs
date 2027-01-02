@@ -1,8 +1,6 @@
 import { walkAst } from "../shared/ast.mjs";
-import { createExceptionFilter } from "../shared/config.mjs";
 import { collectGlobalUses, keyName, unwrapExpr } from "../shared/globals.mjs";
 
-const reportStorageExceptions = createExceptionFilter(import.meta.url);
 const SEND_MESSAGE_RE = /^chrome\.(?:runtime|tabs)\.sendMessage(?:\.|$)/u;
 const ON_MESSAGE_RE = /^chrome\.runtime\.onMessage(?:\.|$)/u;
 const UNTYPED_REQUESTS = new Set(["TSUnknownKeyword", "TSAnyKeyword", "TSObjectKeyword"]);
@@ -45,20 +43,27 @@ function checkOnMessage(rel, { path, role, node }, errors) {
   }
 }
 
-function collectStorageErrors(rel, program) {
-  const errors = [];
+/** The one function that takes the storage events and swallows their failures once the extension is gone. */
+const SUBSCRIBING_CALL = "subscribeStorageChanges";
+
+function checkStorageEvents(rel, program, errors) {
+  const subscribed = [];
+  walkAst(program, (node) => {
+    if (node.type === "CallExpression" && node.callee?.name === SUBSCRIBING_CALL) {
+      subscribed.push(...node.arguments.map((argument) => [argument.start, argument.end]));
+    }
+  });
   walkAst(program, (node) => {
     if (
       (node.type === "MemberExpression" || node.type === "Property") &&
-      keyName(node) === "onChanged"
+      keyName(node) === "onChanged" &&
+      !subscribed.some(([start, end]) => start <= node.start && node.end <= end)
     ) {
-      errors.push({
-        kind: "onChanged",
-        message: `${rel}: direct chrome.storage.onChanged access is forbidden (use subscribeStorageChanges)`,
-      });
+      errors.push(
+        `${rel}: onChanged must be written inside the arguments of ${SUBSCRIBING_CALL}(), which swallows its failures once the extension is gone`,
+      );
     }
   });
-  return errors;
 }
 
 export function checkTypedChannels(parsedFiles) {
@@ -72,7 +77,7 @@ export function checkTypedChannels(parsedFiles) {
         checkOnMessage(rel, use, errors);
       }
     }
-    reportStorageExceptions(rel, collectStorageErrors(rel, program), errors);
+    checkStorageEvents(rel, program, errors);
   }
   return errors;
 }

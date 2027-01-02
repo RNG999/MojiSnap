@@ -12,6 +12,16 @@ what = ["effect/channels.mjs: call"]
 reason = "直接呼び出すことを求める条件であり、見逃すものではない"
 
 [[allow]]
+what = [
+  "effect/channels.mjs: subscribeStorageChanges",
+  "react/callbacks.mjs: /^on[A-Z]/u",
+  "react/callbacks.mjs: dispatch",
+  "security/privacy.mjs: createOcrHost",
+  "style/aria.mjs: aria-label",
+]
+reason = "書くことを求める名前であり、見逃すものではない"
+
+[[allow]]
 what = ["effect/externaltypes.mjs: const"]
 reason = "as const の const は型の名前ではない（予約語なので、同じ名前の型は作れない）"
 
@@ -50,15 +60,6 @@ reason = "型だけの import / export は実行時の依存を作らない（�
 [[allow]]
 what = ["fsd/segments.mjs: app"]
 reason = "検査するディレクトリ名。fs を読むだけの関数で、判定のテストは checkAppSegmentEntries にある"
-
-[[allow]]
-what = [
-  "react/callbacks.mjs: /^on[A-Z]/u",
-  "react/callbacks.mjs: dispatch",
-  "security/privacy.mjs: createOcrHost",
-  "style/aria.mjs: aria-label",
-]
-reason = "書くことを求める名前であり、見逃すものではない"
 
 [[allow]]
 what = ["react/callbacks.mjs: Dispatch", "react/callbacks.mjs: getState"]

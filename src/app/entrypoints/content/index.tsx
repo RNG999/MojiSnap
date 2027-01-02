@@ -112,30 +112,37 @@ function bindSubscriptions(
   sendViewport();
   window.addEventListener("resize", sendViewport);
 
-  subscribeStorageChanges(platform.chrome.runtime, (changes, areaName) => {
-    if (areaName === "session" && changes[RUNNING_JOBS_STORAGE_KEY]) {
-      program.dispatch({
-        kind: "RunningJobsChanged",
-        jobs: parseRunningJobs(changes[RUNNING_JOBS_STORAGE_KEY].newValue),
-      });
-      return;
-    }
-    if (areaName !== "local") {
-      return;
-    }
-    if (changes[CLIP_STORAGE_KEY]) {
-      program.dispatch({
-        kind: "ClipsChanged",
-        items: parseClipItems(changes[CLIP_STORAGE_KEY].newValue),
-      });
-    }
-    if (changes[COPY_SEP_STORAGE_KEY] && isCopySepId(changes[COPY_SEP_STORAGE_KEY].newValue)) {
-      program.dispatch({
-        kind: "CopySepChanged",
-        copySepId: changes[COPY_SEP_STORAGE_KEY].newValue,
-      });
-    }
-  });
+  subscribeStorageChanges(
+    platform.chrome.runtime,
+    {
+      addListener: (listener) => chrome.storage.onChanged.addListener(listener),
+      removeListener: (listener) => chrome.storage.onChanged.removeListener(listener),
+    },
+    (changes, areaName) => {
+      if (areaName === "session" && changes[RUNNING_JOBS_STORAGE_KEY]) {
+        program.dispatch({
+          kind: "RunningJobsChanged",
+          jobs: parseRunningJobs(changes[RUNNING_JOBS_STORAGE_KEY].newValue),
+        });
+        return;
+      }
+      if (areaName !== "local") {
+        return;
+      }
+      if (changes[CLIP_STORAGE_KEY]) {
+        program.dispatch({
+          kind: "ClipsChanged",
+          items: parseClipItems(changes[CLIP_STORAGE_KEY].newValue),
+        });
+      }
+      if (changes[COPY_SEP_STORAGE_KEY] && isCopySepId(changes[COPY_SEP_STORAGE_KEY].newValue)) {
+        program.dispatch({
+          kind: "CopySepChanged",
+          copySepId: changes[COPY_SEP_STORAGE_KEY].newValue,
+        });
+      }
+    },
+  );
 
   bindGlobalKeydown(program, shadow);
 }
