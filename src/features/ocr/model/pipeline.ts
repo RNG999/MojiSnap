@@ -12,7 +12,7 @@ import { orderLinesXyCut } from "../lib/order/xycut";
 import { formatRecognizedLines } from "../lib/paragraph/format";
 import type {
   AssetFailureReason,
-  DirMode,
+  WritingMode,
   OcrFailure,
   OcrStepFailure,
 } from "../../../entities/ocr";
@@ -51,17 +51,17 @@ function recognizeLinesSequentially(
   const { box, blockId, isVertical } = line;
   const progress = 0.15 + (0.85 * index) / ordered.length;
   const recognized = Effect.gen(function* () {
-    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "AbortPoint" });
     yield* pipelinePerform({ kind: "ReportProgress", status: "OCR認識中...", progress });
-    yield* pipelinePerform({ kind: "YieldFrame" });
-    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "YieldToEventLoop" });
+    yield* pipelinePerform({ kind: "AbortPoint" });
     const lineResult = yield* pipelinePerform({
       kind: "RecognizeLine",
       box,
       isVertical,
       invertDark,
     });
-    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "AbortPoint" });
     return lineResult;
   });
 
@@ -78,7 +78,7 @@ function recognizeLinesSequentially(
 
 /** 抽象エフェクト PipelineOp のみで記述した OCR パイプライン（PARSeq 実装を知らない） @visibleForTesting */
 export function buildOcrPipelineProgram(
-  dirMode: DirMode,
+  writingMode: WritingMode,
   imageWidth: number,
   imageHeight: number,
 ): PipelineEffect<Result<string, OcrStepFailure>> {
@@ -88,15 +88,15 @@ export function buildOcrPipelineProgram(
     if (!vocab.ok) {
       return err(vocab.error);
     }
-    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "AbortPoint" });
     yield* pipelinePerform({ kind: "ReportProgress", status: "レイアウト解析中...", progress: 0 });
-    yield* pipelinePerform({ kind: "YieldFrame" });
-    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "YieldToEventLoop" });
+    yield* pipelinePerform({ kind: "AbortPoint" });
     const detected = yield* pipelinePerform({ kind: "DetectLines", invertDark });
     if (!detected.ok) {
       return err(detected.error);
     }
-    yield* pipelinePerform({ kind: "CheckAbort" });
+    yield* pipelinePerform({ kind: "AbortPoint" });
     if (detected.value.length === 0) {
       const visible = yield* pipelinePerform({ kind: "HasVisibleContent" });
       if (!visible) {
@@ -105,7 +105,7 @@ export function buildOcrPipelineProgram(
     }
     const boxes =
       detected.value.length > 0 ? detected.value : [createFullImageBox(imageWidth, imageHeight)];
-    const { lines: ordered } = orderLinesXyCut(boxes, dirMode);
+    const { lines: ordered } = orderLinesXyCut(boxes, writingMode);
     const lines = yield* recognizeLinesSequentially(ordered, 0, invertDark, []);
     return lines.ok ? ok(formatRecognizedLines(lines.value)) : err(lines.error);
   });
@@ -127,17 +127,17 @@ function retryingOnce<A>(
 ): PipelineEffect<Result<A, OcrStepFailure>> {
   return bind(attempt, (end) =>
     !end.ok && end.error.kind === "assetUnavailable" && RETRYABLE[end.error.reason]
-      ? bind(pipelinePerform({ kind: "CheckAbort" }), () => attempt)
+      ? bind(pipelinePerform({ kind: "AbortPoint" }), () => attempt)
       : pure(end),
   );
 }
 
 export function recognizeOcrProgram(
-  dirMode: DirMode,
+  writingMode: WritingMode,
   imageWidth: number,
   imageHeight: number,
 ): OcrEffect<Result<string, OcrFailure>> {
-  const pipeline = retryingOnce(buildOcrPipelineProgram(dirMode, imageWidth, imageHeight));
+  const pipeline = retryingOnce(buildOcrPipelineProgram(writingMode, imageWidth, imageHeight));
   return bind(ocrPerform({ kind: "ReadNow" }), (startedAt) =>
     abortsAsFailure(substFree(pipelineWire(startedAt + JOB_TIMEOUT_MS), pipeline)),
   );

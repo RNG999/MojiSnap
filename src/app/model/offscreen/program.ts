@@ -67,7 +67,7 @@ function recognizeRegion({
   dataUrl,
   rect,
   scale,
-  dir,
+  writingMode,
   tabId,
 }: OcrRunRequest): JobEffect<OcrResultResponse> {
   const endIfCancelled = bind(jobPerform({ kind: "ReadJobCancelled", jobId }), (cancelled) =>
@@ -89,7 +89,7 @@ function recognizeRegion({
         thumb,
       });
     }
-    const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, dir });
+    const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, writingMode });
     yield* endIfCancelled;
     const text = toNonEmptyText(
       recognized.ok ? recognized.value : yield* endJob(failureReply(recognized.error)),

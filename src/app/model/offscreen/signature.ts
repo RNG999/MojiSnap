@@ -1,4 +1,4 @@
-import type { DirMode, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
 import {
   perform,
   type CaptureScale,
@@ -23,7 +23,7 @@ export interface OcrRunRequest {
   readonly dataUrl: string;
   readonly rect: NonEmptyRect;
   readonly scale: CaptureScale;
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
   readonly tabId: number;
 }
 
@@ -41,7 +41,7 @@ interface OwnSignature {
     readonly out: Result<Maybe<SafeImageDataUrl>, string>;
   };
   readonly RecognizeText: {
-    readonly in: { readonly jobId: JobId; readonly dir: DirMode };
+    readonly in: { readonly jobId: JobId; readonly writingMode: WritingMode };
     readonly out: Result<string, OcrFailure>;
   };
   readonly CopyText: { readonly in: { readonly text: string }; readonly out: boolean };

@@ -1,4 +1,4 @@
-import type { DirMode } from "../../../entities/ocr";
+import type { WritingMode } from "../../../entities/ocr";
 import { SETTINGS_STORAGE_KEY } from "../../../shared/config";
 import { noCmd, withCmds, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
@@ -40,8 +40,8 @@ export function closeClipboard(model: ContentModel): Step {
   return noCmd(model.panel.kind === "clipboard" ? { ...model, panel: CLOSED_PANEL } : model);
 }
 
-export function changeDir(model: ContentModel, dir: DirMode): Step {
-  return withCmds({ ...model, dir }, [
-    { kind: "WriteLocalStorage", items: { [SETTINGS_STORAGE_KEY]: { dir } } },
+export function changeWritingMode(model: ContentModel, writingMode: WritingMode): Step {
+  return withCmds({ ...model, writingMode }, [
+    { kind: "WriteLocalExtensionStorage", items: { [SETTINGS_STORAGE_KEY]: { dir: writingMode } } },
   ]);
 }

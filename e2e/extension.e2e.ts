@@ -86,7 +86,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
         jobId: "e2e-refused-capture",
         rect: { x: 0, y: 0, width: 0, height: 10 },
         scale,
-        dir: "auto",
+        writingMode: "auto",
       },
     );
     expect(refusedCapture).toEqual({ kind: "error", error: "選択範囲が不正です" });
@@ -97,7 +97,7 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
       dataUrl: "data:image/jpeg;base64,AA==",
       rect: { x: 0, y: 0, width: 10, height: 10 },
       scale,
-      dir: "auto",
+      writingMode: "auto",
       tabId: 1,
     });
     expect(refusedRun).toEqual({ kind: "error", error: "OCR 入力データが不正です" });

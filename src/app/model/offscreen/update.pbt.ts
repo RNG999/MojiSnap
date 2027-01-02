@@ -33,7 +33,7 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
     ...p,
     dataUrl: "data:image/png;base64,AA==",
     scale: { kind: "viewport", size: { width: 800, height: 600 } },
-    dir: "auto",
+    writingMode: "auto",
   }));
 
 const told = (msg: BackgroundToOffscreenRequest): OffscreenMsg => ({

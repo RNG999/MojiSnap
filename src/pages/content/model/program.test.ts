@@ -32,14 +32,14 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
       return Promise.resolve(script[kind] ?? fallback);
     };
   return {
-    ReadLocalStorage: scriptedOr("ReadLocalStorage", nothing()),
-    ReadSessionStorage: scriptedOr("ReadSessionStorage", nothing()),
-    WriteLocalStorage: scriptedOr("WriteLocalStorage", undefined),
+    ReadLocalExtensionStorage: scriptedOr("ReadLocalExtensionStorage", nothing()),
+    ReadSessionExtensionStorage: scriptedOr("ReadSessionExtensionStorage", nothing()),
+    WriteLocalExtensionStorage: scriptedOr("WriteLocalExtensionStorage", undefined),
     "ocr:warm": scriptedOr("ocr:warm", undefined),
     "ocr:cancel": scriptedOr("ocr:cancel", undefined),
     "clips:delete": scriptedOr("clips:delete", undefined),
     "clips:clear": scriptedOr("clips:clear", undefined),
-    WaitForFrame: scriptedOr("WaitForFrame", "arrived"),
+    WaitForAnimationFrame: scriptedOr("WaitForAnimationFrame", "arrived"),
     CreateJobId: scriptedOr("CreateJobId", asJobId("made")),
     ReadViewportSize: scriptedOr("ReadViewportSize", { width: 800, height: 600 }),
     ReadNow: scriptedOr("ReadNow", 5000),
@@ -68,11 +68,11 @@ const rect = { x: 1, y: 2, width: 30, height: 40 };
 describe("contentCmdProgram", () => {
   it("reads both stores and keeps only the stored values that have the right shape", async () => {
     const empty = await run({ kind: "HydrateStorage" });
-    expect(empty.kinds).toEqual(["ReadLocalStorage", "ReadSessionStorage"]);
+    expect(empty.kinds).toEqual(["ReadLocalExtensionStorage", "ReadSessionExtensionStorage"]);
     expect(empty.endMsg).toEqual(
       just({
         kind: "StorageHydrated",
-        dir: nothing(),
+        writingMode: nothing(),
         copySepId: nothing(),
         clips: nothing(),
         runningJobs: nothing(),
@@ -82,18 +82,18 @@ describe("contentCmdProgram", () => {
     const stored = await run(
       { kind: "HydrateStorage" },
       {
-        ReadLocalStorage: just({
+        ReadLocalExtensionStorage: just({
           [SETTINGS_STORAGE_KEY]: { dir: "v" },
           [COPY_SEP_STORAGE_KEY]: 42,
           [CLIP_STORAGE_KEY]: [{ id: "c", text: 1, createdAt: 1 }],
         }),
-        ReadSessionStorage: just({ [RUNNING_JOBS_STORAGE_KEY]: "not a list" }),
+        ReadSessionExtensionStorage: just({ [RUNNING_JOBS_STORAGE_KEY]: "not a list" }),
       },
     );
     expect(stored.endMsg).toEqual(
       just({
         kind: "StorageHydrated",
-        dir: just("v"),
+        writingMode: just("v"),
         copySepId: nothing(),
         clips: just([]),
         runningJobs: nothing(),
@@ -103,7 +103,12 @@ describe("contentCmdProgram", () => {
 
   it("waits two frames and a settle before naming the job", async () => {
     const { kinds, endMsg } = await run({ kind: "WaitCleanPaint", rect, overlapsToast: true });
-    expect(kinds).toEqual(["WaitForFrame", "WaitForFrame", "Sleep", "CreateJobId"]);
+    expect(kinds).toEqual([
+      "WaitForAnimationFrame",
+      "WaitForAnimationFrame",
+      "Sleep",
+      "CreateJobId",
+    ]);
     expect(endMsg).toEqual(
       just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: true }),
     );
@@ -112,23 +117,23 @@ describe("contentCmdProgram", () => {
   it("stops waiting for a paint as soon as a frame does not come", async () => {
     const { kinds, endMsg } = await run(
       { kind: "WaitCleanPaint", rect, overlapsToast: false },
-      { WaitForFrame: "timedOut" },
+      { WaitForAnimationFrame: "timedOut" },
     );
-    expect(kinds).toEqual(["WaitForFrame", "CreateJobId"]);
+    expect(kinds).toEqual(["WaitForAnimationFrame", "CreateJobId"]);
     expect(endMsg).toEqual(
       just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: false }),
     );
   });
 
   it("asks for a capture at the viewport's size and words a failure by its cause", async () => {
-    const cmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, dir: "auto" };
+    const cmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, writingMode: "auto" };
     const ran = await run(cmd, { "ocr:capture": ok(just({ kind: "cancelled" })) });
     expect(ran.trace[1]).toEqual({
       kind: "ocr:capture",
       jobId,
       rect,
       scale: { kind: "viewport", size: { width: 800, height: 600 } },
-      dir: "auto",
+      writingMode: "auto",
     });
     expect(ran.endMsg).toEqual(
       just({ kind: "OcrResponseReceived", jobId, response: just({ kind: "cancelled" }) }),
@@ -249,7 +254,7 @@ describe("contentKilledProgram", () => {
       kind: "CaptureAndRunOcr",
       jobId,
       rect,
-      dir: "auto",
+      writingMode: "auto",
     });
     expect(trace).toEqual([]);
     expect(endMsg).toEqual(

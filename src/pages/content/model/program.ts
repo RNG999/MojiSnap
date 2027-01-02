@@ -1,5 +1,5 @@
 import { isCopySepId, parseClipItems } from "../../../entities/clip";
-import { isDirMode, parseRunningJobs } from "../../../entities/ocr";
+import { isWritingMode, parseRunningJobs } from "../../../entities/ocr";
 import {
   COPY_SEP_STORAGE_KEY,
   CLIP_STORAGE_KEY,
@@ -32,23 +32,23 @@ function hydrateStorage(): CmdProgram {
   return Effect.gen(function* () {
     const local = fromMaybe(
       yield* contentPerform({
-        kind: "ReadLocalStorage",
+        kind: "ReadLocalExtensionStorage",
         keys: [SETTINGS_STORAGE_KEY, CLIP_STORAGE_KEY, COPY_SEP_STORAGE_KEY],
       }),
       NO_ITEMS,
     );
     const session = fromMaybe(
-      yield* contentPerform({ kind: "ReadSessionStorage", key: RUNNING_JOBS_STORAGE_KEY }),
+      yield* contentPerform({ kind: "ReadSessionExtensionStorage", key: RUNNING_JOBS_STORAGE_KEY }),
       NO_ITEMS,
     );
     const settings = local[SETTINGS_STORAGE_KEY];
-    const dir = isRecord(settings) ? settings["dir"] : undefined;
+    const writingMode = isRecord(settings) ? settings["dir"] : undefined;
     const copySepId = local[COPY_SEP_STORAGE_KEY];
     const clips = local[CLIP_STORAGE_KEY];
     const runningJobs = session[RUNNING_JOBS_STORAGE_KEY];
     return just({
       kind: "StorageHydrated",
-      dir: isDirMode(dir) ? just(dir) : nothing(),
+      writingMode: isWritingMode(writingMode) ? just(writingMode) : nothing(),
       copySepId: isCopySepId(copySepId) ? just(copySepId) : nothing(),
       clips: isArray(clips) ? just(parseClipItems(clips)) : nothing(),
       runningJobs: isArray(runningJobs) ? just(parseRunningJobs(runningJobs)) : nothing(),
@@ -63,10 +63,10 @@ const PAINT_SCOPE = "paint";
 /** Two frames and a short settle; a frame that does not come in time ends the wait at once. */
 function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdProgram {
   return Effect.gen(function* () {
-    const first = yield* contentPerform({ kind: "WaitForFrame", withinMs: FRAME_WAIT_MS });
+    const first = yield* contentPerform({ kind: "WaitForAnimationFrame", withinMs: FRAME_WAIT_MS });
     const second =
       first === "arrived"
-        ? yield* contentPerform({ kind: "WaitForFrame", withinMs: FRAME_WAIT_MS })
+        ? yield* contentPerform({ kind: "WaitForAnimationFrame", withinMs: FRAME_WAIT_MS })
         : first;
     if (second === "arrived") {
       yield* contentPerform({ kind: "Sleep", ms: PAINT_SETTLE_MS, scope: PAINT_SCOPE });
@@ -76,7 +76,7 @@ function waitCleanPaint({ rect, overlapsToast }: CmdOf<"WaitCleanPaint">): CmdPr
   });
 }
 
-function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdProgram {
+function captureAndRunOcr({ jobId, rect, writingMode }: CmdOf<"CaptureAndRunOcr">): CmdProgram {
   return Effect.gen(function* () {
     const size = yield* contentPerform({ kind: "ReadViewportSize" });
     const asked = yield* contentPerform({
@@ -84,7 +84,7 @@ function captureAndRunOcr({ jobId, rect, dir }: CmdOf<"CaptureAndRunOcr">): CmdP
       jobId,
       rect,
       scale: { kind: "viewport", size },
-      dir,
+      writingMode,
     });
     if (asked.ok) {
       return just({ kind: "OcrResponseReceived", jobId, response: asked.value });
@@ -191,7 +191,7 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   "ocr:cancel": performed,
   "clips:delete": performed,
   "clips:clear": performed,
-  WriteLocalStorage: performed,
+  WriteLocalExtensionStorage: performed,
   Reply: performed,
 });
 
@@ -225,6 +225,6 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
     "ocr:cancel": ended,
     "clips:delete": ended,
     "clips:clear": ended,
-    WriteLocalStorage: ended,
+    WriteLocalExtensionStorage: ended,
     Reply: ended,
   });

@@ -29,7 +29,7 @@ function captureFlow({
   windowId,
   rect,
   scale,
-  dir,
+  writingMode,
 }: Extract<BackgroundCmd, { readonly kind: "RunCaptureFlow" }>): CmdProgram {
   const failed = (error: string): Maybe<BackgroundMsg> =>
     just({ kind: "CaptureFailed", jobId, error });
@@ -50,7 +50,7 @@ function captureFlow({
       dataUrl: shot.value,
       rect,
       scale,
-      dir,
+      writingMode,
       tabId,
     });
     if (!asked.ok) {

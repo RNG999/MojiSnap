@@ -27,7 +27,13 @@ import {
   overlayPointerUp,
   toggleOverlayPanel,
 } from "./overlay";
-import { changeDir, closeClipboard, closeOverlay, openClipboard, openOverlay } from "./panel";
+import {
+  changeWritingMode,
+  closeClipboard,
+  closeOverlay,
+  openClipboard,
+  openOverlay,
+} from "./panel";
 import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
 import { clickOkToast } from "./toast";
 
@@ -35,7 +41,7 @@ type Step = Transition<ContentModel, ContentCmd>;
 
 export function updateFromOverlay(model: ContentModel, own: OverlayMsg): Step {
   return matchKind(own, {
-    ChangeDir: ({ dir }) => changeDir(model, dir),
+    ChangeWritingMode: ({ writingMode }) => changeWritingMode(model, writingMode),
     TogglePanel: () => toggleOverlayPanel(model),
     PointerDown: ({ x, y }) => overlayPointerDown(model, x, y),
     PointerMove: ({ x, y }) => overlayPointerMove(model, x, y),
@@ -51,7 +57,7 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
   return matchKind(own, {
     ChangeCopySep: ({ copySepId }) =>
       withCmds({ ...model, copySepId }, [
-        { kind: "WriteLocalStorage", items: { [COPY_SEP_STORAGE_KEY]: copySepId } },
+        { kind: "WriteLocalExtensionStorage", items: { [COPY_SEP_STORAGE_KEY]: copySepId } },
       ]),
     CancelJob: ({ jobId }) => handleCancelJob(model, jobId),
     DeleteClip: ({ id }) => startDeleteClip(model, id),

@@ -12,7 +12,7 @@ const ownSender = { id: "x" };
 assert(isOwnSender(ownSender, { id: "x" }));
 const OWN = ownSender;
 
-const arbDir = fc.constantFrom<"auto" | "v" | "h">("auto", "v", "h");
+const arbWritingMode = fc.constantFrom<"auto" | "v" | "h">("auto", "v", "h");
 const arbJobId = fc.constantFrom(asJobId("job-1"), asJobId("job-2"));
 const clips = [asClipId("clip-1"), asClipId("clip-2")].map((id) => ({
   id,
@@ -82,10 +82,13 @@ it("closes the overlay the same way from its view and for background's overlay:c
 
 it("steps for a view's message as the page does for the same message under the view's name", async () => {
   await fc.assert(
-    fc.property(arbModel, arbDir, (model, dir) => {
-      expect(updateContent(model, { kind: "Overlay", msg: { kind: "ChangeDir", dir } })[0]).toEqual(
-        updateFromOverlay(model, { kind: "ChangeDir", dir })[0],
-      );
+    fc.property(arbModel, arbWritingMode, (model, writingMode) => {
+      expect(
+        updateContent(model, {
+          kind: "Overlay",
+          msg: { kind: "ChangeWritingMode", writingMode },
+        })[0],
+      ).toEqual(updateFromOverlay(model, { kind: "ChangeWritingMode", writingMode })[0]);
     }),
     { numRuns: 100 },
   );

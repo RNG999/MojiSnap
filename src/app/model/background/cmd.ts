@@ -1,6 +1,6 @@
 import type { BackgroundMsg } from "./msg";
 import type { CallNo } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrResultResponse } from "../../../entities/ocr";
 import type {
   CaptureScale,
   JobId,
@@ -21,7 +21,7 @@ interface OwnCmdSignature {
       readonly windowId: number;
       readonly rect: NonEmptyRect;
       readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly writingMode: WritingMode;
     };
     readonly out: Maybe<BackgroundMsg>;
   };

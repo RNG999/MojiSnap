@@ -29,7 +29,9 @@ describe("content OCR TEA transitions", () => {
     // overlapsToast=true defers progress toast until OcrCaptured
     const [mOverlap, cOverlap] = handleCleanPaintReady(mSel, asJobId("job-1"), rect, true);
     expect(mOverlap.toasts).toHaveLength(0);
-    expect(cOverlap).toEqual([{ kind: "CaptureAndRunOcr", jobId: "job-1", rect, dir: "auto" }]);
+    expect(cOverlap).toEqual([
+      { kind: "CaptureAndRunOcr", jobId: "job-1", rect, writingMode: "auto" },
+    ]);
 
     const [mCap1] = handleOcrCaptured(mOverlap, asJobId("job-1"));
     expect(mCap1.toastHiddenForCapture).toBe(false);

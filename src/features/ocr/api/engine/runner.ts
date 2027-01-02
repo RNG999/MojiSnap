@@ -1,6 +1,6 @@
 import { interpret, settle } from "../../../../shared/api";
 
-import type { DirMode, OcrFailure } from "../../../../entities/ocr";
+import type { WritingMode, OcrFailure } from "../../../../entities/ocr";
 import { err, type NeedsOf, type Result } from "../../../../shared/model";
 import { recognizeOcrProgram } from "../../model/pipeline";
 import type { ProgressCallback } from "../../model/types";
@@ -58,12 +58,12 @@ export async function warmNdlOcr(host: OcrHostEnv): Promise<void> {
 
 export async function recognizeNdlOcr(
   canvas: HTMLCanvasElement,
-  dirMode: DirMode,
+  writingMode: WritingMode,
   onProgress: ProgressCallback,
   isCancelled: () => boolean,
   host: OcrHostEnv,
 ): Promise<Result<string, OcrFailure>> {
-  const program = recognizeOcrProgram(dirMode, canvas.width, canvas.height);
+  const program = recognizeOcrProgram(writingMode, canvas.width, canvas.height);
   const env: NeedsOf<typeof ortOcrHandlers> = {
     canvas,
     fetchEnv: { ...host, timeoutMs: DEFAULT_FETCH_TIMEOUT_MS },

@@ -55,7 +55,7 @@ function predictLine(params: {
   readonly normalizeContrast: boolean;
 }): ParseqEffect<Result<ParseqPrediction, OcrStepFailure>> {
   return Effect.gen(function* () {
-    yield* parseqPerform({ kind: "CheckAbort" });
+    yield* parseqPerform({ kind: "AbortPoint" });
     return yield* parseqPerform({ kind: "RunParseq", ...params });
   });
 }

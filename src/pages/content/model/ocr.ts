@@ -49,7 +49,12 @@ export function handleCleanPaintReady(
     ...model,
     activeJobs: { ...model.activeJobs, [jobId]: { cancelled: false } },
   };
-  const runCmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, dir: model.dir };
+  const runCmd: ContentCmd = {
+    kind: "CaptureAndRunOcr",
+    jobId,
+    rect,
+    writingMode: model.writingMode,
+  };
   if (overlapsToast) {
     return withCmds(nextModel, [runCmd]);
   }

@@ -1,6 +1,6 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { BackgroundToContentSignature, Received } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import type { ClipId, JobId, Maybe, Rect } from "../../../shared/model";
 import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
@@ -17,7 +17,7 @@ export type KeyMsg =
 export type ContentMsg =
   | {
       readonly kind: "StorageHydrated";
-      readonly dir: Maybe<DirMode>;
+      readonly writingMode: Maybe<WritingMode>;
       readonly copySepId: Maybe<CopySepId>;
       readonly clips: Maybe<readonly ClipItem[]>;
       readonly runningJobs: Maybe<readonly RunningJob[]>;

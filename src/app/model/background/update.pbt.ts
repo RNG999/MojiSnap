@@ -7,7 +7,7 @@ import {
   contentToBackground,
   offscreenToBackground,
 } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrResultResponse } from "../../../entities/ocr";
 import {
   asClipId,
   asJobId,
@@ -42,7 +42,7 @@ const arbMaybeTabId: fc.Arbitrary<Maybe<number>> = fc.oneof(
   fc.constantFrom(1, 2).map((id) => just(id)),
 );
 
-const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
+const arbWritingMode: fc.Arbitrary<WritingMode> = fc.constantFrom("auto", "v", "h");
 
 const arbRect: fc.Arbitrary<NonEmptyRect> = fc
   .record({
@@ -97,7 +97,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
         { kind: "viewport" as const, size: { width: 800, height: 600 } },
         { kind: "viewport" as const, size: { width: 390, height: 844 } },
       ),
-      dir: arbDir,
+      writingMode: arbWritingMode,
     })
     .map(({ tabId, windowId, ...request }): BackgroundMsg =>
       fromContent({ kind: "ocr:capture", ...request }, { tabId, windowId }),
@@ -294,7 +294,7 @@ describe("Background update: invariants that hold after any sequence of messages
               jobId,
               rect: { x: 0, y: 0, ...size },
               scale: { kind: "viewport", size: { width: 800, height: 600 } },
-              dir: "auto",
+              writingMode: "auto",
             }),
           );
           expect(next).toEqual(model);

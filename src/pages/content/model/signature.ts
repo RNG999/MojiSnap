@@ -16,19 +16,19 @@ import type {
 } from "../../../entities/messaging";
 
 interface OwnSignature {
-  readonly ReadLocalStorage: {
+  readonly ReadLocalExtensionStorage: {
     readonly in: { readonly keys: readonly string[] };
     readonly out: Maybe<Record<string, unknown>>;
   };
-  readonly ReadSessionStorage: {
+  readonly ReadSessionExtensionStorage: {
     readonly in: { readonly key: string };
     readonly out: Maybe<Record<string, unknown>>;
   };
-  readonly WriteLocalStorage: {
+  readonly WriteLocalExtensionStorage: {
     readonly in: { readonly items: Record<string, unknown> };
     readonly out: undefined;
   };
-  readonly WaitForFrame: {
+  readonly WaitForAnimationFrame: {
     readonly in: { readonly withinMs: number };
     readonly out: "arrived" | "timedOut";
   };

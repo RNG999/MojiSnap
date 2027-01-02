@@ -302,6 +302,16 @@
 - `clipboard` は、少数派の OS 側を改めた：`"clipboard:write"` → `"systemClipboard:write"`、`WriteClipboard` → `WriteSystemClipboard`。機能の名前（保存した切り抜きの一覧）は画面どおり「クリップボード」のまま。
 - **読ませ方**：コメントと import を除いた宣言を 1 ファイルにまとめ、そのファイルだけを読ませる。報告は「読めなかった名前」「別の定着した意味がある名前」「同じ語が 2 つを指す・2 つの語が同じものを指す」「手順の位置や詰め物で作った名前」の 4 分類で、悪い順に並べさせる。
 
+## 公開される名前の読み合わせ：ブラウザや一般の語と紛れる（PR #75 の周）
+
+新しく読んだ文献はない。改名だけの周。
+
+- `ReadLocalStorage`・`WriteLocalStorage`・`ReadSessionStorage` → `ReadLocalExtensionStorage`・`WriteLocalExtensionStorage`・`ReadSessionExtensionStorage`（ページの `localStorage` ではなく `chrome.storage`）。
+- `dir`・`DirMode`・`ChangeDir` → `writingMode`・`WritingMode`・`ChangeWritingMode`（縦書き・横書きを指す語は CSS の `writing-mode`）。**保存済みの設定のキーは `"dir"` のまま**（`program.ts` の読み出しと `panel.ts` の書き込みの 2 か所で対応させる。変えると利用者の設定が消える）。
+- `WaitForFrame` → `WaitForAnimationFrame`。**`YieldFrame` は読み合わせの案（`AwaitAnimationFrame`）を採らなかった**：handler は `setTimeout(0)` で、描画のフレームを待っていない。`YieldToEventLoop` にした。名前だけを読んだ案は、実装と照らしてから採る。
+- `CheckAbort` → `AbortPoint`（真偽を返す問い合わせに読めた。実際は「ここで終わってよい」という点で、終えるかどうかは wire が決める）。
+- **直していない指摘**：`AbortSignature`・`AbortableOcr…` は `AbortSignal` に似ているという指摘。`…Signature` はこのコードの決まった形で、`Abortable` は「`Abort` を出しうる」で意味が合っているので変えていない。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

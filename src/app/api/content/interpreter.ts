@@ -94,14 +94,14 @@ const askBackground = askChannel(contentToBackground);
 const tellBackground = tellChannel(contentToBackground);
 
 export const contentHandlers = {
-  ReadLocalStorage: ({ keys }, { chrome }: NeedsChrome<StorageAreas>) =>
+  ReadLocalExtensionStorage: ({ keys }, { chrome }: NeedsChrome<StorageAreas>) =>
     safeStorageLocalGet(chrome, [...keys]),
-  ReadSessionStorage: ({ key }, { chrome }: NeedsChrome<StorageAreas>) =>
+  ReadSessionExtensionStorage: ({ key }, { chrome }: NeedsChrome<StorageAreas>) =>
     safeStorageSessionGet(chrome, key),
-  WriteLocalStorage: ({ items }, { chrome }: NeedsChrome<StorageAreas>) => {
+  WriteLocalExtensionStorage: ({ items }, { chrome }: NeedsChrome<StorageAreas>) => {
     safeStorageLocalSet(chrome, items);
   },
-  WaitForFrame: ({ withinMs }, { window }: NeedsWindow<Timers>) =>
+  WaitForAnimationFrame: ({ withinMs }, { window }: NeedsWindow<Timers>) =>
     new Promise<"arrived" | "timedOut">((resolve) => {
       const timer = window.setTimeout(() => resolve("timedOut"), withinMs);
       window.requestAnimationFrame(() => {

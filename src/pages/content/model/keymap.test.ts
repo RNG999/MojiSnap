@@ -17,7 +17,7 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
     just({ kind: "Overlay", msg: { kind: "Close" } }),
   );
   expect(keydownToMsg(ov, "v", false)).toEqual(
-    just({ kind: "Overlay", msg: { kind: "ChangeDir", dir: "h" } }),
+    just({ kind: "Overlay", msg: { kind: "ChangeWritingMode", writingMode: "h" } }),
   );
   expect(keydownToMsg(ov, "c", false)).toEqual(
     just({ kind: "Overlay", msg: { kind: "OpenClipboard" } }),

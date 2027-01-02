@@ -2,7 +2,7 @@ import { receivedMsg, backgroundToContent } from "../../../entities/messaging";
 import * as fc from "fast-check";
 import { assert, describe, expect, it } from "vitest";
 import { getVisibleClips, type ClipItem, type CopySepId } from "../../../entities/clip";
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrResultResponse } from "../../../entities/ocr";
 import {
   asClipId,
   asJobId,
@@ -27,7 +27,7 @@ const arbClipId: fc.Arbitrary<ClipId> = fc
 
 const arbJobId = fc.constantFrom("job-1", "job-2", "job-3").map(asJobId);
 
-const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
+const arbWritingMode: fc.Arbitrary<WritingMode> = fc.constantFrom("auto", "v", "h");
 
 const arbCopySep: fc.Arbitrary<CopySepId> = fc.constantFrom("blank", "newline", "none");
 
@@ -77,7 +77,10 @@ const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   }),
   fc.constant<ContentMsg>({ kind: "Overlay", msg: { kind: "OpenClipboard" } }),
   fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "Close" } }),
-  arbDir.map((dir): ContentMsg => ({ kind: "Overlay", msg: { kind: "ChangeDir", dir } })),
+  arbWritingMode.map((writingMode): ContentMsg => ({
+    kind: "Overlay",
+    msg: { kind: "ChangeWritingMode", writingMode },
+  })),
   arbCopySep.map((copySepId): ContentMsg => ({
     kind: "Clipboard",
     msg: { kind: "ChangeCopySep", copySepId },

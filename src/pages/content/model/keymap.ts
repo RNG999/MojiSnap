@@ -1,4 +1,4 @@
-import { DIR_MODES } from "../../../entities/ocr";
+import { WRITING_MODES } from "../../../entities/ocr";
 import { just, matchKind, maybe, nothing, type Maybe } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
 import type { ClipboardPanelState, ContentModel, OverlayPanelState } from "./state";
@@ -7,7 +7,7 @@ function overlayKeyToMsg(
   key: string,
   hasModifier: boolean,
   panel: OverlayPanelState,
-  dir: ContentModel["dir"],
+  writingMode: ContentModel["writingMode"],
 ): Maybe<ContentMsg> {
   if (key === "Escape") {
     return just(
@@ -21,9 +21,12 @@ function overlayKeyToMsg(
   }
   const lower = key.toLowerCase();
   if (lower === "v") {
-    const index = DIR_MODES.findIndex((m) => m.id === dir);
-    const nextDir = DIR_MODES[(index + 1) % DIR_MODES.length]?.id ?? "auto";
-    return just({ kind: "Overlay", msg: { kind: "ChangeDir", dir: nextDir } });
+    const index = WRITING_MODES.findIndex((m) => m.id === writingMode);
+    const nextWritingMode = WRITING_MODES[(index + 1) % WRITING_MODES.length]?.id ?? "auto";
+    return just({
+      kind: "Overlay",
+      msg: { kind: "ChangeWritingMode", writingMode: nextWritingMode },
+    });
   }
   if (lower === "c") {
     return just({ kind: "Overlay", msg: { kind: "OpenClipboard" } });
@@ -114,7 +117,7 @@ export function keydownToMsg(
   isEditing = false,
 ): Maybe<ContentMsg> {
   return matchKind<ContentModel["panel"], Maybe<ContentMsg>>(model.panel, {
-    overlay: (panel) => overlayKeyToMsg(key, hasModifier, panel, model.dir),
+    overlay: (panel) => overlayKeyToMsg(key, hasModifier, panel, model.writingMode),
     clipboard: (panel) =>
       clipboardKeyToMsg(
         key,

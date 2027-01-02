@@ -1,7 +1,7 @@
 import {
-  isDirMode,
+  isWritingMode,
   isOcrResultResponse,
-  type DirMode,
+  type WritingMode,
   type OcrResultResponse,
 } from "../../ocr/@x/messaging";
 import { isBoolean, isFiniteNumber, isLiteral, isString } from "../../../shared/lib/guard";
@@ -50,7 +50,7 @@ export interface ContentToBackgroundSignature {
       readonly jobId: JobId;
       readonly rect: Rect;
       readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly writingMode: WritingMode;
     };
     readonly out: OcrResultResponse;
   };
@@ -93,7 +93,7 @@ export interface BackgroundToOffscreenSignature {
       readonly dataUrl: string;
       readonly rect: Rect;
       readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly writingMode: WritingMode;
       readonly tabId: number;
     };
     readonly out: OcrResultResponse;
@@ -193,7 +193,12 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
   requests: {
     "ocr:warm": {},
     "ocr:cancel": { jobId: isJobId },
-    "ocr:capture": { jobId: isJobId, rect: isRect, scale: isCaptureScale, dir: isDirMode },
+    "ocr:capture": {
+      jobId: isJobId,
+      rect: isRect,
+      scale: isCaptureScale,
+      writingMode: isWritingMode,
+    },
     "systemClipboard:write": { text: isString },
     "clips:delete": { id: isClipId },
     "clips:clear": {},
@@ -239,7 +244,7 @@ export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignatur
       dataUrl: isString,
       rect: isRect,
       scale: isCaptureScale,
-      dir: isDirMode,
+      writingMode: isWritingMode,
       tabId: isFiniteNumber,
     },
     "systemClipboard:write": { target: toOffscreen, text: isString },

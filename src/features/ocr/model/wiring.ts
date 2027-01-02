@@ -22,7 +22,7 @@ import {
 } from "./signature";
 
 /** Ends the program if the job was cancelled, or if the clock has passed `deadlineAt`. */
-function checkAbort(deadlineAt: number): AbortableOcrEffect<undefined> {
+function abortIfCancelledOrLate(deadlineAt: number): AbortableOcrEffect<undefined> {
   return Effect.gen(function* () {
     if (yield* abortablePerform({ kind: "ReadCancelled" })) {
       return yield* abortablePerform({ kind: "Abort", reason: "cancelled" });
@@ -38,7 +38,7 @@ function checkAbort(deadlineAt: number): AbortableOcrEffect<undefined> {
 function embedParseqWire(deadlineAt: number): Wire<ParseqSignature, AbortableOcrSignature> {
   return createWire<ParseqSignature, AbortableOcrSignature>({
     RunParseq: (op) => abortablePerform(op),
-    CheckAbort: () => checkAbort(deadlineAt),
+    AbortPoint: () => abortIfCancelledOrLate(deadlineAt),
   });
 }
 
@@ -52,8 +52,8 @@ export function pipelineWire(deadlineAt: number): Wire<PipelineSignature, Aborta
     DetectLines: (op) => abortablePerform(op),
     RecognizeLine: (op) => recognizeLineWire(op),
     ReportProgress: (op) => abortablePerform(op),
-    YieldFrame: (op) => abortablePerform(op),
-    CheckAbort: () => checkAbort(deadlineAt),
+    YieldToEventLoop: (op) => abortablePerform(op),
+    AbortPoint: () => abortIfCancelledOrLate(deadlineAt),
   });
 }
 

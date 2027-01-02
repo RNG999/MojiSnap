@@ -1,5 +1,5 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
-import type { DirMode, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, RunningJob } from "../../../entities/ocr";
 import { nothing, type ClipId, type Maybe, type Rect, type ToastItem } from "../../../shared/model";
 
 export interface ActiveJobState {
@@ -48,7 +48,7 @@ export interface Viewport {
 export interface ContentModel {
   readonly viewport: Viewport;
   readonly now: number;
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
   readonly copySepId: CopySepId;
   readonly panel: PanelState;
   readonly clips: readonly ClipItem[];
@@ -82,7 +82,7 @@ export const INITIAL_CLIPBOARD_PANEL: ClipboardPanelState = {
 export const INITIAL_CONTENT_MODEL: ContentModel = {
   viewport: { width: 0, height: 0 },
   now: 0,
-  dir: "auto",
+  writingMode: "auto",
   copySepId: "blank",
   panel: CLOSED_PANEL,
   clips: [],

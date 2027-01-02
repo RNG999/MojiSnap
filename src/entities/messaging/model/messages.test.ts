@@ -15,7 +15,7 @@ const CAPTURE = {
   jobId: "j1",
   rect: RECT,
   scale: { kind: "viewport", size: { width: 800, height: 600 } },
-  dir: "auto",
+  writingMode: "auto",
 };
 
 describe("runtime message parsing", () => {
@@ -67,7 +67,7 @@ describe("runtime message parsing", () => {
       { ...CAPTURE, scale: { kind: "zoom" } },
       { ...CAPTURE, scale: { kind: "dpr", dpr: 2 } },
       { ...CAPTURE, scale: { kind: "viewport", size: { width: Number.NaN, height: 600 } } },
-      { ...CAPTURE, dir: "diagonal" },
+      { ...CAPTURE, writingMode: "diagonal" },
     ]) {
       expect(parseRequest(contentToBackground, raw), JSON.stringify(raw)).toEqual(nothing());
     }

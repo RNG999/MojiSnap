@@ -84,14 +84,18 @@ describe("content commands on the real handlers", () => {
   it("reports a frame that came, and gives up on one that does not come in time", async () => {
     vi.useFakeTimers();
     const env = envWith();
-    const came = interpret(perform({ kind: "WaitForFrame", withinMs: 32 }), contentHandlers, env);
+    const came = interpret(
+      perform({ kind: "WaitForAnimationFrame", withinMs: 32 }),
+      contentHandlers,
+      env,
+    );
     await vi.advanceTimersByTimeAsync(0);
     expect(await came).toBe("arrived");
     expect(vi.getTimerCount()).toBe(0);
 
     const frozen = envWith({ window: { ...env.window, requestAnimationFrame: () => 0 } });
     const never = interpret(
-      perform({ kind: "WaitForFrame", withinMs: 32 }),
+      perform({ kind: "WaitForAnimationFrame", withinMs: 32 }),
       contentHandlers,
       frozen,
     );
@@ -123,7 +127,7 @@ describe("content commands on the real handlers", () => {
       },
     });
 
-    const read = perform({ kind: "ReadLocalStorage", keys: [CLIP_STORAGE_KEY] });
+    const read = perform({ kind: "ReadLocalExtensionStorage", keys: [CLIP_STORAGE_KEY] });
     expect(await interpret(read, contentHandlers, env)).toEqual(just(stored));
     expect(area.get).toHaveBeenCalledWith([CLIP_STORAGE_KEY]);
     expect(await interpret(perform({ kind: "ReadViewportSize" }), contentHandlers, env)).toEqual({
@@ -141,7 +145,7 @@ describe("content commands on the real handlers", () => {
     const gone = { runtime: { id: "", sendMessage: async () => undefined } };
     const env = envWith({ chrome: { ...gone, storage: { local: area, session: area } } });
 
-    const read = perform({ kind: "ReadLocalStorage", keys: [CLIP_STORAGE_KEY] });
+    const read = perform({ kind: "ReadLocalExtensionStorage", keys: [CLIP_STORAGE_KEY] });
     expect(await interpret(read, contentHandlers, env)).toEqual(nothing());
     expect(area.get).not.toHaveBeenCalled();
   });

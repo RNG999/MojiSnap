@@ -10,11 +10,11 @@ describe("isLiteral", () => {
   });
 
   it("isLiteral accepts each of several values and nothing else", () => {
-    const isDir = isLiteral("h", "v");
-    expect(isDir("h")).toBe(true);
-    expect(isDir("v")).toBe(true);
-    expect(isDir("auto")).toBe(false);
-    expect(isDir(0)).toBe(false);
+    const isWritingMode = isLiteral("h", "v");
+    expect(isWritingMode("h")).toBe(true);
+    expect(isWritingMode("v")).toBe(true);
+    expect(isWritingMode("auto")).toBe(false);
+    expect(isWritingMode(0)).toBe(false);
   });
 
   it("isLiteral accepts nothing when it is given no value", () => {

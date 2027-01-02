@@ -77,7 +77,7 @@ function runCmd(): OffscreenCmd {
       dataUrl: "data:image/png;base64,AA==",
       rect,
       scale: { kind: "viewport", size: { width: 800, height: 600 } },
-      dir: "auto",
+      writingMode: "auto",
     },
   };
 }

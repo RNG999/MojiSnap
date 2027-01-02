@@ -70,7 +70,7 @@ function captureCmd(): BackgroundCmd {
     windowId: 2,
     rect,
     scale: { kind: "viewport", size: { width: 800, height: 600 } },
-    dir: "auto",
+    writingMode: "auto",
   };
 }
 

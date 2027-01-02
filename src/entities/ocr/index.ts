@@ -1,4 +1,4 @@
-export { DIR_MODES, isDirMode, type DirMode } from "./model/direction";
+export { WRITING_MODES, isWritingMode, type WritingMode } from "./model/writingMode";
 export { parseRunningJobs, toStoredRunningJobs, type RunningJob } from "./model/job";
 export {
   isOcrResultResponse,

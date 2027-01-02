@@ -24,10 +24,10 @@ import { fadeToast, removeToast } from "./toast";
 
 function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, ContentCmd> {
   return matchKind(msg, {
-    StorageHydrated: ({ dir, copySepId, clips, runningJobs }) =>
+    StorageHydrated: ({ writingMode, copySepId, clips, runningJobs }) =>
       noCmd({
         ...model,
-        dir: fromMaybe(dir, model.dir),
+        writingMode: fromMaybe(writingMode, model.writingMode),
         copySepId: fromMaybe(copySepId, model.copySepId),
         clips: fromMaybe(clips, model.clips),
         runningJobs: fromMaybe(runningJobs, model.runningJobs),

@@ -75,7 +75,7 @@ function progressed(
 function captureRequest(
   jobId: ReturnType<typeof asJobId>,
   tabId: ReturnType<typeof just<number>> | ReturnType<typeof nothing<number>>,
-  dir: "auto" | "h" | "v" = "auto",
+  writingMode: "auto" | "h" | "v" = "auto",
   width = 800,
 ) {
   return fromContent(
@@ -84,7 +84,7 @@ function captureRequest(
       jobId,
       rect,
       scale: { kind: "viewport", size: { width, height: 600 } },
-      dir,
+      writingMode,
     },
     tabId,
   );
@@ -113,7 +113,7 @@ describe("updateBackground transitions", () => {
         windowId: 1,
         rect,
         scale: { kind: "viewport", size: { width: 390, height: 600 } },
-        dir: "auto",
+        writingMode: "auto",
       },
     ]);
 

@@ -5,7 +5,7 @@ import {
   type Received,
   withReply,
 } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
   isNonEmptyRect,
@@ -54,7 +54,7 @@ interface CaptureRequest {
   readonly windowId: Maybe<number>;
   readonly rect: NonEmptyRect;
   readonly scale: CaptureScale;
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
 }
 
 function handleCaptureRequested(
@@ -103,7 +103,7 @@ function handleCaptureRequested(
           windowId,
           rect: msg.rect,
           scale: msg.scale,
-          dir: msg.dir,
+          writingMode: msg.writingMode,
         },
       ]);
     },
@@ -211,9 +211,9 @@ function updateFromContent(
     "ocr:warm": ({ callNo }) =>
       withReply(withCmds(model, [{ kind: "WarmOcrEngine" }]), callNo, { ok: true }),
     "ocr:cancel": ({ jobId, callNo }) => cancelRequested(model, jobId, callNo),
-    "ocr:capture": ({ jobId, rect, scale, dir }) =>
+    "ocr:capture": ({ jobId, rect, scale, writingMode }) =>
       isNonEmptyRect(rect)
-        ? handleCaptureRequested(model, { jobId, ...from, rect, scale, dir })
+        ? handleCaptureRequested(model, { jobId, ...from, rect, scale, writingMode })
         : withCmds(model, [
             {
               kind: "ReplyCapture",

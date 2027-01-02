@@ -18,21 +18,21 @@ describe("TEA updateContent", () => {
   it("hydrates storage and updates reactive slices", () => {
     const [mHydrated] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "StorageHydrated",
-      dir: just("v"),
+      writingMode: just("v"),
       copySepId: just("newline"),
       clips: just([sampleClip]),
       runningJobs: just([
         { id: j1, status: "running", progress: clampRatio(0.5), thumb: nothing() },
       ]),
     });
-    expect(mHydrated.dir).toBe("v");
+    expect(mHydrated.writingMode).toBe("v");
     expect(mHydrated.copySepId).toBe("newline");
     expect(mHydrated.clips).toEqual([sampleClip]);
     expect(mHydrated.runningJobs).toHaveLength(1);
 
     const [mUnchanged] = updateContent(mHydrated, {
       kind: "StorageHydrated",
-      dir: nothing(),
+      writingMode: nothing(),
       copySepId: nothing(),
       clips: nothing(),
       runningJobs: nothing(),
@@ -115,11 +115,11 @@ describe("TEA updateContent", () => {
   it("persists settings and clears/deletes clips", () => {
     const [dirModel, dirCmds] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "Overlay",
-      msg: { kind: "ChangeDir", dir: "v" },
+      msg: { kind: "ChangeWritingMode", writingMode: "v" },
     });
-    expect(dirModel.dir).toBe("v");
+    expect(dirModel.writingMode).toBe("v");
     expect(dirCmds).toEqual([
-      { kind: "WriteLocalStorage", items: { [SETTINGS_STORAGE_KEY]: { dir: "v" } } },
+      { kind: "WriteLocalExtensionStorage", items: { [SETTINGS_STORAGE_KEY]: { dir: "v" } } },
     ]);
 
     const [sepModel, sepCmds] = updateContent(INITIAL_CONTENT_MODEL, {
@@ -128,7 +128,7 @@ describe("TEA updateContent", () => {
     });
     expect(sepModel.copySepId).toBe("newline");
     expect(sepCmds).toEqual([
-      { kind: "WriteLocalStorage", items: { [COPY_SEP_STORAGE_KEY]: "newline" } },
+      { kind: "WriteLocalExtensionStorage", items: { [COPY_SEP_STORAGE_KEY]: "newline" } },
     ]);
 
     const [clipOpen] = updateContent(

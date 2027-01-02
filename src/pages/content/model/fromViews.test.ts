@@ -29,7 +29,13 @@ import {
   overlayPointerUp,
   toggleOverlayPanel,
 } from "./overlay";
-import { changeDir, closeClipboard, closeOverlay, openClipboard, openOverlay } from "./panel";
+import {
+  changeWritingMode,
+  closeClipboard,
+  closeOverlay,
+  openClipboard,
+  openOverlay,
+} from "./panel";
 import { INITIAL_CLIPBOARD_PANEL, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { clickOkToast } from "./toast";
 
@@ -64,7 +70,7 @@ describe("the messages of the views", () => {
       ChangeCopySep: [
         { kind: "ChangeCopySep", copySepId: "none" },
         withCmds({ ...model, copySepId: "none" }, [
-          { kind: "WriteLocalStorage", items: { [COPY_SEP_STORAGE_KEY]: "none" } },
+          { kind: "WriteLocalExtensionStorage", items: { [COPY_SEP_STORAGE_KEY]: "none" } },
         ]),
       ],
       ClearClips: [
@@ -99,7 +105,10 @@ describe("the messages of the views", () => {
   it("steps for each message of the overlay as the function named for it", () => {
     const model = after(INITIAL_CONTENT_MODEL, [openOverlay, (m) => overlayPointerDown(m, 10, 10)]);
     const cases: Cases<OverlayMsg> = {
-      ChangeDir: [{ kind: "ChangeDir", dir: "v" }, changeDir(model, "v")],
+      ChangeWritingMode: [
+        { kind: "ChangeWritingMode", writingMode: "v" },
+        changeWritingMode(model, "v"),
+      ],
       TogglePanel: [{ kind: "TogglePanel" }, toggleOverlayPanel(model)],
       PointerDown: [{ kind: "PointerDown", x: 20, y: 20 }, overlayPointerDown(model, 20, 20)],
       PointerMove: [{ kind: "PointerMove", x: 50, y: 60 }, overlayPointerMove(model, 50, 60)],
