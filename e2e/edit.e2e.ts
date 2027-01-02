@@ -111,9 +111,9 @@ test("a clip is edited from its preview by real typing, and brought back as extr
       [{ ...STORED[0], text: "recognized elsewhere" }],
     );
     await expect.poll(() => clickInShadow(page, "表示: 最新"), { timeout: 2_000 }).toBe(true);
-    const marked = () =>
-      page.evaluate(() => globalThis.mojisnapShadow?.querySelector("mark")?.textContent ?? "");
-    await expect.poll(marked, { timeout: 2_000 }).toBe(" elsewhere");
+    const latestText = () =>
+      page.evaluate(() => globalThis.mojisnapShadow?.textContent?.includes("recognized elsewhere"));
+    await expect.poll(latestText, { timeout: 2_000 }).toBe(true);
     expect(await clickInShadow(page, "表示: 編集中")).toBe(true);
     const typedText = () =>
       page.evaluate(() => globalThis.mojisnapShadow?.querySelector("textarea")?.value);

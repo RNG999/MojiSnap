@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Check, Copy, Pencil, Undo2, X } from "lucide-react";
 import {
   DRAFT_SIDES,
-  findChangedSpan,
   findMatchSpans,
   isDraftOutdated,
   sliceHighlightSegments,
@@ -105,7 +104,7 @@ function EditBody({ item, draft, dispatch }: Shown & { readonly draft: ClipTextD
   return (
     <>
       {when(showsLatest, () => (
-        <HighlightedText text={item.text} spans={findChangedSpan(draft.startedFrom, item.text)} />
+        <HighlightedText text={item.text} spans={[]} />
       ))}
       <TextArea
         aria-label="テキストを編集"

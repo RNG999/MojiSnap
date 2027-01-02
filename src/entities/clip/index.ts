@@ -7,7 +7,6 @@ export {
   type HighlightSegment,
   type TextSpan,
 } from "./lib/search";
-export { findChangedSpan } from "./lib/changedSpan";
 export { formatSnippetParts, type SnippetParts } from "./lib/snippet";
 export {
   replaceClipText,
