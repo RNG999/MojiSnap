@@ -130,10 +130,10 @@ function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJo
   return finishingJob(request.jobId, recognizeRegion(request));
 }
 
-function writeSystemClipboard({
+function writeClipboard({
   callNo,
   text,
-}: Extract<OffscreenCmd, { readonly kind: "WriteSystemClipboard" }>): CmdProgram {
+}: Extract<OffscreenCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const ok = yield* offscreenPerform({ kind: "CopyText", text });
     yield* offscreenPerform({ kind: "Reply", callNo, response: { ok } });
@@ -148,7 +148,7 @@ export const offscreenCmdProgram: (cmd: OffscreenCmd) => CmdProgram = createWire
   OffscreenSignature
 >({
   RunOcrJob: runOcrJob,
-  WriteSystemClipboard: writeSystemClipboard,
+  WriteClipboard: writeClipboard,
   CancelJob: performed,
   Reply: performed,
   "ocr:progress": performed,
@@ -161,8 +161,7 @@ const ended = (): CmdProgram => pure(nothing());
 export const offscreenKilledProgram = (signal: string): ((cmd: OffscreenCmd) => CmdProgram) =>
   createWire<OffscreenCmdSignature, OffscreenSignature>({
     RunOcrJob: ({ request }) => finishJob(request.jobId, { kind: "error", error: signal }),
-    WriteSystemClipboard: ({ callNo }) =>
-      performed({ kind: "Reply", callNo, response: { ok: false } }),
+    WriteClipboard: ({ callNo }) => performed({ kind: "Reply", callNo, response: { ok: false } }),
     CancelJob: ended,
     Reply: ended,
     "ocr:progress": ended,

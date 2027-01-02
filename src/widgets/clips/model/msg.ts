@@ -1,7 +1,7 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { ClipId, JobId } from "../../../shared/model";
 
-export type ClipboardMsg =
+export type ClipPanelMsg =
   | { readonly kind: "ChangeCopySep"; readonly copySepId: CopySepId }
   | { readonly kind: "CancelJob"; readonly jobId: JobId }
   | { readonly kind: "DeleteClip"; readonly id: ClipId }

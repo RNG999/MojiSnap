@@ -1,11 +1,11 @@
 import { matchKind, type Transition } from "../../../shared/model";
 import {
   activateClipAtCursor,
-  blurClipboardSearch,
-  confirmClipboardSearch,
-  focusClipboardSearch,
+  blurClipSearch,
+  confirmClipSearch,
+  focusClipSearch,
   moveClipCursor,
-} from "./clipboard";
+} from "./clipPanel";
 import type { ContentCmd } from "./cmd";
 import type { KeyMsg } from "./msg";
 import { handleCancelLatestActiveJob } from "./ocr";
@@ -16,9 +16,9 @@ export function updateFromKey(
   own: KeyMsg,
 ): Transition<ContentModel, ContentCmd> {
   return matchKind(own, {
-    BlurClipboardSearch: () => blurClipboardSearch(model),
-    FocusClipboardSearch: () => focusClipboardSearch(model),
-    ConfirmClipboardSearch: () => confirmClipboardSearch(model),
+    BlurClipSearch: () => blurClipSearch(model),
+    FocusClipSearch: () => focusClipSearch(model),
+    ConfirmClipSearch: () => confirmClipSearch(model),
     MoveClipCursor: ({ delta }) => moveClipCursor(model, delta),
     ActivateClipAtCursor: ({ mode }) => activateClipAtCursor(model, mode),
     CancelLatestActiveJob: () => handleCancelLatestActiveJob(model),

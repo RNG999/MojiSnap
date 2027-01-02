@@ -4,7 +4,7 @@ import { noCmd, withCmds, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import {
   CLOSED_PANEL,
-  INITIAL_CLIPBOARD_PANEL,
+  INITIAL_CLIP_PANEL,
   INITIAL_OVERLAY_PANEL,
   type ContentModel,
 } from "./state";
@@ -25,19 +25,19 @@ export function closeOverlay(model: ContentModel): Step {
   return noCmd(model.panel.kind === "overlay" ? { ...model, panel: CLOSED_PANEL } : model);
 }
 
-export function openClipboard(model: ContentModel): Step {
-  return noCmd({ ...model, panel: INITIAL_CLIPBOARD_PANEL });
+export function openClipPanel(model: ContentModel): Step {
+  return noCmd({ ...model, panel: INITIAL_CLIP_PANEL });
 }
 
-export function toggleClipboard(model: ContentModel): Step {
+export function toggleClipPanel(model: ContentModel): Step {
   return noCmd({
     ...model,
-    panel: model.panel.kind === "clipboard" ? CLOSED_PANEL : INITIAL_CLIPBOARD_PANEL,
+    panel: model.panel.kind === "clips" ? CLOSED_PANEL : INITIAL_CLIP_PANEL,
   });
 }
 
-export function closeClipboard(model: ContentModel): Step {
-  return noCmd(model.panel.kind === "clipboard" ? { ...model, panel: CLOSED_PANEL } : model);
+export function closeClipPanel(model: ContentModel): Step {
+  return noCmd(model.panel.kind === "clips" ? { ...model, panel: CLOSED_PANEL } : model);
 }
 
 export function changeWritingMode(model: ContentModel, writingMode: WritingMode): Step {

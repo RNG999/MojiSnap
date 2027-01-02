@@ -105,7 +105,7 @@ function copyText(text: string): ContentEffect<boolean> {
     if (yield* contentPerform({ kind: "CopyText", text })) {
       return true;
     }
-    const asked = yield* contentPerform({ kind: "systemClipboard:write", text });
+    const asked = yield* contentPerform({ kind: "clipboard:write", text });
     return asked.ok && maybe(asked.value, false, (response) => response.ok);
   });
 }
@@ -187,9 +187,9 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   DispatchAfter: dispatchAfter,
   ScrollToClipAtCursorAfter: scrollToClipAtCursorAfter,
   WatchClock: watchClock,
-  BlurClipboardSearch: performed,
+  BlurClipSearch: performed,
   CancelSleeps: performed,
-  FocusClipboardSearch: performed,
+  FocusClipSearch: performed,
   "ocr:warm": performed,
   "ocr:cancel": performed,
   "clips:delete": performed,
@@ -221,9 +221,9 @@ export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdP
     DispatchAfter: ended,
     ScrollToClipAtCursorAfter: ended,
     WatchClock: ended,
-    BlurClipboardSearch: ended,
+    BlurClipSearch: ended,
     CancelSleeps: ended,
-    FocusClipboardSearch: ended,
+    FocusClipSearch: ended,
     "ocr:warm": ended,
     "ocr:cancel": ended,
     "clips:delete": ended,

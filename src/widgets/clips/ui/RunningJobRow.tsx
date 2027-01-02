@@ -2,12 +2,12 @@ import { X } from "lucide-react";
 import type { RunningJob } from "../../../entities/ocr";
 import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, ProgressRing, Thumbnail } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import type { ClipboardMsg } from "../model/msg";
+import * as styles from "./ClipPanel.css";
+import type { ClipPanelMsg } from "../model/msg";
 
 interface RunningJobRowProps {
   readonly job: RunningJob;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
 function formatProgressPct(progress: number): Maybe<string> {

@@ -40,12 +40,12 @@ interface OwnCmdSignature {
     readonly in: { readonly tab: Maybe<TabTarget>; readonly overlayTabId: Maybe<number> };
     readonly out: Maybe<BackgroundMsg>;
   };
-  readonly ToggleClipboard: {
+  readonly ToggleClipPanel: {
     readonly in: { readonly tab: Maybe<TabTarget> };
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly WarmOcrEngine: { readonly in: Record<never, never>; readonly out: Maybe<BackgroundMsg> };
-  readonly WriteSystemClipboard: {
+  readonly WriteClipboard: {
     readonly in: { readonly callNo: CallNo<{ readonly ok: boolean }>; readonly text: string };
     readonly out: Maybe<BackgroundMsg>;
   };

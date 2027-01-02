@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
 import { matchKind, relayDispatch, type Dispatch } from "../../../shared/model";
 import { themeClass } from "../../../shared/ui";
-import { ClipboardPanel } from "../../../widgets/clipboard";
+import { ClipPanel } from "../../../widgets/clips";
 import { SelectionOverlay } from "../../../widgets/overlay";
 import { ToastStack } from "../../../widgets/toast";
 import type { ContentMsg } from "../model/msg";
 import type { ContentModel } from "../model/state";
 import {
-  clipboardWire,
+  clipPanelWire,
   overlayWire,
   toastWire,
-  type ClipboardScene,
+  type ClipPanelScene,
   type OverlayScene,
 } from "./viewWires";
 
@@ -24,8 +24,8 @@ interface OverlayProps {
   readonly dispatch: Dispatch<ContentMsg>;
 }
 
-interface ClipboardProps {
-  readonly scene: ClipboardScene;
+interface ClipsProps {
+  readonly scene: ClipPanelScene;
   readonly dispatch: Dispatch<ContentMsg>;
 }
 
@@ -38,11 +38,11 @@ function Overlay({ scene, dispatch }: OverlayProps): ReactNode {
   );
 }
 
-function Clipboard({ scene, dispatch }: ClipboardProps): ReactNode {
+function Clips({ scene, dispatch }: ClipsProps): ReactNode {
   return (
-    <ClipboardPanel
-      shown={clipboardWire.show(scene)}
-      dispatch={relayDispatch(dispatch, (own) => clipboardWire.send(scene, own))}
+    <ClipPanel
+      shown={clipPanelWire.show(scene)}
+      dispatch={relayDispatch(dispatch, (own) => clipPanelWire.send(scene, own))}
     />
   );
 }
@@ -51,7 +51,7 @@ function renderPanel({ model, dispatch }: ContentAppProps): ReactNode {
   return matchKind<ContentModel["panel"], ReactNode>(model.panel, {
     closed: () => undefined,
     overlay: (panel) => <Overlay scene={{ model, panel }} dispatch={dispatch} />,
-    clipboard: (panel) => <Clipboard scene={{ model, panel }} dispatch={dispatch} />,
+    clips: (panel) => <Clips scene={{ model, panel }} dispatch={dispatch} />,
   });
 }
 

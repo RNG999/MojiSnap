@@ -1,12 +1,12 @@
 import type { Dispatch } from "../../../shared/model";
 import { X } from "lucide-react";
 import { Button, Icon } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import type { ClipboardMsg } from "../model/msg";
+import * as styles from "./ClipPanel.css";
+import type { ClipPanelMsg } from "../model/msg";
 
 interface ImageLightboxProps {
   readonly src: string;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
 export function ImageLightbox({ src, dispatch }: ImageLightboxProps) {

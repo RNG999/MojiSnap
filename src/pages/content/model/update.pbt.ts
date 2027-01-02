@@ -66,29 +66,29 @@ const arbPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
     kind: "Background",
     msg: receivedMsg(backgroundToContent, { kind: "overlay:toggle" }, "r1", OWN),
   }),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "StartOcr" } }),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "StartOcr" } }),
   fc.constant<ContentMsg>({
     kind: "Background",
     msg: receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
   }),
   fc.constant<ContentMsg>({
     kind: "Background",
-    msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+    msg: receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "r1", OWN),
   }),
-  fc.constant<ContentMsg>({ kind: "Overlay", msg: { kind: "OpenClipboard" } }),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "Close" } }),
+  fc.constant<ContentMsg>({ kind: "Overlay", msg: { kind: "OpenClipPanel" } }),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "Close" } }),
   arbWritingMode.map((writingMode): ContentMsg => ({
     kind: "Overlay",
     msg: { kind: "ChangeWritingMode", writingMode },
   })),
   arbCopySep.map((copySepId): ContentMsg => ({
-    kind: "Clipboard",
+    kind: "ClipPanel",
     msg: { kind: "ChangeCopySep", copySepId },
   })),
   fc
     .array(arbClipItem, { maxLength: 3 })
     .map((items): ContentMsg => ({ kind: "ClipsChanged", items })),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClearClips" } }),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "ClearClips" } }),
 );
 
 const arbOverlayMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
@@ -109,39 +109,39 @@ const arbOverlayMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constant<ContentMsg>({ kind: "Overlay", msg: { kind: "HideGuide" } }),
 );
 
-const arbClipboardMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
+const arbClipPanelMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .constantFrom("", "猫", "テスト 2026")
-    .map((query): ContentMsg => ({ kind: "Clipboard", msg: { kind: "ChangeSearch", query } })),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClearSearch" } }),
-  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "FocusClipboardSearch" } }),
-  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "BlurClipboardSearch" } }),
-  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ConfirmClipboardSearch" } }),
-  arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "SetClipCursor", id } })),
+    .map((query): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "ChangeSearch", query } })),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "ClearSearch" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "FocusClipSearch" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "BlurClipSearch" } }),
+  fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "ConfirmClipSearch" } }),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "SetClipCursor", id } })),
   fc
     .constantFrom<-1 | 1>(-1, 1)
     .map((delta): ContentMsg => ({ kind: "Key", msg: { kind: "MoveClipCursor", delta } })),
   fc
     .constantFrom<"copy" | "preview" | "select">("copy", "preview", "select")
     .map((mode): ContentMsg => ({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode } })),
-  arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "ToggleSelect", id } })),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClearSelection" } }),
-  arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "TogglePreview", id } })),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "ToggleSelect", id } })),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "ClearSelection" } }),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "TogglePreview", id } })),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "ClosePreview" } }),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipCopied", id })),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipCopiedMarkExpired", id })),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } }),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "CopySelectedClips" } }),
   fc.integer({ min: 1, max: 100 }).map((charCount): ContentMsg => ({
     kind: "SelectedClipsCopied",
     charCount,
   })),
   fc.constant<ContentMsg>({ kind: "SelectedClipsCopiedMarkExpired" }),
   fc.constant<ContentMsg>({
-    kind: "Clipboard",
+    kind: "ClipPanel",
     msg: { kind: "Zoom", src: "data:image/png;base64,AA==" },
   }),
-  fc.constant<ContentMsg>({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
-  arbClipId.map((id): ContentMsg => ({ kind: "Clipboard", msg: { kind: "DeleteClip", id } })),
+  fc.constant<ContentMsg>({ kind: "ClipPanel", msg: { kind: "CloseZoom" } }),
+  arbClipId.map((id): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "DeleteClip", id } })),
   arbClipId.map((id): ContentMsg => ({ kind: "ClipRemovalAnimationFinished", id })),
 );
 
@@ -169,7 +169,7 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc
     .record({ jobId: arbJobId, message: fc.constant("failed") })
     .map((p): ContentMsg => ({ kind: "OcrRequestFailed", ...p })),
-  arbJobId.map((jobId): ContentMsg => ({ kind: "Clipboard", msg: { kind: "CancelJob", jobId } })),
+  arbJobId.map((jobId): ContentMsg => ({ kind: "ClipPanel", msg: { kind: "CancelJob", jobId } })),
   fc.constant<ContentMsg>({ kind: "Key", msg: { kind: "CancelLatestActiveJob" } }),
   arbJobId.map((id): ContentMsg => ({ kind: "ToastFadeStarted", id })),
   arbJobId.map((id): ContentMsg => ({ kind: "ToastRemoved", id })),
@@ -179,7 +179,7 @@ const arbOcrToastMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
 const arbContentMsg: fc.Arbitrary<ContentMsg> = fc.oneof(
   arbPanelMsg,
   arbOverlayMsg,
-  arbClipboardMsg,
+  arbClipPanelMsg,
   arbOcrToastMsg,
 );
 
@@ -190,8 +190,8 @@ function assertOverlayInvariants(model: ContentModel): void {
   }
 }
 
-function assertClipboardAndToastInvariants(model: ContentModel): void {
-  if (model.panel.kind === "clipboard") {
+function assertClipPanelAndToastInvariants(model: ContentModel): void {
+  if (model.panel.kind === "clips") {
     expect(new Set(model.panel.selectedIds).size).toBe(model.panel.selectedIds.length);
     expect(new Set(model.panel.removingIds).size).toBe(model.panel.removingIds.length);
   }
@@ -200,7 +200,7 @@ function assertClipboardAndToastInvariants(model: ContentModel): void {
 
 const FOCUS_RECONCILING_MSGS = new Set<string>([
   "MoveClipCursor",
-  "ConfirmClipboardSearch",
+  "ConfirmClipSearch",
   "ClipRemovalAnimationFinished",
   "ChangeSearch",
   "ClearSearch",
@@ -213,9 +213,9 @@ function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): voi
   }
   if (
     FOCUS_RECONCILING_MSGS.has(
-      msg.kind === "Clipboard" || msg.kind === "Key" ? msg.msg.kind : msg.kind,
+      msg.kind === "ClipPanel" || msg.kind === "Key" ? msg.msg.kind : msg.kind,
     ) &&
-    nextModel.panel.kind === "clipboard" &&
+    nextModel.panel.kind === "clips" &&
     nextModel.panel.cursorId.kind === "just"
   ) {
     const visible = getVisibleClips(nextModel.clips, nextModel.panel.searchQuery);
@@ -225,13 +225,13 @@ function assertPostStepInvariants(msg: ContentMsg, nextModel: ContentModel): voi
 }
 
 describe("Content update: invariants that hold after any sequence of messages", () => {
-  it("preserves all panel, overlay, clipboard, toast, and job invariants across arbitrary message sequences", async () => {
+  it("preserves all panel, overlay, clip panel, toast, and job invariants across arbitrary message sequences", async () => {
     await fc.assert(
       fc.property(fc.array(arbContentMsg, { minLength: 1, maxLength: 60 }), (msgs) => {
         msgs.reduce<ContentModel>((model, msg) => {
           const [nextModel] = updateContent(model, msg);
           assertOverlayInvariants(nextModel);
-          assertClipboardAndToastInvariants(nextModel);
+          assertClipPanelAndToastInvariants(nextModel);
           assertPostStepInvariants(msg, nextModel);
           return nextModel;
         }, INITIAL_CONTENT_MODEL);

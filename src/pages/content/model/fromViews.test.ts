@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { COPY_SEP_STORAGE_KEY } from "../../../shared/config";
 import { asClipId, asJobId, nothing, withCmds, type Transition } from "../../../shared/model";
-import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
+import type { ClipPanelMsg } from "../../../widgets/clips/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
 import {
-  clearClipboardSearch,
-  clearClipboardSelection,
-  closeClipboardPreview,
-  closeClipboardZoom,
+  clearClipSearch,
+  clearClipSelection,
+  closeClipPreview,
+  closeClipZoom,
   setClipCursor,
-  setClipboardSearch,
+  setClipSearch,
   startCopyClip,
   startCopySelectedClips,
   startDeleteClip,
-  toggleClipboardPreview,
-  toggleClipboardSelect,
-  zoomClipboardThumbnail,
-} from "./clipboard";
+  toggleClipPreview,
+  toggleClipSelect,
+  zoomClipThumbnail,
+} from "./clipPanel";
 import type { ContentCmd } from "./cmd";
-import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
+import { updateFromClipPanel, updateFromOverlay, updateFromToast } from "./fromViews";
 import { handleCancelJob } from "./ocr";
 import {
   overlayHideGuide,
@@ -31,12 +31,12 @@ import {
 } from "./overlay";
 import {
   changeWritingMode,
-  closeClipboard,
+  closeClipPanel,
   closeOverlay,
-  openClipboard,
+  openClipPanel,
   openOverlay,
 } from "./panel";
-import { INITIAL_CLIPBOARD_PANEL, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
+import { INITIAL_CLIP_PANEL, INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { clickOkToast } from "./toast";
 
 type Step = Transition<ContentModel, ContentCmd>;
@@ -58,15 +58,15 @@ function after(
 }
 
 describe("the messages of the views", () => {
-  it("steps for each message of the clipboard panel as the function named for it", () => {
+  it("steps for each message of the clip panel as the function named for it", () => {
     const model = after({ ...INITIAL_CONTENT_MODEL, clips }, [
-      openClipboard,
-      (m) => setClipboardSearch(m, "hel"),
-      (m) => toggleClipboardSelect(m, c1),
-      (m) => toggleClipboardPreview(m, c1),
-      (m) => zoomClipboardThumbnail(m, "x"),
+      openClipPanel,
+      (m) => setClipSearch(m, "hel"),
+      (m) => toggleClipSelect(m, c1),
+      (m) => toggleClipPreview(m, c1),
+      (m) => zoomClipThumbnail(m, "x"),
     ]);
-    const cases: Cases<ClipboardMsg> = {
+    const cases: Cases<ClipPanelMsg> = {
       ChangeCopySep: [
         { kind: "ChangeCopySep", copySepId: "none" },
         withCmds({ ...model, copySepId: "none" }, [
@@ -75,28 +75,26 @@ describe("the messages of the views", () => {
       ],
       ClearClips: [
         { kind: "ClearClips" },
-        withCmds({ ...model, clips: [], panel: INITIAL_CLIPBOARD_PANEL }, [
-          { kind: "clips:clear" },
-        ]),
+        withCmds({ ...model, clips: [], panel: INITIAL_CLIP_PANEL }, [{ kind: "clips:clear" }]),
       ],
       CancelJob: [{ kind: "CancelJob", jobId: j1 }, handleCancelJob(model, j1)],
       DeleteClip: [{ kind: "DeleteClip", id: c1 }, startDeleteClip(model, c1)],
       StartOcr: [{ kind: "StartOcr" }, openOverlay(model)],
-      Close: [{ kind: "Close" }, closeClipboard(model)],
-      ChangeSearch: [{ kind: "ChangeSearch", query: "he" }, setClipboardSearch(model, "he")],
-      ClearSearch: [{ kind: "ClearSearch" }, clearClipboardSearch(model)],
-      ToggleSelect: [{ kind: "ToggleSelect", id: c2 }, toggleClipboardSelect(model, c2)],
-      ClearSelection: [{ kind: "ClearSelection" }, clearClipboardSelection(model)],
+      Close: [{ kind: "Close" }, closeClipPanel(model)],
+      ChangeSearch: [{ kind: "ChangeSearch", query: "he" }, setClipSearch(model, "he")],
+      ClearSearch: [{ kind: "ClearSearch" }, clearClipSearch(model)],
+      ToggleSelect: [{ kind: "ToggleSelect", id: c2 }, toggleClipSelect(model, c2)],
+      ClearSelection: [{ kind: "ClearSelection" }, clearClipSelection(model)],
       SetClipCursor: [{ kind: "SetClipCursor", id: c2 }, setClipCursor(model, c2)],
-      TogglePreview: [{ kind: "TogglePreview", id: c2 }, toggleClipboardPreview(model, c2)],
-      ClosePreview: [{ kind: "ClosePreview" }, closeClipboardPreview(model)],
+      TogglePreview: [{ kind: "TogglePreview", id: c2 }, toggleClipPreview(model, c2)],
+      ClosePreview: [{ kind: "ClosePreview" }, closeClipPreview(model)],
       CopyClip: [{ kind: "CopyClip", item: clip }, startCopyClip(model, clip)],
       CopySelectedClips: [{ kind: "CopySelectedClips" }, startCopySelectedClips(model)],
-      Zoom: [{ kind: "Zoom", src: "y" }, zoomClipboardThumbnail(model, "y")],
-      CloseZoom: [{ kind: "CloseZoom" }, closeClipboardZoom(model)],
+      Zoom: [{ kind: "Zoom", src: "y" }, zoomClipThumbnail(model, "y")],
+      CloseZoom: [{ kind: "CloseZoom" }, closeClipZoom(model)],
     };
     for (const [msg, expected] of Object.values(cases)) {
-      expect(updateFromClipboard(model, msg), msg.kind).toEqual(expected);
+      expect(updateFromClipPanel(model, msg), msg.kind).toEqual(expected);
     }
     const steps = Object.values(cases).map(([, expected]) => JSON.stringify(expected));
     expect(new Set(steps).size).toBe(steps.length);
@@ -115,7 +113,7 @@ describe("the messages of the views", () => {
       PointerUp: [{ kind: "PointerUp", x: 80, y: 90 }, overlayPointerUp(model, 80, 90)],
       PointerCancel: [{ kind: "PointerCancel" }, overlayPointerCancel(model)],
       HideGuide: [{ kind: "HideGuide" }, overlayHideGuide(model)],
-      OpenClipboard: [{ kind: "OpenClipboard" }, openClipboard(model)],
+      OpenClipPanel: [{ kind: "OpenClipPanel" }, openClipPanel(model)],
       Close: [{ kind: "Close" }, closeOverlay(model)],
     };
     for (const [msg, expected] of Object.values(cases)) {

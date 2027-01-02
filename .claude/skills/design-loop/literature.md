@@ -330,6 +330,16 @@
 - `WaitForRepaintWithoutUi`・`RepaintedWithoutUi` → `…WithoutExtensionUi`（ページの UI か拡張の UI かが分からなかった）。
 - **直していない指摘**：`clipboard` が一覧を指すこと（`OpenClipboard`、`"clipboard:toggle"`）は、読み手 2 人とも「`systemClipboard` との対比と `clips:*` から消去法で分かった」と答えた。画面の文言と manifest に合わせて残すと決めた語なので、そのまま。`overlayTabId`（対象のタブとも読める）、`AbortPoint`（「ここで中断する」とも読める）、`ScrollToClipAtCursorAfter`（`DispatchAfter` と同じ形）は、読みは合っていたので残した。
 
+## `clipboard` は OS のものだけを指す（PR #75 のあとの周）
+
+新しく読んだ文献はない。改名だけの周。再読で 2 人とも消去法でしか読めなかった語を、決めてもらった上で直した。
+
+- 切り抜きの一覧の側を `clips`・`ClipPanel` に：`"clipboard:toggle"` → `"clips:toggle"`、`OpenClipboard` → `OpenClipPanel`、`ClipboardMsg` → `ClipPanelMsg`、`FocusClipboardSearch` → `FocusClipSearch`、パネルの状態の種類 `"clipboard"` → `"clips"`、`src/widgets/clipboard/` → `src/widgets/clips/`。
+- OS 側は `system` を外して元に戻した：`"clipboard:write"`、`WriteClipboard`。
+- **変えていない語**：画面の文言「クリップボード」、manifest のコマンド名 `open_clipboard`（利用者のショートカット設定が結び付く）、権限 `clipboardWrite`、promo のスライド名。利用者が見る語とコードの語は、ここでずれる。
+- **一括置換の落とし穴**：`Clipboard` を含む外の名前に当たった（lucide のアイコン `ClipboardList`、DOM の `ClipboardEvent`、OS 側のファイル `./clipboard`、型 `ClipboardPage`）。型検査で全部出たが、置換の前に「外から来る名前」を除外の一覧にしておく。
+- **`check` が見ていない場所**：`promo/` は `typecheck:promo` でしか型検査されず、CI にも `check` にも入っていない。PR #75 の `DirMode` → `WritingMode` で promo の import が壊れていた（この周で直した）。`src` の公開される名前を変えるときは `promo/` も grep する。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

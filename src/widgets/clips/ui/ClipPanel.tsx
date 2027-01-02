@@ -16,15 +16,15 @@ import {
   type Dispatch,
 } from "../../../shared/model";
 import { SearchInput, when } from "../../../shared/ui";
-import { ClipboardFooter } from "./ClipboardFooter";
-import { ClipboardHeader } from "./ClipboardHeader";
-import { ClipboardList, type ClipboardListView } from "./ClipboardList";
-import * as styles from "./ClipboardPanel.css";
+import { ClipPanelFooter } from "./ClipPanelFooter";
+import { ClipPanelHeader } from "./ClipPanelHeader";
+import { ClipList, type ClipListView } from "./ClipList";
+import * as styles from "./ClipPanel.css";
 import { ImageLightbox } from "./ImageLightbox";
-import type { ClipboardMsg } from "../model/msg";
+import type { ClipPanelMsg } from "../model/msg";
 import { PreviewPanel } from "./PreviewPanel";
 
-export interface ClipboardPanelProps {
+export interface ClipPanelProps {
   readonly items: readonly ClipItem[];
   readonly runningJobs: readonly RunningJob[];
   readonly copySepId: CopySepId;
@@ -41,8 +41,8 @@ export interface ClipboardPanelProps {
 }
 
 interface Wired {
-  readonly shown: ClipboardPanelProps;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly shown: ClipPanelProps;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
 function deriveListView(
@@ -50,7 +50,7 @@ function deriveListView(
   visibleItems: readonly ClipItem[],
   runningJobs: readonly RunningJob[],
   hasSearchTokens: boolean,
-): ClipboardListView {
+): ClipListView {
   if (totalCount === 0 && runningJobs.length === 0) {
     return { kind: "empty" };
   }
@@ -60,7 +60,7 @@ function deriveListView(
   return { kind: "items", visibleItems, runningJobs };
 }
 
-function deriveClipboardView(
+function deriveClipPanelView(
   items: readonly ClipItem[],
   runningJobs: readonly RunningJob[],
   searchQuery: string,
@@ -100,7 +100,7 @@ function getPanelClass(visible: boolean, hasPreview: boolean): string {
     .join(" ");
 }
 
-export function ClipboardPanel({ shown, dispatch }: Wired) {
+export function ClipPanel({ shown, dispatch }: Wired) {
   const {
     items,
     runningJobs,
@@ -124,7 +124,7 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
     listView,
     showSearchBar,
     matchCountLabel,
-  } = deriveClipboardView(items, runningJobs, searchQuery, selectedIds, previewId);
+  } = deriveClipPanelView(items, runningJobs, searchQuery, selectedIds, previewId);
   const removingSet = new Set(removingIds);
   const previewItemId = maybe(previewItem, nothing(), (item) => just(item.id));
 
@@ -139,8 +139,8 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
         />
       ))}
 
-      <div data-panel="clipboard" className={getPanelClass(visible, previewItem.kind === "just")}>
-        <ClipboardHeader
+      <div data-panel="clips" className={getPanelClass(visible, previewItem.kind === "just")}>
+        <ClipPanelHeader
           dispatch={dispatch}
           totalCount={orderedItems.length}
           showClearAll={orderedItems.length > 0 && searchQuery.length === 0}
@@ -161,7 +161,7 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
         ))}
 
         <div className={styles.list}>
-          <ClipboardList
+          <ClipList
             dispatch={dispatch}
             view={listView}
             now={now}
@@ -173,7 +173,7 @@ export function ClipboardPanel({ shown, dispatch }: Wired) {
           />
         </div>
 
-        <ClipboardFooter
+        <ClipPanelFooter
           dispatch={dispatch}
           copySepId={copySepId}
           selectedCount={activeSelectedIds.length}

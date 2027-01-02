@@ -9,13 +9,13 @@ assert(isOwnSender(ownSender, { id: "x" }));
 const OWN = ownSender;
 
 describe("content clock", () => {
-  it("watches the clock from the moment the clipboard panel opens, and only while it is open", () => {
+  it("watches the clock from the moment the clip panel opens, and only while it is open", () => {
     const [opened, openCmds] = updateContent(INITIAL_CONTENT_MODEL, {
       kind: "Overlay",
-      msg: { kind: "OpenClipboard" },
+      msg: { kind: "OpenClipPanel" },
     });
     expect(openCmds).toEqual([{ kind: "WatchClock", afterMs: 0 }]);
-    expect(updateContent(opened, { kind: "Clipboard", msg: { kind: "ClearSearch" } })[1]).toEqual(
+    expect(updateContent(opened, { kind: "ClipPanel", msg: { kind: "ClearSearch" } })[1]).toEqual(
       [],
     );
 
@@ -23,7 +23,7 @@ describe("content clock", () => {
     expect(ticked.now).toBe(5000);
     expect(tickCmds).toEqual([{ kind: "WatchClock", afterMs: 10_000 }]);
 
-    const [closed] = updateContent(ticked, { kind: "Clipboard", msg: { kind: "Close" } });
+    const [closed] = updateContent(ticked, { kind: "ClipPanel", msg: { kind: "Close" } });
     const [late, lateCmds] = updateContent(closed, { kind: "ClockTicked", now: 9000 });
     expect(late.now).toBe(9000);
     expect(lateCmds).toEqual([]);
@@ -31,7 +31,7 @@ describe("content clock", () => {
     expect(
       updateContent(closed, {
         kind: "Background",
-        msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+        msg: receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "r1", OWN),
       })[1],
     ).toEqual([
       { kind: "Reply", callNo: "request:r1", response: { ok: true } },

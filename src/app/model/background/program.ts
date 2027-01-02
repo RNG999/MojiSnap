@@ -117,13 +117,13 @@ function toggleOverlay({
   });
 }
 
-function toggleClipboard({
+function toggleClipPanel({
   tab,
-}: Extract<BackgroundCmd, { readonly kind: "ToggleClipboard" }>): CmdProgram {
+}: Extract<BackgroundCmd, { readonly kind: "ToggleClipPanel" }>): CmdProgram {
   return Effect.gen(function* () {
     const target = yield* injectedTab(tab);
     if (target.kind === "just") {
-      yield* backgroundPerform({ kind: "clipboard:toggle", tabId: target.value });
+      yield* backgroundPerform({ kind: "clips:toggle", tabId: target.value });
     }
     return nothing();
   });
@@ -139,14 +139,14 @@ function warmOcrEngine(): CmdProgram {
   });
 }
 
-function writeSystemClipboard({
+function writeClipboard({
   callNo,
   text,
-}: Extract<BackgroundCmd, { readonly kind: "WriteSystemClipboard" }>): CmdProgram {
+}: Extract<BackgroundCmd, { readonly kind: "WriteClipboard" }>): CmdProgram {
   return Effect.gen(function* () {
     const offscreen = yield* backgroundPerform({ kind: "EnsureOffscreen" });
     const written = offscreen.ok
-      ? yield* backgroundPerform({ kind: "systemClipboard:write", target: "offscreen", text })
+      ? yield* backgroundPerform({ kind: "clipboard:write", target: "offscreen", text })
       : offscreen;
     const ok = written.ok && maybe(written.value, false, (response) => response.ok);
     yield* backgroundPerform({ kind: "Reply", callNo, response: { ok } });
@@ -163,9 +163,9 @@ export const backgroundCmdProgram: (cmd: BackgroundCmd) => CmdProgram = createWi
   RunCaptureFlow: captureFlow,
   ReplyCapture: replyCapture,
   ToggleOverlay: toggleOverlay,
-  ToggleClipboard: toggleClipboard,
+  ToggleClipPanel: toggleClipPanel,
   WarmOcrEngine: warmOcrEngine,
-  WriteSystemClipboard: writeSystemClipboard,
+  WriteClipboard: writeClipboard,
   "ocr:cancel": performed,
   ClearClips: performed,
   DeleteClip: performed,
@@ -182,10 +182,9 @@ export const backgroundKilledProgram = (signal: string): ((cmd: BackgroundCmd) =
     RunCaptureFlow: ({ jobId }) => pure(just({ kind: "CaptureFailed", jobId, error: signal })),
     ReplyCapture: ({ jobId, response }) =>
       performed({ kind: "Reply", callNo: jobCallNo(jobId), response }),
-    WriteSystemClipboard: ({ callNo }) =>
-      performed({ kind: "Reply", callNo, response: { ok: false } }),
+    WriteClipboard: ({ callNo }) => performed({ kind: "Reply", callNo, response: { ok: false } }),
     ToggleOverlay: ended,
-    ToggleClipboard: ended,
+    ToggleClipPanel: ended,
     WarmOcrEngine: ended,
     "ocr:cancel": ended,
     ClearClips: ended,

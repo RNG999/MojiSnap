@@ -20,11 +20,11 @@ export function installContentHarness(
       const root = origAttachShadow.call(this, init);
       if (this.id === "mojisnap-root-host") {
         g.mojisnapShadow = root;
-        // MTL Safety monitor: Box !(overlayVisible && clipboardVisible) across all intermediate DOM mutations
+        // MTL Safety monitor: Box !(overlayVisible && clipPanelVisible) across all intermediate DOM mutations
         const observer = new MutationObserver(() => {
           const hasOverlay = Boolean(root.querySelector('button[aria-label="終了"]'));
-          const hasClipboard = root.querySelector('[data-panel="clipboard"]') !== null;
-          if (hasOverlay && hasClipboard) {
+          const hasClipPanel = root.querySelector('[data-panel="clips"]') !== null;
+          if (hasOverlay && hasClipPanel) {
             g.mojisnapSafetyViolations += 1;
           }
         });
