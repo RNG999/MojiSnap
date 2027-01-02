@@ -760,28 +760,23 @@ export const saveBtn = style([
   },
 ]);
 
-export const emptyAction = style([
-  saveBtn,
+export const firstClipRow = style([
+  runningRow,
   {
-    marginTop: "14px",
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "8px",
-    padding: "8px 10px 8px 14px",
+    width: "100%",
+    textAlign: "left",
+    color: vars.color.text.muted,
+    cursor: "pointer",
+    transition: transitions([["background-color", "fast"]]),
+    ":hover": {
+      backgroundColor: vars.color.tint.base,
+    },
   },
 ]);
 
-export const emptyActionKbd = style({
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  minWidth: "18px",
-  height: "18px",
-  padding: "0 5px",
-  borderRadius: vars.radius.xs,
-  border: "1px solid currentColor",
-  fontFamily: vars.font.family.mono,
-  fontSize: vars.font.size.xs,
-  lineHeight: 1,
-  opacity: 0.55,
+export const firstClipText = style({
+  flex: 1,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
 });

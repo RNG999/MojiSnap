@@ -21,17 +21,37 @@ export type ClipListView =
 function ClipPanelEmpty({
   title,
   subtitle,
-  children,
 }: {
   readonly title: string;
   readonly subtitle: string;
-  readonly children: ReactNode;
 }) {
   return (
     <div className={styles.empty}>
       <div className={styles.emptyTitle}>{title}</div>
       <div className={styles.emptySub}>{subtitle}</div>
-      {children}
+    </div>
+  );
+}
+
+/** Where the first clip will be: a row of the list's own shape that starts a selection. */
+function FirstClipRow({ dispatch }: Pick<ClipListProps, "dispatch">) {
+  return (
+    <div className={styles.listInner}>
+      <Button
+        title="範囲を選択して文字を認識 (S / Alt+Shift+C)"
+        aria-label="範囲を選んで文字を読み取る"
+        onClick={() => dispatch({ kind: "StartOcr" })}
+        className={styles.firstClipRow}
+      >
+        <span className={styles.runningIconSlot}>
+          <Icon icon={ScanText} size={16} />
+        </span>
+        <span className={styles.firstClipText}>
+          <span className={styles.snip}>範囲を選んで文字を読み取る</span>
+          <span className={styles.itemMeta}>読み取った文字は、ここに並びます</span>
+        </span>
+        <kbd className={styles.hintKbd}>S</kbd>
+      </Button>
     </div>
   );
 }
@@ -58,30 +78,12 @@ export function ClipList({
   dispatch,
 }: ClipListProps) {
   return matchKind<ClipListView, ReactNode>(view, {
-    empty: () => (
-      <ClipPanelEmpty
-        title="読み取った文字がここに並びます"
-        subtitle="画面の範囲を選ぶと、その中の文字を読み取ります"
-      >
-        <Button
-          title="範囲を選択して文字を認識 (S / Alt+Shift+C)"
-          aria-label="範囲を選んで読み取る"
-          onClick={() => dispatch({ kind: "StartOcr" })}
-          className={styles.emptyAction}
-        >
-          <Icon icon={ScanText} size={15} />
-          <span>範囲を選んで読み取る</span>
-          <kbd className={styles.emptyActionKbd}>S</kbd>
-        </Button>
-      </ClipPanelEmpty>
-    ),
+    empty: () => <FirstClipRow dispatch={dispatch} />,
     "no-match": () => (
       <ClipPanelEmpty
         title="一致する履歴がありません"
         subtitle="別のキーワードやスペース区切りで試してください"
-      >
-        {undefined}
-      </ClipPanelEmpty>
+      />
     ),
     items: ({ visibleItems, runningJobs }) => (
       <div className={styles.listInner}>
