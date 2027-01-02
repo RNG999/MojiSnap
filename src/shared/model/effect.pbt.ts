@@ -5,6 +5,7 @@ import {
   composeWire,
   createWire,
   Effect as Do,
+  undeferred,
   bind,
   handle,
   perform,
@@ -33,9 +34,9 @@ function interpretSync<S extends SignatureOf<S>, A>(
   program: Effect<S, A>,
   handler: SyncHandler<S>,
 ): A {
-  let step: Effect<S, A> = program;
+  let step = undeferred(program);
   while (step.tag === "impure") {
-    step = stepSync(step, handler);
+    step = undeferred(stepSync(step, handler));
   }
   return step.value;
 }

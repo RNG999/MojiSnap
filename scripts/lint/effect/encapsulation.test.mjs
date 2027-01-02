@@ -14,10 +14,20 @@ describe("effect/encapsulation.mjs", () => {
       "src/entities/x/model/d.ts",
       "const longer = call.continuedBy(more);",
     );
+    const badStarted = parseModule("src/entities/x/model/e.ts", "const on = program.started();");
+    expect(checkFreerEncapsulation([badStarted])).toEqual([
+      expect.stringContaining('".started" is forbidden'),
+    ]);
     expect(checkFreerEncapsulation([badSegments])).toEqual([
       expect.stringContaining('".continuedBy" is forbidden'),
     ]);
     expect(checkFreerEncapsulation([good])).toEqual([]);
+  });
+
+  it("reports the deferred tag too", () => {
+    const code = 'const e = { tag: "deferred", started: () => e };';
+    const errors = checkFreerEncapsulation([parseModule("src/entities/x/model/a.ts", code)]);
+    expect(errors).toEqual([expect.stringContaining('tag "deferred"')]);
   });
 
   it("reports the pure tag too", () => {

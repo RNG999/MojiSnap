@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { bind, perform, pure, type Effect, type OpOf, type OutcomeOf } from "./effect";
+import { undeferred, bind, perform, pure, type Effect, type OpOf, type OutcomeOf } from "./effect";
 
 interface Sig {
   readonly Ask: { readonly in: { readonly n: number }; readonly out: number };
@@ -80,7 +80,8 @@ const answering = (
 });
 
 /** What a program shows down to a depth: each operation, and what follows each of two outcomes, twice. */
-function observedUpTo(program: Effect<Sig, number>, depth: number): unknown {
+function observedUpTo(toObserve: Effect<Sig, number>, depth: number): unknown {
+  const program = undeferred(toObserve);
   if (program.tag === "pure" || depth === 0) {
     return program.tag === "pure" ? program.value : "cut";
   }
@@ -97,9 +98,9 @@ const nestedToTheLeft = (count: number): Effect<Sig, number> =>
   );
 
 function operationsRunBy(program: Effect<Sig, number>): number {
-  const state = { at: program, operations: 0 };
+  const state = { at: undeferred(program), operations: 0 };
   while (state.at.tag === "impure") {
-    state.at = state.at.unpack((op, rest) => rest(answering(op.n)[op.kind](op)));
+    state.at = state.at.unpack((op, rest) => undeferred(rest(answering(op.n)[op.kind](op))));
     state.operations += 1;
   }
   return state.operations;

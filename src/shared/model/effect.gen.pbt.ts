@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   Effect as Do,
+  undeferred,
   bind,
   perform,
   pure,
@@ -74,11 +75,8 @@ const depthOf = (tree: BlockTree): number =>
  * What a program shows down to a depth under the outcomes 0, 1 and 2: each continuation is called
  * in the given order, once more at the end, and once before the others, looked at last.
  */
-function seenOf(
-  program: Effect<Sig, number>,
-  callOrder: readonly number[],
-  depth: number,
-): unknown {
+function seenOf(toSee: Effect<Sig, number>, callOrder: readonly number[], depth: number): unknown {
+  const program = undeferred(toSee);
   if (program.tag === "pure" || depth === 0) {
     return program.tag === "pure" ? program.value : "cut";
   }
@@ -90,6 +88,22 @@ function seenOf(
     seenOf(after(outcome), callOrder, depth - 1),
   );
   return [seen, seenOf(early, callOrder, depth - 1)];
+}
+
+const nestedToDepth = (n: number): Effect<Sig, number> =>
+  n === 0
+    ? pure(0)
+    : Do.gen(function* () {
+        const below = yield* nestedToDepth(n - 1);
+        return below + (yield* ask(1));
+      });
+
+function valueWhenEachAskGivesItsN(program: Effect<Sig, number>): number {
+  const state = { at: undeferred(program) };
+  while (state.at.tag === "impure") {
+    state.at = state.at.unpack((op, rest) => undeferred(rest(answering(op.n)[op.kind](op))));
+  }
+  return state.at.value;
 }
 
 describe("Effect.gen", () => {
@@ -113,5 +127,9 @@ describe("Effect.gen", () => {
       { numRuns: 1000 },
     );
     expect([...depths].toSorted()).toEqual([0, 1, 2, 3]);
+  });
+
+  it("runs a block that yields to itself a hundred thousand deep", () => {
+    expect(valueWhenEachAskGivesItsN(nestedToDepth(100_000))).toBe(100_000);
   });
 });
