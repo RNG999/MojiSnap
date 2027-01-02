@@ -14,7 +14,7 @@ import {
   type NonEmptyRect,
 } from "../../../shared/model";
 import {
-  type ContentToBackgroundMsg,
+  type ContentToBackgroundRequest,
   receivedMsg,
   contentToBackground,
   offscreenToBackground,
@@ -41,12 +41,11 @@ function withArea(rect: Rect): NonEmptyRect {
 
 const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 
-function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
-  return {
-    kind: "Content",
-    msg: receivedMsg(contentToBackground, msg, "r1", OWN),
-    from: { tabId, windowId: just(1) },
-  };
+type ContentRequest = ContentToBackgroundRequest;
+
+function fromContent(request: ContentRequest, tabId: Maybe<number> = just(1)): BackgroundMsg {
+  const msg = receivedMsg(contentToBackground, request, "r1", OWN);
+  return { kind: "Content", msg, from: { tabId, windowId: just(1) } };
 }
 
 const CONFIRMED = { kind: "Reply", callNo: "request:r1", response: { ok: true } };
@@ -76,7 +75,7 @@ function progressed(
 function captureRequest(
   jobId: ReturnType<typeof asJobId>,
   tabId: ReturnType<typeof just<number>> | ReturnType<typeof nothing<number>>,
-  dir: "auto" | "h" | "v" = "auto",
+  writingMode: "auto" | "h" | "v" = "auto",
   width = 800,
 ) {
   return fromContent(
@@ -85,7 +84,7 @@ function captureRequest(
       jobId,
       rect,
       scale: { kind: "viewport", size: { width, height: 600 } },
-      dir,
+      writingMode,
     },
     tabId,
   );
@@ -114,7 +113,7 @@ describe("updateBackground transitions", () => {
         windowId: 1,
         rect,
         scale: { kind: "viewport", size: { width: 390, height: 600 } },
-        dir: "auto",
+        writingMode: "auto",
       },
     ]);
 
@@ -240,7 +239,7 @@ describe("updateBackground transitions", () => {
     const [mOk, cOk] = updateBackground(m1, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "  抽出成功  ", copied: true, thumb: nothing() },
     });
     expect(mOk.jobs[j1]).toBeUndefined();
     expect(mOk.jobs[j2]?.id).toBe(j2);
@@ -251,19 +250,19 @@ describe("updateBackground transitions", () => {
     expect(cOk).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
-      response: { kind: "ok", text: "  抽出成功  ", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "  抽出成功  ", copied: true, thumb: nothing() },
       clip: just({ text: "抽出成功", thumb: nothing() }),
     });
 
     const [, cEmpty] = updateBackground(m1, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "   ", copied: false, thumb: nothing() },
+      response: { kind: "recognized", text: "   ", copied: false, thumb: nothing() },
     });
     expect(cEmpty).toContainEqual({
       kind: "ReplyCapture",
       jobId: j1,
-      response: { kind: "ok", text: "   ", copied: false, thumb: nothing() },
+      response: { kind: "recognized", text: "   ", copied: false, thumb: nothing() },
       clip: nothing(),
     });
 
@@ -285,7 +284,7 @@ describe("updateBackground transitions", () => {
     const [mAfterCancel, cAfterCancel] = updateBackground(mCanceled, {
       kind: "CaptureCompleted",
       jobId: j1,
-      response: { kind: "ok", text: "late text", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "late text", copied: true, thumb: nothing() },
     });
     expect(mAfterCancel.jobs[j1]).toBeUndefined();
     expect(cAfterCancel).toContainEqual({
@@ -321,12 +320,12 @@ describe("updateBackground transitions", () => {
       tab,
     });
     expect(asked).toEqual(INITIAL_BACKGROUND_MODEL);
-    expect(toggle).toEqual([{ kind: "ToggleOverlay", tab, previous: nothing() }]);
+    expect(toggle).toEqual([{ kind: "ToggleOverlay", tab, overlayTabId: nothing() }]);
 
     const [open] = updateBackground(asked, { kind: "OverlayToggled", tabId: 10, open: true });
     expect(open.overlayTabId).toEqual(just(10));
     const [, again] = updateBackground(open, { kind: "OverlayToggleRequested", tab });
-    expect(again).toEqual([{ kind: "ToggleOverlay", tab, previous: just(10) }]);
+    expect(again).toEqual([{ kind: "ToggleOverlay", tab, overlayTabId: just(10) }]);
 
     const [elsewhere] = updateBackground(open, captureRequest(asJobId("job-a"), just(11)));
     expect(elsewhere.overlayTabId).toEqual(just(10));

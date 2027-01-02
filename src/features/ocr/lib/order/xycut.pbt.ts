@@ -32,8 +32,8 @@ describe("orderLinesXyCut (PBT)", () => {
       fc.property(
         fc.array(detectedBoxArb, { maxLength: 40 }),
         fc.constantFrom("auto" as const, "h" as const, "v" as const),
-        (boxes, dirMode) => {
-          const { lines } = orderLinesXyCut(boxes, dirMode);
+        (boxes, writingMode) => {
+          const { lines } = orderLinesXyCut(boxes, writingMode);
           expect(lines).toHaveLength(boxes.length);
           const inputSet = new Set(boxes);
           const outputSet = new Set(lines.map((l) => l.box));
@@ -44,7 +44,7 @@ describe("orderLinesXyCut (PBT)", () => {
           // Canonical reading order is idempotent on already-ordered boxes
           const reordered = orderLinesXyCut(
             lines.map((l) => l.box),
-            dirMode,
+            writingMode,
           ).lines;
           expect(reordered.map((l) => l.box)).toEqual(lines.map((l) => l.box));
         },

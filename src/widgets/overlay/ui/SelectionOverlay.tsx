@@ -1,5 +1,5 @@
 import { AlignLeft, ChevronUp, ClipboardList, Compass, X } from "lucide-react";
-import { DIR_MODES, type DirMode } from "../../../entities/ocr";
+import { WRITING_MODES, type WritingMode } from "../../../entities/ocr";
 import { just, maybe, nothing, type Dispatch, type Maybe, type Rect } from "../../../shared/model";
 import { Button, Icon, ToggleGroup, vars } from "../../../shared/ui";
 import type { OverlayMsg } from "../model/msg";
@@ -12,7 +12,7 @@ export interface GuideState {
 }
 
 export interface SelectionOverlayProps {
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
   readonly clipCount: number;
   readonly panelOpen: boolean;
   readonly dragging: boolean;
@@ -47,13 +47,17 @@ function formatClipBadge(count: number): Maybe<string> {
   return just(count > 9 ? "9+" : String(count));
 }
 
-function DirectionIcon({ dir }: { readonly dir: DirMode }) {
+function WritingModeIcon({ writingMode }: { readonly writingMode: WritingMode }) {
   return (
     <span
       className={styles.dirIcon}
-      style={{ transform: dir === "v" ? "rotate(90deg)" : "rotate(0deg)" }}
+      style={{ transform: writingMode === "v" ? "rotate(90deg)" : "rotate(0deg)" }}
     >
-      {dir === "auto" ? <Icon icon={Compass} size={18} /> : <Icon icon={AlignLeft} size={18} />}
+      {writingMode === "auto" ? (
+        <Icon icon={Compass} size={18} />
+      ) : (
+        <Icon icon={AlignLeft} size={18} />
+      )}
     </span>
   );
 }
@@ -134,12 +138,12 @@ function SelectionBox({
 }
 
 export function SelectionOverlay({ shown, dispatch }: Wired) {
-  const { dir, clipCount, panelOpen, dragging, guide, rect, viewportHeight } = shown;
+  const { writingMode, clipCount, panelOpen, dragging, guide, rect, viewportHeight } = shown;
   const activeIndex = Math.max(
     0,
-    DIR_MODES.findIndex((m) => m.id === dir),
+    WRITING_MODES.findIndex((m) => m.id === writingMode),
   );
-  const dirLabel = DIR_MODES[activeIndex]?.label ?? "自動";
+  const dirLabel = WRITING_MODES[activeIndex]?.label ?? "自動";
   const isBackdropClear = dragging || rect.kind === "just";
   const badgeText = formatClipBadge(clipCount);
   const showGuide = guide.visible && !dragging;
@@ -194,12 +198,12 @@ export function SelectionOverlay({ shown, dispatch }: Wired) {
       >
         <div className={cx(styles.panel, panelOpen, styles.panelOpen)}>
           <ToggleGroup
-            options={DIR_MODES}
-            value={dir}
+            options={WRITING_MODES}
+            value={writingMode}
             ariaLabelPrefix="読み取りモード"
             size="md"
             stopPropagation
-            onChange={(next) => dispatch({ kind: "ChangeDir", dir: next })}
+            onChange={(next) => dispatch({ kind: "ChangeWritingMode", writingMode: next })}
           />
         </div>
 
@@ -213,7 +217,7 @@ export function SelectionOverlay({ shown, dispatch }: Wired) {
             }}
             className={styles.modeBtn}
           >
-            <DirectionIcon dir={dir} />
+            <WritingModeIcon writingMode={writingMode} />
             <span className={styles.summary}>{dirLabel}</span>
             <span
               className={styles.chevron}

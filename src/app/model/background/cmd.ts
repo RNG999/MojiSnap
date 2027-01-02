@@ -1,6 +1,6 @@
 import type { BackgroundMsg } from "./msg";
 import type { CallNo } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrReply } from "../../../entities/ocr";
 import type {
   CaptureScale,
   JobId,
@@ -21,14 +21,14 @@ interface OwnCmdSignature {
       readonly windowId: number;
       readonly rect: NonEmptyRect;
       readonly scale: CaptureScale;
-      readonly dir: DirMode;
+      readonly writingMode: WritingMode;
     };
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly ReplyCapture: {
     readonly in: {
       readonly jobId: JobId;
-      readonly response: OcrResultResponse;
+      readonly response: OcrReply;
       readonly clip: Maybe<{
         readonly text: NonEmptyText;
         readonly thumb: Maybe<SafeImageDataUrl>;
@@ -37,7 +37,7 @@ interface OwnCmdSignature {
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly ToggleOverlay: {
-    readonly in: { readonly tab: Maybe<TabTarget>; readonly previous: Maybe<number> };
+    readonly in: { readonly tab: Maybe<TabTarget>; readonly overlayTabId: Maybe<number> };
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly ToggleClipboard: {
@@ -45,7 +45,7 @@ interface OwnCmdSignature {
     readonly out: Maybe<BackgroundMsg>;
   };
   readonly WarmOcrEngine: { readonly in: Record<never, never>; readonly out: Maybe<BackgroundMsg> };
-  readonly WriteClipboard: {
+  readonly WriteSystemClipboard: {
     readonly in: { readonly callNo: CallNo<{ readonly ok: boolean }>; readonly text: string };
     readonly out: Maybe<BackgroundMsg>;
   };

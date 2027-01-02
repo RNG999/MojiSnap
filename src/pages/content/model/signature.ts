@@ -16,19 +16,19 @@ import type {
 } from "../../../entities/messaging";
 
 interface OwnSignature {
-  readonly ReadLocalStorage: {
+  readonly ReadLocalExtensionStorage: {
     readonly in: { readonly keys: readonly string[] };
     readonly out: Maybe<Record<string, unknown>>;
   };
-  readonly ReadSessionStorage: {
+  readonly ReadSessionExtensionStorage: {
     readonly in: { readonly key: string };
     readonly out: Maybe<Record<string, unknown>>;
   };
-  readonly WriteLocalStorage: {
+  readonly WriteLocalExtensionStorage: {
     readonly in: { readonly items: Record<string, unknown> };
     readonly out: undefined;
   };
-  readonly WaitForFrame: {
+  readonly WaitForAnimationFrame: {
     readonly in: { readonly withinMs: number };
     readonly out: "arrived" | "timedOut";
   };
@@ -44,7 +44,7 @@ interface OwnSignature {
   readonly FocusClipboardSearch: { readonly in: Record<never, never>; readonly out: undefined };
   readonly BlurClipboardSearch: { readonly in: Record<never, never>; readonly out: undefined };
   readonly ReadReducedMotion: { readonly in: Record<never, never>; readonly out: boolean };
-  readonly ScrollFocusedClip: {
+  readonly ScrollToClipAtCursor: {
     readonly in: { readonly behavior: "auto" | "smooth" };
     readonly out: undefined;
   };
@@ -52,7 +52,7 @@ interface OwnSignature {
 }
 
 export type ContentSignature = OwnSignature &
-  Asked<ContentToBackgroundSignature, "ocr:capture" | "clipboard:write"> &
+  Asked<ContentToBackgroundSignature, "ocr:capture" | "systemClipboard:write"> &
   Told<ContentToBackgroundSignature, "ocr:warm" | "ocr:cancel" | "clips:delete" | "clips:clear">;
 
 export type ContentOp = OpOf<ContentSignature>;

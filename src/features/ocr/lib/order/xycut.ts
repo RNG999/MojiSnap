@@ -1,6 +1,6 @@
 import { median } from "../../../../shared/lib/math";
 import { just, maybe, nothing, type Maybe } from "../../../../shared/model";
-import type { DirMode } from "../../../../entities/ocr";
+import type { WritingMode } from "../../../../entities/ocr";
 import type { DetectedBox, OrderedLine } from "../../model/types";
 
 interface GapCut {
@@ -183,21 +183,25 @@ function splitXyCutBlocks(
   );
 }
 
-function decideLineVertical(box: DetectedBox, dirMode: DirMode, isVerticalBlock: boolean): boolean {
-  if (dirMode === "v") {
+function decideLineVertical(
+  box: DetectedBox,
+  writingMode: WritingMode,
+  isVerticalBlock: boolean,
+): boolean {
+  if (writingMode === "v") {
     return true;
   }
-  if (dirMode === "h") {
+  if (writingMode === "h") {
     return false;
   }
   return isVerticalBlock ? box.h >= box.w * 0.8 : box.h > box.w * 1.4;
 }
 
-function decideBlockVertical(lines: readonly DetectedBox[], dirMode: DirMode): boolean {
-  if (dirMode === "v") {
+function decideBlockVertical(lines: readonly DetectedBox[], writingMode: WritingMode): boolean {
+  if (writingMode === "v") {
     return true;
   }
-  if (dirMode === "h") {
+  if (writingMode === "h") {
     return false;
   }
   return lines.filter((l) => l.h > l.w * 1.15).length * 2 >= lines.length;
@@ -205,13 +209,13 @@ function decideBlockVertical(lines: readonly DetectedBox[], dirMode: DirMode): b
 
 export function orderLinesXyCut(
   lines: readonly DetectedBox[],
-  dirMode: DirMode,
+  writingMode: WritingMode,
 ): { readonly lines: readonly OrderedLine[]; readonly isVerticalBlock: boolean } {
   if (lines.length === 0) {
-    return { lines: [], isVerticalBlock: dirMode === "v" };
+    return { lines: [], isVerticalBlock: writingMode === "v" };
   }
 
-  const isVerticalBlock = decideBlockVertical(lines, dirMode);
+  const isVerticalBlock = decideBlockVertical(lines, writingMode);
 
   const charSize = median(
     lines.map((l) => (isVerticalBlock ? l.w : l.h)),
@@ -223,7 +227,7 @@ export function orderLinesXyCut(
     block.map((box) => ({
       box,
       blockId,
-      isVertical: decideLineVertical(box, dirMode, isVerticalBlock),
+      isVertical: decideLineVertical(box, writingMode, isVerticalBlock),
     })),
   );
   return { lines: ordered, isVerticalBlock };

@@ -1,13 +1,13 @@
 import * as fc from "fast-check";
 import { assert, describe, expect, it } from "vitest";
 import {
-  type ContentToBackgroundMsg,
+  type ContentToBackgroundRequest,
   jobCallNo,
   receivedMsg,
   contentToBackground,
   offscreenToBackground,
 } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrReply } from "../../../entities/ocr";
 import {
   asClipId,
   asJobId,
@@ -42,7 +42,7 @@ const arbMaybeTabId: fc.Arbitrary<Maybe<number>> = fc.oneof(
   fc.constantFrom(1, 2).map((id) => just(id)),
 );
 
-const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
+const arbWritingMode: fc.Arbitrary<WritingMode> = fc.constantFrom("auto", "v", "h");
 
 const arbRect: fc.Arbitrary<NonEmptyRect> = fc
   .record({
@@ -53,12 +53,12 @@ const arbRect: fc.Arbitrary<NonEmptyRect> = fc
   })
   .filter(isNonEmptyRect);
 
-const arbResponse: fc.Arbitrary<OcrResultResponse> = fc.oneof(
-  fc.constant<OcrResultResponse>({ kind: "cancelled" }),
-  fc.constant<OcrResultResponse>({ kind: "error", error: "ocr-failed" }),
+const arbResponse: fc.Arbitrary<OcrReply> = fc.oneof(
+  fc.constant<OcrReply>({ kind: "cancelled" }),
+  fc.constant<OcrReply>({ kind: "error", error: "ocr-failed" }),
   fc
     .record({ text: fc.constantFrom("", "  ", "認識テキスト"), copied: fc.boolean() })
-    .map(({ text, copied }): OcrResultResponse => ({ kind: "ok", text, copied, thumb: nothing() })),
+    .map(({ text, copied }): OcrReply => ({ kind: "recognized", text, copied, thumb: nothing() })),
 );
 
 const arbTab = arbMaybeTabId.map((tabId) =>
@@ -66,7 +66,7 @@ const arbTab = arbMaybeTabId.map((tabId) =>
 );
 
 function fromContent(
-  msg: ContentToBackgroundMsg,
+  msg: ContentToBackgroundRequest,
   from: ContentSender = { tabId: just(1), windowId: just(1) },
 ): BackgroundMsg {
   return {
@@ -81,7 +81,7 @@ const arbRequest: fc.Arbitrary<BackgroundMsg> = fc.oneof(
   arbTab.map((tab): BackgroundMsg => ({ kind: "OverlayToggleRequested", tab })),
   arbTab.map((tab): BackgroundMsg => ({ kind: "ClipboardToggleRequested", tab })),
   fc.constant(fromContent({ kind: "ocr:warm" })),
-  fc.constant(fromContent({ kind: "clipboard:write", text: "写し" })),
+  fc.constant(fromContent({ kind: "systemClipboard:write", text: "写し" })),
   fc.constant(fromContent({ kind: "clips:delete", id: asClipId("clip-1") })),
   fc.constant(fromContent({ kind: "clips:clear" })),
 );
@@ -97,7 +97,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
         { kind: "viewport" as const, size: { width: 800, height: 600 } },
         { kind: "viewport" as const, size: { width: 390, height: 844 } },
       ),
-      dir: arbDir,
+      writingMode: arbWritingMode,
     })
     .map(({ tabId, windowId, ...request }): BackgroundMsg =>
       fromContent({ kind: "ocr:capture", ...request }, { tabId, windowId }),
@@ -134,7 +134,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
 
 /** Whether the command replies to the call: a reply, or a flow that ends in one. */
 function repliesTo(cmd: BackgroundCmd, callNo: string): boolean {
-  if (cmd.kind === "Reply" || cmd.kind === "WriteClipboard") {
+  if (cmd.kind === "Reply" || cmd.kind === "WriteSystemClipboard") {
     return cmd.callNo === callNo;
   }
   return (
@@ -294,7 +294,7 @@ describe("Background update: invariants that hold after any sequence of messages
               jobId,
               rect: { x: 0, y: 0, ...size },
               scale: { kind: "viewport", size: { width: 800, height: 600 } },
-              dir: "auto",
+              writingMode: "auto",
             }),
           );
           expect(next).toEqual(model);

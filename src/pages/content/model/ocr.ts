@@ -1,4 +1,4 @@
-import type { OcrResultResponse } from "../../../entities/ocr";
+import type { OcrReply } from "../../../entities/ocr";
 import {
   isJobId,
   just,
@@ -34,11 +34,11 @@ export function handleSelectRect(
       panel: CLOSED_PANEL,
       toastHiddenForCapture: overlapsToast,
     },
-    [{ kind: "WaitCleanPaint", rect, overlapsToast }],
+    [{ kind: "WaitForRepaintWithoutExtensionUi", rect, overlapsToast }],
   );
 }
 
-export function handleCleanPaintReady(
+export function handleRepaintedWithoutExtensionUi(
   model: ContentModel,
   jobId: JobId,
   rect: Rect,
@@ -49,7 +49,12 @@ export function handleCleanPaintReady(
     ...model,
     activeJobs: { ...model.activeJobs, [jobId]: { cancelled: false } },
   };
-  const runCmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, dir: model.dir };
+  const runCmd: ContentCmd = {
+    kind: "CaptureAndRunOcr",
+    jobId,
+    rect,
+    writingMode: model.writingMode,
+  };
   if (overlapsToast) {
     return withCmds(nextModel, [runCmd]);
   }
@@ -95,10 +100,10 @@ export function handleOcrProgress(
   });
 }
 
-export function handleOcrResponse(
+export function handleOcrReply(
   model: ContentModel,
   jobId: JobId,
-  response: Maybe<OcrResultResponse>,
+  response: Maybe<OcrReply>,
 ): Transition<ContentModel, ContentCmd> {
   const job = model.activeJobs[jobId];
   const cleanedModel: ContentModel = {
@@ -123,7 +128,7 @@ export function handleOcrResponse(
             id: jobId,
             message: `OCR失敗: ${error}`,
           }),
-        ok: ({ text, copied }) =>
+        recognized: ({ text, copied }) =>
           maybe(
             toNonEmptyText(text),
             showErrorToast(cleanedModel, {

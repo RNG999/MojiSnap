@@ -57,7 +57,7 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
           charCount: 6,
         }),
       ReportProgress: async () => undefined,
-      YieldFrame: async () => undefined,
+      YieldToEventLoop: async () => undefined,
       ReadCancelled: async () => false,
       ReadNow: async () => 0,
     };
@@ -80,8 +80,8 @@ describe("pipelineWire (Monad-of-Free-Monads wiring)", () => {
             asLineResult,
           ),
         ReportProgress: ocrHandler.ReportProgress,
-        YieldFrame: ocrHandler.YieldFrame,
-        CheckAbort: async () => undefined,
+        YieldToEventLoop: ocrHandler.YieldToEventLoop,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );

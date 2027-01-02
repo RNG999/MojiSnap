@@ -12,7 +12,7 @@ const ownSender = { id: "x" };
 assert(isOwnSender(ownSender, { id: "x" }));
 const OWN = ownSender;
 
-const arbDir = fc.constantFrom<"auto" | "v" | "h">("auto", "v", "h");
+const arbWritingMode = fc.constantFrom<"auto" | "v" | "h">("auto", "v", "h");
 const arbJobId = fc.constantFrom(asJobId("job-1"), asJobId("job-2"));
 const clips = [asClipId("clip-1"), asClipId("clip-2")].map((id) => ({
   id,
@@ -25,7 +25,7 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constantFrom<ContentMsg>(
     {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "overlay:toggle" }, "r1", OWN),
     },
     {
       kind: "Background",
@@ -37,10 +37,10 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
     { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
     { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
-    { kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } },
+    { kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
-    kind: "CleanPaintReady",
+    kind: "RepaintedWithoutExtensionUi",
     jobId,
     rect: { x: 0, y: 0, width: 10, height: 10 },
     overlapsToast: false,
@@ -64,12 +64,12 @@ it("cancels a job the same way from a toast and from the clipboard panel", async
   );
 });
 
-it("closes the overlay the same way from its view and for background's ocr:close", async () => {
+it("closes the overlay the same way from its view and for background's overlay:close", async () => {
   await fc.assert(
     fc.property(arbModel, (model) => {
       const [next, cmds] = updateContent(model, {
         kind: "Background",
-        msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1", OWN),
+        msg: receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
       });
       expect(updateFromOverlay(model, { kind: "Close" })).toEqual([
         next,
@@ -82,10 +82,13 @@ it("closes the overlay the same way from its view and for background's ocr:close
 
 it("steps for a view's message as the page does for the same message under the view's name", async () => {
   await fc.assert(
-    fc.property(arbModel, arbDir, (model, dir) => {
-      expect(updateContent(model, { kind: "Overlay", msg: { kind: "ChangeDir", dir } })[0]).toEqual(
-        updateFromOverlay(model, { kind: "ChangeDir", dir })[0],
-      );
+    fc.property(arbModel, arbWritingMode, (model, writingMode) => {
+      expect(
+        updateContent(model, {
+          kind: "Overlay",
+          msg: { kind: "ChangeWritingMode", writingMode },
+        })[0],
+      ).toEqual(updateFromOverlay(model, { kind: "ChangeWritingMode", writingMode })[0]);
     }),
     { numRuns: 100 },
   );

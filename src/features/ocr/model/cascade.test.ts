@@ -42,7 +42,7 @@ async function started(box: DetectedBox, text: string): Promise<ParseqModelKey[]
         calls.push(modelKey);
         return ok(pred(text));
       },
-      CheckAbort: async () => undefined,
+      AbortPoint: async () => undefined,
     },
     undefined,
   );
@@ -60,7 +60,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
           cShort.push(modelKey);
           return ok(pred("短い行"));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -77,7 +77,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
           cMed.push(modelKey);
           return modelKey === "parseq50" ? ok(pred(long46)) : ok(pred("確定長文"));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -93,7 +93,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
           cWide.push(modelKey);
           return ok(pred("超長文"));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -105,7 +105,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
       recognizeLineProgram(createBox(120, 20), false, false),
       {
         RunParseq: async () => err({ kind: "failed", message: "model load failed" }),
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -134,7 +134,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
             ? ok(pred(long25))
             : err({ kind: "failed", message: "offline" });
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -156,7 +156,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
           }
           return ok(pred("100結果"));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -174,7 +174,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
           modes.push(normalizeContrast);
           return normalizeContrast ? ok(pred("改善済み", 0.97, 0.92)) : ok(pred("曖昧", 0.7, 0.4));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -193,7 +193,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
           }
           return ok(pred("低確信", 0.7, 0.4));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );
@@ -211,7 +211,7 @@ describe("recognizeLineProgram (ParseqOp minimal effect)", () => {
             ? ok(pred("100確定", 0.95, 0.9))
             : ok(pred("低確信", 0.65, 0.4));
         },
-        CheckAbort: async () => undefined,
+        AbortPoint: async () => undefined,
       },
       undefined,
     );

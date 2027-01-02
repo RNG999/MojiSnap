@@ -7,11 +7,11 @@ import {
   backgroundToOffscreen,
   contentToBackground,
   offscreenToBackground,
-  type BackgroundToOffscreenMsg,
-  type ContentToBackgroundMsg,
-  type OffscreenToBackgroundMsg,
+  type BackgroundToOffscreenRequest,
+  type ContentToBackgroundRequest,
+  type OffscreenToBackgroundRequest,
 } from "../../entities/messaging";
-import type { OcrResultResponse } from "../../entities/ocr";
+import type { OcrReply } from "../../entities/ocr";
 import {
   contentCmdProgram,
   INITIAL_CONTENT_MODEL,
@@ -133,16 +133,16 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     return own;
   }
 
-  const contentChrome = runtimeOf<ContentToBackgroundMsg>((sent) => {
+  const contentChrome = runtimeOf<ContentToBackgroundRequest>((sent) => {
     const msg = receivedMsg(contentToBackground, sent, crypto.randomUUID(), OWN);
     const tell = (): void => background.tell({ kind: "Content", msg, from: SENDER });
     return carry(backgroundCalls, msg.callNo, tell);
   });
-  const backgroundChrome = runtimeOf<BackgroundToOffscreenMsg>((sent) => {
+  const backgroundChrome = runtimeOf<BackgroundToOffscreenRequest>((sent) => {
     const msg = receivedMsg(backgroundToOffscreen, sent, crypto.randomUUID(), OWN);
     return carry(offscreenCalls, msg.callNo, () => offscreen.tell({ kind: "Background", msg }));
   });
-  const offscreenChrome = runtimeOf<OffscreenToBackgroundMsg>((sent) => {
+  const offscreenChrome = runtimeOf<OffscreenToBackgroundRequest>((sent) => {
     const msg = receivedMsg(offscreenToBackground, sent, crypto.randomUUID(), OFFSCREEN);
     return carry(backgroundCalls, msg.callNo, () => background.tell({ kind: "Offscreen", msg }));
   });
@@ -177,7 +177,7 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     {
       CaptureVisibleTab: () => ok("data:image/png;base64,AA=="),
       EnsureOffscreen: () => ok(undefined),
-      "ocr:captured": (op) => backgroundHandlers["ocr:captured"](op, tabs),
+      "ocr:screenshotTaken": (op) => backgroundHandlers["ocr:screenshotTaken"](op, tabs),
       "ocr:progress": (op) => backgroundHandlers["ocr:progress"](op, tabs),
       "ocr:run": (op) => backgroundHandlers["ocr:run"](op, { chrome: backgroundChrome }),
       "ocr:cancel": (op) => backgroundHandlers["ocr:cancel"](op, { chrome: backgroundChrome }),
@@ -203,16 +203,16 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     if (active.kind !== "running" || active.jobId !== jobId) {
       return;
     }
-    const response: OcrResultResponse = cancelledJobIds.includes(jobId)
+    const response: OcrReply = cancelledJobIds.includes(jobId)
       ? { kind: "cancelled" }
-      : { kind: "ok", text, copied: true, thumb: nothing() };
+      : { kind: "recognized", text, copied: true, thumb: nothing() };
     offscreen.tell({ kind: "JobFinished", jobId });
     offscreenHandlers.Reply({ kind: "Reply", callNo: jobCallNo(jobId), response }, offscreenCalls);
   }
 
   function happen(event: SystemEvent): void {
     if (event.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(event.jobId))) {
-      content.tell({ kind: "CleanPaintReady", jobId: event.jobId, ...SAMPLE_PAINT });
+      content.tell({ kind: "RepaintedWithoutExtensionUi", jobId: event.jobId, ...SAMPLE_PAINT });
     } else if (event.kind === "CancelOcr") {
       content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: event.jobId } });
     } else if (event.kind === "OffscreenProgress") {

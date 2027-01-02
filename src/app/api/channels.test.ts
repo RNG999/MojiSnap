@@ -40,7 +40,13 @@ describe("typed session channels", () => {
     const sendMessage = vi.fn();
     const chrome = { runtime: { id: "ext", sendMessage } };
 
-    for (const received of [undefined, {}, { ok: "yes" }, "ok", { kind: "ok", text: "t" }]) {
+    for (const received of [
+      undefined,
+      {},
+      { ok: "yes" },
+      "ok",
+      { kind: "recognized", text: "t" },
+    ]) {
       sendMessage.mockResolvedValue(received);
       await expect(
         askChannel(contentToBackground)({ kind: "ocr:warm" }, { chrome }),

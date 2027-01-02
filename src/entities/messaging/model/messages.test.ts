@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { just, nothing } from "../../../shared/model";
 import {
-  parseMsg,
+  parseRequest,
   parseResponse,
   backgroundToContent,
   backgroundToOffscreen,
@@ -15,7 +15,7 @@ const CAPTURE = {
   jobId: "j1",
   rect: RECT,
   scale: { kind: "viewport", size: { width: 800, height: 600 } },
-  dir: "auto",
+  writingMode: "auto",
 };
 
 describe("runtime message parsing", () => {
@@ -25,20 +25,20 @@ describe("runtime message parsing", () => {
       { kind: "ocr:cancel", jobId: "j1" },
       CAPTURE,
       { ...CAPTURE, scale: { kind: "viewport", size: { width: 800, height: 600 } } },
-      { kind: "clipboard:write", text: "a" },
+      { kind: "systemClipboard:write", text: "a" },
       { kind: "clips:delete", id: "c1" },
       { kind: "clips:clear" },
     ]) {
-      expect(parseMsg(contentToBackground, msg), JSON.stringify(msg)).toEqual(just(msg));
+      expect(parseRequest(contentToBackground, msg), JSON.stringify(msg)).toEqual(just(msg));
     }
     const progress = { kind: "ocr:progress", jobId: "j1", status: "s", progress: 0.5 };
-    expect(parseMsg(backgroundToContent, progress)).toEqual(just(progress));
+    expect(parseRequest(backgroundToContent, progress)).toEqual(just(progress));
     const run = { ...CAPTURE, kind: "ocr:run", target: "offscreen", dataUrl: "data:", tabId: 3 };
-    expect(parseMsg(backgroundToOffscreen, run)).toEqual(just(run));
+    expect(parseRequest(backgroundToOffscreen, run)).toEqual(just(run));
     const report = { ...progress, target: "background", tabId: 3, thumb: nothing() };
-    expect(parseMsg(offscreenToBackground, report)).toEqual(just(report));
+    expect(parseRequest(offscreenToBackground, report)).toEqual(just(report));
     const withThumb = { ...report, thumb: just("data:image/jpeg;base64,AA==") };
-    expect(parseMsg(offscreenToBackground, withThumb)).toEqual(just(withThumb));
+    expect(parseRequest(offscreenToBackground, withThumb)).toEqual(just(withThumb));
     for (const thumb of [
       "",
       "data:image/jpeg;base64,AA==",
@@ -47,7 +47,7 @@ describe("runtime message parsing", () => {
       just("data:text/html;base64,AA=="),
       undefined,
     ]) {
-      expect(parseMsg(offscreenToBackground, { ...report, thumb })).toEqual(nothing());
+      expect(parseRequest(offscreenToBackground, { ...report, thumb })).toEqual(nothing());
     }
   });
 
@@ -67,20 +67,20 @@ describe("runtime message parsing", () => {
       { ...CAPTURE, scale: { kind: "zoom" } },
       { ...CAPTURE, scale: { kind: "dpr", dpr: 2 } },
       { ...CAPTURE, scale: { kind: "viewport", size: { width: Number.NaN, height: 600 } } },
-      { ...CAPTURE, dir: "diagonal" },
+      { ...CAPTURE, writingMode: "diagonal" },
     ]) {
-      expect(parseMsg(contentToBackground, raw), JSON.stringify(raw)).toEqual(nothing());
+      expect(parseRequest(contentToBackground, raw), JSON.stringify(raw)).toEqual(nothing());
     }
   });
 
   it("uses the target to keep a broadcast from reaching the wrong page", () => {
-    expect(parseMsg(backgroundToOffscreen, { kind: "ocr:warm" })).toEqual(nothing());
-    expect(parseMsg(backgroundToOffscreen, { kind: "ocr:warm", target: "background" })).toEqual(
+    expect(parseRequest(backgroundToOffscreen, { kind: "ocr:warm" })).toEqual(nothing());
+    expect(parseRequest(backgroundToOffscreen, { kind: "ocr:warm", target: "background" })).toEqual(
       nothing(),
     );
-    expect(parseMsg(backgroundToOffscreen, { kind: "ocr:warm", target: "offscreen" }).kind).toBe(
-      "just",
-    );
+    expect(
+      parseRequest(backgroundToOffscreen, { kind: "ocr:warm", target: "offscreen" }).kind,
+    ).toBe("just");
     const report = {
       kind: "ocr:progress",
       jobId: "j",
@@ -89,34 +89,45 @@ describe("runtime message parsing", () => {
       progress: 0,
       thumb: nothing(),
     };
-    expect(parseMsg(offscreenToBackground, { ...report, target: "offscreen" })).toEqual(nothing());
-    expect(parseMsg(contentToBackground, { ...report, target: "background" })).toEqual(nothing());
+    expect(parseRequest(offscreenToBackground, { ...report, target: "offscreen" })).toEqual(
+      nothing(),
+    );
+    expect(parseRequest(contentToBackground, { ...report, target: "background" })).toEqual(
+      nothing(),
+    );
   });
 
   it("rejects an empty job id on every channel", () => {
-    expect(parseMsg(contentToBackground, { kind: "ocr:cancel", jobId: "" })).toEqual(nothing());
-    expect(parseMsg(contentToBackground, { ...CAPTURE, jobId: "" })).toEqual(nothing());
-    expect(parseMsg(backgroundToContent, { kind: "ocr:captured", jobId: "" })).toEqual(nothing());
+    expect(parseRequest(contentToBackground, { kind: "ocr:cancel", jobId: "" })).toEqual(nothing());
+    expect(parseRequest(contentToBackground, { ...CAPTURE, jobId: "" })).toEqual(nothing());
+    expect(parseRequest(backgroundToContent, { kind: "ocr:screenshotTaken", jobId: "" })).toEqual(
+      nothing(),
+    );
     expect(
-      parseMsg(backgroundToOffscreen, { target: "offscreen", kind: "ocr:cancel", jobId: "" }),
+      parseRequest(backgroundToOffscreen, { target: "offscreen", kind: "ocr:cancel", jobId: "" }),
     ).toEqual(nothing());
   });
 
   it("rejects a progress that is not a finite number", () => {
     const progress = { kind: "ocr:progress", jobId: "j1", status: "s" };
-    expect(parseMsg(backgroundToContent, { ...progress, progress: "50%" })).toEqual(nothing());
+    expect(parseRequest(backgroundToContent, { ...progress, progress: "50%" })).toEqual(nothing());
     expect(
-      parseMsg(backgroundToContent, { ...progress, progress: Number.POSITIVE_INFINITY }),
+      parseRequest(backgroundToContent, { ...progress, progress: Number.POSITIVE_INFINITY }),
     ).toEqual(nothing());
   });
 });
 
 describe("runtime response parsing", () => {
   const ACK = { ok: true };
-  const OCR_OK = { kind: "ok", text: "t", copied: false, thumb: nothing() };
+  const OCR_OK = { kind: "recognized", text: "t", copied: false, thumb: nothing() };
 
   it("accepts the response of each kind", () => {
-    for (const kind of ["ocr:warm", "clipboard:write", "clips:delete", "clips:clear"] as const) {
+    for (const kind of [
+      "ocr:warm",
+      "systemClipboard:write",
+      "clips:delete",
+      "clips:clear",
+    ] as const) {
       expect(parseResponse(contentToBackground, kind, ACK), kind).toEqual(just(ACK));
     }
     const cancelled = { ok: true, cancelledCount: 1 };
@@ -132,11 +143,16 @@ describe("runtime response parsing", () => {
     }
 
     const toggled = { ok: true, open: false };
-    expect(parseResponse(backgroundToContent, "ocr:toggle", toggled)).toEqual(just(toggled));
-    for (const kind of ["ocr:close", "clipboard:toggle", "ocr:captured", "ocr:progress"] as const) {
+    expect(parseResponse(backgroundToContent, "overlay:toggle", toggled)).toEqual(just(toggled));
+    for (const kind of [
+      "overlay:close",
+      "clipboard:toggle",
+      "ocr:screenshotTaken",
+      "ocr:progress",
+    ] as const) {
       expect(parseResponse(backgroundToContent, kind, ACK), kind).toEqual(just(ACK));
     }
-    for (const kind of ["ocr:warm", "ocr:cancel", "clipboard:write"] as const) {
+    for (const kind of ["ocr:warm", "ocr:cancel", "systemClipboard:write"] as const) {
       expect(parseResponse(backgroundToOffscreen, kind, ACK), kind).toEqual(just(ACK));
     }
     expect(parseResponse(offscreenToBackground, "ocr:progress", ACK)).toEqual(just(ACK));
@@ -147,7 +163,7 @@ describe("runtime response parsing", () => {
       expect(parseResponse(contentToBackground, "ocr:warm", raw), JSON.stringify(raw)).toEqual(
         nothing(),
       );
-      expect(parseResponse(backgroundToContent, "ocr:close", raw)).toEqual(nothing());
+      expect(parseResponse(backgroundToContent, "overlay:close", raw)).toEqual(nothing());
       expect(parseResponse(backgroundToOffscreen, "ocr:cancel", raw)).toEqual(nothing());
       expect(parseResponse(offscreenToBackground, "ocr:progress", raw)).toEqual(nothing());
     }
@@ -155,13 +171,13 @@ describe("runtime response parsing", () => {
     expect(
       parseResponse(contentToBackground, "ocr:cancel", { ok: true, cancelledCount: Number.NaN }),
     ).toEqual(nothing());
-    expect(parseResponse(backgroundToContent, "ocr:toggle", ACK)).toEqual(nothing());
-    expect(parseResponse(backgroundToContent, "ocr:toggle", { ok: true, open: 1 })).toEqual(
+    expect(parseResponse(backgroundToContent, "overlay:toggle", ACK)).toEqual(nothing());
+    expect(parseResponse(backgroundToContent, "overlay:toggle", { ok: true, open: 1 })).toEqual(
       nothing(),
     );
     for (const raw of [
       ACK,
-      { kind: "ok" },
+      { kind: "recognized" },
       { ...OCR_OK, text: 1 },
       { ...OCR_OK, copied: "no" },
       { ...OCR_OK, thumb: "" },

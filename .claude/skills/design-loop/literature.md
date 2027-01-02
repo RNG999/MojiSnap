@@ -279,7 +279,8 @@
 - **確かめ方**：本文。今回読んだのは 2.6 節、3.1 節、3.3 節の前半。未読：3.2、4〜9 節。参照先の van der Ploeg・Kiselyov「Reflection without Remorse」（Haskell 2014）は取得したが未読。
 - **2.6 節**：`bind` は左の引数をたどるので、左に重なった `bind` は連結の左結合と同じく遅く、n 回の要求で O(n²)。
 - **3.1 節**：継続を関数に合成せず、型のそろった列（`FTCQueue`）として持つ。`bind` は列の右に足すだけ。`qApp` は先頭を適用し、残りはそのまま後ろに付ける。「先頭の適用が定数時間なら、`qApp` は平均で定数時間」。
-- **このコードでは**：`Segments`・`applied`・`followedBy` がそれぞれ `FTCQueue`・`qApp`・`Impure u (q |> k)`。論文にないのは、向きを直す処理をループにしたこと（Haskell は再帰で足りる）と、型の等しさを関数で包んで表したこと。
+- **このコードでは**：`Segments`・`applied`・`continuedBy` がそれぞれ `FTCQueue`・`qApp`・`Impure u (q |> k)`。論文にないのは、向きを直す処理をループにしたこと（Haskell は再帰で足りる）と、型の等しさを関数で包んで表したこと。
+- **`continuedBy` は自前の名前。** 論文はこの操作を演算子（`|>`・`><`）と `bind'` で書き、語の名前を付けていない。最初は `followedBy` としたが、Arrow（Kotlin）・cats（Scala）・Bow（Swift）の `followedBy` は「1 つ目の結果を捨てて順に実行する」（Haskell の `>>`）で、意味が逆になるのでやめた（ライブラリの分は検索結果の要約で、文書の本文は未確認）。
 
 ## 再帰するブロックは、段数ぶんのスタックを使わずに走るか
 
@@ -334,6 +335,55 @@
 - **期限は取得の途中では切れない。** `CheckAbort` は手順の合間にだけあり、`EnsureVocab` の中の fetch（1 取得元 30 秒）は止めない。これはやり直しの前からの性質。
 - **名前の読み合わせ**（中身を知らないエージェントに、名前・型・置き場所だけを読ませた）で食い違ったもの：`MAY_COME_NEXT_TIME`（主語がなく、次の依頼のことに読める）→ `RETRYABLE`、`Loaded`・`LoadedSession`（成功した状態の名前に読める）→ `LoadResult`・`SessionResult`、`step`（インタプリタの 1 手に読める）→ `settleStep`、`Download`（引数の束なのにダウンロードそのものに読める）→ `DownloadNeeds`、`ASSET_UNAVAILABLE`（エラーコードに読める）→ `ASSET_UNAVAILABLE_MESSAGES`、`replyToFailure`（返信を送る動作に読める）→ `failureReply`、`downloadAndVerify`（取得元を順に試すことが名前にない）→ `downloadFromSources`。
 - 同じ読み合わせで、取得の理由の名前も直した：`unreachable`（「到達しないコード」の語と重なる）→ `fetchFailed`、`timedOut`（`OcrFailure` の種類と同じ語で、ジョブ全体の時間切れと紛れる）→ `fetchTimedOut`、`corrupted`（「壊れた」と読めるが、確かめているのは SHA-256 の不一致だけで、差し替えや改ざんも含む）→ `hashMismatch`。
+
+## `cascade.ts` の名前の読み合わせ（PR #74 のあとの周）
+
+新しく読んだ文献はない。改名だけの周。中身を知らないエージェントに、名前・型・置き場所だけを読ませて直した。
+
+- **「wider model」は機械学習では「チャンネル数が多いモデル」を指す**（Wide ResNet など）。ここで違うのは入力の横幅で、長い行のためのもの。`nextFallbackModel` → `modelForLongerLineAfter`、`runWiderFallbackProgram` → `rereadForLongerLine`、`WiderFallbackParams` → `LongerLineRereadParams`。
+- **「fallback」は失敗時の代替に読める。** 実際は確からしさが低いときの読み直しなので「reread」にした。`runSelectiveTtaProgram` → `rereadWhileUnsure`（`UntilConfident` だと、確かになるまで続くと読める。実際は手が尽きても終わる）。
+- **「Reading」は日本語の OCR では「読み（よみ）」に読める**という指摘があり、型の名前は `ModelPrediction` にした（`PrimaryResult` から）。
+- `WIDE_PAD` は「幅の広いモデル」と紛れるので `LOOSE_PAD`。`useNormalized` は同じ概念の別名だったので `normalizeContrast` に揃えた。`best` → `bestSoFar`。
+- **順番を表す語（`first`・`once`・`next`）で名前を作ると、概念が名前に入らない。** `runPrimaryCascadeProgram` を一度 `firstPrediction` にしたが、最大 3 回読んだ結果なので「最初の予測」ではない。上流（NDLOCR-Lite の `process_cascade`）の語に戻して `predictByCascade`。`runParseqStep` も一度 `readLineOnce` にしたが、回数は名前で言うことではないので `predictLine`。
+- `run…Program` の `run` は外した（返すのはプログラムの記述で、実行しない）。公開している `recognizeLineProgram` と `lineRecognitionWire` は、このコードの語（`…Program`、`Wire`）に沿っているので変えていない。
+- **直していない指摘**：操作の引数 `pad` は、機械学習では畳み込みや系列の詰め物を指す（ここでは切り出しの余白）。操作の形（`RunParseq`）の一部なので変えていない。
+
+## 公開される名前の読み合わせ：1 つの語が 2 つのものを指す（PR #75 の周）
+
+新しく読んだ文献はない。改名だけの周。公開される型と操作の種類を 3 組（OCR、背景・offscreen・通信、ページ側）に分け、コメントを除いた宣言だけを、中身を知らないエージェントに読ませた。指摘は合計 75 件。
+
+- **直した 4 件**：`"ocr:toggle"`・`"ocr:close"` → `"overlay:toggle"`・`"overlay:close"`（背景側は同じものを `ToggleOverlay` と呼んでいた）。`"ocr:captured"` → `"ocr:screenshotTaken"`（撮影直後の通知で、ジョブの完了ではない）。切り抜きの `focus` → `cursor`（DOM のフォーカスを持つのは検索欄だけ。`.focus()` を呼ぶ箇所は 1 つ）。ランタイム間の `…Msg` → `…Request`（TEA の `Msg` と同じ語だった）。
+- **読み合わせの案をそのまま採らなかった例**：保存した切り抜きの一覧を `ClipDrawer` に改める案は、画面の文言（「クリップボード」）と manifest のコマンド名（`open_clipboard`。利用者のショートカット設定が結び付いている）に反する。指摘が当たっていても、案の語は、画面・manifest・上流にある語と照らしてから採る。
+- `clipboard` は、少数派の OS 側を改めた：`"clipboard:write"` → `"systemClipboard:write"`、`WriteClipboard` → `WriteSystemClipboard`。機能の名前（保存した切り抜きの一覧）は画面どおり「クリップボード」のまま。
+- **読ませ方**：コメントと import を除いた宣言を 1 ファイルにまとめ、そのファイルだけを読ませる。報告は「読めなかった名前」「別の定着した意味がある名前」「同じ語が 2 つを指す・2 つの語が同じものを指す」「手順の位置や詰め物で作った名前」の 4 分類で、悪い順に並べさせる。
+
+## 公開される名前の読み合わせ：ブラウザや一般の語と紛れる（PR #75 の周）
+
+新しく読んだ文献はない。改名だけの周。
+
+- `ReadLocalStorage`・`WriteLocalStorage`・`ReadSessionStorage` → `ReadLocalExtensionStorage`・`WriteLocalExtensionStorage`・`ReadSessionExtensionStorage`（ページの `localStorage` ではなく `chrome.storage`）。
+- `dir`・`DirMode`・`ChangeDir` → `writingMode`・`WritingMode`・`ChangeWritingMode`（縦書き・横書きを指す語は CSS の `writing-mode`）。**保存済みの設定のキーは `"dir"` のまま**（`program.ts` の読み出しと `panel.ts` の書き込みの 2 か所で対応させる。変えると利用者の設定が消える）。
+- `WaitForFrame` → `WaitForAnimationFrame`。**`YieldFrame` は読み合わせの案（`AwaitAnimationFrame`）を採らなかった**：handler は `setTimeout(0)` で、描画のフレームを待っていない。`YieldToEventLoop` にした。名前だけを読んだ案は、実装と照らしてから採る。
+- `CheckAbort` → `AbortPoint`（真偽を返す問い合わせに読めた。実際は「ここで終わってよい」という点で、終えるかどうかは wire が決める）。
+- **直していない指摘**：`AbortSignature`・`AbortableOcr…` は `AbortSignal` に似ているという指摘。`…Signature` はこのコードの決まった形で、`Abortable` は「`Abort` を出しうる」で意味が合っているので変えていない。
+
+## 公開される名前の読み合わせ：概念が名前に入っていない（PR #75 の周）
+
+新しく読んだ文献はない。改名だけの周。
+
+- `ToggleOverlay` の `previous` → `overlayTabId`（model の同じ項目の名前。いまオーバーレイが開いているタブ）。
+- `WaitCleanPaint`・`CleanPaintReady` → `WaitForRepaintWithoutUi`・`RepaintedWithoutUi`（撮影の前に、閉じたパネルと隠したトーストが画面から消えるのを待つ。何が「clean」かが名前になかった）。
+- `ClipCopiedExpired`・`SelectedClipsCopiedExpired` → `ClipCopiedMarkExpired`・`SelectedClipsCopiedMarkExpired`（切れるのは「コピーしました」の印）。
+- `DeleteClipCommitted` → `ClipRemovalFinished`（確かめた意味：消える動き 140 ms が終わったという知らせで、DB の commit ではない）。
+- `OcrResultResponse`・`"ok"` → `OcrReply`・`"recognized"`（Result と Response の重ね言葉。`Reply` はこのコードで返事を指す語）。トーストの `"ok"` は別の型なのでそのまま。
+
+## 新しい名前の再読（PR #75 の周）
+
+3 つのまとまりで付けた名前を、宣言だけを 2 人の読み手に読ませた。33 個のうち、意味を取り違えた名前はなかった。確信が中程度だったものから 2 つを直した。
+
+- `ClipRemovalFinished` → `ClipRemovalAnimationFinished`（保存からの削除が終わった、とも読めた）。
+- `WaitForRepaintWithoutUi`・`RepaintedWithoutUi` → `…WithoutExtensionUi`（ページの UI か拡張の UI かが分からなかった）。
+- **直していない指摘**：`clipboard` が一覧を指すこと（`OpenClipboard`、`"clipboard:toggle"`）は、読み手 2 人とも「`systemClipboard` との対比と `clips:*` から消去法で分かった」と答えた。画面の文言と manifest に合わせて残すと決めた語なので、そのまま。`overlayTabId`（対象のタブとも読める）、`AbortPoint`（「ここで中断する」とも読める）、`ScrollToClipAtCursorAfter`（`DispatchAfter` と同じ形）は、読みは合っていたので残した。
 
 ## この記録より前に読んだもの
 

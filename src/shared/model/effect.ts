@@ -86,7 +86,7 @@ type OnOpCall<S extends SignatureOf<S>, A, R> = <K extends KindOf<S>>(
 export interface OpCall<S extends SignatureOf<S>, A> extends Bindable<S, A> {
   readonly tag: "impure";
   readonly unpack: <R>(on: OnOpCall<S, A, R>) => R;
-  readonly followedBy: <B>(rest: Segments<S, A, B>) => Effect<S, B>;
+  readonly continuedBy: <B>(rest: Segments<S, A, B>) => Effect<S, B>;
 }
 
 /**
@@ -108,7 +108,7 @@ interface Segments<S extends SignatureOf<S>, A, B> {
 interface Deferred<S extends SignatureOf<S>, A> extends Bindable<S, A> {
   readonly tag: "deferred";
   readonly started: () => Effect<S, A>;
-  readonly followedBy: <B>(rest: Segments<S, A, B>) => Effect<S, B>;
+  readonly continuedBy: <B>(rest: Segments<S, A, B>) => Effect<S, B>;
 }
 
 /** A program whose first step shows: a value, or an operation with the rest behind it. */
@@ -177,7 +177,7 @@ function advancedOnce<S extends SignatureOf<S>, B>(pending: Pending<S, B>): Appl
             const next = segment(x);
             return next.tag === "pure"
               ? { tag: "pending", pending: pendingOn<S, Y, B>(rest, next.value) }
-              : { tag: "applied", effect: next.followedBy(rest) };
+              : { tag: "applied", effect: next.continuedBy(rest) };
           },
           <Z>(head: Segments<S, X, Z>, middle: Segments<S, Z, Y>) => ({
             tag: "pending",
@@ -207,9 +207,9 @@ function deferred<S extends SignatureOf<S>, X, A>(
     tag: "deferred",
     started: () => {
       const run = toRun();
-      return run.tag === "pure" ? applied<S, X, A>(segments, run.value) : run.followedBy(segments);
+      return run.tag === "pure" ? applied<S, X, A>(segments, run.value) : run.continuedBy(segments);
     },
-    followedBy: <B>(rest: Segments<S, A, B>) =>
+    continuedBy: <B>(rest: Segments<S, A, B>) =>
       deferred<S, X, B>(toRun, joined<S, X, A, B>(segments, rest)),
     [Symbol.iterator]: () => outcomeOf<S, A>(node),
   };
@@ -231,7 +231,7 @@ function impure<S extends SignatureOf<S>, K extends KindOf<S>, A>(
   const node: OpCall<S, A> = {
     tag: "impure",
     unpack: (on) => on<K>(op, (outcome) => applied<S, OutcomeOf<S, K>, A>(segments, outcome)),
-    followedBy: <B>(rest: Segments<S, A, B>) =>
+    continuedBy: <B>(rest: Segments<S, A, B>) =>
       impure<S, K, B>(op, joined<S, OutcomeOf<S, K>, A, B>(segments, rest)),
     [Symbol.iterator]: () => outcomeOf<S, A>(node),
   };
@@ -317,7 +317,7 @@ export function bind<S extends SignatureOf<S>, A, B>(
   fa: Effect<S, A>,
   f: (a: A) => Effect<S, B>,
 ): Effect<S, B> {
-  return fa.tag === "pure" ? f(fa.value) : fa.followedBy(oneSegment(f));
+  return fa.tag === "pure" ? f(fa.value) : fa.continuedBy(oneSegment(f));
 }
 
 /**

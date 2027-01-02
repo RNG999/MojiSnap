@@ -90,7 +90,7 @@ describe("background commands on the real handlers", () => {
         backgroundCmdProgram({
           kind: "ReplyCapture",
           jobId,
-          response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+          response: { kind: "recognized", text: "認識テキスト", copied: true, thumb: nothing() },
           clip: just({ text: nonEmpty.value, thumb: nothing() }),
         }),
         backgroundHandlers,
@@ -118,7 +118,7 @@ describe("background commands on the real handlers", () => {
         windowId: 1,
         rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
         scale: { kind: "viewport", size: { width: 800, height: 600 } },
-        dir: "auto",
+        writingMode: "auto",
       }),
       backgroundHandlers,
       env,
@@ -128,7 +128,7 @@ describe("background commands on the real handlers", () => {
   });
 
   it("turns a missing or malformed offscreen response into an error response", async () => {
-    for (const received of [undefined, { ok: true }, { kind: "ok", text: "t" }]) {
+    for (const received of [undefined, { ok: true }, { kind: "recognized", text: "t" }]) {
       const env = envWith({
         getContexts: async () => [{ contextType: "OFFSCREEN_DOCUMENT" }],
         sendMessage: async () => received,
@@ -143,7 +143,7 @@ describe("background commands on the real handlers", () => {
           windowId: 1,
           rect: withArea({ x: 0, y: 0, width: 100, height: 50 }),
           scale: { kind: "viewport", size: { width: 800, height: 600 } },
-          dir: "auto",
+          writingMode: "auto",
         }),
         backgroundHandlers,
         env,
@@ -198,7 +198,7 @@ describe("background commands on the real handlers", () => {
           ...base.chrome.tabs,
           sendMessage: async (tabId, message) => {
             sent.push([tabId, message]);
-            return { ok: true, open: message.kind === "ocr:toggle" };
+            return { ok: true, open: message.kind === "overlay:toggle" };
           },
         },
       },
@@ -207,14 +207,14 @@ describe("background commands on the real handlers", () => {
       backgroundCmdProgram({
         kind: "ToggleOverlay",
         tab: just({ id: 2, url: just("https://example.org") }),
-        previous: just(1),
+        overlayTabId: just(1),
       }),
       backgroundHandlers,
       env,
     );
     expect(sent).toEqual([
-      [1, { kind: "ocr:close", tabId: 1 }],
-      [2, { kind: "ocr:toggle", tabId: 2 }],
+      [1, { kind: "overlay:close", tabId: 1 }],
+      [2, { kind: "overlay:toggle", tabId: 2 }],
     ]);
     expect(endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 2, open: true }));
   });
@@ -227,13 +227,13 @@ describe("background commands on the real handlers", () => {
     const responses: unknown[] = [];
     const { callNo } = receivedMsg(
       contentToBackground,
-      { kind: "clipboard:write", text: "写し" },
+      { kind: "systemClipboard:write", text: "写し" },
       "r1",
       OWN,
     );
     const reply = (response: unknown): void => void responses.push(response);
     acceptCall(env, callNo, reply, () => undefined);
-    const cmd = { kind: "WriteClipboard", callNo, text: "写し" } as const;
+    const cmd = { kind: "WriteSystemClipboard", callNo, text: "写し" } as const;
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     await interpret(backgroundCmdProgram(cmd), backgroundHandlers, env);
     expect(responses).toEqual([{ ok: true }]);
