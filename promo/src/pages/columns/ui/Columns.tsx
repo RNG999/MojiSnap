@@ -1,7 +1,7 @@
 import { STYLE_TOKENS } from "../../../shared/config";
 import { just, NOOP, nothing } from "../../../shared/lib";
 import type { ClipId, ClipItem } from "../../../shared/model";
-import { ClipboardPanel, SlideLayout } from "../../../shared/ui";
+import { ClipPanel, SlideLayout } from "../../../shared/ui";
 
 const PAPER_CLIP_TEXT =
   "紙の本では、読むことと書き留めることが途切れず行き来する。しかし画面上の文書では、段組みや折り返し改行が引用の妨げになる。こうした細かな摩擦が重なると、読者は思索の流れを断ち切られてしまう。\n\nWhen readers copy across multi-column layouts, broken line wraps force tedious manual cleanup before notes can be saved. 行の幾何情報から構造を復元することで、自然な文章のまま手元に残せる。";
@@ -37,7 +37,7 @@ export function ColumnsSlide() {
         </div>
       }
       overlay={
-        <ClipboardPanel
+        <ClipPanel
           items={PAPER_ITEMS}
           runningJobs={[]}
           copySepId="blank"

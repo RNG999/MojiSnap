@@ -53,12 +53,12 @@ export const backgroundHandlers = {
       return undefined;
     }),
   "ocr:run": askOffscreen,
-  "systemClipboard:write": askOffscreen,
+  "clipboard:write": askOffscreen,
   "ocr:cancel": tellOffscreen,
   "ocr:warm": tellOffscreen,
   "overlay:toggle": askTab,
   "overlay:close": tellTab,
-  "clipboard:toggle": tellTab,
+  "clips:toggle": tellTab,
   "ocr:screenshotTaken": tellTab,
   "ocr:progress": tellTab,
   AppendClip: ({ text, thumb }, env: ClipNeeds) =>

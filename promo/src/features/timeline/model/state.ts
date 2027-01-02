@@ -5,7 +5,7 @@ import type { Rect, ToastItem } from "../../../shared/model";
 export const PAGE42_RECT: Rect = { x: 706, y: 146, width: 324, height: 576 };
 export const PAGE43_RECT: Rect = { x: 706, y: 146, width: 324, height: 576 };
 
-// ブラウザビューポート（1776x872）内の右下 ClipboardPanel（396x460, right:20, bottom:20）上のクリック座標
+// ブラウザビューポート（1776x872）内の右下 ClipPanel（396x460, right:20, bottom:20）上のクリック座標
 const CLIP_ITEM1_POS = { x: 1470, y: 472 } as const;
 const CLIP_ITEM2_POS = { x: 1470, y: 528 } as const;
 const CLIP_JOIN_BTN_POS = { x: 1590, y: 826 } as const;

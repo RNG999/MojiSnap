@@ -1,18 +1,18 @@
 import { just, nothing, type ViewWire } from "../../../shared/model";
-import type { ClipboardMsg, ClipboardPanelProps } from "../../../widgets/clipboard";
+import type { ClipPanelMsg, ClipPanelProps } from "../../../widgets/clips";
 import type { OverlayMsg, SelectionOverlayProps } from "../../../widgets/overlay";
 import type { ToastMsg, ToastStackProps } from "../../../widgets/toast";
 import type { ContentMsg } from "../model/msg";
-import type { ClipboardPanelState, ContentModel, OverlayPanelState } from "../model/state";
+import type { ClipPanelState, ContentModel, OverlayPanelState } from "../model/state";
 
 export interface OverlayScene {
   readonly model: ContentModel;
   readonly panel: OverlayPanelState;
 }
 
-export interface ClipboardScene {
+export interface ClipPanelScene {
   readonly model: ContentModel;
-  readonly panel: ClipboardPanelState;
+  readonly panel: ClipPanelState;
 }
 
 export const overlayWire: ViewWire<OverlayScene, ContentMsg, SelectionOverlayProps, OverlayMsg> = {
@@ -28,12 +28,7 @@ export const overlayWire: ViewWire<OverlayScene, ContentMsg, SelectionOverlayPro
   send: (_scene, own) => ({ kind: "Overlay", msg: own }),
 };
 
-export const clipboardWire: ViewWire<
-  ClipboardScene,
-  ContentMsg,
-  ClipboardPanelProps,
-  ClipboardMsg
-> = {
+export const clipPanelWire: ViewWire<ClipPanelScene, ContentMsg, ClipPanelProps, ClipPanelMsg> = {
   show: ({ model, panel }) => ({
     items: model.clips,
     runningJobs: model.runningJobs,
@@ -49,13 +44,13 @@ export const clipboardWire: ViewWire<
     batchCopiedChars: panel.batchCopiedChars,
     zoomedThumbnail: panel.zoomedThumbnail,
   }),
-  send: (_scene, own) => ({ kind: "Clipboard", msg: own }),
+  send: (_scene, own) => ({ kind: "ClipPanel", msg: own }),
 };
 
 export const toastWire: ViewWire<ContentModel, ContentMsg, ToastStackProps, ToastMsg> = {
   show: (model) => ({
     items: model.toasts,
-    hidden: model.toastHiddenForCapture || model.panel.kind === "clipboard",
+    hidden: model.toastHiddenForCapture || model.panel.kind === "clips",
   }),
   send: (_model, own) => ({ kind: "Toast", msg: own }),
 };

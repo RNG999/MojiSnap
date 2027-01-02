@@ -28,14 +28,14 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     },
     {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "r1", OWN),
     },
     { kind: "ClipsChanged", items: clips },
     { kind: "Overlay", msg: { kind: "TogglePanel" } },
-    { kind: "Clipboard", msg: { kind: "ChangeSearch", query: "テ" } },
-    { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
-    { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
-    { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
+    { kind: "ClipPanel", msg: { kind: "ChangeSearch", query: "テ" } },
+    { kind: "ClipPanel", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
+    { kind: "ClipPanel", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
+    { kind: "ClipPanel", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
     { kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
@@ -54,9 +54,9 @@ const arbModel: fc.Arbitrary<ContentModel> = fc
 
 const arbKeyMsg: fc.Arbitrary<KeyMsg> = fc.oneof(
   fc.constantFrom<KeyMsg>(
-    { kind: "BlurClipboardSearch" },
-    { kind: "FocusClipboardSearch" },
-    { kind: "ConfirmClipboardSearch" },
+    { kind: "BlurClipSearch" },
+    { kind: "FocusClipSearch" },
+    { kind: "ConfirmClipSearch" },
     { kind: "CancelLatestActiveJob" },
   ),
   fc.constantFrom<-1 | 1>(-1, 1).map((delta): KeyMsg => ({ kind: "MoveClipCursor", delta })),

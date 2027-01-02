@@ -59,7 +59,7 @@ function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<Offscreen
 const jobId = asJobId("job-1");
 const writeCallNo = receivedMsg(
   backgroundToOffscreen,
-  { target: "offscreen", kind: "systemClipboard:write", text: "コピー" },
+  { target: "offscreen", kind: "clipboard:write", text: "コピー" },
   "r1",
   OWN,
 ).callNo;
@@ -214,7 +214,7 @@ describe("offscreenCmdProgram", () => {
 
   it("copies the text and replies with whether it worked", async () => {
     const { ops, endMsg } = await run(
-      { kind: "WriteSystemClipboard", callNo: writeCallNo, text: "コピー" },
+      { kind: "WriteClipboard", callNo: writeCallNo, text: "コピー" },
       { CopyText: false },
     );
     expect(ops).toEqual([
@@ -253,7 +253,7 @@ describe("offscreenKilledProgram", () => {
 
   it("replies to a killed clipboard write that it did not work", async () => {
     const { ops, endMsg } = await runKilled({
-      kind: "WriteSystemClipboard",
+      kind: "WriteClipboard",
       callNo: writeCallNo,
       text: "コピー",
     });

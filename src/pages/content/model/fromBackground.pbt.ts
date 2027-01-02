@@ -23,16 +23,16 @@ const arbEarlier = fc.constantFrom<ContentMsg>(
   },
   {
     kind: "Background",
-    msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+    msg: receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "r1", OWN),
   },
   {
     kind: "Background",
     msg: receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
   },
   { kind: "Overlay", msg: { kind: "TogglePanel" } },
-  { kind: "Overlay", msg: { kind: "OpenClipboard" } },
-  { kind: "Clipboard", msg: { kind: "StartOcr" } },
-  { kind: "Clipboard", msg: { kind: "ChangeSearch", query: "テ" } },
+  { kind: "Overlay", msg: { kind: "OpenClipPanel" } },
+  { kind: "ClipPanel", msg: { kind: "StartOcr" } },
+  { kind: "ClipPanel", msg: { kind: "ChangeSearch", query: "テ" } },
 );
 
 const arbModel: fc.Arbitrary<ContentModel> = fc
@@ -50,18 +50,18 @@ it("flips whether a panel is open on its toggle, and leaves no overlay open on a
       );
       expect(toggledOverlay.panel.kind === "overlay").toBe(model.panel.kind !== "overlay");
 
-      const [toggledClipboard] = updateFromBackground(
+      const [toggledClipPanel] = updateFromBackground(
         model,
-        receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+        receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "r1", OWN),
       );
-      expect(toggledClipboard.panel.kind === "clipboard").toBe(model.panel.kind !== "clipboard");
+      expect(toggledClipPanel.panel.kind === "clips").toBe(model.panel.kind !== "clips");
 
       const [closed] = updateFromBackground(
         model,
         receivedMsg(backgroundToContent, { kind: "overlay:close" }, "r1", OWN),
       );
       expect(closed.panel.kind).not.toBe("overlay");
-      expect(closed.panel.kind === "clipboard").toBe(model.panel.kind === "clipboard");
+      expect(closed.panel.kind === "clips").toBe(model.panel.kind === "clips");
     }),
     { numRuns: 200 },
   );
@@ -72,7 +72,7 @@ it("replies to what background sent exactly once, and a toggle with whether the 
   const arbSent = fc.constantFrom<BackgroundToContentRequest>(
     { kind: "overlay:toggle" },
     { kind: "overlay:close" },
-    { kind: "clipboard:toggle" },
+    { kind: "clips:toggle" },
     { kind: "ocr:screenshotTaken", jobId },
     { kind: "ocr:progress", jobId, status: "認識中...", progress: 0.5 },
   );

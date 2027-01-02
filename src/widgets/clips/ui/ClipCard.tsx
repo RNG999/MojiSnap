@@ -4,8 +4,8 @@ import { formatSnippetParts, type ClipItem, type SnippetParts } from "../../../e
 import { formatRelativeTime } from "../../../shared/lib/time";
 import { matchKind, maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, Thumbnail, ToggleButton } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import type { ClipboardMsg } from "../model/msg";
+import * as styles from "./ClipPanel.css";
+import type { ClipPanelMsg } from "../model/msg";
 
 interface ClipCardProps {
   readonly item: ClipItem;
@@ -15,7 +15,7 @@ interface ClipCardProps {
   readonly isPreviewing: boolean;
   readonly isRemoving: boolean;
   readonly isCopied: boolean;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
 function ClipCardActions({
@@ -29,7 +29,7 @@ function ClipCardActions({
   readonly visible: boolean;
   readonly isPreviewing: boolean;
   readonly isCopied: boolean;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }) {
   return (
     <div

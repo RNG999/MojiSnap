@@ -17,7 +17,7 @@ describe("algebra/switch.mjs", () => {
       'function f(msg) { if (msg.type === "a") { return 1; } if (msg.type === "b") { return 2; } return 0; }',
       'const f = (s) => (s.kind === "open" ? 1 : s.kind !== "closed" ? 2 : 3);',
       'function f(e) { return "impure" === e.tag || e.tag === "pure"; }',
-      'if (state.panel.kind === "overlay" && state.panel.kind !== "clipboard") { run(); }',
+      'if (state.panel.kind === "overlay" && state.panel.kind !== "clips") { run(); }',
     ]) {
       expect(switchErrors(code), code).toHaveLength(1);
     }

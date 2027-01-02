@@ -2,14 +2,14 @@ import { Check, Layers } from "lucide-react";
 import { COPY_SEPS, type CopySepId } from "../../../entities/clip";
 import { maybe, type Maybe, type Dispatch } from "../../../shared/model";
 import { Button, Icon, ToggleGroup } from "../../../shared/ui";
-import * as styles from "./ClipboardPanel.css";
-import type { ClipboardMsg } from "../model/msg";
+import * as styles from "./ClipPanel.css";
+import type { ClipPanelMsg } from "../model/msg";
 
-interface ClipboardFooterProps {
+interface ClipPanelFooterProps {
   readonly copySepId: CopySepId;
   readonly selectedCount: number;
   readonly batchCopiedChars: Maybe<number>;
-  readonly dispatch: Dispatch<ClipboardMsg>;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
 const SHORTCUT_HINTS = [
@@ -19,12 +19,12 @@ const SHORTCUT_HINTS = [
   { key: "P", label: "プレビュー" },
 ] as const;
 
-export function ClipboardFooter({
+export function ClipPanelFooter({
   copySepId,
   selectedCount,
   batchCopiedChars,
   dispatch,
-}: ClipboardFooterProps) {
+}: ClipPanelFooterProps) {
   const showBatchBar = selectedCount > 0 || batchCopiedChars.kind === "just";
   const copyLabel = selectedCount > 0 ? `まとめてコピー (${selectedCount}件)` : "まとめてコピー";
 

@@ -7,7 +7,7 @@ import {
   type Transition,
 } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
-import { INITIAL_CLIPBOARD_PANEL, type ContentModel } from "./state";
+import { INITIAL_CLIP_PANEL, type ContentModel } from "./state";
 
 function toastScope(id: string): string {
   return `toast:${id}`;
@@ -164,7 +164,7 @@ export function clickOkToast(
   return withCmds(
     {
       ...model,
-      panel: INITIAL_CLIPBOARD_PANEL,
+      panel: INITIAL_CLIP_PANEL,
       toasts: model.toasts.filter((t) => t.id !== id),
     },
     [{ kind: "CancelSleeps", scope: toastScope(id) }],

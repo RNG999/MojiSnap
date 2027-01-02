@@ -14,12 +14,12 @@ import { installContentHarness } from "./harness";
 
 const DIST_DIR = path.resolve("dist");
 
-type ObservedPanel = "closed" | "overlay" | "clipboard";
+type ObservedPanel = "closed" | "overlay" | "clips";
 
 type PageInput =
   | {
       readonly kind: "msg";
-      readonly message: "overlay:toggle" | "clipboard:toggle" | "overlay:close";
+      readonly message: "overlay:toggle" | "clips:toggle" | "overlay:close";
     }
   | { readonly kind: "key"; readonly key: "Escape" | "c" | "s" | "v" };
 
@@ -44,12 +44,12 @@ const INPUT_TRACE: readonly PageInput[] = [
   { kind: "key", key: "c" },
   { kind: "key", key: "s" },
   { kind: "key", key: "Escape" },
-  { kind: "msg", message: "clipboard:toggle" },
+  { kind: "msg", message: "clips:toggle" },
   { kind: "key", key: "Escape" },
   { kind: "msg", message: "overlay:toggle" },
   { kind: "msg", message: "overlay:close" },
-  { kind: "msg", message: "clipboard:toggle" },
-  { kind: "msg", message: "clipboard:toggle" },
+  { kind: "msg", message: "clips:toggle" },
+  { kind: "msg", message: "clips:toggle" },
 ];
 
 const OWN = { id: "x" };
@@ -125,11 +125,11 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
         if (shadow?.querySelector('button[aria-label="終了"]')) {
           return "overlay";
         }
-        return shadow?.querySelector('[data-panel="clipboard"]') ? "clipboard" : "closed";
+        return shadow?.querySelector('[data-panel="clips"]') ? "clips" : "closed";
       });
 
     // After every input the page must show the panel the model predicts within 500 ms, and the
-    // overlay and the clipboard must never be shown together (watched by a MutationObserver).
+    // overlay and the clip panel must never be shown together (watched by a MutationObserver).
     let specModel = INITIAL_CONTENT_MODEL;
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe(specModel.panel.kind);
 
@@ -149,12 +149,12 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
     }
 
     // Search interaction & closed-Shadow-DOM keydown safety:
-    // 1. Open clipboard -> `/` focuses search input
+    // 1. Open the clip panel -> `/` focuses search input
     // 2. Typing "ねこ" filters katakana "ネコと犬", renders <mark> highlight, and hides "すべて削除"
     // 3. Pressing "s" while focused in search input does NOT open overlay
-    // 4. First Escape clears search query; second Escape closes clipboard panel
-    await page.evaluate(() => globalThis.mojisnapSend({ kind: "clipboard:toggle" }));
-    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+    // 4. First Escape clears search query; second Escape closes clip panel
+    await page.evaluate(() => globalThis.mojisnapSend({ kind: "clips:toggle" }));
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clips");
 
     const observeThumbnails = (): Promise<{
       readonly rows: number;
@@ -182,7 +182,7 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
     await expect
       .poll(observeThumbnails, { timeout: 500 })
       .toEqual({ rows: 4, sources: [SAFE_THUMB] });
-    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clips");
 
     await page.keyboard.press("/");
     await expect
@@ -243,9 +243,9 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
     // Re-focus search input; typing "s" inside focused search input must NOT trigger OpenOverlay
     await page.keyboard.press("/");
     await page.keyboard.type("s");
-    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clips");
 
-    // First Escape clears search query while keeping clipboard open
+    // First Escape clears search query while keeping the clip panel open
     await page.keyboard.press("Escape");
     await expect
       .poll(
@@ -258,9 +258,9 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
         { timeout: 500 },
       )
       .toBe("");
-    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clips");
 
-    // Second Escape exits search input focus (blur) without closing clipboard
+    // Second Escape exits search input focus (blur) without closing the clip panel
     await page.keyboard.press("Escape");
     await expect
       .poll(
@@ -272,9 +272,9 @@ test("the page in real Chromium shows what ContentModel predicts, for every inpu
         { timeout: 500 },
       )
       .toBe(true);
-    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clipboard");
+    await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("clips");
 
-    // Third Escape closes clipboard panel
+    // Third Escape closes clip panel
     await page.keyboard.press("Escape");
     await expect.poll(observeBrowserPanel, { timeout: 500 }).toBe("closed");
 
