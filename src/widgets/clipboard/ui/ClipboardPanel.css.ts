@@ -296,7 +296,7 @@ export const itemSelected = style({
   },
 });
 
-export const itemFocused = style({
+export const itemAtCursor = style({
   background: vars.color.tint.strong,
   borderColor: vars.color.border.subtle,
   ":hover": {

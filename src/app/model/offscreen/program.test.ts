@@ -59,7 +59,7 @@ function recording(script: Scripted, ops: OffscreenOp[]): AsyncHandler<Offscreen
 const jobId = asJobId("job-1");
 const writeCallNo = receivedMsg(
   backgroundToOffscreen,
-  { target: "offscreen", kind: "clipboard:write", text: "コピー" },
+  { target: "offscreen", kind: "systemClipboard:write", text: "コピー" },
   "r1",
   OWN,
 ).callNo;
@@ -77,7 +77,7 @@ function runCmd(): OffscreenCmd {
       dataUrl: "data:image/png;base64,AA==",
       rect,
       scale: { kind: "viewport", size: { width: 800, height: 600 } },
-      dir: "auto",
+      writingMode: "auto",
     },
   };
 }
@@ -111,7 +111,7 @@ describe("offscreenCmdProgram", () => {
     expect(ops.at(-1)).toEqual({
       kind: "Reply",
       callNo: jobCallNo(jobId),
-      response: { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+      response: { kind: "recognized", text: "認識テキスト", copied: true, thumb: nothing() },
     });
     expect(endMsg).toEqual(finished);
   });
@@ -130,7 +130,7 @@ describe("offscreenCmdProgram", () => {
       thumb,
     });
     expect(ops.at(-1)).toMatchObject({
-      response: { kind: "ok", text: "認識テキスト", copied: false, thumb },
+      response: { kind: "recognized", text: "認識テキスト", copied: false, thumb },
     });
   });
 
@@ -138,7 +138,7 @@ describe("offscreenCmdProgram", () => {
     const { trace, ops } = await run(runCmd(), { RecognizeText: ok("") });
     expect(trace).toEqual(["CropImage", "RecognizeText", "ReleaseJob", "Reply"]);
     expect(ops.at(-1)).toMatchObject({
-      response: { kind: "ok", text: "", copied: false, thumb: nothing() },
+      response: { kind: "recognized", text: "", copied: false, thumb: nothing() },
     });
   });
 
@@ -214,7 +214,7 @@ describe("offscreenCmdProgram", () => {
 
   it("copies the text and replies with whether it worked", async () => {
     const { ops, endMsg } = await run(
-      { kind: "WriteClipboard", callNo: writeCallNo, text: "コピー" },
+      { kind: "WriteSystemClipboard", callNo: writeCallNo, text: "コピー" },
       { CopyText: false },
     );
     expect(ops).toEqual([
@@ -253,7 +253,7 @@ describe("offscreenKilledProgram", () => {
 
   it("replies to a killed clipboard write that it did not work", async () => {
     const { ops, endMsg } = await runKilled({
-      kind: "WriteClipboard",
+      kind: "WriteSystemClipboard",
       callNo: writeCallNo,
       text: "コピー",
     });
@@ -310,7 +310,7 @@ describe("a job whose handler rejects", () => {
       "RecognizeText",
       "CopyText",
       "ReleaseJob",
-      { kind: "ok", text: "認識テキスト", copied: true, thumb: nothing() },
+      { kind: "recognized", text: "認識テキスト", copied: true, thumb: nothing() },
     ]);
   });
 });

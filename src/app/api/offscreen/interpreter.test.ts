@@ -98,7 +98,7 @@ describe("offscreen commands on the real handlers", () => {
 
   it("fails to recognize a job whose image was never cropped", async () => {
     const recognized = await interpret(
-      offscreenPerform({ kind: "RecognizeText", jobId, dir: "auto" }),
+      offscreenPerform({ kind: "RecognizeText", jobId, writingMode: "auto" }),
       offscreenHandlers,
       emptyEnv(),
     );

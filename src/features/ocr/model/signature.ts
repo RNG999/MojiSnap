@@ -35,7 +35,7 @@ export interface OcrSignature {
     readonly in: { readonly status: string; readonly progress: number };
     readonly out: undefined;
   };
-  readonly YieldFrame: { readonly in: Record<never, never>; readonly out: undefined };
+  readonly YieldToEventLoop: { readonly in: Record<never, never>; readonly out: undefined };
   readonly ReadCancelled: { readonly in: Record<never, never>; readonly out: boolean };
   readonly ReadNow: { readonly in: Record<never, never>; readonly out: number };
 }
@@ -62,8 +62,8 @@ export function abortablePerform<K extends keyof AbortableOcrSignature>(
 }
 
 /** The point at which a program lets itself be ended; what ends it is decided by its wire. */
-export interface CheckAbortSignature {
-  readonly CheckAbort: { readonly in: Record<never, never>; readonly out: undefined };
+export interface AbortPointSignature {
+  readonly AbortPoint: { readonly in: Record<never, never>; readonly out: undefined };
 }
 
 export type OcrOp = OpOf<OcrSignature>;
@@ -77,7 +77,7 @@ export function ocrPerform<K extends keyof OcrSignature>(
 }
 
 /** 行認識カスケード（cascade.ts）に許可する最小権限エフェクト */
-export type ParseqSignature = Pick<OcrSignature, "RunParseq"> & CheckAbortSignature;
+export type ParseqSignature = Pick<OcrSignature, "RunParseq"> & AbortPointSignature;
 
 export type ParseqOp = OpOf<ParseqSignature>;
 
@@ -104,7 +104,7 @@ export interface RecognizeLineSignature {
 export type RecognizeLineOp = OpOf<RecognizeLineSignature>;
 
 export type PipelineSignature = Omit<OcrSignature, "RunParseq" | "ReadCancelled" | "ReadNow"> &
-  CheckAbortSignature &
+  AbortPointSignature &
   RecognizeLineSignature;
 
 export type PipelineOp = OpOf<PipelineSignature>;

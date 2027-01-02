@@ -1,4 +1,4 @@
-import type { DirMode, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
+import type { WritingMode, OcrFailure, OcrReply } from "../../../entities/ocr";
 import {
   perform,
   type CaptureScale,
@@ -23,7 +23,7 @@ export interface OcrRunRequest {
   readonly dataUrl: string;
   readonly rect: NonEmptyRect;
   readonly scale: CaptureScale;
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
   readonly tabId: number;
 }
 
@@ -41,7 +41,7 @@ interface OwnSignature {
     readonly out: Result<Maybe<SafeImageDataUrl>, string>;
   };
   readonly RecognizeText: {
-    readonly in: { readonly jobId: JobId; readonly dir: DirMode };
+    readonly in: { readonly jobId: JobId; readonly writingMode: WritingMode };
     readonly out: Result<string, OcrFailure>;
   };
   readonly CopyText: { readonly in: { readonly text: string }; readonly out: boolean };
@@ -71,7 +71,7 @@ export function offscreenPerform<K extends keyof OffscreenSignature>(
  * `EndJob`, so nothing resumes it. It is handled in this layer, and is no operation of the runtime.
  */
 export interface JobEndSignature {
-  readonly EndJob: { readonly in: { readonly response: OcrResultResponse }; readonly out: never };
+  readonly EndJob: { readonly in: { readonly response: OcrReply }; readonly out: never };
 }
 
 /** What the body of a job performs: the runtime's operations, and ending early. */

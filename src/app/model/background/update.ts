@@ -1,11 +1,11 @@
 import {
   type CallNo,
   type ContentToBackgroundSignature,
-  type OffscreenToBackgroundMsg,
+  type OffscreenToBackgroundRequest,
   type Received,
   withReply,
 } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, OcrReply, RunningJob } from "../../../entities/ocr";
 import {
   clampRatio,
   isNonEmptyRect,
@@ -54,7 +54,7 @@ interface CaptureRequest {
   readonly windowId: Maybe<number>;
   readonly rect: NonEmptyRect;
   readonly scale: CaptureScale;
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
 }
 
 function handleCaptureRequested(
@@ -103,7 +103,7 @@ function handleCaptureRequested(
           windowId,
           rect: msg.rect,
           scale: msg.scale,
-          dir: msg.dir,
+          writingMode: msg.writingMode,
         },
       ]);
     },
@@ -112,7 +112,7 @@ function handleCaptureRequested(
 
 function handleProgressReported(
   model: BackgroundModel,
-  msg: OffscreenToBackgroundMsg,
+  msg: OffscreenToBackgroundRequest,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[msg.jobId];
   if (!job || job.cancelled) {
@@ -151,7 +151,7 @@ function handleCancelRequested(
 function handleCaptureCompleted(
   model: BackgroundModel,
   jobId: JobId,
-  response: OcrResultResponse,
+  response: OcrReply,
 ): Transition<BackgroundModel, BackgroundCmd> {
   const job = model.jobs[jobId];
   const nextJobs = omitJob(model.jobs, jobId);
@@ -164,7 +164,7 @@ function handleCaptureCompleted(
     ]);
   }
   const clip =
-    response.kind === "ok"
+    response.kind === "recognized"
       ? maybe(
           toNonEmptyText(response.text),
           nothing<{
@@ -211,9 +211,9 @@ function updateFromContent(
     "ocr:warm": ({ callNo }) =>
       withReply(withCmds(model, [{ kind: "WarmOcrEngine" }]), callNo, { ok: true }),
     "ocr:cancel": ({ jobId, callNo }) => cancelRequested(model, jobId, callNo),
-    "ocr:capture": ({ jobId, rect, scale, dir }) =>
+    "ocr:capture": ({ jobId, rect, scale, writingMode }) =>
       isNonEmptyRect(rect)
-        ? handleCaptureRequested(model, { jobId, ...from, rect, scale, dir })
+        ? handleCaptureRequested(model, { jobId, ...from, rect, scale, writingMode })
         : withCmds(model, [
             {
               kind: "ReplyCapture",
@@ -222,8 +222,8 @@ function updateFromContent(
               clip: nothing(),
             },
           ]),
-    "clipboard:write": ({ text, callNo }) =>
-      withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
+    "systemClipboard:write": ({ text, callNo }) =>
+      withCmds(model, [{ kind: "WriteSystemClipboard", callNo, text }]),
     "clips:delete": ({ id, callNo }) =>
       withReply(withCmds(model, [{ kind: "DeleteClip", id }]), callNo, { ok: true }),
     "clips:clear": ({ callNo }) =>
@@ -242,7 +242,7 @@ export function updateBackground(
     CaptureCompleted: ({ jobId, response }) => handleCaptureCompleted(model, jobId, response),
     CaptureFailed: ({ jobId, error }) => handleCaptureFailed(model, jobId, error),
     OverlayToggleRequested: ({ tab }) =>
-      withCmds(model, [{ kind: "ToggleOverlay", tab, previous: model.overlayTabId }]),
+      withCmds(model, [{ kind: "ToggleOverlay", tab, overlayTabId: model.overlayTabId }]),
     ClipboardToggleRequested: ({ tab }) => withCmds(model, [{ kind: "ToggleClipboard", tab }]),
     OverlayToggled: ({ tabId, open }) =>
       noCmd({ ...model, overlayTabId: open ? just(tabId) : nothing() }),

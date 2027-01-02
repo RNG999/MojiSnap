@@ -20,7 +20,7 @@ describe("the number a received message is replied to under", () => {
       dataUrl: "data:image/png;base64,AA==",
       rect: { x: 0, y: 0, width: 1, height: 1 },
       scale: { kind: "viewport", size: { width: 8, height: 6 } },
-      dir: "auto",
+      writingMode: "auto",
     } as const;
     expect(receivedMsg(backgroundToOffscreen, run, "f1", OWN)).toEqual({
       ...run,

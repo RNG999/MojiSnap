@@ -38,17 +38,17 @@ function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<Backgrou
     SaveRunningJobs: scriptedOr("SaveRunningJobs", undefined),
     ReadActiveTab: scriptedOr("ReadActiveTab", nothing()),
     InjectContentScript: scriptedOr("InjectContentScript", true),
-    "ocr:toggle": scriptedOr("ocr:toggle", ok(just({ ok: true, open: true }))),
+    "overlay:toggle": scriptedOr("overlay:toggle", ok(just({ ok: true, open: true }))),
     CaptureVisibleTab: scriptedOr("CaptureVisibleTab", ok("data:image/png;base64,AA==")),
-    "ocr:close": scriptedOr("ocr:close", undefined),
+    "overlay:close": scriptedOr("overlay:close", undefined),
     "clipboard:toggle": scriptedOr("clipboard:toggle", undefined),
-    "ocr:captured": scriptedOr("ocr:captured", undefined),
+    "ocr:screenshotTaken": scriptedOr("ocr:screenshotTaken", undefined),
     "ocr:progress": scriptedOr("ocr:progress", undefined),
     EnsureOffscreen: scriptedOr("EnsureOffscreen", ok(undefined)),
     "ocr:run": scriptedOr("ocr:run", ok(nothing())),
     "ocr:cancel": scriptedOr("ocr:cancel", undefined),
     "ocr:warm": scriptedOr("ocr:warm", undefined),
-    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: true }))),
+    "systemClipboard:write": scriptedOr("systemClipboard:write", ok(just({ ok: true }))),
     AppendClip: scriptedOr("AppendClip", undefined),
     DeleteClip: scriptedOr("DeleteClip", undefined),
     ClearClips: scriptedOr("ClearClips", undefined),
@@ -70,7 +70,7 @@ function captureCmd(): BackgroundCmd {
     windowId: 2,
     rect,
     scale: { kind: "viewport", size: { width: 800, height: 600 } },
-    dir: "auto",
+    writingMode: "auto",
   };
 }
 
@@ -82,7 +82,7 @@ async function run(cmd: BackgroundCmd, script: Scripted = {}) {
 
 const writeCallNo = receivedMsg(
   contentToBackground,
-  { kind: "clipboard:write", text: "写し" },
+  { kind: "systemClipboard:write", text: "写し" },
   "r1",
   OWN,
 ).callNo;
@@ -91,7 +91,12 @@ describe("backgroundCmdProgram", () => {
   it("captures, tells the tab, prepares the offscreen document and runs OCR, in that order", async () => {
     const response = { kind: "cancelled" } as const;
     const { trace, endMsg } = await run(captureCmd(), { "ocr:run": ok(just(response)) });
-    expect(trace).toEqual(["CaptureVisibleTab", "ocr:captured", "EnsureOffscreen", "ocr:run"]);
+    expect(trace).toEqual([
+      "CaptureVisibleTab",
+      "ocr:screenshotTaken",
+      "EnsureOffscreen",
+      "ocr:run",
+    ]);
     expect(endMsg).toEqual(just({ kind: "CaptureCompleted", jobId, response }));
   });
 
@@ -101,7 +106,11 @@ describe("backgroundCmdProgram", () => {
     expect(shot.endMsg).toEqual(just({ kind: "CaptureFailed", jobId, error: "capture denied" }));
 
     const offscreen = await run(captureCmd(), { EnsureOffscreen: err("no document") });
-    expect(offscreen.trace).toEqual(["CaptureVisibleTab", "ocr:captured", "EnsureOffscreen"]);
+    expect(offscreen.trace).toEqual([
+      "CaptureVisibleTab",
+      "ocr:screenshotTaken",
+      "EnsureOffscreen",
+    ]);
     expect(offscreen.endMsg).toEqual(just({ kind: "CaptureFailed", jobId, error: "no document" }));
   });
 
@@ -129,28 +138,28 @@ describe("backgroundCmdProgram", () => {
   const page = just({ id: 7, url: just("https://example.com") });
 
   it("puts the content script in the tab, closes the overlay of another tab, then toggles", async () => {
-    const first = await run({ kind: "ToggleOverlay", tab: page, previous: nothing() });
-    expect(first.trace).toEqual(["InjectContentScript", "ocr:toggle"]);
+    const first = await run({ kind: "ToggleOverlay", tab: page, overlayTabId: nothing() });
+    expect(first.trace).toEqual(["InjectContentScript", "overlay:toggle"]);
     expect(first.endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: true }));
 
-    const same = await run({ kind: "ToggleOverlay", tab: page, previous: just(7) });
-    expect(same.trace).toEqual(["InjectContentScript", "ocr:toggle"]);
+    const same = await run({ kind: "ToggleOverlay", tab: page, overlayTabId: just(7) });
+    expect(same.trace).toEqual(["InjectContentScript", "overlay:toggle"]);
 
     const other = await run(
-      { kind: "ToggleOverlay", tab: page, previous: just(3) },
-      { "ocr:toggle": ok(just({ ok: true, open: false })) },
+      { kind: "ToggleOverlay", tab: page, overlayTabId: just(3) },
+      { "overlay:toggle": ok(just({ ok: true, open: false })) },
     );
     expect(other.ops).toEqual([
       { kind: "InjectContentScript", tabId: 7 },
-      { kind: "ocr:close", tabId: 3 },
-      { kind: "ocr:toggle", tabId: 7 },
+      { kind: "overlay:close", tabId: 3 },
+      { kind: "overlay:toggle", tabId: 7 },
     ]);
     expect(other.endMsg).toEqual(just({ kind: "OverlayToggled", tabId: 7, open: false }));
   });
 
   it("leaves a tab alone when its URL cannot take a script or the injection fails", async () => {
     const internal = just({ id: 7, url: just("chrome://extensions") });
-    const refused = await run({ kind: "ToggleOverlay", tab: internal, previous: just(3) });
+    const refused = await run({ kind: "ToggleOverlay", tab: internal, overlayTabId: just(3) });
     expect(refused.trace).toEqual([]);
     expect(refused.endMsg).toEqual(nothing());
 
@@ -183,11 +192,11 @@ describe("backgroundCmdProgram", () => {
   });
 
   it("always replies to a clipboard request, with false when the document cannot be made", async () => {
-    const cmd: BackgroundCmd = { kind: "WriteClipboard", callNo: writeCallNo, text: "写し" };
+    const cmd: BackgroundCmd = { kind: "WriteSystemClipboard", callNo: writeCallNo, text: "写し" };
     const copied = await run(cmd);
     expect(copied.ops).toEqual([
       { kind: "EnsureOffscreen" },
-      { kind: "clipboard:write", target: "offscreen", text: "写し" },
+      { kind: "systemClipboard:write", target: "offscreen", text: "写し" },
       { kind: "Reply", callNo: writeCallNo, response: { ok: true } },
     ]);
     const failed = await run(cmd, { EnsureOffscreen: err("no document") });
@@ -224,7 +233,11 @@ describe("backgroundKilledProgram", () => {
   });
 
   it("replies to a killed clipboard write that it did not work", async () => {
-    const { ops } = await runKilled({ kind: "WriteClipboard", callNo: writeCallNo, text: "写し" });
+    const { ops } = await runKilled({
+      kind: "WriteSystemClipboard",
+      callNo: writeCallNo,
+      text: "写し",
+    });
     expect(ops).toEqual([{ kind: "Reply", callNo: writeCallNo, response: { ok: false } }]);
   });
 

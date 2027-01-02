@@ -34,7 +34,7 @@ function envWith(overrides: Partial<ContentEnv> = {}): ContentEnv {
     crypto: { randomUUID: () => "job-1" },
     Date: { now: () => 0 },
     Math: { random: () => 0 },
-    dom: { focusSearch: () => {}, blurActive: () => {}, scrollFocusedIntoView: () => {} },
+    dom: { focusSearch: () => {}, blurActive: () => {}, scrollClipAtCursorIntoView: () => {} },
     sleeps: new Map(),
     pendingCalls: new Map(),
     ...overrides,
@@ -73,25 +73,32 @@ describe("content commands on the real handlers", () => {
     const id = asClipId("clip-1");
     const fade = run(after(100, "toast:t", { kind: "ToastFadeStarted", id: "t" }), env);
     const remove = run(after(300, "toast:t", { kind: "ToastRemoved", id: "t" }), env);
-    const deleted = run(after(140, "clip:clip-1", { kind: "DeleteClipCommitted", id }), env);
+    const deleted = run(
+      after(140, "clip:clip-1", { kind: "ClipRemovalAnimationFinished", id }),
+      env,
+    );
     await run({ kind: "CancelSleeps", scope: "toast:t" }, env);
 
     expect(await Promise.all([fade, remove])).toEqual([nothing(), nothing()]);
     await vi.advanceTimersByTimeAsync(140);
-    expect(await deleted).toEqual(just({ kind: "DeleteClipCommitted", id }));
+    expect(await deleted).toEqual(just({ kind: "ClipRemovalAnimationFinished", id }));
   });
 
   it("reports a frame that came, and gives up on one that does not come in time", async () => {
     vi.useFakeTimers();
     const env = envWith();
-    const came = interpret(perform({ kind: "WaitForFrame", withinMs: 32 }), contentHandlers, env);
+    const came = interpret(
+      perform({ kind: "WaitForAnimationFrame", withinMs: 32 }),
+      contentHandlers,
+      env,
+    );
     await vi.advanceTimersByTimeAsync(0);
     expect(await came).toBe("arrived");
     expect(vi.getTimerCount()).toBe(0);
 
     const frozen = envWith({ window: { ...env.window, requestAnimationFrame: () => 0 } });
     const never = interpret(
-      perform({ kind: "WaitForFrame", withinMs: 32 }),
+      perform({ kind: "WaitForAnimationFrame", withinMs: 32 }),
       contentHandlers,
       frozen,
     );
@@ -102,15 +109,15 @@ describe("content commands on the real handlers", () => {
   it("runs the DOM commands through the handles of the environment", async () => {
     const focusSearch = vi.fn();
     const blurActive = vi.fn();
-    const scrollFocusedIntoView = vi.fn();
-    const env = envWith({ dom: { focusSearch, blurActive, scrollFocusedIntoView } });
+    const scrollClipAtCursorIntoView = vi.fn();
+    const env = envWith({ dom: { focusSearch, blurActive, scrollClipAtCursorIntoView } });
 
     await run({ kind: "FocusClipboardSearch" }, env);
     await run({ kind: "BlurClipboardSearch" }, env);
-    await run({ kind: "ScrollFocusedClipIntoView", delayMs: 0 }, env);
+    await run({ kind: "ScrollToClipAtCursorAfter", delayMs: 0 }, env);
     expect(focusSearch).toHaveBeenCalledTimes(1);
     expect(blurActive).toHaveBeenCalledTimes(1);
-    expect(scrollFocusedIntoView).toHaveBeenCalledWith("smooth");
+    expect(scrollClipAtCursorIntoView).toHaveBeenCalledWith("smooth");
   });
 
   it("reads storage, the viewport and ids from the environment it is given", async () => {
@@ -123,7 +130,7 @@ describe("content commands on the real handlers", () => {
       },
     });
 
-    const read = perform({ kind: "ReadLocalStorage", keys: [CLIP_STORAGE_KEY] });
+    const read = perform({ kind: "ReadLocalExtensionStorage", keys: [CLIP_STORAGE_KEY] });
     expect(await interpret(read, contentHandlers, env)).toEqual(just(stored));
     expect(area.get).toHaveBeenCalledWith([CLIP_STORAGE_KEY]);
     expect(await interpret(perform({ kind: "ReadViewportSize" }), contentHandlers, env)).toEqual({
@@ -141,7 +148,7 @@ describe("content commands on the real handlers", () => {
     const gone = { runtime: { id: "", sendMessage: async () => undefined } };
     const env = envWith({ chrome: { ...gone, storage: { local: area, session: area } } });
 
-    const read = perform({ kind: "ReadLocalStorage", keys: [CLIP_STORAGE_KEY] });
+    const read = perform({ kind: "ReadLocalExtensionStorage", keys: [CLIP_STORAGE_KEY] });
     expect(await interpret(read, contentHandlers, env)).toEqual(nothing());
     expect(area.get).not.toHaveBeenCalled();
   });

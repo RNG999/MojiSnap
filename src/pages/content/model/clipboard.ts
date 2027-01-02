@@ -42,13 +42,13 @@ function toggleMaybeId(current: Maybe<ClipId>, id: ClipId): Maybe<ClipId> {
   return Maybe.elem(current, id) ? nothing() : just(id);
 }
 
-export function reconcileFocusedId(
+export function reconcileCursorId(
   clips: readonly ClipItem[],
   query: string,
-  focusedId: Maybe<ClipId>,
+  cursorId: Maybe<ClipId>,
 ): Maybe<ClipId> {
-  return maybe(focusedId, nothing(), (id) =>
-    getVisibleClips(clips, query).some((item) => item.id === id) ? focusedId : nothing(),
+  return maybe(cursorId, nothing(), (id) =>
+    getVisibleClips(clips, query).some((item) => item.id === id) ? cursorId : nothing(),
   );
 }
 
@@ -56,58 +56,58 @@ export function setClipboardSearch(model: ContentModel, query: string): ContentT
   return withClipboardPanel(model, (panel) =>
     updateClipboardPanel(model, panel, {
       searchQuery: query,
-      focusedId: reconcileFocusedId(model.clips, query, panel.focusedId),
+      cursorId: reconcileCursorId(model.clips, query, panel.cursorId),
     }),
   );
 }
 
 export function clearClipboardSearch(model: ContentModel): ContentTransition {
   return withClipboardPanel(model, (panel) => {
-    const focusedId = reconcileFocusedId(model.clips, "", panel.focusedId);
-    return panel.searchQuery.length === 0 && focusedId.kind === panel.focusedId.kind
+    const cursorId = reconcileCursorId(model.clips, "", panel.cursorId);
+    return panel.searchQuery.length === 0 && cursorId.kind === panel.cursorId.kind
       ? noCmd(model)
-      : updateClipboardPanel(model, panel, { searchQuery: "", focusedId });
+      : updateClipboardPanel(model, panel, { searchQuery: "", cursorId });
   });
 }
 
-function computeNextFocusIndex(currentIndex: number, length: number, delta: -1 | 1): number {
+function computeNextCursorIndex(currentIndex: number, length: number, delta: -1 | 1): number {
   if (currentIndex === -1) {
     return length - 1;
   }
   return Math.max(0, Math.min(length - 1, currentIndex + delta));
 }
 
-function focusClipAndScroll(
+function setClipCursorAndScroll(
   model: ContentModel,
   panel: ClipboardPanelState,
-  focusedId: Maybe<ClipId>,
+  cursorId: Maybe<ClipId>,
 ): ContentTransition {
   const cmds: readonly ContentCmd[] =
-    focusedId.kind === "just"
-      ? [{ kind: "BlurClipboardSearch" }, { kind: "ScrollFocusedClipIntoView", delayMs: 0 }]
+    cursorId.kind === "just"
+      ? [{ kind: "BlurClipboardSearch" }, { kind: "ScrollToClipAtCursorAfter", delayMs: 0 }]
       : [{ kind: "BlurClipboardSearch" }];
-  return withCmds({ ...model, panel: { ...panel, focusedId } }, cmds);
+  return withCmds({ ...model, panel: { ...panel, cursorId } }, cmds);
 }
 
-export function focusClip(model: ContentModel, id: ClipId): ContentTransition {
+export function setClipCursor(model: ContentModel, id: ClipId): ContentTransition {
   return withClipboardPanel(model, (panel) =>
-    withCmds({ ...model, panel: { ...panel, focusedId: just(id) } }, [
+    withCmds({ ...model, panel: { ...panel, cursorId: just(id) } }, [
       { kind: "BlurClipboardSearch" },
     ]),
   );
 }
 
-export function moveClipFocus(model: ContentModel, delta: -1 | 1): ContentTransition {
+export function moveClipCursor(model: ContentModel, delta: -1 | 1): ContentTransition {
   return withClipboardPanel(model, (panel) => {
     const visible = getVisibleClips(model.clips, panel.searchQuery);
     if (visible.length === 0) {
-      return focusClipAndScroll(model, panel, nothing());
+      return setClipCursorAndScroll(model, panel, nothing());
     }
-    const currentIndex = maybe(panel.focusedId, -1, (id) =>
+    const currentIndex = maybe(panel.cursorId, -1, (id) =>
       visible.findIndex((item) => item.id === id),
     );
-    const nextItem = visible[computeNextFocusIndex(currentIndex, visible.length, delta)];
-    return focusClipAndScroll(model, panel, nextItem ? just(nextItem.id) : nothing());
+    const nextItem = visible[computeNextCursorIndex(currentIndex, visible.length, delta)];
+    return setClipCursorAndScroll(model, panel, nextItem ? just(nextItem.id) : nothing());
   });
 }
 
@@ -116,13 +116,13 @@ export function confirmClipboardSearch(model: ContentModel): ContentTransition {
     const visible = getVisibleClips(model.clips, panel.searchQuery);
     const latest = visible[visible.length - 1];
     if (!latest) {
-      return focusClipAndScroll(model, panel, nothing());
+      return setClipCursorAndScroll(model, panel, nothing());
     }
-    const stillVisible = maybe(panel.focusedId, false, (id) =>
+    const stillVisible = maybe(panel.cursorId, false, (id) =>
       visible.some((item) => item.id === id),
     );
-    const nextFocused = stillVisible ? panel.focusedId : just(latest.id);
-    return focusClipAndScroll(model, panel, nextFocused);
+    const nextCursor = stillVisible ? panel.cursorId : just(latest.id);
+    return setClipCursorAndScroll(model, panel, nextCursor);
   });
 }
 
@@ -132,21 +132,21 @@ function toggleSelectionWithScroll(
   id: ClipId,
 ): ContentTransition {
   const selectedIds = toggleIdInList(panel.selectedIds, id);
-  const nextModel = { ...model, panel: { ...panel, selectedIds, focusedId: just(id) } };
+  const nextModel = { ...model, panel: { ...panel, selectedIds, cursorId: just(id) } };
   return panel.selectedIds.length === 0 && selectedIds.length > 0
     ? withCmds(nextModel, [
-        { kind: "ScrollFocusedClipIntoView", delayMs: BATCH_DRAWER_SCROLL_DELAY_MS },
+        { kind: "ScrollToClipAtCursorAfter", delayMs: BATCH_DRAWER_SCROLL_DELAY_MS },
       ])
     : noCmd(nextModel);
 }
 
-export function activateFocusedClip(
+export function activateClipAtCursor(
   model: ContentModel,
   mode: "copy" | "preview" | "select",
 ): ContentTransition {
   return withClipboardPanel(model, (panel) => {
     const visible = getVisibleClips(model.clips, panel.searchQuery);
-    const target = maybe(panel.focusedId, nothing(), (id) =>
+    const target = maybe(panel.cursorId, nothing(), (id) =>
       toMaybe(visible.find((item) => item.id === id)),
     );
     return maybe(target, noCmd(model), (item) => {
@@ -185,7 +185,7 @@ export function toggleClipboardPreview(model: ContentModel, id: ClipId): Content
   return withClipboardPanel(model, (panel) =>
     updateClipboardPanel(model, panel, {
       previewId: toggleMaybeId(panel.previewId, id),
-      focusedId: just(id),
+      cursorId: just(id),
     }),
   );
 }
@@ -199,7 +199,7 @@ export function closeClipboardPreview(model: ContentModel): ContentTransition {
 export function startCopyClip(model: ContentModel, item: ClipItem): ContentTransition {
   const nextModel =
     model.panel.kind === "clipboard"
-      ? { ...model, panel: { ...model.panel, focusedId: just(item.id) } }
+      ? { ...model, panel: { ...model.panel, cursorId: just(item.id) } }
       : model;
   return withCmds(nextModel, [{ kind: "CopyClip", id: item.id, text: item.text }]);
 }
@@ -222,12 +222,12 @@ export function markClipCopied(model: ContentModel, id: ClipId): ContentTransiti
       updateClipboardPanel(model, panel, { copiedId: just(id) }),
       COPIED_MARK_MS,
       `copied:${id}`,
-      { kind: "ClipCopiedExpired", id },
+      { kind: "ClipCopiedMarkExpired", id },
     ),
   );
 }
 
-export function expireClipCopied(model: ContentModel, id: ClipId): ContentTransition {
+export function expireClipCopiedMark(model: ContentModel, id: ClipId): ContentTransition {
   return withClipboardPanel(model, (panel) =>
     Maybe.elem(panel.copiedId, id)
       ? updateClipboardPanel(model, panel, { copiedId: nothing() })
@@ -255,12 +255,12 @@ export function markSelectedClipsCopied(model: ContentModel, charCount: number):
       updateClipboardPanel(model, panel, { batchCopiedChars: just(charCount) }),
       BATCH_COPIED_MARK_MS,
       "copied:batch",
-      { kind: "SelectedClipsCopiedExpired" },
+      { kind: "SelectedClipsCopiedMarkExpired" },
     ),
   );
 }
 
-export function expireSelectedClipsCopied(model: ContentModel): ContentTransition {
+export function expireSelectedClipsCopiedMark(model: ContentModel): ContentTransition {
   return withClipboardPanel(model, (panel) =>
     updateClipboardPanel(model, panel, { batchCopiedChars: nothing() }),
   );
@@ -276,19 +276,19 @@ export function startDeleteClip(model: ContentModel, id: ClipId): ContentTransit
         kind: "DispatchAfter",
         delayMs: 140,
         scope: `clip:${id}`,
-        msg: { kind: "DeleteClipCommitted", id },
+        msg: { kind: "ClipRemovalAnimationFinished", id },
       },
     ]);
   });
 }
 
-export function commitDeleteClip(model: ContentModel, id: ClipId): ContentTransition {
+export function finishClipRemoval(model: ContentModel, id: ClipId): ContentTransition {
   const nextItems = model.clips.filter((item) => item.id !== id);
   const nextPanel =
     model.panel.kind === "clipboard"
       ? {
           ...model.panel,
-          focusedId: reconcileFocusedId(nextItems, model.panel.searchQuery, model.panel.focusedId),
+          cursorId: reconcileCursorId(nextItems, model.panel.searchQuery, model.panel.cursorId),
           removingIds: model.panel.removingIds.filter((x) => x !== id),
           selectedIds: model.panel.selectedIds.filter((x) => x !== id),
           previewId: Maybe.elem(model.panel.previewId, id)

@@ -13,12 +13,12 @@ import { backgroundCmdProgram, backgroundKilledProgram } from "../../model/backg
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
 import {
-  parseMsg,
+  parseRequest,
   contentToBackground,
   offscreenToBackground,
   receivedMsg,
-  type BackgroundToContentMsg,
-  type BackgroundToOffscreenMsg,
+  type BackgroundToContentRequest,
+  type BackgroundToOffscreenRequest,
 } from "../../../entities/messaging";
 
 const backgroundEnv: BackgroundEnv = {
@@ -28,7 +28,7 @@ const backgroundEnv: BackgroundEnv = {
         return chrome.runtime.id;
       },
       sendMessage: (message) =>
-        chrome.runtime.sendMessage<BackgroundToOffscreenMsg, unknown>(message),
+        chrome.runtime.sendMessage<BackgroundToOffscreenRequest, unknown>(message),
       getURL: (path) => chrome.runtime.getURL(path),
       getContexts: (filter) => chrome.runtime.getContexts(filter),
     },
@@ -43,7 +43,7 @@ const backgroundEnv: BackgroundEnv = {
       captureVisibleTab: (windowId, options) => chrome.tabs.captureVisibleTab(windowId, options),
       query: (queryInfo) => chrome.tabs.query(queryInfo),
       sendMessage: (tabId, message) =>
-        chrome.tabs.sendMessage<BackgroundToContentMsg, unknown>(tabId, message),
+        chrome.tabs.sendMessage<BackgroundToContentRequest, unknown>(tabId, message),
     },
     scripting: { executeScript: (injection) => chrome.scripting.executeScript(injection) },
     offscreen: { createDocument: (parameters) => chrome.offscreen.createDocument(parameters) },
@@ -99,7 +99,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
     return false;
   }
   const fresh = createId(backgroundEnv);
-  return matchKind(parseMsg(offscreenToBackground, raw), {
+  return matchKind(parseRequest(offscreenToBackground, raw), {
     just: ({ value }) => {
       if (!isOffscreenSender(sender, backgroundEnv.chrome.runtime)) {
         return false;
@@ -110,7 +110,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
       });
     },
     nothing: () =>
-      matchKind(parseMsg(contentToBackground, raw), {
+      matchKind(parseRequest(contentToBackground, raw), {
         just: ({ value }) => {
           const msg = receivedMsg(contentToBackground, value, fresh, sender);
           const from = {

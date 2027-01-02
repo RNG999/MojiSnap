@@ -44,7 +44,7 @@ export const offscreenHandlers = {
       return createThumbnailDataUrl(canvas, THUMBNAIL_MAX_EDGE, { document });
     }),
   RecognizeText: (
-    { jobId, dir },
+    { jobId, writingMode },
     {
       croppedImages,
       cancelledJobs,
@@ -55,7 +55,13 @@ export const offscreenHandlers = {
     const canvas = croppedImages.get(jobId);
     return canvas === undefined
       ? err({ kind: "failed", message: "切り出した画像がありません" })
-      : recognizeNdlOcr(canvas, dir, reportProgress, () => cancelledJobs.has(jobId), ocrHost);
+      : recognizeNdlOcr(
+          canvas,
+          writingMode,
+          reportProgress,
+          () => cancelledJobs.has(jobId),
+          ocrHost,
+        );
   },
   CopyText: ({ text }, { document }: NeedsCopyDocument) => copyInOffscreen(text, { document }),
   ReleaseJob: ({ jobId }, { croppedImages, cancelledJobs }: NeedsImages & NeedsCancels) => {

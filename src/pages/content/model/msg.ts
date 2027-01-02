@@ -1,6 +1,6 @@
 import type { ClipItem, CopySepId } from "../../../entities/clip";
 import type { BackgroundToContentSignature, Received } from "../../../entities/messaging";
-import type { DirMode, OcrResultResponse, RunningJob } from "../../../entities/ocr";
+import type { WritingMode, OcrReply, RunningJob } from "../../../entities/ocr";
 import type { ClipId, JobId, Maybe, Rect } from "../../../shared/model";
 import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
@@ -8,16 +8,16 @@ import type { ToastMsg } from "../../../widgets/toast/index.model";
 
 export type KeyMsg =
   | { readonly kind: "BlurClipboardSearch" }
-  | { readonly kind: "MoveClipFocus"; readonly delta: -1 | 1 }
+  | { readonly kind: "MoveClipCursor"; readonly delta: -1 | 1 }
   | { readonly kind: "ConfirmClipboardSearch" }
-  | { readonly kind: "ActivateFocusedClip"; readonly mode: "copy" | "preview" | "select" }
+  | { readonly kind: "ActivateClipAtCursor"; readonly mode: "copy" | "preview" | "select" }
   | { readonly kind: "FocusClipboardSearch" }
   | { readonly kind: "CancelLatestActiveJob" };
 
 export type ContentMsg =
   | {
       readonly kind: "StorageHydrated";
-      readonly dir: Maybe<DirMode>;
+      readonly writingMode: Maybe<WritingMode>;
       readonly copySepId: Maybe<CopySepId>;
       readonly clips: Maybe<readonly ClipItem[]>;
       readonly runningJobs: Maybe<readonly RunningJob[]>;
@@ -25,23 +25,23 @@ export type ContentMsg =
   | { readonly kind: "ClipsChanged"; readonly items: readonly ClipItem[] }
   | { readonly kind: "CopySepChanged"; readonly copySepId: CopySepId }
   | { readonly kind: "RunningJobsChanged"; readonly jobs: readonly RunningJob[] }
-  | { readonly kind: "DeleteClipCommitted"; readonly id: ClipId }
+  | { readonly kind: "ClipRemovalAnimationFinished"; readonly id: ClipId }
   | { readonly kind: "ViewportResized"; readonly width: number; readonly height: number }
   | { readonly kind: "ClockTicked"; readonly now: number }
   | { readonly kind: "ClipCopied"; readonly id: ClipId }
-  | { readonly kind: "ClipCopiedExpired"; readonly id: ClipId }
+  | { readonly kind: "ClipCopiedMarkExpired"; readonly id: ClipId }
   | { readonly kind: "SelectedClipsCopied"; readonly charCount: number }
-  | { readonly kind: "SelectedClipsCopiedExpired" }
+  | { readonly kind: "SelectedClipsCopiedMarkExpired" }
   | {
-      readonly kind: "CleanPaintReady";
+      readonly kind: "RepaintedWithoutExtensionUi";
       readonly jobId: JobId;
       readonly rect: Rect;
       readonly overlapsToast: boolean;
     }
   | {
-      readonly kind: "OcrResponseReceived";
+      readonly kind: "OcrReplyReceived";
       readonly jobId: JobId;
-      readonly response: Maybe<OcrResultResponse>;
+      readonly response: Maybe<OcrReply>;
     }
   | { readonly kind: "OcrRequestFailed"; readonly jobId: JobId; readonly message: string }
   | {

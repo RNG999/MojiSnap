@@ -24,7 +24,7 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
   fc.constantFrom<ContentMsg>(
     {
       kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
+      msg: receivedMsg(backgroundToContent, { kind: "overlay:toggle" }, "r1", OWN),
     },
     {
       kind: "Background",
@@ -36,10 +36,10 @@ const arbEarlier: fc.Arbitrary<ContentMsg> = fc.oneof(
     { kind: "Clipboard", msg: { kind: "ToggleSelect", id: asClipId("clip-1") } },
     { kind: "Clipboard", msg: { kind: "TogglePreview", id: asClipId("clip-2") } },
     { kind: "Clipboard", msg: { kind: "Zoom", src: "data:image/png;base64,AA==" } },
-    { kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } },
+    { kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } },
   ),
   arbJobId.map((jobId): ContentMsg => ({
-    kind: "CleanPaintReady",
+    kind: "RepaintedWithoutExtensionUi",
     jobId,
     rect: { x: 0, y: 0, width: 10, height: 10 },
     overlapsToast: false,
@@ -59,10 +59,10 @@ const arbKeyMsg: fc.Arbitrary<KeyMsg> = fc.oneof(
     { kind: "ConfirmClipboardSearch" },
     { kind: "CancelLatestActiveJob" },
   ),
-  fc.constantFrom<-1 | 1>(-1, 1).map((delta): KeyMsg => ({ kind: "MoveClipFocus", delta })),
+  fc.constantFrom<-1 | 1>(-1, 1).map((delta): KeyMsg => ({ kind: "MoveClipCursor", delta })),
   fc
     .constantFrom<"copy" | "preview" | "select">("copy", "preview", "select")
-    .map((mode): KeyMsg => ({ kind: "ActivateFocusedClip", mode })),
+    .map((mode): KeyMsg => ({ kind: "ActivateClipAtCursor", mode })),
 );
 
 it("steps for a key's message as the page does for the same message under the key's name", async () => {

@@ -2,7 +2,7 @@ import { err, type OpOf } from "../../../shared/model";
 import {
   backgroundToContent,
   parseResponse,
-  type BackgroundToContentMsg,
+  type BackgroundToContentRequest,
   type BackgroundToContentSignature,
 } from "../../../entities/messaging";
 import { settle } from "../../../shared/api";
@@ -11,7 +11,10 @@ import { sendFailure } from "../channels";
 export interface TabMessaging {
   readonly chrome: {
     readonly tabs: {
-      readonly sendMessage: (tabId: number, message: BackgroundToContentMsg) => Promise<unknown>;
+      readonly sendMessage: (
+        tabId: number,
+        message: BackgroundToContentRequest,
+      ) => Promise<unknown>;
     };
   };
 }

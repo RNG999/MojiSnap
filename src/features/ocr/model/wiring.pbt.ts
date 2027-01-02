@@ -11,7 +11,7 @@ import {
   type Result,
   nothing,
 } from "../../../shared/model";
-import type { DirMode } from "../../../entities/ocr";
+import type { WritingMode } from "../../../entities/ocr";
 import type { OcrSignature, PipelineSignature } from "./signature";
 import { buildOcrPipelineProgram } from "./pipeline";
 import type { DetectedBox, ParseqPrediction } from "./types";
@@ -31,7 +31,7 @@ function asLineResult(end: Result<string, OcrFailure>): Result<string, OcrStepFa
 }
 
 interface Scenario {
-  readonly dir: DirMode;
+  readonly writingMode: WritingMode;
   readonly width: number;
   readonly height: number;
   readonly isDark: boolean;
@@ -42,7 +42,7 @@ interface Scenario {
   readonly predictions: readonly Result<ParseqPrediction, OcrStepFailure>[];
 }
 
-const arbDir: fc.Arbitrary<DirMode> = fc.constantFrom("auto", "v", "h");
+const arbWritingMode: fc.Arbitrary<WritingMode> = fc.constantFrom("auto", "v", "h");
 
 const arbBox: fc.Arbitrary<DetectedBox> = fc
   .record({
@@ -90,7 +90,7 @@ const arbPrediction: fc.Arbitrary<Result<ParseqPrediction, OcrStepFailure>> = fc
 );
 
 const arbScenario: fc.Arbitrary<Scenario> = fc.record({
-  dir: arbDir,
+  writingMode: arbWritingMode,
   width: fc.integer({ min: 60, max: 1000 }),
   height: fc.integer({ min: 60, max: 1000 }),
   isDark: fc.boolean(),
@@ -175,11 +175,11 @@ function createTracedOcrHandler(scenario: Scenario): {
       trace.push(`ReportProgress:${op.progress.toFixed(4)}`);
       recordProgress(op.progress);
     },
-    YieldFrame: async () => {
-      trace.push("YieldFrame");
+    YieldToEventLoop: async () => {
+      trace.push("YieldToEventLoop");
     },
     ReadCancelled: async () => {
-      trace.push("CheckAbort");
+      trace.push("AbortPoint");
       return false;
     },
     ReadNow: async () => 0,
@@ -201,8 +201,8 @@ function composePipelineHandler(
         asLineResult,
       ),
     ReportProgress: ocrHandler.ReportProgress,
-    YieldFrame: ocrHandler.YieldFrame,
-    CheckAbort: async () => {
+    YieldToEventLoop: ocrHandler.YieldToEventLoop,
+    AbortPoint: async () => {
       await ocrHandler.ReadCancelled({ kind: "ReadCancelled" }, undefined);
     },
   };
@@ -212,7 +212,7 @@ describe("pipelineWire fusion law & EffSpec contract PBT", () => {
   it("fuses for arbitrary scenarios (same result, same trace) and keeps the OcrOp contract", async () => {
     await fc.assert(
       fc.asyncProperty(arbScenario, async (scenario) => {
-        const prog = buildOcrPipelineProgram(scenario.dir, scenario.width, scenario.height);
+        const prog = buildOcrPipelineProgram(scenario.writingMode, scenario.width, scenario.height);
 
         const left = createTracedOcrHandler(scenario);
         const right = createTracedOcrHandler(scenario);

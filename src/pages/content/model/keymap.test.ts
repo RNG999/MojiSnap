@@ -17,7 +17,7 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
     just({ kind: "Overlay", msg: { kind: "Close" } }),
   );
   expect(keydownToMsg(ov, "v", false)).toEqual(
-    just({ kind: "Overlay", msg: { kind: "ChangeDir", dir: "h" } }),
+    just({ kind: "Overlay", msg: { kind: "ChangeWritingMode", writingMode: "h" } }),
   );
   expect(keydownToMsg(ov, "c", false)).toEqual(
     just({ kind: "Overlay", msg: { kind: "OpenClipboard" } }),
@@ -34,10 +34,10 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
     { kind: "Overlay", msg: { kind: "OpenClipboard" } },
   );
   expect(keydownToMsg(clipboardOpen, "ArrowDown", false)).toEqual(
-    just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: 1 } }),
+    just({ kind: "Key", msg: { kind: "MoveClipCursor", delta: 1 } }),
   );
   expect(keydownToMsg(clipboardOpen, "ArrowUp", false, true)).toEqual(
-    just({ kind: "Key", msg: { kind: "MoveClipFocus", delta: -1 } }),
+    just({ kind: "Key", msg: { kind: "MoveClipCursor", delta: -1 } }),
   );
   expect(keydownToMsg(clipboardOpen, "Enter", false)).toEqual(nothing());
   expect(keydownToMsg(clipboardOpen, "Enter", false, true)).toEqual(
@@ -48,30 +48,30 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
     msg: { kind: "ConfirmClipboardSearch" },
   });
   expect(
-    clipboardConfirmed.panel.kind === "clipboard" && clipboardConfirmed.panel.focusedId,
+    clipboardConfirmed.panel.kind === "clipboard" && clipboardConfirmed.panel.cursorId,
   ).toEqual(just(c1));
   expect(confirmCmds).toEqual([
     { kind: "BlurClipboardSearch" },
-    { kind: "ScrollFocusedClipIntoView", delayMs: 0 },
+    { kind: "ScrollToClipAtCursorAfter", delayMs: 0 },
   ]);
   const [clipboardFocused] = updateContent(clipboardOpen, {
     kind: "Key",
-    msg: { kind: "MoveClipFocus", delta: 1 },
+    msg: { kind: "MoveClipCursor", delta: 1 },
   });
   expect(keydownToMsg(clipboardFocused, "Enter", false)).toEqual(
-    just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "copy" } }),
+    just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "copy" } }),
   );
   expect(keydownToMsg(clipboardFocused, " ", false)).toEqual(
-    just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "select" } }),
+    just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "select" } }),
   );
   expect(keydownToMsg(clipboardFocused, " ", false, true)).toEqual(nothing());
   expect(keydownToMsg(clipboardFocused, "p", false)).toEqual(
-    just({ kind: "Key", msg: { kind: "ActivateFocusedClip", mode: "preview" } }),
+    just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "preview" } }),
   );
   expect(keydownToMsg(clipboardFocused, "p", false, true)).toEqual(nothing());
   const [clipboardSel] = updateContent(clipboardFocused, {
     kind: "Key",
-    msg: { kind: "ActivateFocusedClip", mode: "select" },
+    msg: { kind: "ActivateClipAtCursor", mode: "select" },
   });
   expect(keydownToMsg(clipboardSel, "Enter", false)).toEqual(
     just({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } }),
@@ -79,7 +79,7 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
   expect(
     updateContent(clipboardFocused, {
       kind: "Key",
-      msg: { kind: "ActivateFocusedClip", mode: "copy" },
+      msg: { kind: "ActivateClipAtCursor", mode: "copy" },
     })[1],
   ).toEqual([{ kind: "CopyClip", id: c1, text: "hello" }]);
   expect(keydownToMsg(clipboardOpen, "s", false)).toEqual(
@@ -133,7 +133,7 @@ it("resolves keyboard shortcuts purely across overlay, clipboard, and active-job
   expect(keydownToMsg(clipboardZoom, "s", false)).toEqual(nothing());
 
   const [active] = updateContent(INITIAL_CONTENT_MODEL, {
-    kind: "CleanPaintReady",
+    kind: "RepaintedWithoutExtensionUi",
     jobId: j1,
     rect: { x: 0, y: 0, width: 40, height: 40 },
     overlapsToast: false,

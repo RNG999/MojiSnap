@@ -17,7 +17,10 @@ const DIST_DIR = path.resolve("dist");
 type ObservedPanel = "closed" | "overlay" | "clipboard";
 
 type PageInput =
-  | { readonly kind: "msg"; readonly message: "ocr:toggle" | "clipboard:toggle" | "ocr:close" }
+  | {
+      readonly kind: "msg";
+      readonly message: "overlay:toggle" | "clipboard:toggle" | "overlay:close";
+    }
   | { readonly kind: "key"; readonly key: "Escape" | "c" | "s" | "v" };
 
 // A 1x1 PNG. Stored thumbnails are shown only when they are raster image data URLs.
@@ -36,15 +39,15 @@ const STORED_HISTORY = [
 ];
 
 const INPUT_TRACE: readonly PageInput[] = [
-  { kind: "msg", message: "ocr:toggle" },
+  { kind: "msg", message: "overlay:toggle" },
   { kind: "key", key: "v" },
   { kind: "key", key: "c" },
   { kind: "key", key: "s" },
   { kind: "key", key: "Escape" },
   { kind: "msg", message: "clipboard:toggle" },
   { kind: "key", key: "Escape" },
-  { kind: "msg", message: "ocr:toggle" },
-  { kind: "msg", message: "ocr:close" },
+  { kind: "msg", message: "overlay:toggle" },
+  { kind: "msg", message: "overlay:close" },
   { kind: "msg", message: "clipboard:toggle" },
   { kind: "msg", message: "clipboard:toggle" },
 ];

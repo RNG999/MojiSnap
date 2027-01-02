@@ -17,21 +17,21 @@ export function updateFromBackground(
   own: FromBackground,
 ): Transition<ContentModel, ContentCmd> {
   const moved = matchKind<FromBackground, Transition<ContentModel, ContentCmd>>(own, {
-    "ocr:toggle": () => toggleOverlay(model),
-    "ocr:close": () => closeOverlay(model),
+    "overlay:toggle": () => toggleOverlay(model),
+    "overlay:close": () => closeOverlay(model),
     "clipboard:toggle": () => toggleClipboard(model),
-    "ocr:captured": ({ jobId }) => handleOcrCaptured(model, jobId),
+    "ocr:screenshotTaken": ({ jobId }) => handleOcrCaptured(model, jobId),
     "ocr:progress": ({ jobId, status, progress }) =>
       handleOcrProgress(model, jobId, status, progress),
   });
   const confirmed = (callNo: CallNo<{ readonly ok: boolean }>) =>
     withReply(moved, callNo, { ok: true });
   return matchKind<FromBackground, Transition<ContentModel, ContentCmd>>(own, {
-    "ocr:toggle": ({ callNo }) =>
+    "overlay:toggle": ({ callNo }) =>
       withReply(moved, callNo, { ok: true, open: moved[0].panel.kind === "overlay" }),
-    "ocr:close": ({ callNo }) => confirmed(callNo),
+    "overlay:close": ({ callNo }) => confirmed(callNo),
     "clipboard:toggle": ({ callNo }) => confirmed(callNo),
-    "ocr:captured": ({ callNo }) => confirmed(callNo),
+    "ocr:screenshotTaken": ({ callNo }) => confirmed(callNo),
     "ocr:progress": ({ callNo }) => confirmed(callNo),
   });
 }

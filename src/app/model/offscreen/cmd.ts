@@ -8,7 +8,7 @@ interface OwnCmdSignature {
     readonly in: { readonly request: OcrRunRequest };
     readonly out: Maybe<OffscreenMsg>;
   };
-  readonly WriteClipboard: {
+  readonly WriteSystemClipboard: {
     readonly in: { readonly callNo: CallNo<{ readonly ok: boolean }>; readonly text: string };
     readonly out: Maybe<OffscreenMsg>;
   };

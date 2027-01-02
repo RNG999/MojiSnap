@@ -32,26 +32,26 @@ function recording(script: Scripted, trace: ContentOp[]): AsyncHandler<ContentSi
       return Promise.resolve(script[kind] ?? fallback);
     };
   return {
-    ReadLocalStorage: scriptedOr("ReadLocalStorage", nothing()),
-    ReadSessionStorage: scriptedOr("ReadSessionStorage", nothing()),
-    WriteLocalStorage: scriptedOr("WriteLocalStorage", undefined),
+    ReadLocalExtensionStorage: scriptedOr("ReadLocalExtensionStorage", nothing()),
+    ReadSessionExtensionStorage: scriptedOr("ReadSessionExtensionStorage", nothing()),
+    WriteLocalExtensionStorage: scriptedOr("WriteLocalExtensionStorage", undefined),
     "ocr:warm": scriptedOr("ocr:warm", undefined),
     "ocr:cancel": scriptedOr("ocr:cancel", undefined),
     "clips:delete": scriptedOr("clips:delete", undefined),
     "clips:clear": scriptedOr("clips:clear", undefined),
-    WaitForFrame: scriptedOr("WaitForFrame", "arrived"),
+    WaitForAnimationFrame: scriptedOr("WaitForAnimationFrame", "arrived"),
     CreateJobId: scriptedOr("CreateJobId", asJobId("made")),
     ReadViewportSize: scriptedOr("ReadViewportSize", { width: 800, height: 600 }),
     ReadNow: scriptedOr("ReadNow", 5000),
     "ocr:capture": scriptedOr("ocr:capture", ok(nothing())),
     CopyText: scriptedOr("CopyText", true),
-    "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: false }))),
+    "systemClipboard:write": scriptedOr("systemClipboard:write", ok(just({ ok: false }))),
     Sleep: scriptedOr("Sleep", "elapsed"),
     CancelSleeps: scriptedOr("CancelSleeps", undefined),
     FocusClipboardSearch: scriptedOr("FocusClipboardSearch", undefined),
     BlurClipboardSearch: scriptedOr("BlurClipboardSearch", undefined),
     ReadReducedMotion: scriptedOr("ReadReducedMotion", false),
-    ScrollFocusedClip: scriptedOr("ScrollFocusedClip", undefined),
+    ScrollToClipAtCursor: scriptedOr("ScrollToClipAtCursor", undefined),
     Reply: scriptedOr("Reply", undefined),
   };
 }
@@ -68,11 +68,11 @@ const rect = { x: 1, y: 2, width: 30, height: 40 };
 describe("contentCmdProgram", () => {
   it("reads both stores and keeps only the stored values that have the right shape", async () => {
     const empty = await run({ kind: "HydrateStorage" });
-    expect(empty.kinds).toEqual(["ReadLocalStorage", "ReadSessionStorage"]);
+    expect(empty.kinds).toEqual(["ReadLocalExtensionStorage", "ReadSessionExtensionStorage"]);
     expect(empty.endMsg).toEqual(
       just({
         kind: "StorageHydrated",
-        dir: nothing(),
+        writingMode: nothing(),
         copySepId: nothing(),
         clips: nothing(),
         runningJobs: nothing(),
@@ -82,18 +82,18 @@ describe("contentCmdProgram", () => {
     const stored = await run(
       { kind: "HydrateStorage" },
       {
-        ReadLocalStorage: just({
+        ReadLocalExtensionStorage: just({
           [SETTINGS_STORAGE_KEY]: { dir: "v" },
           [COPY_SEP_STORAGE_KEY]: 42,
           [CLIP_STORAGE_KEY]: [{ id: "c", text: 1, createdAt: 1 }],
         }),
-        ReadSessionStorage: just({ [RUNNING_JOBS_STORAGE_KEY]: "not a list" }),
+        ReadSessionExtensionStorage: just({ [RUNNING_JOBS_STORAGE_KEY]: "not a list" }),
       },
     );
     expect(stored.endMsg).toEqual(
       just({
         kind: "StorageHydrated",
-        dir: just("v"),
+        writingMode: just("v"),
         copySepId: nothing(),
         clips: just([]),
         runningJobs: nothing(),
@@ -102,36 +102,55 @@ describe("contentCmdProgram", () => {
   });
 
   it("waits two frames and a settle before naming the job", async () => {
-    const { kinds, endMsg } = await run({ kind: "WaitCleanPaint", rect, overlapsToast: true });
-    expect(kinds).toEqual(["WaitForFrame", "WaitForFrame", "Sleep", "CreateJobId"]);
+    const { kinds, endMsg } = await run({
+      kind: "WaitForRepaintWithoutExtensionUi",
+      rect,
+      overlapsToast: true,
+    });
+    expect(kinds).toEqual([
+      "WaitForAnimationFrame",
+      "WaitForAnimationFrame",
+      "Sleep",
+      "CreateJobId",
+    ]);
     expect(endMsg).toEqual(
-      just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: true }),
+      just({
+        kind: "RepaintedWithoutExtensionUi",
+        jobId: asJobId("made"),
+        rect,
+        overlapsToast: true,
+      }),
     );
   });
 
   it("stops waiting for a paint as soon as a frame does not come", async () => {
     const { kinds, endMsg } = await run(
-      { kind: "WaitCleanPaint", rect, overlapsToast: false },
-      { WaitForFrame: "timedOut" },
+      { kind: "WaitForRepaintWithoutExtensionUi", rect, overlapsToast: false },
+      { WaitForAnimationFrame: "timedOut" },
     );
-    expect(kinds).toEqual(["WaitForFrame", "CreateJobId"]);
+    expect(kinds).toEqual(["WaitForAnimationFrame", "CreateJobId"]);
     expect(endMsg).toEqual(
-      just({ kind: "CleanPaintReady", jobId: asJobId("made"), rect, overlapsToast: false }),
+      just({
+        kind: "RepaintedWithoutExtensionUi",
+        jobId: asJobId("made"),
+        rect,
+        overlapsToast: false,
+      }),
     );
   });
 
   it("asks for a capture at the viewport's size and words a failure by its cause", async () => {
-    const cmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, dir: "auto" };
+    const cmd: ContentCmd = { kind: "CaptureAndRunOcr", jobId, rect, writingMode: "auto" };
     const ran = await run(cmd, { "ocr:capture": ok(just({ kind: "cancelled" })) });
     expect(ran.trace[1]).toEqual({
       kind: "ocr:capture",
       jobId,
       rect,
       scale: { kind: "viewport", size: { width: 800, height: 600 } },
-      dir: "auto",
+      writingMode: "auto",
     });
     expect(ran.endMsg).toEqual(
-      just({ kind: "OcrResponseReceived", jobId, response: just({ kind: "cancelled" }) }),
+      just({ kind: "OcrReplyReceived", jobId, response: just({ kind: "cancelled" }) }),
     );
 
     const failure = (contextInvalidated: boolean) =>
@@ -170,17 +189,17 @@ describe("contentCmdProgram", () => {
 
     const asked = await run(one, {
       CopyText: false,
-      "clipboard:write": ok(just({ ok: true })),
+      "systemClipboard:write": ok(just({ ok: true })),
     });
     expect(asked.trace).toEqual([
       { kind: "CopyText", text: "abc" },
-      { kind: "clipboard:write", text: "abc" },
+      { kind: "systemClipboard:write", text: "abc" },
     ]);
     expect(asked.endMsg).toEqual(just({ kind: "ClipCopied", id: asClipId("c1") }));
 
     const unsent = { message: "boom", contextInvalidated: false };
     for (const outcome of [err(unsent), ok(nothing()), ok(just({ ok: false }))]) {
-      const failed = await run(one, { CopyText: false, "clipboard:write": outcome });
+      const failed = await run(one, { CopyText: false, "systemClipboard:write": outcome });
       expect(failed.endMsg).toEqual(nothing());
     }
   });
@@ -212,12 +231,12 @@ describe("contentCmdProgram", () => {
   });
 
   it("scrolls after the delay, replacing a waiting scroll, and gives way to a later one", async () => {
-    const cmd: ContentCmd = { kind: "ScrollFocusedClipIntoView", delayMs: 120 };
+    const cmd: ContentCmd = { kind: "ScrollToClipAtCursorAfter", delayMs: 120 };
     expect((await run(cmd)).trace).toEqual([
       { kind: "CancelSleeps", scope: "scroll" },
       { kind: "ReadReducedMotion" },
       { kind: "Sleep", ms: 120, scope: "scroll" },
-      { kind: "ScrollFocusedClip", behavior: "smooth" },
+      { kind: "ScrollToClipAtCursor", behavior: "smooth" },
     ]);
     expect((await run(cmd, { Sleep: "cancelled" })).kinds).toEqual([
       "CancelSleeps",
@@ -227,12 +246,12 @@ describe("contentCmdProgram", () => {
   });
 
   it("scrolls at once without animation under reduced motion, and at once with no delay", async () => {
-    const delayed: ContentCmd = { kind: "ScrollFocusedClipIntoView", delayMs: 120 };
+    const delayed: ContentCmd = { kind: "ScrollToClipAtCursorAfter", delayMs: 120 };
     expect((await run(delayed, { ReadReducedMotion: true })).trace.slice(2)).toEqual([
-      { kind: "ScrollFocusedClip", behavior: "auto" },
+      { kind: "ScrollToClipAtCursor", behavior: "auto" },
     ]);
-    expect((await run({ kind: "ScrollFocusedClipIntoView", delayMs: 0 })).trace.slice(2)).toEqual([
-      { kind: "ScrollFocusedClip", behavior: "smooth" },
+    expect((await run({ kind: "ScrollToClipAtCursorAfter", delayMs: 0 })).trace.slice(2)).toEqual([
+      { kind: "ScrollToClipAtCursor", behavior: "smooth" },
     ]);
   });
 });
@@ -249,7 +268,7 @@ describe("contentKilledProgram", () => {
       kind: "CaptureAndRunOcr",
       jobId,
       rect,
-      dir: "auto",
+      writingMode: "auto",
     });
     expect(trace).toEqual([]);
     expect(endMsg).toEqual(
@@ -264,7 +283,7 @@ describe("contentKilledProgram", () => {
 
   it("names a job for a selection whose wait was killed, and fails it as a request", async () => {
     const { trace, endMsg } = await runKilled({
-      kind: "WaitCleanPaint",
+      kind: "WaitForRepaintWithoutExtensionUi",
       rect,
       overlapsToast: true,
     });

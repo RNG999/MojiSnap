@@ -1,17 +1,17 @@
 import type { Maybe, OpOf, PerformedAs } from "../../../shared/model";
-import type { DirMode } from "../../../entities/ocr";
+import type { WritingMode } from "../../../entities/ocr";
 import type { ClipId, JobId, Rect } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
 import type { ContentSignature } from "./signature";
 
 interface OwnCmdSignature {
   readonly HydrateStorage: { readonly in: Record<never, never>; readonly out: Maybe<ContentMsg> };
-  readonly WaitCleanPaint: {
+  readonly WaitForRepaintWithoutExtensionUi: {
     readonly in: { readonly rect: Rect; readonly overlapsToast: boolean };
     readonly out: Maybe<ContentMsg>;
   };
   readonly CaptureAndRunOcr: {
-    readonly in: { readonly jobId: JobId; readonly rect: Rect; readonly dir: DirMode };
+    readonly in: { readonly jobId: JobId; readonly rect: Rect; readonly writingMode: WritingMode };
     readonly out: Maybe<ContentMsg>;
   };
   readonly CopyTextFallback: {
@@ -26,7 +26,7 @@ interface OwnCmdSignature {
     readonly in: { readonly text: string };
     readonly out: Maybe<ContentMsg>;
   };
-  readonly ScrollFocusedClipIntoView: {
+  readonly ScrollToClipAtCursorAfter: {
     readonly in: { readonly delayMs: number };
     readonly out: Maybe<ContentMsg>;
   };
@@ -52,7 +52,7 @@ export type ContentCmdSignature = OwnCmdSignature &
     | "ocr:cancel"
     | "clips:delete"
     | "clips:clear"
-    | "WriteLocalStorage",
+    | "WriteLocalExtensionStorage",
     Maybe<ContentMsg>
   >;
 
