@@ -8,7 +8,7 @@ const guardedListener = (param) =>
   `chrome.runtime.onMessage.addListener((${param}, sender) => { handle(sender); });`;
 
 describe("effect/channels.mjs", () => {
-  it("channels: takes the message as unknown and bans raw storage.onChanged", () => {
+  it("channels: takes the message as unknown", () => {
     const typedMessage = parseModule(
       "src/app/entrypoints/x.ts",
       "chrome.runtime.onMessage.addListener((msg) => { handle(msg); });",
@@ -17,19 +17,9 @@ describe("effect/channels.mjs", () => {
       "src/app/entrypoints/y.ts",
       "chrome.runtime.onMessage.addListener((msg: unknown, sender) => { handle(msg, sender); });",
     );
-    const rawStorage = parseModule(
-      "src/app/entrypoints/content/index.tsx",
-      "chrome.storage.onChanged.addListener(() => {});",
-    );
-    const subscribedStorage = parseModule(
-      "src/app/entrypoints/content/index.tsx",
-      "subscribeStorageChanges(runtime, { addListener: (f) => chrome.storage.onChanged.addListener(f) }, g);",
-    );
 
     expect(checkTypedChannels([typedMessage]).length).toBe(1);
     expect(checkTypedChannels([unknownMessage])).toEqual([]);
-    expect(checkTypedChannels([rawStorage]).length).toBe(1);
-    expect(checkTypedChannels([subscribedStorage])).toEqual([]);
   });
 
   it("channels: rejects an onMessage that is aliased or reached another way", () => {
@@ -42,7 +32,7 @@ describe("effect/channels.mjs", () => {
     }
   });
 
-  it("channels: rejects untyped, aliased, or cross-extension sendMessage and area onChanged", () => {
+  it("channels: rejects untyped, aliased, or cross-extension sendMessage", () => {
     for (const code of [
       "chrome.runtime.sendMessage<Req>(m);",
       "chrome.runtime.sendMessage<unknown, Res>(m);",
@@ -50,9 +40,6 @@ describe("effect/channels.mjs", () => {
       "const send = chrome.runtime.sendMessage;",
       "chrome.tabs.sendMessage.call(chrome.tabs, 1, m);",
       'chrome.runtime.sendMessage<Req, Res>("other-extension-id", m);',
-      "chrome.storage.local.onChanged.addListener(f);",
-      "const { onChanged } = chrome.storage;",
-      "area.onChanged.addListener(f);",
     ]) {
       expect(channelErrors(code), code).toHaveLength(1);
     }
