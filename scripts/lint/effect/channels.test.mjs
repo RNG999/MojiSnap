@@ -21,15 +21,15 @@ describe("effect/channels.mjs", () => {
       "src/app/entrypoints/content/index.tsx",
       "chrome.storage.onChanged.addListener(() => {});",
     );
-    const ssotStorage = parseModule(
-      "src/shared/api/chrome/subscription.ts",
-      "chrome.storage.onChanged.addListener(() => {});",
+    const subscribedStorage = parseModule(
+      "src/app/entrypoints/content/index.tsx",
+      "subscribeStorageChanges(runtime, { addListener: (f) => chrome.storage.onChanged.addListener(f) }, g);",
     );
 
     expect(checkTypedChannels([typedMessage]).length).toBe(1);
     expect(checkTypedChannels([unknownMessage])).toEqual([]);
     expect(checkTypedChannels([rawStorage]).length).toBe(1);
-    expect(checkTypedChannels([ssotStorage])).toEqual([]);
+    expect(checkTypedChannels([subscribedStorage])).toEqual([]);
   });
 
   it("channels: rejects an onMessage that is aliased or reached another way", () => {
