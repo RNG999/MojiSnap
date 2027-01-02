@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import {
   type ContentToBackgroundMsg,
   jobCallNo,
@@ -23,6 +23,15 @@ import type { BackgroundCmd } from "./cmd";
 import type { BackgroundMsg, ContentSender } from "./msg";
 import { INITIAL_BACKGROUND_MODEL, type BackgroundModel } from "./state";
 import { updateBackground } from "./update";
+import { isOffscreenSender, isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
+
+const offscreenSender = { id: "x", url: "offscreen" };
+assert(isOffscreenSender(offscreenSender, { id: "x", getURL: () => "offscreen" }));
+const OFFSCREEN = offscreenSender;
 
 const arbJobId: fc.Arbitrary<JobId> = fc
   .constantFrom("job-1", "job-2", "job-3")
@@ -62,7 +71,7 @@ function fromContent(
 ): BackgroundMsg {
   return {
     kind: "Content",
-    msg: receivedMsg(contentToBackground, msg, "r1"),
+    msg: receivedMsg(contentToBackground, msg, "r1", OWN),
     from,
   };
 }
@@ -107,6 +116,7 @@ const arbBackgroundMsg: fc.Arbitrary<BackgroundMsg> = fc.oneof(
         offscreenToBackground,
         { target: "background", kind: "ocr:progress", ...p },
         "r1",
+        OFFSCREEN,
       ),
     })),
   arbJobId.map((jobId) => fromContent({ kind: "ocr:cancel", jobId })),

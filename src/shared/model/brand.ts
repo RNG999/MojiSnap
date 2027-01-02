@@ -7,16 +7,21 @@ export type ClipId = Brand<string, "ClipId">;
 export type DevicePx = Brand<number, "DevicePx">;
 export type ModelPx = Brand<number, "ModelPx">;
 
-export function asJobId(raw: string): JobId {
-  return raw as JobId;
+/** A string the compiler can see is not empty: a literal, or a template with a fixed part. */
+type NonEmpty<S extends string> = string extends S ? never : S extends "" ? never : S;
+
+export function asJobId<const S extends string>(raw: S & NonEmpty<S>): JobId {
+  const id: string = raw;
+  return id as JobId;
 }
 
 export function isJobId(raw: unknown): raw is JobId {
   return typeof raw === "string" && raw.length > 0;
 }
 
-export function asClipId(raw: string): ClipId {
-  return raw as ClipId;
+export function asClipId<const S extends string>(raw: S & NonEmpty<S>): ClipId {
+  const id: string = raw;
+  return id as ClipId;
 }
 
 export function isClipId(raw: unknown): raw is ClipId {

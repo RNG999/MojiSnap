@@ -1,5 +1,5 @@
 import { COPY_SEP_STORAGE_KEY } from "../../../shared/config";
-import { asJobId, matchKind, withCmds, type Transition } from "../../../shared/model";
+import { isJobId, matchKind, noCmd, withCmds, type Transition } from "../../../shared/model";
 import type { ClipboardMsg } from "../../../widgets/clipboard/index.model";
 import type { OverlayMsg } from "../../../widgets/overlay/index.model";
 import type { ToastMsg } from "../../../widgets/toast/index.model";
@@ -82,7 +82,7 @@ export function updateFromClipboard(model: ContentModel, own: ClipboardMsg): Ste
 
 export function updateFromToast(model: ContentModel, own: ToastMsg): Step {
   return matchKind(own, {
-    CancelJob: ({ id }) => handleCancelJob(model, asJobId(id)),
+    CancelJob: ({ id }) => (isJobId(id) ? handleCancelJob(model, id) : noCmd(model)),
     ClickOk: ({ id }) => clickOkToast(model, id),
   });
 }

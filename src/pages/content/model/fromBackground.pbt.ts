@@ -5,16 +5,24 @@ import {
 } from "../../../entities/messaging";
 import { asJobId } from "../../../shared/model";
 import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { assert, expect, it } from "vitest";
 import { updateFromBackground } from "./fromBackground";
 import type { ContentMsg } from "./msg";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "./state";
 import { updateContent } from "./update";
+import { isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
 
 const arbEarlier = fc.constantFrom<ContentMsg>(
-  { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1") },
-  { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1") },
-  { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1") },
+  { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN) },
+  {
+    kind: "Background",
+    msg: receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
+  },
+  { kind: "Background", msg: receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1", OWN) },
   { kind: "Overlay", msg: { kind: "TogglePanel" } },
   { kind: "Overlay", msg: { kind: "OpenClipboard" } },
   { kind: "Clipboard", msg: { kind: "StartOcr" } },
@@ -32,19 +40,19 @@ it("flips whether a panel is open on its toggle, and leaves no overlay open on a
     fc.property(arbModel, (model) => {
       const [toggledOverlay] = updateFromBackground(
         model,
-        receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1"),
+        receivedMsg(backgroundToContent, { kind: "ocr:toggle" }, "r1", OWN),
       );
       expect(toggledOverlay.panel.kind === "overlay").toBe(model.panel.kind !== "overlay");
 
       const [toggledClipboard] = updateFromBackground(
         model,
-        receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1"),
+        receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "r1", OWN),
       );
       expect(toggledClipboard.panel.kind === "clipboard").toBe(model.panel.kind !== "clipboard");
 
       const [closed] = updateFromBackground(
         model,
-        receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1"),
+        receivedMsg(backgroundToContent, { kind: "ocr:close" }, "r1", OWN),
       );
       expect(closed.panel.kind).not.toBe("overlay");
       expect(closed.panel.kind === "clipboard").toBe(model.panel.kind === "clipboard");
@@ -64,7 +72,7 @@ it("replies to what background sent exactly once, and a toggle with whether the 
   );
   await fc.assert(
     fc.property(arbModel, arbSent, (model, sent) => {
-      const msg = receivedMsg(backgroundToContent, sent, "probe");
+      const msg = receivedMsg(backgroundToContent, sent, "probe", OWN);
       const [next, cmds] = updateFromBackground(model, msg);
       const replies = cmds.flatMap((cmd) => (cmd.kind === "Reply" ? [cmd] : []));
 

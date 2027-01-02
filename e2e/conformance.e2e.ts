@@ -7,6 +7,7 @@ import { chromium, expect, test } from "@playwright/test";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../src/pages/content/model/state";
 import { keydownToMsg } from "../src/pages/content/model/keymap";
 import { updateContent } from "../src/pages/content/model/update";
+import { isOwnSender } from "../src/shared/api";
 import { maybe } from "../src/shared/model";
 import { chromiumExecutable } from "./chromium";
 import { installContentHarness } from "./harness";
@@ -48,12 +49,16 @@ const INPUT_TRACE: readonly PageInput[] = [
   { kind: "msg", message: "clipboard:toggle" },
 ];
 
+const OWN = { id: "x" };
+
 function stepSpecModel(model: ContentModel, input: PageInput): ContentModel {
   if (input.kind === "msg") {
-    return updateContent(model, {
-      kind: "Background",
-      msg: receivedMsg(backgroundToContent, { kind: input.message }, "r1"),
-    })[0];
+    return isOwnSender(OWN, { id: "x" })
+      ? updateContent(model, {
+          kind: "Background",
+          msg: receivedMsg(backgroundToContent, { kind: input.message }, "r1", OWN),
+        })[0]
+      : model;
   }
   return maybe(keydownToMsg(model, input.key, false), model, (msg) => updateContent(model, msg)[0]);
 }

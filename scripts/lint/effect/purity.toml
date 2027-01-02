@@ -173,11 +173,6 @@ what = ["chrome.runtime"]
 reason = "拡張機能のメッセージを購読し、handler に渡す環境に送信と自分の ID の読み取りを入れる"
 
 [[exceptions]]
-files = ["src/shared/api/chrome/sender.ts"]
-what = ["chrome.runtime"]
-reason = "拡張機能がまだ有効かと、メッセージの送信元を確かめる"
-
-[[exceptions]]
 files = ["src/app/entrypoints/background/index.ts", "src/app/entrypoints/content/index.tsx"]
 what = ["chrome.storage"]
 reason = "handler に渡す環境に保存領域を入れる（background は session 領域を content script に公開する）"

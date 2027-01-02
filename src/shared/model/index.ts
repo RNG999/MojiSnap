@@ -11,6 +11,7 @@ export {
   type JobId,
   type ModelPx,
 } from "./brand";
+export type { OffscreenSender, OwnSender, SenderFrom } from "./sender";
 export type { NeedsOf } from "./coeffect";
 export { copyAsData } from "./data";
 export { relayDispatch, type Dispatch } from "./dispatch";

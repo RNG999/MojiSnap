@@ -4,7 +4,7 @@ export {
   type RuntimeIdentity,
   type RuntimeMessaging,
 } from "./chrome/runtime";
-export { isOffscreenSender, isOwnExtensionSender } from "./chrome/sender";
+export { isOffscreenSender, isOwnSender } from "./chrome/sender";
 export {
   safeStorageLocalGet,
   safeStorageLocalSet,

@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { asJobId, isNonEmptyRect, type JobId, type Rect } from "../../../shared/model";
 import {
   jobCallNo,
@@ -11,6 +11,11 @@ import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
 import { INITIAL_OFFSCREEN_MODEL, type OffscreenModel } from "./state";
 import { updateOffscreen } from "./update";
+import { isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
 
 const MAX_CANCELLED_JOBS = 64;
 
@@ -33,7 +38,7 @@ const arbRequest: fc.Arbitrary<OcrRunRequest> = fc
 
 const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
   kind: "Background",
-  msg: receivedMsg(backgroundToOffscreen, msg, "r1"),
+  msg: receivedMsg(backgroundToOffscreen, msg, "r1", OWN),
 });
 
 const arbOffscreenMsg: fc.Arbitrary<OffscreenMsg> = fc.oneof(
@@ -173,7 +178,7 @@ describe("Offscreen update: invariants that hold after any sequence of messages"
           (acc, msg) => updateOffscreen(acc, msg)[0],
           INITIAL_OFFSCREEN_MODEL,
         );
-        const msg = receivedMsg(backgroundToOffscreen, sent, "probe");
+        const msg = receivedMsg(backgroundToOffscreen, sent, "probe", OWN);
         fc.pre(msg.kind !== "ocr:run" || !heldIds(model).includes(msg.jobId));
         const [next, cmds] = updateOffscreen(model, { kind: "Background", msg });
         const replies = cmds.filter(

@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asClipId, nothing } from "../../../shared/model";
+import { asClipId, isClipId, nothing } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
   filterClips,
@@ -47,12 +47,12 @@ const arbToken = fc
 
 const arbClip = fc
   .record({
-    id: fc.uuid(),
+    id: fc.uuid().filter(isClipId),
     text: arbUnicodeText,
     createdAt: fc.integer({ min: 0, max: 1_000_000 }),
   })
   .map((r): ClipItem => ({
-    id: asClipId(r.id),
+    id: r.id,
     text: r.text,
     thumb: nothing(),
     createdAt: r.createdAt,

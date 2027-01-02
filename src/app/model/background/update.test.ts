@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import {
   asJobId,
   clampRatio,
@@ -22,6 +22,15 @@ import {
 import type { BackgroundMsg } from "./msg";
 import { INITIAL_BACKGROUND_MODEL } from "./state";
 import { updateBackground } from "./update";
+import { isOffscreenSender, isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
+
+const offscreenSender = { id: "x", url: "offscreen" };
+assert(isOffscreenSender(offscreenSender, { id: "x", getURL: () => "offscreen" }));
+const OFFSCREEN = offscreenSender;
 
 function withArea(rect: Rect): NonEmptyRect {
   if (!isNonEmptyRect(rect)) {
@@ -35,7 +44,7 @@ const rect = withArea({ x: 10, y: 20, width: 100, height: 50 });
 function fromContent(msg: ContentToBackgroundMsg, tabId: Maybe<number> = just(1)): BackgroundMsg {
   return {
     kind: "Content",
-    msg: receivedMsg(contentToBackground, msg, "r1"),
+    msg: receivedMsg(contentToBackground, msg, "r1", OWN),
     from: { tabId, windowId: just(1) },
   };
 }
@@ -59,6 +68,7 @@ function progressed(
       offscreenToBackground,
       { target: "background", kind: "ocr:progress", jobId, tabId, status, progress, thumb },
       "r1",
+      OFFSCREEN,
     ),
   };
 }

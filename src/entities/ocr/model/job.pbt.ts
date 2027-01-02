@@ -1,12 +1,12 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { asJobId, clampRatio, toSafeImageDataUrl } from "../../../shared/model";
+import { isJobId, clampRatio, toSafeImageDataUrl } from "../../../shared/model";
 import { parseRunningJobs, toStoredRunningJobs, type RunningJob } from "./job";
 
 const arbSafeThumb = fc.constantFrom("", "data:image/jpeg;base64,AA==").map(toSafeImageDataUrl);
 
 const arbRunningJob: fc.Arbitrary<RunningJob> = fc.record({
-  id: fc.string({ minLength: 1, maxLength: 24 }).map((s) => asJobId(s)),
+  id: fc.string({ minLength: 1, maxLength: 24 }).filter(isJobId),
   status: fc.string({ maxLength: 40 }),
   progress: fc.double({ min: 0, max: 1, noNaN: true }).map((n) => clampRatio(n)),
   thumb: arbSafeThumb,

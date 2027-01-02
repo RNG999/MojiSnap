@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asClipId, nothing } from "../../../shared/model";
+import { asClipId, nothing, type ClipId } from "../../../shared/model";
 import type { ClipItem } from "../model/clip";
 import {
   filterClips,
@@ -10,12 +10,12 @@ import {
   tokenizeSearchQuery,
 } from "./search";
 
-function createClip(id: string, text: string, createdAt = 1000): ClipItem {
-  return { id: asClipId(id), text, thumb: nothing(), createdAt };
+function createClip(id: ClipId, text: string, createdAt = 1000): ClipItem {
+  return { id, text, thumb: nothing(), createdAt };
 }
 
 function matchesSearchQuery(text: string, query: string): boolean {
-  return filterClips([createClip("probe", text)], query).length === 1;
+  return filterClips([createClip(asClipId("probe"), text)], query).length === 1;
 }
 
 describe("clip search engine", () => {
@@ -99,9 +99,9 @@ describe("clip search engine", () => {
 
   it("filters clips preserving original order", () => {
     const items = [
-      createClip("1", "最初のメモ", 100),
-      createClip("2", "吾輩は猫である", 200),
-      createClip("3", "ネコと犬", 300),
+      createClip(asClipId("1"), "最初のメモ", 100),
+      createClip(asClipId("2"), "吾輩は猫である", 200),
+      createClip(asClipId("3"), "ネコと犬", 300),
     ];
     expect(filterClips(items, "")).toBe(items);
     expect(filterClips(items, "ねこ").map((c) => c.id)).toEqual(["3"]);

@@ -5,6 +5,7 @@ import {
   type Kinded,
   type OpOf,
   type OutcomeOf,
+  type SenderFrom,
   type SignatureOf,
   type Transition,
 } from "../../../shared/model";
@@ -60,12 +61,18 @@ export function jobCallNo(jobId: JobId): CallNo<OcrResultResponse> {
 
 /**
  * A message as its receiver takes it. `fresh` numbers one that does not come with a number of
- * its sender's; a request to run or to capture comes with its job.
+ * its sender's; a request to run or to capture comes with its job. It takes the sender, checked to
+ * be where the channel starts, so that no message is received from anyone else.
  */
-export function receivedMsg<S extends SignatureOf<S>, K extends keyof S & string>(
-  channel: Channel<S>,
+export function receivedMsg<
+  S extends SignatureOf<S>,
+  K extends keyof S & string,
+  From extends keyof SenderFrom,
+>(
+  channel: Channel<S, From>,
   msg: NoInfer<OpOf<S>> & { readonly kind: K },
   fresh: string,
+  _sender: SenderFrom[From],
 ): Received<S, K> {
   const jobId: unknown = "jobId" in msg ? msg.jobId : undefined;
   const jobKinds: readonly string[] = channel.jobKinds;

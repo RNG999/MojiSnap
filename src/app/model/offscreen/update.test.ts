@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { asJobId, clampRatio, isNonEmptyRect, nothing, type JobId } from "../../../shared/model";
 import {
   jobCallNo,
@@ -10,6 +10,11 @@ import type { OffscreenMsg } from "./msg";
 import type { OcrRunRequest } from "./signature";
 import { INITIAL_OFFSCREEN_MODEL } from "./state";
 import { updateOffscreen } from "./update";
+import { isOwnSender } from "../../../shared/api";
+
+const ownSender = { id: "x" };
+assert(isOwnSender(ownSender, { id: "x" }));
+const OWN = ownSender;
 
 const MAX_CANCELLED_JOBS = 64;
 
@@ -31,7 +36,7 @@ function requestFor(jobId: JobId, tabId = 1): OcrRunRequest {
 
 const told = (msg: BackgroundToOffscreenMsg): OffscreenMsg => ({
   kind: "Background",
-  msg: receivedMsg(backgroundToOffscreen, msg, "r1"),
+  msg: receivedMsg(backgroundToOffscreen, msg, "r1", OWN),
 });
 const ran = (request: OcrRunRequest): OffscreenMsg =>
   told({ target: "offscreen", kind: "ocr:run", ...request });
