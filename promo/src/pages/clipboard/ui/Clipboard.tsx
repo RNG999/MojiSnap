@@ -1,6 +1,6 @@
 import { SAMPLE_CLIPS, SAMPLE_PARAGRAPHS } from "../../../shared/config";
 import { just, NOOP } from "../../../shared/lib";
-import { ClipboardPanel, Keycap, SamplePassage, SlideLayout } from "../../../shared/ui";
+import { ClipPanel, Keycap, SamplePassage, SlideLayout } from "../../../shared/ui";
 
 export function ClipboardSlide() {
   return (
@@ -17,7 +17,7 @@ export function ClipboardSlide() {
         </div>
       }
       overlay={
-        <ClipboardPanel
+        <ClipPanel
           items={SAMPLE_CLIPS}
           runningJobs={[]}
           copySepId="blank"

@@ -49,7 +49,7 @@ export interface ContentToBackgroundSignature {
     };
     readonly out: OcrReply;
   };
-  readonly "systemClipboard:write": { readonly in: { readonly text: string }; readonly out: Ack };
+  readonly "clipboard:write": { readonly in: { readonly text: string }; readonly out: Ack };
   readonly "clips:delete": { readonly in: { readonly id: ClipId }; readonly out: Ack };
   readonly "clips:clear": { readonly in: Record<never, never>; readonly out: Ack };
 }
@@ -62,7 +62,7 @@ export interface BackgroundToContentSignature {
     readonly out: { readonly ok: boolean; readonly open: boolean };
   };
   readonly "overlay:close": { readonly in: Record<never, never>; readonly out: Ack };
-  readonly "clipboard:toggle": { readonly in: Record<never, never>; readonly out: Ack };
+  readonly "clips:toggle": { readonly in: Record<never, never>; readonly out: Ack };
   readonly "ocr:screenshotTaken": { readonly in: { readonly jobId: JobId }; readonly out: Ack };
   readonly "ocr:progress": {
     readonly in: { readonly jobId: JobId; readonly status: string; readonly progress: number };
@@ -93,7 +93,7 @@ export interface BackgroundToOffscreenSignature {
     };
     readonly out: OcrReply;
   };
-  readonly "systemClipboard:write": {
+  readonly "clipboard:write": {
     readonly in: ToOffscreen & { readonly text: string };
     readonly out: Ack;
   };
@@ -194,7 +194,7 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
       scale: isCaptureScale,
       writingMode: isWritingMode,
     },
-    "systemClipboard:write": { text: isString },
+    "clipboard:write": { text: isString },
     "clips:delete": { id: isClipId },
     "clips:clear": {},
   },
@@ -202,7 +202,7 @@ export const contentToBackground = createChannel<ContentToBackgroundSignature, "
     "ocr:warm": isAck,
     "ocr:cancel": isRecordOf({ ok: isBoolean, cancelledCount: isFiniteNumber }),
     "ocr:capture": isOcrReply,
-    "systemClipboard:write": isAck,
+    "clipboard:write": isAck,
     "clips:delete": isAck,
     "clips:clear": isAck,
   },
@@ -214,14 +214,14 @@ export const backgroundToContent = createChannel<BackgroundToContentSignature, "
   requests: {
     "overlay:toggle": {},
     "overlay:close": {},
-    "clipboard:toggle": {},
+    "clips:toggle": {},
     "ocr:screenshotTaken": { jobId: isJobId },
     "ocr:progress": { jobId: isJobId, status: isString, progress: isFiniteNumber },
   },
   responses: {
     "overlay:toggle": isRecordOf({ ok: isBoolean, open: isBoolean }),
     "overlay:close": isAck,
-    "clipboard:toggle": isAck,
+    "clips:toggle": isAck,
     "ocr:screenshotTaken": isAck,
     "ocr:progress": isAck,
   },
@@ -242,13 +242,13 @@ export const backgroundToOffscreen = createChannel<BackgroundToOffscreenSignatur
       writingMode: isWritingMode,
       tabId: isFiniteNumber,
     },
-    "systemClipboard:write": { target: toOffscreen, text: isString },
+    "clipboard:write": { target: toOffscreen, text: isString },
   },
   responses: {
     "ocr:warm": isAck,
     "ocr:cancel": isAck,
     "ocr:run": isOcrReply,
-    "systemClipboard:write": isAck,
+    "clipboard:write": isAck,
   },
   jobKinds: ["ocr:run"],
 });

@@ -6,12 +6,12 @@ import {
   markSelectedClipsCopied,
   markClipCopied,
   reconcileCursorId,
-} from "./clipboard";
+} from "./clipPanel";
 import { clockTicked, watchClockOnOpen } from "./clock";
 import type { ContentCmd } from "./cmd";
 import { updateFromBackground } from "./fromBackground";
 import { updateFromKey } from "./fromKey";
-import { updateFromClipboard, updateFromOverlay, updateFromToast } from "./fromViews";
+import { updateFromClipPanel, updateFromOverlay, updateFromToast } from "./fromViews";
 import type { ContentMsg } from "./msg";
 import {
   handleRepaintedWithoutExtensionUi,
@@ -38,7 +38,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
         ...model,
         clips: items,
         panel:
-          model.panel.kind === "clipboard"
+          model.panel.kind === "clips"
             ? {
                 ...model.panel,
                 cursorId: reconcileCursorId(items, model.panel.searchQuery, model.panel.cursorId),
@@ -82,7 +82,7 @@ function step(model: ContentModel, msg: ContentMsg): Transition<ContentModel, Co
     Background: ({ msg: own }) => updateFromBackground(model, own),
     Key: ({ msg: own }) => updateFromKey(model, own),
     Overlay: ({ msg: own }) => updateFromOverlay(model, own),
-    Clipboard: ({ msg: own }) => updateFromClipboard(model, own),
+    ClipPanel: ({ msg: own }) => updateFromClipPanel(model, own),
     Toast: ({ msg: own }) => updateFromToast(model, own),
   });
 }

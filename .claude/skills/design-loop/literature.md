@@ -268,7 +268,7 @@
 ### 自分で確かめたこと（2027-01-02）
 
 - **計測**：左に重ねた `bind`（再帰・ループ・`handle` 越し・`Effect.gen` の再帰）は、前は 1000 個で約 185 ms、2000 個で約 770 ms、4000 個で約 3.4 秒、8000 個でスタックあふれ。いまは 2000 個で 7〜16 ms、10 万個で 367 ms、100 万個で 3.7 秒。右に重ねたものと長いブロックは変わらない。
-- **区切りの向きを直す処理を再帰で書くと、スタックの限界が前より浅くなった**（4000 個であふれた）。ループにして解いた。型は、途中の型を包んだ値（`Pending`）を回すことで保てた。
+- **区切りの向きを直す処理を再帰で書くと、スタックの限界が前より浅くなった**（4000 個であふれた）。ループにして解いた。型は、途中の型を包んだ値（`Unapplied`）を回すことで保てた。
 - **列の型が、つなぎ方の誤りを止める。** 区切りを落とす・順を入れ替える・向きを直し損ねる書き換えは、型検査を通らない（結果の型が合わない）。性質テストで落とせる壊し方は見つけられなかった。
 - **性質テスト（`src/shared/model/effect.bind.pbt.ts`）**：ランダムな重なり方 1000 通りで、右に重ねたものと同じ木を示す。10 万個を左に重ねて走る（前の実装ではスタックあふれで落ちる）。
 - **証明（`scripts/lint/proofs/Continuation`、公理は `propext`・`Quot.sound`）**：区切りを適用し終えるまでの手数は、重なり方に依らず区切りの数の 2 倍未満（`applied_in_steps`・`steps_lt_twice_count`）。向きを直しても表すものは同じ（`composed_of_rotated`）。**模型にないもの**：区切りが操作を行う場合（その手で適用は終わる）、型のそろい方（TypeScript が検査する）、1 手の時間、継続を 2 回呼ぶ場合（列は書き換えないので、呼ぶたびに向きを直す。どの回も上の限りの内）。
@@ -384,6 +384,16 @@
 - `ClipRemovalFinished` → `ClipRemovalAnimationFinished`（保存からの削除が終わった、とも読めた）。
 - `WaitForRepaintWithoutUi`・`RepaintedWithoutUi` → `…WithoutExtensionUi`（ページの UI か拡張の UI かが分からなかった）。
 - **直していない指摘**：`clipboard` が一覧を指すこと（`OpenClipboard`、`"clipboard:toggle"`）は、読み手 2 人とも「`systemClipboard` との対比と `clips:*` から消去法で分かった」と答えた。画面の文言と manifest に合わせて残すと決めた語なので、そのまま。`overlayTabId`（対象のタブとも読める）、`AbortPoint`（「ここで中断する」とも読める）、`ScrollToClipAtCursorAfter`（`DispatchAfter` と同じ形）は、読みは合っていたので残した。
+
+## `clipboard` は OS のものだけを指す（PR #75 のあとの周）
+
+新しく読んだ文献はない。改名だけの周。再読で 2 人とも消去法でしか読めなかった語を、決めてもらった上で直した。
+
+- 切り抜きの一覧の側を `clips`・`ClipPanel` に：`"clipboard:toggle"` → `"clips:toggle"`、`OpenClipboard` → `OpenClipPanel`、`ClipboardMsg` → `ClipPanelMsg`、`FocusClipboardSearch` → `FocusClipSearch`、パネルの状態の種類 `"clipboard"` → `"clips"`、`src/widgets/clipboard/` → `src/widgets/clips/`。
+- OS 側は `system` を外して元に戻した：`"clipboard:write"`、`WriteClipboard`。
+- **変えていない語**：画面の文言「クリップボード」、manifest のコマンド名 `open_clipboard`（利用者のショートカット設定が結び付く）、権限 `clipboardWrite`、promo のスライド名。利用者が見る語とコードの語は、ここでずれる。
+- **一括置換の落とし穴**：`Clipboard` を含む外の名前に当たった（lucide のアイコン `ClipboardList`、DOM の `ClipboardEvent`、OS 側のファイル `./clipboard`、型 `ClipboardPage`）。型検査で全部出たが、置換の前に「外から来る名前」を除外の一覧にしておく。
+- **`check` が見ていない場所**：`promo/` は `typecheck:promo` でしか型検査されず、CI にも `check` にも入っていない。PR #75 の `DirMode` → `WritingMode` で promo の import が壊れていた（この周で直した）。`src` の公開される名前を変えるときは `promo/` も grep する。
 
 ## この記録より前に読んだもの
 

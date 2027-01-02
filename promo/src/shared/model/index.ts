@@ -1,6 +1,6 @@
 export type {
   ClipId,
-  DirMode,
+  WritingMode,
   ClipItem,
   JobId,
   CopySepId,

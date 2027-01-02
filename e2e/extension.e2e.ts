@@ -251,16 +251,16 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
     expect(panelInvariant.thumbAligned).toBe(true);
 
     expect(await sendMsg({ kind: "overlay:toggle" })).toEqual({ ok: true, open: false });
-    expect(await sendMsg({ kind: "clipboard:toggle" })).toEqual({ ok: true });
+    expect(await sendMsg({ kind: "clips:toggle" })).toEqual({ ok: true });
 
-    // Invariant 3: Clipboard panel transitions to opacity 1 (polled: the transition's end depends on load)
-    const isClipboardVisible = () =>
+    // Invariant 3: ClipPanel panel transitions to opacity 1 (polled: the transition's end depends on load)
+    const isClipPanelVisible = () =>
       page.evaluate(() => {
         const shadow = globalThis.mojisnapShadow;
-        const panel = shadow?.querySelector<HTMLElement>('[data-panel="clipboard"]');
+        const panel = shadow?.querySelector<HTMLElement>('[data-panel="clips"]');
         return Boolean(panel && getComputedStyle(panel).opacity === "1");
       });
-    await expect.poll(isClipboardVisible, { timeout: 3_000 }).toBe(true);
+    await expect.poll(isClipPanelVisible, { timeout: 3_000 }).toBe(true);
 
     // Invariant 4: Keyboard Space selects a clip card (revealing batch footer & sepThumb), and Escape closes the panel
     const selectedByKeyboard = await page.evaluate(() => {
@@ -300,11 +300,11 @@ test("MV3 extension loads cleanly, enforces activeTab least-privilege, and initi
 
     await page.keyboard.press("Escape");
     await page.waitForTimeout(160);
-    const clipboardClosed = await page.evaluate(() => {
+    const clipPanelClosed = await page.evaluate(() => {
       const shadow = globalThis.mojisnapShadow;
-      return shadow?.querySelector('[data-panel="clipboard"]') === null;
+      return shadow?.querySelector('[data-panel="clips"]') === null;
     });
-    expect(clipboardClosed).toBe(true);
+    expect(clipPanelClosed).toBe(true);
 
     // Invariant 5: Escape while panel is closed cancels the active in-flight OCR job
     await page.keyboard.press("Escape");

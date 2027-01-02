@@ -34,5 +34,5 @@ export type BackgroundMsg =
       readonly error: string;
     }
   | { readonly kind: "OverlayToggleRequested"; readonly tab: Maybe<TabTarget> }
-  | { readonly kind: "ClipboardToggleRequested"; readonly tab: Maybe<TabTarget> }
+  | { readonly kind: "ClipPanelToggleRequested"; readonly tab: Maybe<TabTarget> }
   | { readonly kind: "OverlayToggled"; readonly tabId: number; readonly open: boolean };

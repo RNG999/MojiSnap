@@ -7,10 +7,10 @@ import {
   SAMPLE_PARAGRAPHS,
   STYLE_TOKENS,
 } from "../../../shared/config";
-import { fromUndefined, just, NOOP, nothing } from "../../../shared/lib";
+import { toMaybe, just, NOOP, nothing } from "../../../shared/lib";
 import {
   BrowserFrame,
-  ClipboardPanel,
+  ClipPanel,
   Cursor,
   SelectionOverlay,
   StudioCanvas,
@@ -70,14 +70,14 @@ export function PromoVideo() {
     <ToastStack items={state.toasts} hidden={false} onCancel={NOOP} onClickOk={NOOP} />
   ) : state.showClipboard ? (
     <>
-      <ClipboardPanel
+      <ClipPanel
         items={SAMPLE_CLIPS.slice(1, 3)}
         runningJobs={[]}
         copySepId="blank"
         visible
         selectedIds={demoSelectedIds}
         previewId={state.showPreview ? just(SAMPLE_CLIPS[2].id) : nothing()}
-        batchCopiedChars={fromUndefined(state.batchCopiedChars ?? undefined)}
+        batchCopiedChars={toMaybe(state.batchCopiedChars ?? undefined)}
         onChangeCopySep={NOOP}
         onCancelJob={NOOP}
         onDeleteItem={NOOP}

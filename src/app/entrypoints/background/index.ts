@@ -88,7 +88,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
     });
   } else if (command === "open_clipboard") {
     backgroundProgram.dispatch({
-      kind: "ClipboardToggleRequested",
+      kind: "ClipPanelToggleRequested",
       tab: toTabTarget(toMaybe(tab)),
     });
   }

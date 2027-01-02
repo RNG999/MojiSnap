@@ -7,7 +7,7 @@ import {
 import { matchKind, type Transition } from "../../../shared/model";
 import type { ContentCmd } from "./cmd";
 import { handleOcrCaptured, handleOcrProgress } from "./ocr";
-import { closeOverlay, toggleClipboard, toggleOverlay } from "./panel";
+import { closeOverlay, toggleClipPanel, toggleOverlay } from "./panel";
 import type { ContentModel } from "./state";
 
 type FromBackground = Received<BackgroundToContentSignature>;
@@ -19,7 +19,7 @@ export function updateFromBackground(
   const moved = matchKind<FromBackground, Transition<ContentModel, ContentCmd>>(own, {
     "overlay:toggle": () => toggleOverlay(model),
     "overlay:close": () => closeOverlay(model),
-    "clipboard:toggle": () => toggleClipboard(model),
+    "clips:toggle": () => toggleClipPanel(model),
     "ocr:screenshotTaken": ({ jobId }) => handleOcrCaptured(model, jobId),
     "ocr:progress": ({ jobId, status, progress }) =>
       handleOcrProgress(model, jobId, status, progress),
@@ -30,7 +30,7 @@ export function updateFromBackground(
     "overlay:toggle": ({ callNo }) =>
       withReply(moved, callNo, { ok: true, open: moved[0].panel.kind === "overlay" }),
     "overlay:close": ({ callNo }) => confirmed(callNo),
-    "clipboard:toggle": ({ callNo }) => confirmed(callNo),
+    "clips:toggle": ({ callNo }) => confirmed(callNo),
     "ocr:screenshotTaken": ({ callNo }) => confirmed(callNo),
     "ocr:progress": ({ callNo }) => confirmed(callNo),
   });

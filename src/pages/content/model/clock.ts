@@ -10,15 +10,15 @@ export function clockTicked(
 ): Transition<ContentModel, ContentCmd> {
   return withCmds(
     { ...model, now },
-    model.panel.kind === "clipboard" ? [{ kind: "WatchClock", afterMs: CLOCK_TICK_MS }] : [],
+    model.panel.kind === "clips" ? [{ kind: "WatchClock", afterMs: CLOCK_TICK_MS }] : [],
   );
 }
 
-/** The clock is watched while the clipboard panel is open, starting the moment it opens. */
+/** The clock is watched while the clip panel is open, starting the moment it opens. */
 export function watchClockOnOpen(
   before: ContentModel,
   [next, cmds]: Transition<ContentModel, ContentCmd>,
 ): Transition<ContentModel, ContentCmd> {
-  const opened = next.panel.kind === "clipboard" && before.panel.kind !== "clipboard";
+  const opened = next.panel.kind === "clips" && before.panel.kind !== "clips";
   return opened ? [next, [...cmds, { kind: "WatchClock", afterMs: 0 }]] : [next, cmds];
 }

@@ -1,4 +1,4 @@
-export { ClipboardPanel, SelectionOverlay, ToastStack } from "../../../.generated/extension/ui.mjs";
+export { ClipPanel, SelectionOverlay, ToastStack } from "../../../.generated/extension/ui.mjs";
 export { BrowserFrame } from "./Browser";
 export { Cursor } from "./Cursor";
 export { Keycap } from "./Keycap";

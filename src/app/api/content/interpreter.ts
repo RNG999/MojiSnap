@@ -116,7 +116,7 @@ export const contentHandlers = {
   }),
   ReadNow: (_op, { Date }: Clock) => Date.now(),
   "ocr:capture": askBackground,
-  "systemClipboard:write": askBackground,
+  "clipboard:write": askBackground,
   "ocr:warm": tellBackground,
   "ocr:cancel": tellBackground,
   "clips:delete": tellBackground,
@@ -140,10 +140,10 @@ export const contentHandlers = {
     }
     sleeps.delete(scope);
   },
-  FocusClipboardSearch: (_op, { dom }: NeedsDom) => {
+  FocusClipSearch: (_op, { dom }: NeedsDom) => {
     dom.focusSearch();
   },
-  BlurClipboardSearch: (_op, { dom }: NeedsDom) => {
+  BlurClipSearch: (_op, { dom }: NeedsDom) => {
     dom.blurActive();
   },
   ReadReducedMotion: (_op, { window }: NeedsWindow<MotionPreference>) =>

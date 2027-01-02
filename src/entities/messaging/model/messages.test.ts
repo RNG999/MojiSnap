@@ -25,7 +25,7 @@ describe("runtime message parsing", () => {
       { kind: "ocr:cancel", jobId: "j1" },
       CAPTURE,
       { ...CAPTURE, scale: { kind: "viewport", size: { width: 800, height: 600 } } },
-      { kind: "systemClipboard:write", text: "a" },
+      { kind: "clipboard:write", text: "a" },
       { kind: "clips:delete", id: "c1" },
       { kind: "clips:clear" },
     ]) {
@@ -122,12 +122,7 @@ describe("runtime response parsing", () => {
   const OCR_OK = { kind: "recognized", text: "t", copied: false, thumb: nothing() };
 
   it("accepts the response of each kind", () => {
-    for (const kind of [
-      "ocr:warm",
-      "systemClipboard:write",
-      "clips:delete",
-      "clips:clear",
-    ] as const) {
+    for (const kind of ["ocr:warm", "clipboard:write", "clips:delete", "clips:clear"] as const) {
       expect(parseResponse(contentToBackground, kind, ACK), kind).toEqual(just(ACK));
     }
     const cancelled = { ok: true, cancelledCount: 1 };
@@ -146,13 +141,13 @@ describe("runtime response parsing", () => {
     expect(parseResponse(backgroundToContent, "overlay:toggle", toggled)).toEqual(just(toggled));
     for (const kind of [
       "overlay:close",
-      "clipboard:toggle",
+      "clips:toggle",
       "ocr:screenshotTaken",
       "ocr:progress",
     ] as const) {
       expect(parseResponse(backgroundToContent, kind, ACK), kind).toEqual(just(ACK));
     }
-    for (const kind of ["ocr:warm", "ocr:cancel", "systemClipboard:write"] as const) {
+    for (const kind of ["ocr:warm", "ocr:cancel", "clipboard:write"] as const) {
       expect(parseResponse(backgroundToOffscreen, kind, ACK), kind).toEqual(just(ACK));
     }
     expect(parseResponse(offscreenToBackground, "ocr:progress", ACK)).toEqual(just(ACK));

@@ -232,7 +232,7 @@ export function SelectionOverlay({ shown, dispatch }: Wired) {
             aria-label="クリップボード"
             onClick={(e) => {
               e.stopPropagation();
-              dispatch({ kind: "OpenClipboard" });
+              dispatch({ kind: "OpenClipPanel" });
             }}
             className={styles.pillIconBtn}
           >

@@ -69,7 +69,7 @@ type SystemEvent =
   | { readonly kind: "CancelOcr"; readonly jobId: JobId }
   | { readonly kind: "OffscreenProgress"; readonly progress: number; readonly now: number }
   | { readonly kind: "OffscreenComplete"; readonly jobId: JobId; readonly text: string }
-  | { readonly kind: "ToggleClipboard" };
+  | { readonly kind: "ToggleClipPanel" };
 
 const SAMPLE_PAINT = { rect: { x: 10, y: 10, width: 120, height: 60 }, overlapsToast: false };
 const SENDER = { tabId: just(1), windowId: just(1) };
@@ -214,13 +214,13 @@ function createSystem(initialContent: ContentModel = INITIAL_CONTENT_MODEL) {
     if (event.kind === "StartOcr" && !backgroundCalls.pendingCalls.has(jobCallNo(event.jobId))) {
       content.tell({ kind: "RepaintedWithoutExtensionUi", jobId: event.jobId, ...SAMPLE_PAINT });
     } else if (event.kind === "CancelOcr") {
-      content.tell({ kind: "Clipboard", msg: { kind: "CancelJob", jobId: event.jobId } });
+      content.tell({ kind: "ClipPanel", msg: { kind: "CancelJob", jobId: event.jobId } });
     } else if (event.kind === "OffscreenProgress") {
       offscreen.tell({ ...event, kind: "ProgressEmitted", status: "OCR認識中..." });
     } else if (event.kind === "OffscreenComplete") {
       completeOffscreenJob(event.jobId, event.text);
-    } else if (event.kind === "ToggleClipboard") {
-      const msg = receivedMsg(backgroundToContent, { kind: "clipboard:toggle" }, "toggle", OWN);
+    } else if (event.kind === "ToggleClipPanel") {
+      const msg = receivedMsg(backgroundToContent, { kind: "clips:toggle" }, "toggle", OWN);
       content.tell({ kind: "Background", msg });
     }
   }
@@ -270,7 +270,7 @@ const arbSystemEvent: fc.Arbitrary<SystemEvent> = fc.oneof(
   fc
     .record({ jobId: arbJobId, text: fc.constantFrom("", "認識結果A", "認識結果B") })
     .map((p): SystemEvent => ({ kind: "OffscreenComplete", ...p })),
-  fc.constant<SystemEvent>({ kind: "ToggleClipboard" }),
+  fc.constant<SystemEvent>({ kind: "ToggleClipPanel" }),
 );
 
 describe("Composed 3-party Poly system PBT (Content x Background x Offscreen)", () => {

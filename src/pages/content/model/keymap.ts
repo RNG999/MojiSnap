@@ -1,7 +1,7 @@
 import { WRITING_MODES } from "../../../entities/ocr";
 import { just, matchKind, maybe, nothing, type Maybe } from "../../../shared/model";
 import type { ContentMsg } from "./msg";
-import type { ClipboardPanelState, ContentModel, OverlayPanelState } from "./state";
+import type { ClipPanelState, ContentModel, OverlayPanelState } from "./state";
 
 function overlayKeyToMsg(
   key: string,
@@ -29,25 +29,25 @@ function overlayKeyToMsg(
     });
   }
   if (lower === "c") {
-    return just({ kind: "Overlay", msg: { kind: "OpenClipboard" } });
+    return just({ kind: "Overlay", msg: { kind: "OpenClipPanel" } });
   }
   return nothing();
 }
 
-function clipboardEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<ContentMsg> {
+function clipPanelEscapeToMsg(searchQuery: string, isEditing: boolean): Maybe<ContentMsg> {
   if (searchQuery.length > 0) {
-    return just({ kind: "Clipboard", msg: { kind: "ClearSearch" } });
+    return just({ kind: "ClipPanel", msg: { kind: "ClearSearch" } });
   }
   return just(
     isEditing
-      ? { kind: "Key", msg: { kind: "BlurClipboardSearch" } }
-      : { kind: "Clipboard", msg: { kind: "Close" } },
+      ? { kind: "Key", msg: { kind: "BlurClipSearch" } }
+      : { kind: "ClipPanel", msg: { kind: "Close" } },
   );
 }
 
-function clipboardNavKeyToMsg(
+function clipPanelNavKeyToMsg(
   key: string,
-  panel: ClipboardPanelState,
+  panel: ClipPanelState,
   isEditing: boolean,
 ): Maybe<ContentMsg> {
   if (key === "ArrowDown") {
@@ -58,10 +58,10 @@ function clipboardNavKeyToMsg(
   }
   if (key === "Enter") {
     if (isEditing) {
-      return just({ kind: "Key", msg: { kind: "ConfirmClipboardSearch" } });
+      return just({ kind: "Key", msg: { kind: "ConfirmClipSearch" } });
     }
     if (panel.selectedIds.length > 0) {
-      return just({ kind: "Clipboard", msg: { kind: "CopySelectedClips" } });
+      return just({ kind: "ClipPanel", msg: { kind: "CopySelectedClips" } });
     }
     return panel.cursorId.kind === "just"
       ? just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "copy" } })
@@ -70,27 +70,27 @@ function clipboardNavKeyToMsg(
   return nothing();
 }
 
-function clipboardKeyToMsg(
+function clipPanelKeyToMsg(
   key: string,
   hasModifier: boolean,
-  panel: ClipboardPanelState,
+  panel: ClipPanelState,
   isEditing: boolean,
   hasSearchInput: boolean,
 ): Maybe<ContentMsg> {
   if (key === "Escape") {
-    const closeOrClearSearch = clipboardEscapeToMsg(panel.searchQuery, isEditing);
+    const closeOrClearSearch = clipPanelEscapeToMsg(panel.searchQuery, isEditing);
     return maybe(
       panel.zoomedThumbnail,
       maybe(panel.previewId, closeOrClearSearch, () =>
-        just({ kind: "Clipboard", msg: { kind: "ClosePreview" } }),
+        just({ kind: "ClipPanel", msg: { kind: "ClosePreview" } }),
       ),
-      () => just({ kind: "Clipboard", msg: { kind: "CloseZoom" } }),
+      () => just({ kind: "ClipPanel", msg: { kind: "CloseZoom" } }),
     );
   }
   if (panel.zoomedThumbnail.kind !== "nothing" || hasModifier) {
     return nothing();
   }
-  const nav = clipboardNavKeyToMsg(key, panel, isEditing);
+  const nav = clipPanelNavKeyToMsg(key, panel, isEditing);
   if (nav.kind === "just" || isEditing) {
     return nav;
   }
@@ -102,10 +102,10 @@ function clipboardKeyToMsg(
     return just({ kind: "Key", msg: { kind: "ActivateClipAtCursor", mode: "preview" } });
   }
   if (lower === "s") {
-    return just({ kind: "Clipboard", msg: { kind: "StartOcr" } });
+    return just({ kind: "ClipPanel", msg: { kind: "StartOcr" } });
   }
   if (key === "/" && hasSearchInput) {
-    return just({ kind: "Key", msg: { kind: "FocusClipboardSearch" } });
+    return just({ kind: "Key", msg: { kind: "FocusClipSearch" } });
   }
   return nothing();
 }
@@ -118,8 +118,8 @@ export function keydownToMsg(
 ): Maybe<ContentMsg> {
   return matchKind<ContentModel["panel"], Maybe<ContentMsg>>(model.panel, {
     overlay: (panel) => overlayKeyToMsg(key, hasModifier, panel, model.writingMode),
-    clipboard: (panel) =>
-      clipboardKeyToMsg(
+    clips: (panel) =>
+      clipPanelKeyToMsg(
         key,
         hasModifier,
         panel,

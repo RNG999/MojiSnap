@@ -112,8 +112,8 @@ describe("content commands on the real handlers", () => {
     const scrollClipAtCursorIntoView = vi.fn();
     const env = envWith({ dom: { focusSearch, blurActive, scrollClipAtCursorIntoView } });
 
-    await run({ kind: "FocusClipboardSearch" }, env);
-    await run({ kind: "BlurClipboardSearch" }, env);
+    await run({ kind: "FocusClipSearch" }, env);
+    await run({ kind: "BlurClipSearch" }, env);
     await run({ kind: "ScrollToClipAtCursorAfter", delayMs: 0 }, env);
     expect(focusSearch).toHaveBeenCalledTimes(1);
     expect(blurActive).toHaveBeenCalledTimes(1);
