@@ -149,18 +149,13 @@ interface Download {
   readonly env: FetchResourceEnv;
 }
 
-/** The bytes of one source, checked and moved into the cache under the asset's name. */
-async function downloadTo(
-  partName: string,
-  url: AssetUrl,
-  { dir, asset, onProgress, env }: Download,
-): Promise<Downloaded> {
-  const response = await env.fetchAsset(url, env.timeoutMs);
-  if (!response.ok) {
-    return err("unreachable");
-  }
+/** Writes the response to the part file and closes it; false if it did not all get there. */
+async function writePart(
+  response: Response,
+  partHandle: FileSystemFileHandle,
+  onProgress: (ratio: number) => void,
+): Promise<boolean> {
   const total = Number(response.headers.get("content-length")) || 0;
-  const partHandle = await dir.getFileHandle(partName, { create: true });
   const writable = await partHandle.createWritable();
   const written = await settle(async () => {
     const fits = await writeStream(response, writable, total, onProgress);
@@ -170,9 +165,15 @@ async function downloadTo(
   if (!written.ok) {
     await writable.abort().catch(() => {});
   }
-  if (!written.ok || !written.value) {
-    return err("unreachable");
-  }
+  return written.ok && written.value;
+}
+
+/** The part file's bytes, moved into the cache under the asset's name if they are the asset's. */
+async function acceptPart(
+  partHandle: FileSystemFileHandle,
+  asset: OcrAssetSpec,
+  env: FetchResourceEnv,
+): Promise<Downloaded> {
   const partFile = await partHandle.getFile();
   const buf = await partFile.arrayBuffer();
   if (!(await verifyIntegrity(buf, asset.sha256, env))) {
@@ -183,6 +184,22 @@ async function downloadTo(
   }
   await partHandle.move(asset.file);
   return ok(buf);
+}
+
+/** The bytes of one source, checked and moved into the cache under the asset's name. */
+async function downloadTo(
+  partName: string,
+  url: AssetUrl,
+  { dir, asset, onProgress, env }: Download,
+): Promise<Downloaded> {
+  const response = await env.fetchAsset(url, env.timeoutMs);
+  if (!response.ok) {
+    return err("unreachable");
+  }
+  const partHandle = await dir.getFileHandle(partName, { create: true });
+  return (await writePart(response, partHandle, onProgress))
+    ? acceptPart(partHandle, asset, env)
+    : err("unreachable");
 }
 
 /** One source: its bytes, or why not. Whatever it wrote is removed unless it became the asset. */
