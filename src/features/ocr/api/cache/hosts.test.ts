@@ -31,11 +31,17 @@ describe("restrictToAssetHosts", () => {
       "https://raw.githubusercontent.com.evil.example/x",
       "https://evil.example/raw.githubusercontent.com/x",
       "https://raw.githubusercontent.com@evil.example/x",
+      "https://raw.githubusercontent.com",
+      "https://raw.githubusercontent.com:8443/x",
+      "https://user@raw.githubusercontent.com/x",
+      "https:\\\\raw.githubusercontent.com/x",
+      " https://raw.githubusercontent.com/x",
+      "https:///raw.githubusercontent.com/x",
+      "not a url",
     ];
     for (const url of refused) {
       expect(() => restricted(url, 1_000), url).toThrow("許可されていないアセット取得元です");
     }
-    expect(() => restricted("not a url", 1_000)).toThrow();
     expect(fetchAnyHost).not.toHaveBeenCalled();
   });
 });

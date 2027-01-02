@@ -32,6 +32,8 @@ const FORBIDDEN = [
   ["const t = self.document.title;", '"document.title"'],
   ["const d = document;", '"document"'],
   ["const ok = typeof document;", '"typeof document"'],
+  ["const ok = v instanceof HTMLElement;", '"instanceof HTMLElement"'],
+  ["const el = new HTMLElement();", '"HTMLElement"'],
   ["const w = self.innerWidth;", '"innerWidth"'],
   ["const { innerHeight } = window;", '"innerHeight"'],
   ["new parent.Image();", '"Image"'],

@@ -1,5 +1,6 @@
 # どのファイルでも使ってよいグローバルとパッケージ、それ以外のグローバル・パッケージ・async を使ってよいファイル。
 # 一覧にないグローバルとパッケージ（import <名前>。型だけの import は除く）は、どの層でも使えない。名前は最初のメンバーまで書く（chrome.storage、Math.random）。
+# 名指しするだけで使える権限を許可できるファイルは、effect/ambient.toml が決める。
 
 [[allow]]
 what = [
@@ -59,11 +60,6 @@ what = ["AbortSignal.timeout", "fetch"]
 reason = "handler に渡す環境に、認証情報を送らない fetch を時間制限つきで入れる（取得元は restrictToAssetHosts が制限する）"
 
 [[exceptions]]
-files = ["src/features/ocr/api/cache/opfs.ts"]
-what = ["DOMException"]
-reason = "キャッシュにファイルがない場合の例外を見分ける"
-
-[[exceptions]]
 files = [
   "src/app/entrypoints/background/index.ts",
   "src/app/entrypoints/content/index.tsx",
@@ -71,16 +67,6 @@ files = [
 ]
 what = ["Date.now"]
 reason = "現在時刻を読み、値としてモデルや表示に渡すか、時計として handler の環境に入れる"
-
-[[exceptions]]
-files = ["src/app/entrypoints/content/index.tsx"]
-what = ["HTMLElement", "HTMLInputElement", "HTMLTextAreaElement"]
-reason = "キー入力時に、入力欄にフォーカスがあるかを判定する"
-
-[[exceptions]]
-files = ["src/app/api/content/interpreter.ts"]
-what = ["HTMLElement"]
-reason = "フォーカスを持つ要素が、フォーカスを外せる要素かを確かめる"
 
 [[exceptions]]
 files = [
@@ -115,11 +101,6 @@ reason = "中断された処理を、失敗した Promise として返す"
 files = ["src/app/entrypoints/background/index.ts"]
 what = ["Promise.resolve"]
 reason = "クリップボードへの書き込みを順に並べる列の、最初の 1 件を作る"
-
-[[exceptions]]
-files = ["src/features/ocr/api/cache/hosts.ts"]
-what = ["URL"]
-reason = "ダウンロード元の URL を解析し、許可した取得元かを確かめる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]
@@ -221,6 +202,21 @@ reason = "画面を Shadow DOM に取り付ける"
 files = ["src/app/entrypoints/content/index.tsx"]
 what = ["innerHeight", "innerWidth"]
 reason = "表示領域の大きさを読み、画面と handler の環境に渡す"
+
+[[exceptions]]
+files = ["src/features/ocr/api/cache/opfs.ts"]
+what = ["instanceof DOMException"]
+reason = "キャッシュにファイルがない場合の例外を見分ける"
+
+[[exceptions]]
+files = ["src/app/entrypoints/content/index.tsx"]
+what = ["instanceof HTMLElement", "instanceof HTMLInputElement", "instanceof HTMLTextAreaElement"]
+reason = "キー入力時に、入力欄にフォーカスがあるかを判定する"
+
+[[exceptions]]
+files = ["src/app/api/content/interpreter.ts"]
+what = ["instanceof HTMLElement"]
+reason = "フォーカスを持つ要素が、フォーカスを外せる要素かを確かめる"
 
 [[exceptions]]
 files = ["src/app/entrypoints/content/index.tsx"]

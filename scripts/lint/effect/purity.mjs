@@ -10,14 +10,16 @@ const HINT =
 
 /**
  * A global is named by its first member ("chrome.storage", "Math.random"), since one member can
- * reach what the others cannot. `typeof x` only asks whether x exists, so it is its own kind.
+ * reach what the others cannot. `typeof x` only asks whether x exists and `v instanceof X` only
+ * what v is, so each is its own kind.
  */
 function globalName({ path, role }) {
   const [head = "globalThis", member] = path;
   if (role === "typeof") {
     return `typeof ${head}`;
   }
-  return member === undefined ? head : `${head}.${member}`;
+  const name = member === undefined ? head : `${head}.${member}`;
+  return role === "instanceof" ? `instanceof ${name}` : name;
 }
 
 function isListed(use) {

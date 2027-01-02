@@ -1,0 +1,19 @@
+# effect/purity.toml が、名指しするだけで使える権限（ambient authority：グローバルとパッケージ）を許可してよいファイル。
+# ほかのファイルは、それを引数か handler の環境で受け取る。
+
+[[allow]]
+what = ["Promise", "async"]
+reason = "結果を待つだけで、引数の外を読まない"
+
+[[allow]]
+what = ["instanceof"]
+reason = "値が何であるかを尋ねるだけで、引数の外を読まない"
+
+[[exceptions]]
+files = [
+  "src/app/entrypoints/background/index.ts",
+  "src/app/entrypoints/content/index.tsx",
+  "src/app/entrypoints/offscreen/index.ts",
+]
+what = ["ambient authority"]
+reason = "エントリーポイントが世界に触るものを名指しし、下の層には弱めたものだけを渡す"
