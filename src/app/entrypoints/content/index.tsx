@@ -16,7 +16,7 @@ import { matchKind, maybe } from "../../../shared/model";
 import { acceptCall, type NeedsCalls } from "../../api/calls";
 import { contentHandlers, createShadowDomHandles } from "../../api/content/interpreter";
 import type { ContentMsg } from "../../../pages/content";
-import { contentCmdProgram } from "../../../pages/content";
+import { contentCmdProgram, contentKilledProgram } from "../../../pages/content";
 import { INITIAL_CONTENT_MODEL, type ContentModel } from "../../../pages/content";
 import { keydownToMsg } from "../../../pages/content";
 import { updateContent } from "../../../pages/content";
@@ -185,7 +185,7 @@ if (!window.mojisnapMounted) {
   const program = startProgram({
     init: [INITIAL_CONTENT_MODEL, [{ kind: "HydrateStorage" }]],
     update: updateContent,
-    run: runCmdPrograms(contentCmdProgram, contentHandlers, {
+    run: runCmdPrograms(contentCmdProgram, contentKilledProgram, contentHandlers, {
       ...platform,
       dom: createShadowDomHandles(shadow),
       sleeps: new Map(),

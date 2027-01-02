@@ -118,6 +118,24 @@
 - **Effect の値は組み立てた時点で純粋な部分が走る**（突き合わせで分かった）。`bind(left, () => …)` の外で右側のプログラムを先に作ると、その中の直接の呼び出しは左側の操作より先に起きる。純粋な層は capability を名指しできないので実害はないが、項を TypeScript に書き写すときは、右側を続きの中で作る必要がある。
 - **メッセージも境界で写す**。`startProgram` の `dispatch` は `update` に `copyAsData` の写しを渡す。`relayDispatch` は写さない：配線の `send` は包むだけ（react/wired）なので、包んだものが `dispatch` で写る。`relayDispatch` は view（純粋な層）が呼ぶので `shared/api` には置けない。データでないものを含むメッセージは例外になる。Lean 側は `a_step_has_no_authority_over_copied_messages`（模型がきれいなら、何が送られても次の模型とコマンドはきれい）。写していないのは、entrypoint や view が純粋な関数を直接呼ぶときの引数（検査関数に渡す生の値、view のイベント）。
 
+## 中断と後始末
+
+### Ahman・Bauer「Runners in Action」ESOP 2020（arXiv:1910.11629v2）
+
+- **確かめ方**：本文（`pdftotext`）。読んだ節：2.2、3.1、3.2、4.3 の `TyUser-Run` の説明、4.4、5 節の定理 7 とその前後。未読：1 節の後半、2.1、4.1〜4.2、5 節の前半（意味論の組み立て）、6 節以降（例、実装、関連研究）。
+- **2.2 節**：定義 2・命題 3。モナド `T` についての runner は、操作ごとの co-operation `A → T B`。自由モナドからの `T` へのモナド射と 1 対 1 に対応する。継続は末尾で 1 回だけ使われる。
+- **3.1 節**：runner 側の失敗は 2 種類。**例外**（`raise`）は user code が受け取れる。**合図**（`kill`）は受け取れず、状態を捨てる。前者は状態の理論との余積、後者はテンソル。
+- **3.2 節**：`using R @ V run M finally { return x @ c ↦ N, raise e @ c ↦ Ne, kill s ↦ Ns }`。co-operation が合図を送ると、user code の残りは飛ばされ、`kill` の節へ進む。操作の型を `A → B + E` に変えて例外を手で書く形も、同じ節で挙げている（毎回の場合分けが要る）。
+- **4.3 節**：`TyUser-Run` は、`finally` が起こりうる例外と合図を**すべて**受けることを求める。
+- **定理 7**：型の付いた `run` は finalisation を通る（計算木のどの枝も `finally` の節で終わる）。ただし外側の runner が合図を送る場合を除く。
+- **コードとの対応**（私の当てはめ）：handler の拒否が合図。`Result` を返す操作は「例外を手で書く形」。`runCmdPrograms` の `whenKilled` が `kill` の節で、コマンドの種類すべてについて表（`createWire`）で書く。`return` の節は、プログラムが返すメッセージそのもの。後始末のプログラムが止められた場合は、論文の「外側の runner の合図」に当たり、何もしない。**文献にない部分**：論文の合図は型に現れる（`S`）が、このコードの合図は文字列 1 種類で、どの handler が送りうるかは型に出ない。論文の runner は状態を `finally` に渡すが、このコードの handler の状態（環境の中の `Map` など）は渡さない。
+
+### 自分で確かめたこと
+
+- **handler が拒否すると、offscreen のジョブは終わらなかった**（変更前。本物の `updateOffscreen`・`offscreenCmdProgram`・`runCmdPrograms` に、`CropImage` が拒否する handler を当てて確認）。実行されたのは `CropImage` だけで、`ReleaseJob` も `Reply` も出ず、状態は `running` のまま、待ち行列の次のジョブは始まらず、拒否は誰にも拾われなかった。変更後は同じ場面で、解放・エラーの返事・次のジョブの開始まで進む（`src/app/model/offscreen/program.test.ts`）。
+- **`algebra/throw` は `Promise.reject` を見ていなかった。** `throw` の文だけを数えていたので、handler の `Promise.reject(…)` 2 か所と、`new Promise((resolve, reject) => …)` 1 か所は、例外の表に載らないまま通っていた。どちらも `reject` として数える形にした。関数を変数で渡す `new Promise(executor)` は中を見られないので、拒否するものとして数える。`async` 関数の中の `throw` は従来どおり `throw` として数えられる。**ふさいでいない経路**：拒否する Promise を返す外部の API を `await` せずにそのまま返す書き方。
+- **`interpret` の戻り値を `Result` に変える案は採らなかった。** テストと lint の見本で 60 か所あまりが `interpret` を呼び、handler の中で `interpret` を入れ子に呼ぶテスト（`RecognizeLine: (op) => interpret(pipelineWire(op), …)`）は、結果をそのまま操作の結果として返している。Lean の模型との突き合わせも `interpret` の戻り値を比べる。`settle(() => interpret(…))` で同じ型が得られるので、実行する 2 か所（`runCmdPrograms`、`recognizeNdlOcr`）で包む形にした。`interpret` を呼べるファイルは `effect/interpreter` が 2 つに限っている。
+
 ## この記録より前に読んだもの
 
 中身はここに書き写していない。使うときは読み直す。

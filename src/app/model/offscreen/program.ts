@@ -1,12 +1,15 @@
 import type { OcrResultResponse } from "../../../entities/ocr";
 import { jobCallNo } from "../../../entities/messaging";
 import {
+  bind,
   Effect,
   just,
   nothing,
   createWire,
   performedWith,
+  pure,
   toNonEmptyText,
+  type JobId,
   type Maybe,
 } from "../../../shared/model";
 import type { OffscreenCmd, OffscreenCmdSignature } from "./cmd";
@@ -71,14 +74,16 @@ function recognizeRegion({
   });
 }
 
-function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJob" }>): CmdProgram {
-  const { jobId } = request;
+function finishJob(jobId: JobId, response: OcrResultResponse): CmdProgram {
   return Effect.gen(function* () {
-    const response = yield* recognizeRegion(request);
     yield* offscreenPerform({ kind: "ReleaseJob", jobId });
     yield* offscreenPerform({ kind: "Reply", callNo: jobCallNo(jobId), response });
     return just({ kind: "JobFinished", jobId });
   });
+}
+
+function runOcrJob({ request }: Extract<OffscreenCmd, { readonly kind: "RunOcrJob" }>): CmdProgram {
+  return bind(recognizeRegion(request), (response) => finishJob(request.jobId, response));
 }
 
 function writeClipboard({
@@ -105,3 +110,16 @@ export const offscreenCmdProgram: (cmd: OffscreenCmd) => CmdProgram = createWire
   "ocr:progress": performed,
   WarmOcrEngine: performed,
 });
+
+const ended = (): CmdProgram => pure(nothing());
+
+/** What is run in place of a command's program when a handler stopped it: the job or the call it held is still ended. */
+export const offscreenKilledProgram = (signal: string): ((cmd: OffscreenCmd) => CmdProgram) =>
+  createWire<OffscreenCmdSignature, OffscreenSignature>({
+    RunOcrJob: ({ request }) => finishJob(request.jobId, { kind: "error", error: signal }),
+    WriteClipboard: ({ callNo }) => performed({ kind: "Reply", callNo, response: { ok: false } }),
+    CancelJob: ended,
+    Reply: ended,
+    "ocr:progress": ended,
+    WarmOcrEngine: ended,
+  });

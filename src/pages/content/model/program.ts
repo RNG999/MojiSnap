@@ -15,6 +15,7 @@ import {
   createWire,
   maybe,
   performedWith,
+  pure,
   type Maybe,
 } from "../../../shared/model";
 import type { ContentCmd, ContentCmdSignature } from "./cmd";
@@ -192,3 +193,30 @@ export const contentCmdProgram: (cmd: ContentCmd) => CmdProgram = createWire<
   WriteLocalStorage: performed,
   Reply: performed,
 });
+
+const ended = (): CmdProgram => pure(nothing());
+
+/** What is run in place of a command's program when a handler stopped it: the job it held is still ended. */
+export const contentKilledProgram = (signal: string): ((cmd: ContentCmd) => CmdProgram) =>
+  createWire<ContentCmdSignature, ContentSignature>({
+    CaptureAndRunOcr: ({ jobId }) =>
+      pure(just({ kind: "OcrRequestFailed", jobId, message: `OCR失敗: ${signal}` })),
+    CopyTextFallback: ({ jobId, text }) =>
+      pure(just({ kind: "CopyFallbackFinished", jobId, ok: false, charCount: text.length })),
+    HydrateStorage: ended,
+    WaitCleanPaint: ended,
+    CopyClip: ended,
+    CopySelectedClips: ended,
+    DispatchAfter: ended,
+    ScrollFocusedClipIntoView: ended,
+    WatchClock: ended,
+    BlurClipboardSearch: ended,
+    CancelSleeps: ended,
+    FocusClipboardSearch: ended,
+    "ocr:warm": ended,
+    "ocr:cancel": ended,
+    "clips:delete": ended,
+    "clips:clear": ended,
+    WriteLocalStorage: ended,
+    Reply: ended,
+  });

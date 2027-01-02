@@ -92,11 +92,56 @@ describe("TEA runtime startProgram", () => {
     const program = startProgram<number, Msg, Cmd>({
       init: withCmds(0, [{ kind: "FollowUp" }]),
       update: (model, msg) => noCmd(msg.kind === "Done" ? model + 10 : model),
-      run: runCmdPrograms(toProgram, handlers, env),
+      run: runCmdPrograms(toProgram, () => () => pure(nothing()), handlers, env),
     });
 
     await vi.waitFor(() => expect(program.getState()).toBe(10));
     expect(env.lines).toEqual(["FollowUp read 7"]);
+  });
+});
+
+describe("a command whose program a handler stops", () => {
+  interface Sig {
+    readonly Step: { readonly in: { readonly name: string }; readonly out: undefined };
+  }
+  type EndMsg = { readonly kind: "Ended" } | { readonly kind: "Killed"; readonly signal: string };
+  type GoCmd = { readonly kind: "Go" };
+  const step = (name: string) => perform<Sig, "Step">({ kind: "Step", name });
+  const toProgram = (): Effect<Sig, Maybe<EndMsg>> =>
+    bind(step("first"), () => bind(step("second"), () => pure(just<EndMsg>({ kind: "Ended" }))));
+  const whenKilled = (signal: string) => (): Effect<Sig, Maybe<EndMsg>> =>
+    bind(step("cleanup"), () => pure(just<EndMsg>({ kind: "Killed", signal })));
+
+  async function runWith(rejecting: readonly string[]) {
+    const steps: string[] = [];
+    const handlers = {
+      Step: ({ name }: OpOf<Sig, "Step">) => {
+        steps.push(name);
+        return rejecting.includes(name) ? Promise.reject(new Error(`${name} broke`)) : undefined;
+      },
+    };
+    const program = startProgram<readonly EndMsg[], EndMsg, GoCmd>({
+      init: withCmds([], [{ kind: "Go" }]),
+      update: (got, msg) => noCmd([...got, msg]),
+      run: runCmdPrograms(toProgram, whenKilled, handlers, undefined),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return { steps, got: program.getState() };
+  }
+
+  it("ends with the message of its own program when no handler stops it", async () => {
+    expect(await runWith([])).toEqual({ steps: ["first", "second"], got: [{ kind: "Ended" }] });
+  });
+
+  it("runs the program for a killed command once, in place of the rest, and ends with its message", async () => {
+    expect(await runWith(["second"])).toEqual({
+      steps: ["first", "second", "cleanup"],
+      got: [{ kind: "Killed", signal: "second broke" }],
+    });
+  });
+
+  it("does nothing more when the program for a killed command is stopped as well", async () => {
+    expect(await runWith(["first", "cleanup"])).toEqual({ steps: ["first", "cleanup"], got: [] });
   });
 });
 

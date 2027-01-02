@@ -12,7 +12,7 @@ import {
   receivedMsg,
   type OffscreenToBackgroundMsg,
 } from "../../../entities/messaging";
-import { offscreenCmdProgram } from "../../model/offscreen/program";
+import { offscreenCmdProgram, offscreenKilledProgram } from "../../model/offscreen/program";
 import { INITIAL_OFFSCREEN_MODEL } from "../../model/offscreen/state";
 import { updateOffscreen } from "../../model/offscreen/update";
 
@@ -67,7 +67,7 @@ const offscreenEnv: OffscreenEnv = {
 const offscreenProgram = startProgram({
   init: [INITIAL_OFFSCREEN_MODEL, []],
   update: updateOffscreen,
-  run: runCmdPrograms(offscreenCmdProgram, offscreenHandlers, offscreenEnv),
+  run: runCmdPrograms(offscreenCmdProgram, offscreenKilledProgram, offscreenHandlers, offscreenEnv),
 });
 
 chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {

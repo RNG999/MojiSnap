@@ -17,7 +17,7 @@ import {
 } from "../../../shared/config";
 import type { ContentCmd } from "./cmd";
 import type { ContentOp, ContentSignature } from "./signature";
-import { contentCmdProgram } from "./program";
+import { contentCmdProgram, contentKilledProgram } from "./program";
 
 type ContentOutcomes = { readonly [K in keyof ContentSignature]: ContentSignature[K]["out"] };
 
@@ -234,5 +234,37 @@ describe("contentCmdProgram", () => {
     expect((await run({ kind: "ScrollFocusedClipIntoView", delayMs: 0 })).trace.slice(2)).toEqual([
       { kind: "ScrollFocusedClip", behavior: "smooth" },
     ]);
+  });
+});
+
+async function runKilled(cmd: ContentCmd) {
+  const trace: ContentOp[] = [];
+  const program = contentKilledProgram("handler broke")(cmd);
+  return { trace, endMsg: await interpret(program, recording({}, trace), undefined) };
+}
+
+describe("contentKilledProgram", () => {
+  it("ends a killed OCR request as a failed one, with the signal in its message", async () => {
+    const { trace, endMsg } = await runKilled({
+      kind: "CaptureAndRunOcr",
+      jobId,
+      rect,
+      dir: "auto",
+    });
+    expect(trace).toEqual([]);
+    expect(endMsg).toEqual(
+      just({ kind: "OcrRequestFailed", jobId, message: "OCR失敗: handler broke" }),
+    );
+  });
+
+  it("ends a killed copy as one that did not work", async () => {
+    const { endMsg } = await runKilled({ kind: "CopyTextFallback", jobId, text: "abcde" });
+    expect(endMsg).toEqual(just({ kind: "CopyFallbackFinished", jobId, ok: false, charCount: 5 }));
+  });
+
+  it("does nothing for a command that holds no job", async () => {
+    const { trace, endMsg } = await runKilled({ kind: "HydrateStorage" });
+    expect(trace).toEqual([]);
+    expect(endMsg).toEqual(nothing());
   });
 });

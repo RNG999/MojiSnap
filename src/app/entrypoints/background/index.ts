@@ -9,7 +9,7 @@ import { toMaybe, just, Maybe, matchKind, nothing } from "../../../shared/model"
 import { acceptCall } from "../../api/calls";
 import { backgroundHandlers, type BackgroundEnv } from "../../api/background/interpreter";
 import type { TabTarget } from "../../model/background/signature";
-import { backgroundCmdProgram } from "../../model/background/program";
+import { backgroundCmdProgram, backgroundKilledProgram } from "../../model/background/program";
 import { INITIAL_BACKGROUND_MODEL } from "../../model/background/state";
 import { updateBackground } from "../../model/background/update";
 import {
@@ -57,7 +57,12 @@ const backgroundEnv: BackgroundEnv = {
 const backgroundProgram = startProgram({
   init: [INITIAL_BACKGROUND_MODEL, []],
   update: updateBackground,
-  run: runCmdPrograms(backgroundCmdProgram, backgroundHandlers, backgroundEnv),
+  run: runCmdPrograms(
+    backgroundCmdProgram,
+    backgroundKilledProgram,
+    backgroundHandlers,
+    backgroundEnv,
+  ),
 });
 
 void chrome.storage.session
