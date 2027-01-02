@@ -147,9 +147,12 @@ export const headTitle = style({
   fontWeight: 600,
   letterSpacing: "0.01em",
   color: vars.color.text.primary,
+  whiteSpace: "nowrap",
 });
 
 export const count = style({
+  flexShrink: 0,
+  whiteSpace: "nowrap",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
@@ -566,6 +569,7 @@ export const fullText = style([
   thinScrollbar,
   {
     flex: 1,
+    animation: animation(backdropIn, "base"),
     minHeight: "80px",
     overflowY: "auto",
     padding: "10px 12px",
@@ -732,16 +736,6 @@ export const editText = style([
     },
   },
 ]);
-
-export const editedMark = style({
-  padding: "2px 7px 1px",
-  borderRadius: vars.radius.full,
-  border: `1px solid ${vars.color.border.base}`,
-  fontSize: vars.font.size.xs,
-  lineHeight: 1.3,
-  color: vars.color.text.muted,
-  whiteSpace: "nowrap",
-});
 
 export const editFoot = style({
   flexShrink: 0,

@@ -68,29 +68,39 @@ function ViewButtons({ item, isCopied, dispatch }: Shown & { readonly isCopied: 
   );
 }
 
+/** Always there, so that it can slide open and shut; its buttons work only while a draft is. */
 function EditFooter({
-  canSave,
+  draft,
   dispatch,
-}: Pick<Shown, "dispatch"> & { readonly canSave: boolean }) {
+}: Pick<Shown, "dispatch"> & { readonly draft: Maybe<ClipTextDraft> }) {
+  const isOpen = maybe(draft, false, () => true);
   return (
-    <div className={styles.editFoot}>
-      <Button
-        title="編集を取り消す (Esc)"
-        aria-label="取り消し"
-        onClick={() => dispatch({ kind: "CancelEdit" })}
-        className={styles.clearSelBtn}
-      >
-        取り消し
-      </Button>
-      <Button
-        title="保存 (Ctrl+Enter)"
-        aria-label="保存"
-        disabled={!canSave}
-        onClick={() => dispatch({ kind: "SaveEdit" })}
-        className={styles.saveBtn}
-      >
-        保存
-      </Button>
+    <div
+      className={isOpen ? `${styles.footDrawer} ${styles.footDrawerOpen}` : styles.footDrawer}
+      aria-hidden={!isOpen}
+    >
+      <div className={styles.footDrawerInner}>
+        <div className={styles.editFoot}>
+          <Button
+            title="編集を取り消す (Esc)"
+            aria-label="取り消し"
+            disabled={!isOpen}
+            onClick={() => dispatch({ kind: "CancelEdit" })}
+            className={styles.clearSelBtn}
+          >
+            取り消し
+          </Button>
+          <Button
+            title="保存 (Ctrl+Enter)"
+            aria-label="保存"
+            disabled={maybe(draft, true, ({ text }) => text.length === 0)}
+            onClick={() => dispatch({ kind: "SaveEdit" })}
+            className={styles.saveBtn}
+          >
+            保存
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -125,20 +135,18 @@ function HighlightedText({
 interface FrameProps extends Shown {
   readonly title: string;
   readonly shownText: string;
-  readonly mark: ReactNode;
   readonly headRight: ReactNode;
   readonly children: ReactNode;
 }
 
 /** What viewing and editing share: the head, the cut-out image, and the place of the text. */
-function Frame({ item, dispatch, title, shownText, mark, headRight, children }: FrameProps) {
+function Frame({ item, dispatch, title, shownText, headRight, children }: FrameProps) {
   return (
     <>
       <div className={styles.head}>
         <div className={styles.headLeft}>
           <span className={styles.headTitle}>{title}</span>
           <span className={styles.count}>{shownText.length}文字</span>
-          {mark}
         </div>
         {headRight}
       </div>
@@ -162,19 +170,15 @@ function Viewing({
   isCopied,
   dispatch,
 }: Shown & { readonly searchQuery: string; readonly isCopied: boolean }) {
-  const editedMark = maybe(item.extractedText, undefined, () => (
-    <span className={styles.editedMark}>編集済み</span>
-  ));
   return (
     <Frame
       item={item}
       dispatch={dispatch}
       title="プレビュー"
       shownText={item.text}
-      mark={editedMark}
       headRight={<ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />}
     >
-      <HighlightedText text={item.text} searchQuery={searchQuery} />
+      <HighlightedText key={item.text} text={item.text} searchQuery={searchQuery} />
     </Frame>
   );
 }
@@ -195,27 +199,23 @@ function Editing({ item, draft, dispatch }: Shown & { readonly draft: ClipTextDr
     </div>
   ));
   return (
-    <>
-      <Frame
-        item={item}
-        dispatch={dispatch}
-        title="編集"
-        shownText={showsLatest ? item.text : draft.text}
-        mark={undefined}
-        headRight={sideSwitch}
-      >
-        {when(showsLatest, () => (
-          <div className={styles.fullText}>{item.text}</div>
-        ))}
-        <TextArea
-          aria-label="テキストを編集"
-          className={showsLatest ? styles.editTextHidden : styles.editText}
-          value={draft.text}
-          onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
-        />
-      </Frame>
-      <EditFooter canSave={draft.text.length > 0} dispatch={dispatch} />
-    </>
+    <Frame
+      item={item}
+      dispatch={dispatch}
+      title="編集"
+      shownText={showsLatest ? item.text : draft.text}
+      headRight={sideSwitch}
+    >
+      {when(showsLatest, () => (
+        <div className={styles.fullText}>{item.text}</div>
+      ))}
+      <TextArea
+        aria-label="テキストを編集"
+        className={showsLatest ? styles.editTextHidden : styles.editText}
+        value={draft.text}
+        onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
+      />
+    </Frame>
   );
 }
 
@@ -235,6 +235,7 @@ export function PreviewPanel({
           <Editing item={item} draft={draft} dispatch={dispatch} />
         ),
       )}
+      <EditFooter draft={editDraft} dispatch={dispatch} />
     </div>
   );
 }
