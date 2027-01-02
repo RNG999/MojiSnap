@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { just, nothing } from "../../../../shared/model";
+import { just, nothing, ok } from "../../../../shared/model";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
 import { createVocabCache } from "../cache/vocab";
 import { createScratchCanvases } from "../image/canvas";
@@ -108,8 +108,9 @@ describe("runParseqInference", () => {
     expect(Object.keys(feeds)).toEqual(["images"]);
     expect(feeds.images).toMatchObject({ type: "float32", dims: [1, 3, 24, 256] });
     expect(feeds.images.data).toHaveLength(3 * 24 * 256);
-    expect(prediction).toEqual(decodeParseqLogits(LOGITS, SEQ_LEN, VOCAB_SIZE, CHARSET));
-    expect(prediction.text).toHaveLength(SEQ_LEN);
+    const decoded = decodeParseqLogits(LOGITS, SEQ_LEN, VOCAB_SIZE, CHARSET);
+    expect(prediction).toEqual(ok(decoded));
+    expect(decoded.text).toHaveLength(SEQ_LEN);
   });
 
   it("makes its scratch canvas once, and a canvas for each line", async () => {

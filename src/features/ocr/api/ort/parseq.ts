@@ -1,4 +1,5 @@
-import { just } from "../../../../shared/model";
+import type { AssetFailure } from "../../../../entities/ocr";
+import { just, ok, type Result } from "../../../../shared/model";
 import { MODEL_INPUT_SIZE, PARSEQ_LABELS } from "../../config/assets";
 import { cropLineCanvas, getCtx2d, type CanvasEnv, type LineScratch } from "../image/canvas";
 import { decodeParseqLogits } from "../../lib/parseq/decoder";
@@ -10,7 +11,7 @@ import type {
   ProgressCallback,
 } from "../../model/types";
 import { getCharset, type VocabCache } from "../cache/vocab";
-import { createOrtTensor, loadSession, type SessionEnv } from "./session";
+import { createOrtTensor, loadSession, type OrtSession, type SessionEnv } from "./session";
 
 function getLineScratch(env: CanvasEnv): LineScratch {
   if (env.scratch.line.kind === "just") {
@@ -31,7 +32,7 @@ function getScratchCtx(inW: number, inH: number, env: CanvasEnv): CanvasRenderin
   return ctx;
 }
 
-export async function runParseqInference(params: {
+interface ParseqParams {
   readonly sourceCanvas: HTMLCanvasElement;
   readonly modelKey: ParseqModelKey;
   readonly box: DetectedBox;
@@ -41,20 +42,20 @@ export async function runParseqInference(params: {
   readonly normalizeContrast: boolean;
   readonly onProgress: ProgressCallback;
   readonly env: SessionEnv & CanvasEnv & { readonly vocab: VocabCache };
-}): Promise<ParseqPrediction> {
-  const {
-    sourceCanvas,
-    modelKey,
-    box,
-    isVertical,
-    pad,
-    invertDark,
-    normalizeContrast,
-    onProgress,
-    env,
-  } = params;
+}
+
+export async function runParseqInference(
+  params: ParseqParams,
+): Promise<Result<ParseqPrediction, AssetFailure>> {
+  const { modelKey, onProgress, env } = params;
+  const loaded = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, env);
+  return loaded.ok ? ok(await inferWith(loaded.value, params)) : loaded;
+}
+
+async function inferWith(session: OrtSession, params: ParseqParams): Promise<ParseqPrediction> {
+  const { sourceCanvas, modelKey, box, isVertical, pad, invertDark, normalizeContrast, env } =
+    params;
   const lineCanvas = cropLineCanvas(sourceCanvas, box, isVertical, pad, env);
-  const session = await loadSession(modelKey, PARSEQ_LABELS[modelKey], onProgress, env);
   const { h: inH, w: inW } = MODEL_INPUT_SIZE[modelKey];
 
   const ctx = getScratchCtx(inW, inH, env);

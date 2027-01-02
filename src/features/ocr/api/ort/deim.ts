@@ -1,4 +1,11 @@
-import { asDevicePx, fromMaybe, Maybe, scaleDeviceToModel } from "../../../../shared/model";
+import {
+  asDevicePx,
+  fromMaybe,
+  Maybe,
+  ok,
+  scaleDeviceToModel,
+  type Result,
+} from "../../../../shared/model";
 import { MODEL_INPUT_SIZE } from "../../config/assets";
 import { nms } from "../../lib/deim/nms";
 import { buildDeimTensorData } from "../../lib/deim/tensor";
@@ -7,7 +14,14 @@ import type { DetectedBox, ProgressCallback } from "../../model/types";
 import type { VocabCache } from "../cache/vocab";
 import { getCtx2d, type CanvasEnv } from "../image/canvas";
 import { hasVisibleContrast } from "../image/visibility";
-import { createOrtTensor, loadSession, type SessionEnv, type OrtTensor } from "./session";
+import {
+  createOrtTensor,
+  loadSession,
+  type OrtSession,
+  type SessionEnv,
+  type OrtTensor,
+} from "./session";
+import type { AssetFailure } from "../../../../entities/ocr";
 
 const MAX_DETECTED_LINES = 200;
 
@@ -36,9 +50,18 @@ export async function detectLines(
   invertDark: boolean,
   onProgress: ProgressCallback,
   env: SessionEnv & CanvasEnv & { readonly vocab: VocabCache },
+): Promise<Result<DetectedBox[], AssetFailure>> {
+  const loaded = await loadSession("deim", "レイアウトモデル", onProgress, env);
+  return loaded.ok ? ok(await detectWith(loaded.value, sourceCanvas, invertDark, env)) : loaded;
+}
+
+async function detectWith(
+  session: OrtSession,
+  sourceCanvas: HTMLCanvasElement,
+  invertDark: boolean,
+  env: SessionEnv & CanvasEnv & { readonly vocab: VocabCache },
 ): Promise<DetectedBox[]> {
   const { ort } = env;
-  const session = await loadSession("deim", "レイアウトモデル", onProgress, env);
   const { h: inH, w: inW } = MODEL_INPUT_SIZE.deim;
   const paddedSize = Math.max(sourceCanvas.width, sourceCanvas.height);
 

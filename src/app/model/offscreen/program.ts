@@ -1,4 +1,4 @@
-import type { OcrFailure, OcrResultResponse } from "../../../entities/ocr";
+import type { AssetFailureReason, OcrFailure, OcrResultResponse } from "../../../entities/ocr";
 import { jobCallNo } from "../../../entities/messaging";
 import {
   bind,
@@ -37,11 +37,23 @@ const endJob = (response: OcrResultResponse): JobEffect<never> =>
 
 const TIMED_OUT = "OCR処理がタイムアウトしました。範囲を絞って再度お試しください";
 
+const ASSET_UNAVAILABLE_MESSAGES: Readonly<Record<AssetFailureReason, (file: string) => string>> = {
+  fetchTimedOut: (file) =>
+    `モデル・設定（${file}）の取得がタイムアウトしました。ネットワーク接続を確認してください`,
+  hashMismatch: (file) => `アセット（${file}）の SHA-256 整合性検証に失敗しました`,
+  fetchFailed: (file) =>
+    `モデル・設定（${file}）の取得に失敗しました。ネットワーク接続を確認してください`,
+};
+
 /** The reply a job ends with when its recognition gave no text. */
-const replyToFailure = (failure: OcrFailure): OcrResultResponse =>
+const failureReply = (failure: OcrFailure): OcrResultResponse =>
   matchKind(failure, {
     cancelled: () => CANCELLED,
     timedOut: () => ({ kind: "error", error: TIMED_OUT }),
+    assetUnavailable: ({ file, reason }) => ({
+      kind: "error",
+      error: ASSET_UNAVAILABLE_MESSAGES[reason](file),
+    }),
     failed: ({ message }) => ({ kind: "error", error: message }),
   });
 
@@ -80,7 +92,7 @@ function recognizeRegion({
     const recognized = yield* jobPerform({ kind: "RecognizeText", jobId, dir });
     yield* endIfCancelled;
     const text = toNonEmptyText(
-      recognized.ok ? recognized.value : yield* endJob(replyToFailure(recognized.error)),
+      recognized.ok ? recognized.value : yield* endJob(failureReply(recognized.error)),
     );
     if (text.kind === "nothing") {
       return { kind: "ok", text: "", copied: false, thumb: nothing() };
