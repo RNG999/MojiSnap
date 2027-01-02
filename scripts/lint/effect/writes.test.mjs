@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseModule } from "../shared/ast.mjs";
-import { checkWritesReachState } from "./writes.mjs";
+import { checkWritesGoThroughState } from "./writes.mjs";
 
 const TYPES =
   "export interface Slot { value: number } export interface Env { readonly slot: Slot } export interface Frozen { readonly value: number }";
 
 function check(code) {
-  return checkWritesReachState([
+  return checkWritesGoThroughState([
     parseModule("src/features/x/api/a.ts", code),
     parseModule("src/features/x/api/types.ts", TYPES),
   ]);
