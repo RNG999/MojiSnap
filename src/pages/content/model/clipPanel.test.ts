@@ -31,11 +31,17 @@ const c1 = asClipId("clip-1");
 const c2 = asClipId("clip-2");
 const c3 = asClipId("clip-3");
 
-const firstItem: ClipItem = { id: c1, text: "最初のテキスト", thumb: nothing(), createdAt: 100 };
+const firstItem: ClipItem = {
+  id: c1,
+  text: "最初のテキスト",
+  thumb: nothing(),
+  createdAt: 100,
+  extractedText: nothing(),
+};
 const items: readonly ClipItem[] = [
   firstItem,
-  { id: c2, text: "次のテキスト", thumb: nothing(), createdAt: 200 },
-  { id: c3, text: "", thumb: nothing(), createdAt: 300 },
+  { id: c2, text: "次のテキスト", thumb: nothing(), createdAt: 200, extractedText: nothing() },
+  { id: c3, text: "", thumb: nothing(), createdAt: 300, extractedText: nothing() },
 ];
 
 const openClipPanelModel: ContentModel = {

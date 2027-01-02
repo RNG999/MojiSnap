@@ -17,6 +17,7 @@ export const SAMPLE_CLIPS: readonly ClipItem[] = SAMPLE_PARAGRAPHS.map((text, id
   text,
   thumb: nothing(),
   createdAt: NOW - (OFFSETS_MS[idx] ?? 5_000),
+  extractedText: nothing(),
 }));
 
 export const JOINED_SAMPLE_CHARS = `${SAMPLE_PARAGRAPHS[1]}\n\n${SAMPLE_PARAGRAPHS[2]}`.length;

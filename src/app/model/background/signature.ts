@@ -45,6 +45,11 @@ interface OwnSignature {
     readonly out: undefined;
   };
   readonly DeleteClip: { readonly in: { readonly id: ClipId }; readonly out: undefined };
+  readonly EditClip: {
+    readonly in: { readonly id: ClipId; readonly text: string };
+    readonly out: undefined;
+  };
+  readonly RevertClip: { readonly in: { readonly id: ClipId }; readonly out: undefined };
   readonly ClearClips: { readonly in: Record<never, never>; readonly out: undefined };
   readonly Reply: {
     readonly in: Reply<ContentToBackgroundSignature> | Reply<OffscreenToBackgroundSignature>;

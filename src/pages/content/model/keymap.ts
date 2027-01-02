@@ -70,6 +70,16 @@ function clipPanelNavKeyToMsg(
   return nothing();
 }
 
+/** While a clip is edited, every other key is the text's own. */
+function clipEditKeyToMsg(key: string, hasModifier: boolean): Maybe<ContentMsg> {
+  if (key === "Escape") {
+    return just({ kind: "ClipPanel", msg: { kind: "CancelEdit" } });
+  }
+  return key === "Enter" && hasModifier
+    ? just({ kind: "ClipPanel", msg: { kind: "SaveEdit" } })
+    : nothing();
+}
+
 function clipPanelKeyToMsg(
   key: string,
   hasModifier: boolean,
@@ -77,6 +87,9 @@ function clipPanelKeyToMsg(
   isEditing: boolean,
   hasSearchInput: boolean,
 ): Maybe<ContentMsg> {
+  if (panel.editDraft.kind === "just" && panel.zoomedThumbnail.kind === "nothing") {
+    return clipEditKeyToMsg(key, hasModifier);
+  }
   if (key === "Escape") {
     const closeOrClearSearch = clipPanelEscapeToMsg(panel.searchQuery, isEditing);
     return maybe(

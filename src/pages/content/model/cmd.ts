@@ -51,6 +51,8 @@ export type ContentCmdSignature = OwnCmdSignature &
     | "ocr:warm"
     | "ocr:cancel"
     | "clips:delete"
+    | "clips:edit"
+    | "clips:revert"
     | "clips:clear"
     | "WriteLocalExtensionStorage",
     Maybe<ContentMsg>

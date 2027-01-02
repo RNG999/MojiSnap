@@ -56,6 +56,7 @@ const arbClip = fc
     text: r.text,
     thumb: nothing(),
     createdAt: r.createdAt,
+    extractedText: nothing(),
   }));
 
 const arbSpan: fc.Arbitrary<TextSpan> = fc
@@ -159,7 +160,13 @@ describe("clip search algebraic laws (PBT)", () => {
 
         const hasTokens = tokenizeSearchQuery(query).length > 0;
         if (hasTokens) {
-          const probe = { id: asClipId("probe"), text, thumb: nothing(), createdAt: 0 };
+          const probe = {
+            id: asClipId("probe"),
+            text,
+            thumb: nothing(),
+            createdAt: 0,
+            extractedText: nothing(),
+          };
           expect(filterClips([probe], query).length === 1).toBe(spans.length > 0);
           expect(segments.some((s) => s.matched)).toBe(spans.length > 0);
         } else {

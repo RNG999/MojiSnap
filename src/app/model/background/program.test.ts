@@ -51,6 +51,8 @@ function recording(script: Scripted, ops: BackgroundOp[]): AsyncHandler<Backgrou
     "clipboard:write": scriptedOr("clipboard:write", ok(just({ ok: true }))),
     AppendClip: scriptedOr("AppendClip", undefined),
     DeleteClip: scriptedOr("DeleteClip", undefined),
+    EditClip: scriptedOr("EditClip", undefined),
+    RevertClip: scriptedOr("RevertClip", undefined),
     ClearClips: scriptedOr("ClearClips", undefined),
     Reply: scriptedOr("Reply", undefined),
   };

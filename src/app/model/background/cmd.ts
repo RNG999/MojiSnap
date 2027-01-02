@@ -55,7 +55,14 @@ interface OwnCmdSignature {
 export type BackgroundCmdSignature = OwnCmdSignature &
   PerformedAs<
     BackgroundSignature,
-    "Reply" | "ocr:cancel" | "ClearClips" | "DeleteClip" | "ocr:progress" | "SaveRunningJobs",
+    | "Reply"
+    | "ocr:cancel"
+    | "ClearClips"
+    | "DeleteClip"
+    | "EditClip"
+    | "RevertClip"
+    | "ocr:progress"
+    | "SaveRunningJobs",
     Maybe<BackgroundMsg>
   >;
 

@@ -154,6 +154,7 @@ export function activateClipAtCursor(
       if (mode === "preview") {
         return updateClipPanel(model, panel, {
           previewId: toggleMaybeId(panel.previewId, item.id),
+          editDraft: nothing(),
         });
       }
       return toggleSelectionWithScroll(model, panel, item.id);
@@ -181,13 +182,16 @@ export function toggleClipPreview(model: ContentModel, id: ClipId): ContentTrans
   return withClipPanel(model, (panel) =>
     updateClipPanel(model, panel, {
       previewId: toggleMaybeId(panel.previewId, id),
+      editDraft: nothing(),
       cursorId: just(id),
     }),
   );
 }
 
 export function closeClipPreview(model: ContentModel): ContentTransition {
-  return withClipPanel(model, (panel) => updateClipPanel(model, panel, { previewId: nothing() }));
+  return withClipPanel(model, (panel) =>
+    updateClipPanel(model, panel, { previewId: nothing(), editDraft: nothing() }),
+  );
 }
 
 export function startCopyClip(model: ContentModel, item: ClipItem): ContentTransition {
@@ -288,6 +292,9 @@ export function finishClipRemoval(model: ContentModel, id: ClipId): ContentTrans
           previewId: Maybe.elem(model.panel.previewId, id)
             ? nothing<ClipId>()
             : model.panel.previewId,
+          editDraft: Maybe.elem(model.panel.previewId, id)
+            ? nothing<string>()
+            : model.panel.editDraft,
         }
       : model.panel;
   return withCmds(

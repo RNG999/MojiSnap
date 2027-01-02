@@ -6,7 +6,13 @@ import { updateContent } from "./update";
 
 const c1 = asClipId("clip-1");
 const j1 = asJobId("job-1");
-const sampleClip = { id: c1, text: "hello", thumb: nothing(), createdAt: 100 };
+const sampleClip = {
+  id: c1,
+  text: "hello",
+  thumb: nothing(),
+  createdAt: 100,
+  extractedText: nothing(),
+};
 
 it("resolves keyboard shortcuts purely across overlay, clip panel, and active-job states", () => {
   const [ov] = updateContent(INITIAL_CONTENT_MODEL, {

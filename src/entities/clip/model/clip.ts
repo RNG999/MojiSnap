@@ -1,7 +1,10 @@
-import { isArray, isRecord } from "../../../shared/lib/guard";
+import { isArray, isRecord, isString } from "../../../shared/lib/guard";
 import {
   isClipId,
+  isMaybeOf,
   fromMaybe,
+  nothing,
+  just,
   toSafeImageDataUrl,
   type ClipId,
   type Maybe,
@@ -13,6 +16,24 @@ export interface ClipItem {
   readonly text: string;
   readonly thumb: Maybe<SafeImageDataUrl>;
   readonly createdAt: number;
+  /** The text as it was recognized, kept only while `text` differs from it. */
+  readonly extractedText: Maybe<string>;
+}
+
+/** The text the recognition gave, whatever was edited since. */
+function extractedTextOf(item: ClipItem): string {
+  return fromMaybe(item.extractedText, item.text);
+}
+
+/** The clip with its text replaced; the recognized text is kept so that it can be brought back. */
+export function editClipText(item: ClipItem, text: string): ClipItem {
+  const extracted = extractedTextOf(item);
+  return { ...item, text, extractedText: text === extracted ? nothing() : just(extracted) };
+}
+
+/** The clip with the text the recognition gave. */
+export function revertClipText(item: ClipItem): ClipItem {
+  return { ...item, text: extractedTextOf(item), extractedText: nothing() };
 }
 
 /**
@@ -24,10 +45,18 @@ interface StoredClipItem {
   readonly text: string;
   readonly thumb: string;
   readonly createdAt: number;
+  readonly extractedText: Maybe<string>;
 }
 
 export function toStoredClipItems(items: readonly ClipItem[]): readonly StoredClipItem[] {
   return items.map((item) => ({ ...item, thumb: fromMaybe<string>(item.thumb, "") }));
+}
+
+const isStoredExtractedText = isMaybeOf(isString);
+
+/** A clip stored before editing existed has no such field, and reads as never edited. */
+function parseExtractedText(raw: unknown, text: string): Maybe<string> {
+  return isStoredExtractedText(raw) && raw.kind === "just" && raw.value !== text ? raw : nothing();
 }
 
 export function parseClipItems(raw: unknown): readonly ClipItem[] {
@@ -45,6 +74,7 @@ export function parseClipItems(raw: unknown): readonly ClipItem[] {
             text: entry["text"],
             thumb: toSafeImageDataUrl(entry["thumb"]),
             createdAt: entry["createdAt"],
+            extractedText: parseExtractedText(entry["extractedText"], entry["text"]),
           },
         ]
       : [],

@@ -11,7 +11,7 @@ import {
 } from "./search";
 
 function createClip(id: ClipId, text: string, createdAt = 1000): ClipItem {
-  return { id, text, thumb: nothing(), createdAt };
+  return { id, text, thumb: nothing(), createdAt, extractedText: nothing() };
 }
 
 function matchesSearchQuery(text: string, query: string): boolean {

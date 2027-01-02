@@ -226,6 +226,12 @@ function updateFromContent(
       withCmds(model, [{ kind: "WriteClipboard", callNo, text }]),
     "clips:delete": ({ id, callNo }) =>
       withReply(withCmds(model, [{ kind: "DeleteClip", id }]), callNo, { ok: true }),
+    "clips:edit": ({ id, text, callNo }) =>
+      text.length > 0
+        ? withReply(withCmds(model, [{ kind: "EditClip", id, text }]), callNo, { ok: true })
+        : withReply(noCmd(model), callNo, { ok: false }),
+    "clips:revert": ({ id, callNo }) =>
+      withReply(withCmds(model, [{ kind: "RevertClip", id }]), callNo, { ok: true }),
     "clips:clear": ({ callNo }) =>
       withReply(withCmds(model, [{ kind: "ClearClips" }]), callNo, { ok: true }),
   });

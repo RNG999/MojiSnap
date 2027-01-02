@@ -1,57 +1,150 @@
 import type { ReactNode } from "react";
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, Pencil, Undo2, X } from "lucide-react";
 import {
   findMatchSpans,
   sliceHighlightSegments,
   type ClipItem,
   type HighlightSegment,
 } from "../../../entities/clip";
-import { just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
-import { Button, Icon, Thumbnail } from "../../../shared/ui";
+import { fromMaybe, just, maybe, nothing, type Maybe, type Dispatch } from "../../../shared/model";
+import { Button, Icon, TextArea, Thumbnail, when } from "../../../shared/ui";
 import * as styles from "./ClipPanel.css";
 import type { ClipPanelMsg } from "../model/msg";
 
 interface PreviewPanelProps {
   readonly item: ClipItem;
   readonly searchQuery?: string;
+  readonly editDraft: Maybe<string>;
   readonly isCopied: boolean;
   readonly dispatch: Dispatch<ClipPanelMsg>;
 }
 
-export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: PreviewPanelProps) {
-  const matchSpans = searchQuery.length > 0 ? findMatchSpans(item.text, searchQuery) : [];
-  const segments: Maybe<readonly HighlightSegment[]> =
-    matchSpans.length > 0 ? just(sliceHighlightSegments(item.text, matchSpans)) : nothing();
+interface Shown {
+  readonly item: ClipItem;
+  readonly dispatch: Dispatch<ClipPanelMsg>;
+}
 
+function ViewButtons({ item, isCopied, dispatch }: Shown & { readonly isCopied: boolean }) {
+  return (
+    <div className={styles.headRight}>
+      {maybe(item.extractedText, undefined, () => (
+        <Button
+          title="抽出時のテキストに戻す"
+          aria-label="抽出時に戻す"
+          onClick={() => dispatch({ kind: "RevertToExtracted", id: item.id })}
+          className={styles.iconBtn}
+        >
+          <Icon icon={Undo2} size={15} />
+        </Button>
+      ))}
+      <Button
+        title="テキストを編集"
+        aria-label="編集"
+        onClick={() => dispatch({ kind: "StartEdit" })}
+        className={styles.iconBtn}
+      >
+        <Icon icon={Pencil} size={15} />
+      </Button>
+      <Button
+        title="このテキストをコピー"
+        aria-label="コピー"
+        onClick={() => dispatch({ kind: "CopyClip", item: item })}
+        className={styles.iconBtn}
+      >
+        {isCopied ? <Icon icon={Check} size={16} stroke="bold" /> : <Icon icon={Copy} size={15} />}
+      </Button>
+      <Button
+        title="プレビューを閉じる (Esc)"
+        aria-label="プレビューを閉じる"
+        onClick={() => dispatch({ kind: "ClosePreview" })}
+        className={styles.iconBtn}
+      >
+        <Icon icon={X} size={16} />
+      </Button>
+    </div>
+  );
+}
+
+function EditButtons({
+  canSave,
+  dispatch,
+}: Pick<Shown, "dispatch"> & { readonly canSave: boolean }) {
+  return (
+    <div className={styles.headRight}>
+      <Button
+        title="保存 (Ctrl+Enter)"
+        aria-label="保存"
+        disabled={!canSave}
+        onClick={() => dispatch({ kind: "SaveEdit" })}
+        className={canSave ? styles.iconBtn : styles.iconBtnDisabled}
+      >
+        <Icon icon={Check} size={16} stroke="bold" />
+      </Button>
+      <Button
+        title="編集を取り消す (Esc)"
+        aria-label="取り消し"
+        onClick={() => dispatch({ kind: "CancelEdit" })}
+        className={styles.iconBtn}
+      >
+        <Icon icon={X} size={16} />
+      </Button>
+    </div>
+  );
+}
+
+function HighlightedText({
+  text,
+  searchQuery,
+}: {
+  readonly text: string;
+  readonly searchQuery: string;
+}) {
+  const matchSpans = searchQuery.length > 0 ? findMatchSpans(text, searchQuery) : [];
+  const segments: Maybe<readonly HighlightSegment[]> =
+    matchSpans.length > 0 ? just(sliceHighlightSegments(text, matchSpans)) : nothing();
+  return (
+    <div className={styles.fullText}>
+      {maybe<readonly HighlightSegment[], ReactNode>(segments, text, (segs) =>
+        segs.map((seg, index) =>
+          seg.matched ? (
+            <mark key={index} className={styles.highlight}>
+              {seg.text}
+            </mark>
+          ) : (
+            <span key={index}>{seg.text}</span>
+          ),
+        ),
+      )}
+    </div>
+  );
+}
+
+export function PreviewPanel({
+  item,
+  searchQuery = "",
+  editDraft,
+  isCopied,
+  dispatch,
+}: PreviewPanelProps) {
+  const isEditing = maybe(editDraft, false, () => true);
+  const wasEdited = maybe(item.extractedText, false, () => true);
   return (
     <div className={styles.previewPanel}>
       <div className={styles.head}>
         <div className={styles.headLeft}>
-          <span className={styles.headTitle}>プレビュー</span>
-          <span className={styles.count}>{item.text.length}文字</span>
+          <span className={styles.headTitle}>{isEditing ? "編集" : "プレビュー"}</span>
+          <span className={styles.count}>{fromMaybe(editDraft, item.text).length}文字</span>
+          {when(!isEditing && wasEdited, () => (
+            <span className={styles.editedMark}>編集済み</span>
+          ))}
         </div>
-        <div className={styles.headRight}>
-          <Button
-            title="このテキストをコピー"
-            aria-label="コピー"
-            onClick={() => dispatch({ kind: "CopyClip", item: item })}
-            className={styles.iconBtn}
-          >
-            {isCopied ? (
-              <Icon icon={Check} size={16} stroke="bold" />
-            ) : (
-              <Icon icon={Copy} size={15} />
-            )}
-          </Button>
-          <Button
-            title="プレビューを閉じる (Esc)"
-            aria-label="プレビューを閉じる"
-            onClick={() => dispatch({ kind: "ClosePreview" })}
-            className={styles.iconBtn}
-          >
-            <Icon icon={X} size={16} />
-          </Button>
-        </div>
+        {maybe<string, ReactNode>(
+          editDraft,
+          <ViewButtons item={item} isCopied={isCopied} dispatch={dispatch} />,
+          (draft) => (
+            <EditButtons canSave={draft.length > 0} dispatch={dispatch} />
+          ),
+        )}
       </div>
 
       <div className={styles.previewBody}>
@@ -62,19 +155,18 @@ export function PreviewPanel({ item, searchQuery = "", isCopied, dispatch }: Pre
             className={styles.previewImg}
           />
         ))}
-        <div className={styles.fullText}>
-          {maybe<readonly HighlightSegment[], ReactNode>(segments, item.text, (segs) =>
-            segs.map((seg, index) =>
-              seg.matched ? (
-                <mark key={index} className={styles.highlight}>
-                  {seg.text}
-                </mark>
-              ) : (
-                <span key={index}>{seg.text}</span>
-              ),
-            ),
-          )}
-        </div>
+        {maybe<string, ReactNode>(
+          editDraft,
+          <HighlightedText text={item.text} searchQuery={searchQuery} />,
+          (draft) => (
+            <TextArea
+              aria-label="テキストを編集"
+              className={styles.editText}
+              value={draft}
+              onChange={(text) => dispatch({ kind: "ChangeEditDraft", text })}
+            />
+          ),
+        )}
       </div>
     </div>
   );

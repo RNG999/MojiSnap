@@ -53,7 +53,10 @@ interface OwnSignature {
 
 export type ContentSignature = OwnSignature &
   Asked<ContentToBackgroundSignature, "ocr:capture" | "clipboard:write"> &
-  Told<ContentToBackgroundSignature, "ocr:warm" | "ocr:cancel" | "clips:delete" | "clips:clear">;
+  Told<
+    ContentToBackgroundSignature,
+    "ocr:warm" | "ocr:cancel" | "clips:delete" | "clips:edit" | "clips:revert" | "clips:clear"
+  >;
 
 export type ContentOp = OpOf<ContentSignature>;
 

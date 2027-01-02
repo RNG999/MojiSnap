@@ -32,6 +32,8 @@ export interface ClipPanelState {
   readonly cursorId: Maybe<ClipId>;
   readonly selectedIds: readonly ClipId[];
   readonly previewId: Maybe<ClipId>;
+  /** The text being typed in place of the previewed clip's, while it is being edited. */
+  readonly editDraft: Maybe<string>;
   readonly removingIds: readonly ClipId[];
   readonly copiedId: Maybe<ClipId>;
   readonly batchCopiedChars: Maybe<number>;
@@ -73,6 +75,7 @@ export const INITIAL_CLIP_PANEL: ClipPanelState = {
   cursorId: nothing(),
   selectedIds: [],
   previewId: nothing(),
+  editDraft: nothing(),
   removingIds: [],
   copiedId: nothing(),
   batchCopiedChars: nothing(),

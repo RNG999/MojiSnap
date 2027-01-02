@@ -715,3 +715,35 @@ export const batchCopyBtn = style({
     transform: "none",
   },
 });
+
+export const editText = style([
+  fullText,
+  {
+    width: "100%",
+    resize: "none",
+    border: `1px solid ${vars.color.border.subtle}`,
+    fontFamily: "inherit",
+    color: vars.color.text.primary,
+    ":focus": {
+      outline: `2px solid ${vars.color.accent.focus}`,
+      outlineOffset: "-1px",
+    },
+  },
+]);
+
+export const editedMark = style({
+  fontSize: vars.font.size.xs,
+  color: vars.color.text.muted,
+});
+
+export const iconBtnDisabled = style([
+  iconBtn,
+  {
+    opacity: 0.4,
+    cursor: "default",
+    ":hover": {
+      backgroundColor: "transparent",
+      color: vars.color.text.muted,
+    },
+  },
+]);

@@ -15,6 +15,11 @@ export type ClipPanelMsg =
   | { readonly kind: "SetClipCursor"; readonly id: ClipId }
   | { readonly kind: "TogglePreview"; readonly id: ClipId }
   | { readonly kind: "ClosePreview" }
+  | { readonly kind: "StartEdit" }
+  | { readonly kind: "ChangeEditDraft"; readonly text: string }
+  | { readonly kind: "SaveEdit" }
+  | { readonly kind: "CancelEdit" }
+  | { readonly kind: "RevertToExtracted"; readonly id: ClipId }
   | { readonly kind: "CopyClip"; readonly item: ClipItem }
   | { readonly kind: "CopySelectedClips" }
   | { readonly kind: "Zoom"; readonly src: string }

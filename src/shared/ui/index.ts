@@ -3,6 +3,7 @@ export { ToggleButton, type ToggleButtonProps } from "./components/ToggleButton"
 export { Icon, type IconProps, type IconStroke } from "./components/Icon";
 export { ProgressRing } from "./components/ProgressRing";
 export { SearchInput, type SearchInputProps } from "./components/SearchInput";
+export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { Thumbnail, type ThumbnailProps } from "./components/Thumbnail";
 export { ToggleGroup, type ToggleGroupProps, type ToggleOption } from "./components/ToggleGroup";
 export {

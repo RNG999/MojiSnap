@@ -17,6 +17,13 @@ import {
   toggleClipSelect,
   zoomClipThumbnail,
 } from "./clipPanel";
+import {
+  cancelClipEdit,
+  changeClipEditDraft,
+  revertClipToExtracted,
+  saveClipEdit,
+  startClipEdit,
+} from "./clipEdit";
 import type { ContentCmd } from "./cmd";
 import { handleCancelJob } from "./ocr";
 import {
@@ -78,6 +85,11 @@ export function updateFromClipPanel(model: ContentModel, own: ClipPanelMsg): Ste
     ClearSelection: () => clearClipSelection(model),
     SetClipCursor: ({ id }) => setClipCursor(model, id),
     TogglePreview: ({ id }) => toggleClipPreview(model, id),
+    StartEdit: () => startClipEdit(model),
+    ChangeEditDraft: ({ text }) => changeClipEditDraft(model, text),
+    SaveEdit: () => saveClipEdit(model),
+    CancelEdit: () => cancelClipEdit(model),
+    RevertToExtracted: ({ id }) => revertClipToExtracted(model, id),
     ClosePreview: () => closeClipPreview(model),
     CopyClip: ({ item }) => startCopyClip(model, item),
     CopySelectedClips: () => startCopySelectedClips(model),

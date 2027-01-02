@@ -18,6 +18,7 @@ const clips = [asClipId("clip-1"), asClipId("clip-2")].map((id) => ({
   id,
   text: "テスト",
   createdAt: 1,
+  extractedText: nothing(),
   thumb: nothing(),
 }));
 

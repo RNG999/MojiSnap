@@ -45,6 +45,7 @@ const arbClipItem: fc.Arbitrary<ClipItem> = fc.record({
   text: fc.constantFrom("あいう", "テスト", "OCR結果"),
   createdAt: fc.integer({ min: 1, max: 1_000_000 }),
   thumb: fc.constant(nothing()),
+  extractedText: fc.constant(nothing()),
 });
 
 const arbOcrReply: fc.Arbitrary<Maybe<OcrReply>> = fc.oneof(
